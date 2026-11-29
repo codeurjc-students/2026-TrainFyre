@@ -8,13 +8,15 @@ import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Placeholder so the Spring context can start. Every operation fails loudly until the real persistence exists.
+ * SQL adapter of {@link TransportMapPort}. Only {@code findBySource} is implemented so far: the other
+ * operations fail loudly with {@link UnsupportedOperationException} until their persistence exists.
  */
 @RequiredArgsConstructor
 @SecondaryAdapter
@@ -23,13 +25,18 @@ public class TransportMapJPARepository implements TransportMapPort {
 
     private final TransportMapRepository mapRepository;
 
+    /**
+     * Runs in a read-only transaction because rebuilding the map reads its lines, which are lazy.
+     *
+     * @throws NullPointerException if {@code source} is {@code null}
+     */
     @Override
+    @Transactional(readOnly = true)
     public Optional<TransportMap> findBySource(DataSource source) {
-
         Objects.requireNonNull(source, "source should not be null");
 
-        return mapRepository.findByProviderAndExternalId(source.provider(), source.externalId()).map(TransportMapEntity::toDomain);
-
+        return mapRepository.findByProviderAndExternalId(source.provider(), source.externalId())
+                .map(TransportMapEntity::toDomain);
     }
 
     @Override

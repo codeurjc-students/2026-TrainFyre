@@ -20,6 +20,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
@@ -99,6 +101,21 @@ class TransportMapJPARepositoryIntegrationTest {
 
         assertThat(found.lines()).hasSize(2).allSatisfy(line -> assertThat(line.getId()).isNotNull());
         assertThat(found.lines()).containsExactlyInAnyOrderElementsOf(found.linesByExternalId());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldReturnMapWithItsLinesWhenTheCallerHasNoTransaction() {
+        persist(TransportMap.createTransportMap(METADATA, List.of(
+                Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS)), LAST_UPDATED_AT));
+
+        try {
+            TransportMap found = adapter.findBySource(SOURCE).orElseThrow();
+
+            assertThat(found.lines()).extracting(Line::getExternalId).containsExactly("C1");
+        } finally {
+            repository.deleteAll();
+        }
     }
 
     @Test

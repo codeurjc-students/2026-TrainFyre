@@ -4,7 +4,10 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineChanges;
+import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
+import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
@@ -20,8 +23,11 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
@@ -29,6 +35,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +58,10 @@ class TransportMapJPARepositoryIntegrationTest {
     private static final MapMetadata METADATA = new MapMetadata(SOURCE, "Cercanias Madrid", TIMEZONE, null, null);
     private static final MapMetadata FULL_METADATA =
             new MapMetadata(SOURCE, "Cercanias Madrid", TIMEZONE, "ES", URI.create("https://www.renfe.com"));
+    private static final Instant LATER = LAST_UPDATED_AT.plusSeconds(3600);
+    private static final DataSource OTHER_SOURCE = new DataSource("metro", "metro-madrid");
+    private static final MapMetadata OTHER_METADATA =
+            new MapMetadata(OTHER_SOURCE, "Metro Madrid", TIMEZONE, null, null);
     private static final LineName FIRST_LINE_NAME = new LineName("C1", "Cercanias C1");
     private static final LineName SECOND_LINE_NAME = new LineName("C2", "Cercanias C2");
     private static final LineColors FIRST_LINE_COLORS = new LineColors(new HexColor("FF0000"), new HexColor("FFFFFF"));
@@ -64,6 +75,9 @@ class TransportMapJPARepositoryIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void shouldReturnMapWithItsMetadataAndLastUpdateWhenSourceMatches() {
@@ -185,6 +199,182 @@ class TransportMapJPARepositoryIntegrationTest {
     @Test
     void shouldThrowNullPointerExceptionWhenSourceIsNull() {
         assertThatThrownBy(() -> adapter.findBySource(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenTheMapToSaveIsNull() {
+        assertThatThrownBy(() -> adapter.save(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldPersistIdMetadataAndLastUpdateWhenTheMapIsNew() {
+        TransportMap map = TransportMap.createTransportMap(FULL_METADATA, LAST_UPDATED_AT);
+
+        TransportMap saved = saveAndReload(map);
+
+        assertThat(saved.getId()).isEqualTo(map.getId());
+        assertThat(saved.getMapMetadata()).isEqualTo(FULL_METADATA);
+        assertThat(saved.getLastUpdatedAt()).isEqualTo(LAST_UPDATED_AT);
+    }
+
+    @Test
+    void shouldPersistTheLinesWithGeneratedIdsWhenTheMapIsNew() {
+        TransportMap saved = saveAndReload(newMapWithTwoLines());
+
+        assertThat(saved.lines()).extracting(Line::getExternalId, Line::getName, Line::getType, Line::getColors)
+                .containsExactlyInAnyOrder(
+                        tuple("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS),
+                        tuple("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS));
+        assertThat(saved.lines()).extracting(Line::getId).doesNotContainNull().doesNotHaveDuplicates();
+    }
+
+    @Test
+    void shouldAssignAVersionWhenTheMapIsNew() {
+        assertThat(saveAndReload(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT)).getVersion()).isNotNull();
+    }
+
+    @Test
+    void shouldReplaceTheWholeMetadataAndLastUpdateWhenAnExistingMapChanges() {
+        TransportMap existing = saveAndReload(TransportMap.createTransportMap(FULL_METADATA, LAST_UPDATED_AT));
+        existing.updateMetadata(OTHER_METADATA, LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.getId()).isEqualTo(existing.getId());
+        assertThat(updated.getMapMetadata()).isEqualTo(OTHER_METADATA);
+        assertThat(updated.getLastUpdatedAt()).isEqualTo(LATER);
+        assertThat(adapter.findBySource(SOURCE)).isEmpty();
+    }
+
+    @Test
+    void shouldInsertTheNewLineAndKeepTheIdsOfTheOthersWhenALineIsAdded() {
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        LineId firstId = existing.findLine("C1").getId();
+        LineId secondId = existing.findLine("C2").getId();
+        existing.addLine(Line.createLine("C3", FIRST_LINE_NAME, LineType.TRAM, null), LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.lines()).extracting(Line::getExternalId).containsExactlyInAnyOrder("C1", "C2", "C3");
+        assertThat(updated.findLine("C1").getId()).isEqualTo(firstId);
+        assertThat(updated.findLine("C2").getId()).isEqualTo(secondId);
+    }
+
+    @Test
+    void shouldUpdateTheLineKeepingItsIdWhenALineChanges() {
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        LineId firstId = existing.findLine("C1").getId();
+        existing.updateLine("C1", new LineChanges(SECOND_LINE_NAME, LineType.METRO, SECOND_LINE_COLORS), LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        Line line = updated.findLine("C1");
+        assertThat(line.getId()).isEqualTo(firstId);
+        assertThat(line.getName()).isEqualTo(SECOND_LINE_NAME);
+        assertThat(line.getType()).isEqualTo(LineType.METRO);
+        assertThat(line.getColors()).isEqualTo(SECOND_LINE_COLORS);
+        assertThat(updated.findLine("C2").getName()).isEqualTo(SECOND_LINE_NAME);
+    }
+
+    @Test
+    void shouldDeleteTheLineWhenALineIsRemoved() {
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        existing.removeLine("C1", LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.lines()).extracting(Line::getExternalId).containsExactly("C2");
+        assertThat(countLines()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldNotChangeOtherMapsWhenAMapIsSaved() {
+        persist(TransportMap.createTransportMap(OTHER_METADATA, List.of(
+                Line.createLine("M1", FIRST_LINE_NAME, LineType.METRO, FIRST_LINE_COLORS)), LAST_UPDATED_AT));
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        existing.removeLine("C1", LATER);
+
+        saveAndReload(existing);
+
+        TransportMap other = adapter.findBySource(OTHER_SOURCE).orElseThrow();
+        assertThat(other.lines()).extracting(Line::getExternalId).containsExactly("M1");
+        assertThat(other.getLastUpdatedAt()).isEqualTo(LAST_UPDATED_AT);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("modificationsOfAnExistingMap")
+    void shouldIncreaseTheVersionWhenAnExistingMapIsSaved(String scenario, Consumer<TransportMap> modification) {
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        Long versionBefore = existing.getVersion();
+        modification.accept(existing);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.getVersion()).isGreaterThan(versionBefore);
+    }
+
+    @Test
+    void shouldThrowMapAlreadyExistsExceptionWhenANewMapHasTheSourceOfAnotherMap() {
+        persist(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        TransportMap duplicated = TransportMap.createTransportMap(
+                new MapMetadata(SOURCE, "Another name", TIMEZONE, null, null), LAST_UPDATED_AT);
+
+        assertThatThrownBy(() -> adapter.save(duplicated)).isInstanceOf(MapAlreadyExistsException.class);
+    }
+
+    @Test
+    void shouldThrowMapAlreadyExistsExceptionWhenAnExistingMapTakesTheSourceOfAnotherMap() {
+        persist(TransportMap.createTransportMap(OTHER_METADATA, LAST_UPDATED_AT));
+        TransportMap existing = saveAndReload(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        existing.updateMetadata(new MapMetadata(OTHER_SOURCE, "Same source", TIMEZONE, null, null), LATER);
+
+        assertThatThrownBy(() -> adapter.save(existing)).isInstanceOf(MapAlreadyExistsException.class);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldThrowOptimisticLockingFailureExceptionWhenTheMapWasSavedByAnotherTransaction() {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.executeWithoutResult(status -> adapter.save(newMapWithTwoLines()));
+
+        try {
+            TransportMap first = transaction.execute(status -> adapter.findBySource(SOURCE).orElseThrow());
+            TransportMap second = transaction.execute(status -> adapter.findBySource(SOURCE).orElseThrow());
+            first.updateMetadata(FULL_METADATA, LATER);
+            second.updateMetadata(OTHER_METADATA, LATER);
+            transaction.executeWithoutResult(status -> adapter.save(first));
+
+            assertThatThrownBy(() -> transaction.executeWithoutResult(status -> adapter.save(second)))
+                    .isInstanceOf(OptimisticLockingFailureException.class);
+        } finally {
+            repository.deleteAll();
+        }
+    }
+
+    private static Stream<Arguments> modificationsOfAnExistingMap() {
+        return Stream.of(
+                Arguments.of("metadata change",
+                        (Consumer<TransportMap>) map -> map.updateMetadata(FULL_METADATA, LATER)),
+                Arguments.of("line change that does not touch lastUpdatedAt",
+                        (Consumer<TransportMap>) map -> map.addLine(
+                                Line.createLine("C3", FIRST_LINE_NAME, LineType.TRAM, null))));
+    }
+
+    private static TransportMap newMapWithTwoLines() {
+        return TransportMap.createTransportMap(METADATA, List.of(
+                Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS),
+                Line.createLine("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS)), LAST_UPDATED_AT);
+    }
+
+    private TransportMap saveAndReload(TransportMap map) {
+        adapter.save(map);
+        entityManager.flush();
+        entityManager.clear();
+        return adapter.findBySource(map.getMapMetadata().source()).orElseThrow();
+    }
+
+    private long countLines() {
+        return entityManager.createQuery("select count(l) from LineEntity l", Long.class).getSingleResult();
     }
 
     private static Stream<Arguments> sourcesThatDoNotMatch() {

@@ -34,7 +34,8 @@ class TransportMapTest {
             new MapMetadata(SOURCE, "Cercanias Madrid", ZoneId.of("Europe/Madrid"), null, null);
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
     private static final MapId MAP_ID = new MapId(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"));
-    private static final MapId OTHER_MAP_ID = new MapId(UUID.fromString("223e4567-e89b-12d3-a456-426614174000"));
+    private static final Long VERSION = 3L;
+    private static final MapId OTHER_MAP_ID =new MapId(UUID.fromString("223e4567-e89b-12d3-a456-426614174000"));
     private static final MapMetadata OTHER_METADATA =
             new MapMetadata(OTHER_SOURCE, "Metro Madrid",ZoneId.of("Europe/Madrid"), null, null);
     private static final MapMetadata FULL_METADATA =
@@ -174,26 +175,49 @@ class TransportMapTest {
     @MethodSource("invalidNullArgumentsForReconstitute")
     void shouldThrowNullPointerExceptionWhenMapIsReconstitutedWithNullArguments(String scenario,
                                                                                 MapId id,
+                                                                                Long version,
                                                                                 MapMetadata metadata,
                                                                                 Instant lastUpdatedAt,
                                                                                 Collection<Line> lines) {
-        assertThatThrownBy(() -> TransportMap.reconstitute(id, metadata, lastUpdatedAt, lines))
+        assertThatThrownBy(() -> TransportMap.reconstitute(id, version, metadata, lastUpdatedAt, lines))
                 .isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void shouldKeepIdMetadataAndLastUpdatedAtWhenMapIsReconstituted() {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
 
         assertThat(map.getId()).isEqualTo(MAP_ID);
         assertThat(map.getMapMetadata()).isEqualTo(METADATA);
         assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
     }
 
+    @Test
+    void shouldKeepVersionWhenMapIsReconstituted() {
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
+
+        assertThat(map.getVersion()).isEqualTo(VERSION);
+    }
+
+    @Test
+    void shouldHaveNoVersionWhenMapIsCreated() {
+        assertThat(TransportMap.createTransportMap(METADATA, NOW).getVersion()).isNull();
+    }
+
+    @Test
+    void shouldKeepVersionWhenMapIsModified() {
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
+
+        map.updateMetadata(OTHER_METADATA, LATER);
+        map.addLine(newLine(null, FIRST_EXTERNAL_ID), LATER);
+
+        assertThat(map.getVersion()).isEqualTo(VERSION);
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("lineViews")
     void shouldIndexEveryLineWhenMapIsReconstituted(String view, Function<TransportMap, Collection<Line>> lineView) {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID, SECOND_LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID, SECOND_LINE_WITH_ID));
 
         assertThat(lineView.apply(map)).containsExactlyInAnyOrder(LINE_WITH_ID, SECOND_LINE_WITH_ID);
     }
@@ -201,7 +225,7 @@ class TransportMapTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("lineViews")
     void shouldHaveNoLinesWhenMapIsReconstitutedFromEmptyLines(String view, Function<TransportMap, Collection<Line>> lineView) {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of());
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of());
 
         assertThat(lineView.apply(map)).isEmpty();
     }
@@ -210,21 +234,21 @@ class TransportMapTest {
     void shouldThrowIllegalArgumentExceptionWhenReconstitutedLineHasNoId() {
         List<Line> lines = List.of(LINE_WITHOUT_ID);
 
-        assertThatThrownBy(() -> TransportMap.reconstitute(MAP_ID, METADATA, NOW, lines))
+        assertThatThrownBy(() -> TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, lines))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("duplicatedPersistedLines")
     void shouldThrowDuplicateLineExceptionWhenMapIsReconstitutedFromDuplicatedLines(String scenario, List<Line> lines) {
-        assertThatThrownBy(() -> TransportMap.reconstitute(MAP_ID, METADATA, NOW, lines))
+        assertThatThrownBy(() -> TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, lines))
                 .isInstanceOf(DuplicateLineException.class);
     }
 
     @Test
     void shouldNotChangeReconstitutedMapWhenSourceLinesAreModifiedAfterReconstitution() {
         List<Line> sourceLines = new ArrayList<>(List.of(LINE_WITH_ID));
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, sourceLines);
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, sourceLines);
 
         sourceLines.add(SECOND_LINE_WITH_ID);
         sourceLines.remove(LINE_WITH_ID);
@@ -236,15 +260,15 @@ class TransportMapTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("mapsWithSameIdAndDifferentState")
     void shouldBeEqualWhenMapsHaveSameId(String scenario, TransportMap other) {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
 
         assertThat(map).isEqualTo(other);
     }
 
     @Test
     void shouldNotBeEqualWhenMapsHaveDifferentIdAndSameState() {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
-        TransportMap other = TransportMap.reconstitute(OTHER_MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap other = TransportMap.reconstitute(OTHER_MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
 
         assertThat(map).isNotEqualTo(other);
     }
@@ -252,7 +276,7 @@ class TransportMapTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("mapsWithSameIdAndDifferentState")
     void shouldHaveSameHashCodeWhenMapsHaveSameId(String scenario, TransportMap other) {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
 
         assertThat(map).hasSameHashCodeAs(other);
     }
@@ -260,7 +284,7 @@ class TransportMapTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("objectsThatAreNotMaps")
     void shouldNotBeEqualWhenComparedWithNullOrAnotherType(String scenario, Object other) {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
 
         assertThat(map).isNotEqualTo(other);
     }
@@ -308,7 +332,7 @@ class TransportMapTest {
 
     @Test
     void shouldReplaceWholeMetadataWhenMetadataIsUpdated() {
-        TransportMap map = TransportMap.reconstitute(MAP_ID, FULL_METADATA, NOW, List.of());
+        TransportMap map = TransportMap.reconstitute(MAP_ID, VERSION, FULL_METADATA, NOW, List.of());
 
         map.updateMetadata(METADATA, LATER);
 
@@ -829,7 +853,7 @@ class TransportMapTest {
     }
 
     private static TransportMap mapWithUpdatableLines() {
-        return TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(newLine(1L, SECOND_EXTERNAL_ID), newLine(2L, THIRD_EXTERNAL_ID)));
+        return TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(newLine(1L, SECOND_EXTERNAL_ID), newLine(2L, THIRD_EXTERNAL_ID)));
     }
 
 
@@ -879,7 +903,7 @@ class TransportMapTest {
     }
 
     private static TransportMap mapUpdatedAtNow() {
-        return TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID));
+        return TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
     }
 
     private static Stream<Arguments> invalidNullArgumentsForUpdateMetadata() {
@@ -897,11 +921,11 @@ class TransportMapTest {
 
     private static Stream<Arguments> mapsWithSameIdAndDifferentState() {
         return Stream.of(
-                Arguments.of("same state", TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(LINE_WITH_ID))),
-                Arguments.of("different metadata", TransportMap.reconstitute(MAP_ID, OTHER_METADATA, NOW, List.of(LINE_WITH_ID))),
-                Arguments.of("different lastUpdatedAt", TransportMap.reconstitute(MAP_ID, METADATA, LATER, List.of(LINE_WITH_ID))),
-                Arguments.of("different lines", TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of(SECOND_LINE_WITH_ID))),
-                Arguments.of("no lines", TransportMap.reconstitute(MAP_ID, METADATA, NOW, List.of())));
+                Arguments.of("same state", TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID))),
+                Arguments.of("different metadata", TransportMap.reconstitute(MAP_ID, VERSION, OTHER_METADATA, NOW, List.of(LINE_WITH_ID))),
+                Arguments.of("different lastUpdatedAt", TransportMap.reconstitute(MAP_ID, VERSION, METADATA, LATER, List.of(LINE_WITH_ID))),
+                Arguments.of("different lines", TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(SECOND_LINE_WITH_ID))),
+                Arguments.of("no lines", TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of())));
     }
 
     private static Stream<Arguments> objectsThatAreNotMaps() {
@@ -914,11 +938,12 @@ class TransportMapTest {
     private static Stream<Arguments> invalidNullArgumentsForReconstitute() {
         List<Line> lines = List.of(LINE_WITH_ID);
         return Stream.of(
-                Arguments.of("null id", null, METADATA, NOW, lines),
-                Arguments.of("null metadata", MAP_ID, null, NOW, lines),
-                Arguments.of("null lastUpdatedAt", MAP_ID, METADATA, null, lines),
-                Arguments.of("null lines", MAP_ID, METADATA, NOW, null),
-                Arguments.of("null line inside lines", MAP_ID, METADATA, NOW, Arrays.asList(LINE_WITH_ID, null)));
+                Arguments.of("null id", null, VERSION, METADATA, NOW, lines),
+                Arguments.of("null version", MAP_ID, null, METADATA, NOW, lines),
+                Arguments.of("null metadata", MAP_ID, VERSION, null, NOW, lines),
+                Arguments.of("null lastUpdatedAt", MAP_ID, VERSION, METADATA, null, lines),
+                Arguments.of("null lines", MAP_ID, VERSION, METADATA, NOW, null),
+                Arguments.of("null line inside lines", MAP_ID, VERSION, METADATA, NOW, Arrays.asList(LINE_WITH_ID, null)));
     }
 
     private static Stream<Arguments> duplicatedPersistedLines() {

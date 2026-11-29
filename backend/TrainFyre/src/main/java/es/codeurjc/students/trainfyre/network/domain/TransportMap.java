@@ -33,6 +33,10 @@ public class TransportMap {
     @Getter
     @EqualsAndHashCode.Include
     private final MapId id;
+    public Long getVersion() {
+        throw new UnsupportedOperationException();
+    }
+
     @Getter
     private MapMetadata mapMetadata;
     @Getter
@@ -75,7 +79,7 @@ public class TransportMap {
      * @throws IllegalArgumentException if any line has no id
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
-    public static TransportMap reconstitute(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+    public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(lines, "lines should not be null");
         lines.forEach(TransportMap::requirePersisted);
 

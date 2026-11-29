@@ -72,7 +72,7 @@ class DeleteLineServiceTest {
     void setUp() {
         deleteLineUseCase = new DeleteLineService(
                 transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
-        existingMap = TransportMap.reconstitute(MapId.generate(), METADATA, CREATED_AT, List.of(
+        existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT, List.of(
                 Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS),
                 Line.reconstitute(OTHER_LINE_ID, OTHER_EXTERNAL_ID, NAME, TYPE, COLORS)));
     }

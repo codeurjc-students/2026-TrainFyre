@@ -72,7 +72,7 @@ class UpdateLineServiceTest {
     void setUp() {
         updateLineUseCase = new UpdateLineService(
                 transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
-        existingMap = TransportMap.reconstitute(MapId.generate(), METADATA, CREATED_AT,
+        existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT,
                 List.of(Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS)));
     }
 

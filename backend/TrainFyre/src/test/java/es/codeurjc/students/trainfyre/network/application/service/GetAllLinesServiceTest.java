@@ -110,6 +110,6 @@ class GetAllLinesServiceTest {
     }
 
     private static TransportMap mapWith(Line... lines) {
-        return TransportMap.reconstitute(MapId.generate(), METADATA, CREATED_AT, List.of(lines));
+        return TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT, List.of(lines));
     }
 }

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -24,7 +25,11 @@ public class TransportMapJPARepository implements TransportMapPort {
 
     @Override
     public Optional<TransportMap> findBySource(DataSource source) {
-        throw new UnsupportedOperationException();
+
+        Objects.requireNonNull(source, "source should not be null");
+
+        return mapRepository.findByProviderAndExternalId(source.provider(), source.externalId()).map(TransportMapEntity::toDomain);
+
     }
 
     @Override

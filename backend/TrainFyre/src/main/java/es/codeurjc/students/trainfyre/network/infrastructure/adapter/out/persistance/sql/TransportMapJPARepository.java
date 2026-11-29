@@ -19,8 +19,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * SQL adapter of {@link TransportMapPort}. Only {@code findBySource} is implemented so far: the other
- * operations fail loudly with {@link UnsupportedOperationException} until their persistence exists.
+ * SQL adapter of {@link TransportMapPort}. Only {@code findBySource} and {@code save} are implemented so
+ * far: the other operations fail loudly with {@link UnsupportedOperationException} until their persistence
+ * exists.
  */
 @RequiredArgsConstructor
 @SecondaryAdapter
@@ -49,6 +50,18 @@ public class TransportMapJPARepository implements TransportMapPort {
         throw new UnsupportedOperationException();
     }
 
+    /**
+     * Inserts a map without version and updates one that has it, inserting, updating and deleting its lines
+     * to match. It flushes so a violation of the unique source surfaces here, not at commit, and it forces
+     * the version of an existing map to increase even when only its lines changed. The lines that are
+     * inserted get their ids in the database, but the given map is not updated with them: load it again to
+     * read them.
+     *
+     * @throws NullPointerException if {@code map} is {@code null}
+     * @throws MapAlreadyExistsException if another map has the same source
+     * @throws org.springframework.dao.OptimisticLockingFailureException if the map was saved by another
+     *         transaction since it was loaded
+     */
     @Override
     @Transactional
     public void save(TransportMap map) {
@@ -61,9 +74,17 @@ public class TransportMapJPARepository implements TransportMapPort {
                 entityManager.lock(managed, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
             }
         } catch (DataIntegrityViolationException e) {
+            if (!violatesSourceConstraint(e)) {
+                throw e;
+            }
             throw new MapAlreadyExistsException(
                     "a map with source " + map.getMapMetadata().source() + " already exists");
         }
+    }
+
+    private static boolean violatesSourceConstraint(DataIntegrityViolationException exception) {
+        String cause = exception.getMostSpecificCause().getMessage();
+        return cause != null && cause.contains(TransportMapEntity.SOURCE_CONSTRAINT);
     }
 
     @Override

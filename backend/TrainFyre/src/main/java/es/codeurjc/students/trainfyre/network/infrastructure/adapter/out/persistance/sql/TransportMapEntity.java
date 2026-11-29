@@ -33,13 +33,16 @@ import java.util.UUID;
 @Table(
         name = "transport_map",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_transport_map_source",
+                name = TransportMapEntity.SOURCE_CONSTRAINT,
                 columnNames = {"provider", "external_id"}
         )
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TransportMapEntity {
+
+    /** Name of the unique constraint on {@code (provider, external_id)}, so adapters can recognise its violation. */
+    static final String SOURCE_CONSTRAINT = "uk_transport_map_source";
 
     private static final int COUNTRY_LENGTH = 2;
     private static final int URL_LENGTH = 2048;

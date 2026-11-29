@@ -4,9 +4,13 @@ import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +28,7 @@ import java.util.UUID;
 public class TransportMapJPARepository implements TransportMapPort {
 
     private final TransportMapRepository mapRepository;
+    private final EntityManager entityManager;
 
     /**
      * Runs in a read-only transaction because rebuilding the map reads its lines, which are lazy.
@@ -45,8 +50,20 @@ public class TransportMapJPARepository implements TransportMapPort {
     }
 
     @Override
-    public void save(TransportMap entity) {
-        throw new UnsupportedOperationException();
+    @Transactional
+    public void save(TransportMap map) {
+        Objects.requireNonNull(map, "map should not be null");
+
+        boolean existing = map.getVersion() != null;
+        try {
+            TransportMapEntity managed = mapRepository.saveAndFlush(new TransportMapEntity(map));
+            if (existing) {
+                entityManager.lock(managed, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+            }
+        } catch (DataIntegrityViolationException e) {
+            throw new MapAlreadyExistsException(
+                    "a map with source " + map.getMapMetadata().source() + " already exists");
+        }
     }
 
     @Override

@@ -4,5 +4,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
 
-public interface TransportMapEntityRepository extends JpaRepository<TransportMapEntity, UUID> {
+public interface TransportMapRepository extends JpaRepository<TransportMapEntity, UUID> {
 }

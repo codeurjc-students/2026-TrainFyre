@@ -21,6 +21,9 @@ import java.util.Objects;
  * external id, which is always present. Both are unique within the map, and the map indexes its lines by
  * each of them. Lines can only be modified through this class.
  * <p>
+ * The {@code version} is the optimistic locking token of the persistence: it is {@code null} until the map
+ * is persisted, it is not part of the equality and no operation of the map changes it.
+ * <p>
  * The operations on an existing map that receive an {@code Instant now} reject one earlier than
  * {@code lastUpdatedAt}, accept one equal to it, and set it as the new {@code lastUpdatedAt} when they
  * succeed. An operation that is rejected leaves the map unchanged. Instances are not thread-safe.
@@ -71,8 +74,8 @@ public class TransportMap {
     }
 
     /**
-     * Rebuilds a map that was already persisted, so the id and the last update are given and every line
-     * must already have a {@link LineId}. The collection is copied.
+     * Rebuilds a map that was already persisted, so the id, the version and the last update are given and
+     * every line must already have a {@link LineId}. The collection is copied.
      *
      * @throws NullPointerException if any argument, or any line, is {@code null}
      * @throws IllegalArgumentException if any line has no id

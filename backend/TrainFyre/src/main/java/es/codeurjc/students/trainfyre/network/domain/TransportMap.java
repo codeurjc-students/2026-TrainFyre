@@ -33,10 +33,8 @@ public class TransportMap {
     @Getter
     @EqualsAndHashCode.Include
     private final MapId id;
-    public Long getVersion() {
-        throw new UnsupportedOperationException();
-    }
-
+    @Getter
+    private final Long version;
     @Getter
     private MapMetadata mapMetadata;
     @Getter
@@ -44,8 +42,9 @@ public class TransportMap {
     private final Map<LineId, Line> lines = new HashMap<>();
     private final Map<String, Line> linesByExternalId = new HashMap<>();
 
-    private TransportMap(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt) {
+    private TransportMap(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt) {
         this.id = id;
+        this.version = version;
         this.mapMetadata = mapMetadata;
         this.lastUpdatedAt = lastUpdatedAt;
     }
@@ -68,7 +67,7 @@ public class TransportMap {
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
     public static TransportMap createTransportMap(MapMetadata mapMetadata, Collection<Line> lines, Instant now) {
-        return build(MapId.generate(), mapMetadata, now, lines);
+        return build(MapId.generate(), null, mapMetadata, now, lines);
     }
 
     /**
@@ -80,10 +79,11 @@ public class TransportMap {
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
     public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+        Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
         lines.forEach(TransportMap::requirePersisted);
 
-        return build(id, mapMetadata, lastUpdatedAt, lines);
+        return build(id, version, mapMetadata, lastUpdatedAt, lines);
     }
 
     /**
@@ -234,13 +234,13 @@ public class TransportMap {
         remove(findLine(externalId), now);
     }
 
-    private static TransportMap build(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+    private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
         Objects.requireNonNull(lastUpdatedAt, "last updated at should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
 
-        TransportMap map = new TransportMap(id, mapMetadata, lastUpdatedAt);
+        TransportMap map = new TransportMap(id, version, mapMetadata, lastUpdatedAt);
         lines.forEach(map::index);
         return map;
     }

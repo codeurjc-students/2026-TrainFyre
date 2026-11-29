@@ -303,14 +303,21 @@ class TransportMapJPARepositoryIntegrationTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("modificationsOfAnExistingMap")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void shouldIncreaseTheVersionWhenAnExistingMapIsSaved(String scenario, Consumer<TransportMap> modification) {
-        TransportMap existing = saveAndReload(newMapWithTwoLines());
-        Long versionBefore = existing.getVersion();
-        modification.accept(existing);
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.executeWithoutResult(status -> adapter.save(newMapWithTwoLines()));
 
-        TransportMap updated = saveAndReload(existing);
+        try {
+            TransportMap existing = transaction.execute(status -> adapter.findBySource(SOURCE).orElseThrow());
+            modification.accept(existing);
+            transaction.executeWithoutResult(status -> adapter.save(existing));
 
-        assertThat(updated.getVersion()).isGreaterThan(versionBefore);
+            TransportMap updated = transaction.execute(status -> adapter.findBySource(SOURCE).orElseThrow());
+            assertThat(updated.getVersion()).isGreaterThan(existing.getVersion());
+        } finally {
+            repository.deleteAll();
+        }
     }
 
     @Test

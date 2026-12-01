@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
+import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
@@ -359,6 +360,77 @@ class TransportMapJPARepositoryIntegrationTest {
         } finally {
             repository.deleteAll();
         }
+    }
+
+    @Test
+    void shouldReturnMapWithItsMetadataAndLastUpdateWhenIdMatches() {
+        TransportMap saved = persist(TransportMap.createTransportMap(FULL_METADATA, LAST_UPDATED_AT));
+
+        TransportMap found = adapter.findById(saved.getId().value(), TransportMap.class);
+
+        assertThat(found.getId()).isEqualTo(saved.getId());
+        assertThat(found.getMapMetadata()).isEqualTo(FULL_METADATA);
+        assertThat(found.getLastUpdatedAt()).isEqualTo(LAST_UPDATED_AT);
+    }
+
+    @Test
+    void shouldReturnMapWithItsLinesAndVersionWhenIdMatches() {
+        TransportMap saved = persist(newMapWithTwoLines());
+
+        TransportMap found = adapter.findById(saved.getId().value(), TransportMap.class);
+
+        assertThat(found.lines()).extracting(Line::getExternalId, Line::getName, Line::getType, Line::getColors)
+                .containsExactlyInAnyOrder(
+                        tuple("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS),
+                        tuple("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS));
+        assertThat(found.lines()).extracting(Line::getId).doesNotContainNull();
+        assertThat(found.getVersion()).isNotNull();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldReturnMapWithItsLinesWhenTheCallerHasNoTransactionAndTheIdMatches() {
+        TransportMap saved = persist(newMapWithTwoLines());
+
+        try {
+            TransportMap found = adapter.findById(saved.getId().value(), TransportMap.class);
+
+            assertThat(found.lines()).extracting(Line::getExternalId).containsExactlyInAnyOrder("C1", "C2");
+        } finally {
+            repository.deleteAll();
+        }
+    }
+
+    @Test
+    void shouldReturnOnlyTheMapWithTheIdWhenThereAreOtherMaps() {
+        persist(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        TransportMap other = persist(TransportMap.createTransportMap(OTHER_METADATA, LAST_UPDATED_AT));
+
+        assertThat(adapter.findById(other.getId().value(), TransportMap.class).getId()).isEqualTo(other.getId());
+    }
+
+    @Test
+    void shouldThrowMapNotFoundExceptionWhenNoMapHasTheId() {
+        persist(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        UUID unknownId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> adapter.findById(unknownId, TransportMap.class))
+                .isInstanceOf(MapNotFoundException.class);
+    }
+
+    @Test
+    void shouldThrowMapNotFoundExceptionWhenTheMapWasDeleted() {
+        TransportMap saved = persist(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        deleteAndFlush(saved);
+
+        assertThatThrownBy(() -> adapter.findById(saved.getId().value(), TransportMap.class))
+                .isInstanceOf(MapNotFoundException.class);
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenTheIdToFindIsNull() {
+        assertThatThrownBy(() -> adapter.findById(null, TransportMap.class))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test

@@ -1,11 +1,15 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response;
 
 import es.codeurjc.students.trainfyre.common.SliceResponse;
+import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * A map without its lines, as the API shows it in a slice. It never exposes the persistence version.
+ */
 public record TransportMapSummaryResponse(
         UUID id,
         String provider,
@@ -18,10 +22,25 @@ public record TransportMapSummaryResponse(
 ) {
 
     public static TransportMapSummaryResponse from(TransportMap map) {
-        throw new UnsupportedOperationException();
+        MapMetadata metadata = map.getMapMetadata();
+
+        return new TransportMapSummaryResponse(
+                map.getId().value(),
+                metadata.source().provider(),
+                metadata.source().externalId(),
+                metadata.name(),
+                metadata.timezone().getId(),
+                metadata.country(),
+                metadata.website() != null ? metadata.website().toString() : null,
+                map.getLastUpdatedAt()
+        );
     }
 
     public static SliceResponse<TransportMapSummaryResponse> fromSlice(SliceResponse<TransportMap> slice) {
-        throw new UnsupportedOperationException();
+        return new SliceResponse<>(
+                slice.content().stream().map(TransportMapSummaryResponse::from).toList(),
+                slice.page(),
+                slice.hasNext()
+        );
     }
 }

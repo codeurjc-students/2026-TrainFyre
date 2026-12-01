@@ -10,7 +10,7 @@ import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
 import { LOCAL_ZONE } from '../../lib/browser'
 import shared from '../../styles/shared.module.css'
-import { emptyFilters, filterIncidences } from '../../model'
+import { emptyFilters, filterIncidences, isActive } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable } from './IncidenceTable'
 
@@ -24,8 +24,11 @@ export function IncidenceList() {
     const network = useResource('network', loadNetwork)
     const [filters, setFilters] = useState<Filters>({ ...emptyFilters })
     const [page, setPage] = useState(0)
+    const [onlyActive, setOnlyActive] = useState(true)
+    const [now] = useState(() => new Date())
 
-    const filtered = filterIncidences(resource.data ?? [], filters)
+    const matching = filterIncidences(resource.data ?? [], filters)
+    const filtered = onlyActive ? matching.filter(item => isActive(item, now)) : matching
     const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_LENGTH) - 1)
     const currentPage = Math.min(page, lastPage)
     const visible = filtered.slice(currentPage * PAGE_LENGTH, (currentPage + 1) * PAGE_LENGTH)
@@ -54,6 +57,7 @@ export function IncidenceList() {
                 rows={visible}
                 maps={network.data}
                 total={resource.data?.length ?? 0}
+                title={onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'}
                 filteredCount={filtered.length}
                 page={currentPage}
                 lastPage={lastPage}
@@ -63,11 +67,14 @@ export function IncidenceList() {
     }
 
     return (
-        <>
+        <div className={shared.stack}>
             <Heading
                 title="Incidencias"
                 actions={
                     <>
+                        <Button onClick={() => { setOnlyActive(active => !active); setPage(0) }}>
+                            {onlyActive ? 'Ver el historial' : 'Ver solo las vigentes'}
+                        </Button>
                         <Button onClick={resource.reload}>Actualizar</Button>
                         {admin && (
                             <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
@@ -75,21 +82,17 @@ export function IncidenceList() {
                     </>
                 }
             >
-                Consulta el estado de la red. Fechas mostradas en {LOCAL_ZONE}.
+                {onlyActive ? 'Lo que está pasando ahora en la red.' : 'Todas las incidencias publicadas.'}{' '}
+                Fechas mostradas en {LOCAL_ZONE}.
             </Heading>
 
-            <IncidenceFilters filters={filters} onChange={change} onClear={clear} />
+            <IncidenceFilters filters={filters} onChange={change} onClear={clear} admin={admin} />
 
             {filters.from && filters.to && filters.from > filters.to && (
                 <Notice error>La fecha inicial es posterior a la final.</Notice>
             )}
 
             {results()}
-
-            <p className={`${shared.muted} ${shared.small}`}>
-                MVP: se consultan todas las páginas para aplicar filtros globales en el navegador.
-                Los catálogos de mapas y líneas todavía no están disponibles.
-            </p>
-        </>
+        </div>
     )
 }

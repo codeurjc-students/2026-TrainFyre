@@ -56,5 +56,5 @@ export {
     terminals,
 } from './network'
 export type { LineStatus, NetworkDescription } from './network'
-export { DIAGRAM_WIDTH, layoutLanes } from './diagram'
+export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'

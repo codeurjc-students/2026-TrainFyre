@@ -5,7 +5,7 @@ import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
 import { StatusBlock } from '../../components/StatusBlock'
-import { SeverityBadge } from '../../components/ui/Badge'
+import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useIsAdmin } from '../../hooks/useAuth'
@@ -15,11 +15,15 @@ import {
     describeNetwork,
     displayDate,
     durationLabel,
+    incidenceEnd,
+    severityLabels,
+    timeLabel,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
 import styles from './Incidences.module.css'
 
+import type { ReactNode } from 'react'
 import type { Incidence, TransportMap } from '../../model'
 
 interface IncidencePageProps {
@@ -27,35 +31,53 @@ interface IncidencePageProps {
     readonly edit?: boolean
 }
 
-function IncidenceDetail({ item, maps }: { readonly item: Incidence, readonly maps: TransportMap[] }) {
+interface IncidenceDetailProps {
+    readonly item: Incidence
+    readonly maps: TransportMap[]
+    /** Solo para administración: acciones y el identificador, que no le sirve a un viajero. */
+    readonly actions?: ReactNode
+    readonly identifier?: string
+}
+
+function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailProps) {
     const network = describeNetwork(item.affectedNetwork, maps)
 
+    const { severity } = item.classification
+    const instant = item.occurrence.duration === 'PT0S'
+
     return (
-        <div className={shared.detailGrid}>
-            <Card as="article">
-                <SeverityBadge severity={item.classification.severity} />
-                <h2>Qué está ocurriendo</h2>
-                <p className={shared.preserve}>{item.description.summary}</p>
-                <dl className={styles.facts}>
-                    <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
-                    <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
-                    <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
-                </dl>
-            </Card>
-            <Card as="aside">
-                <h2>Red afectada</h2>
-                <p className={styles.mapTitle}>{network.mapName}</p>
+        <div className={shared.stack}>
+            <section className={`${styles.verdict} ${styles[`tone-${severity}`]}`} aria-label="Veredicto">
+                <SeverityMark kind={severity} size={44} />
+                <div className={styles.verdictText}>
+                    <p className={styles.severity}>{severityLabels[severity]}</p>
+                    <h1>{item.description.name}</h1>
+                    {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
+                </div>
                 <div className={styles.lines}>
                     {network.lines.map(({ externalId, label, line }) => (
                         <span
                             className={styles.lineTag}
                             key={externalId}
-                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}`, borderColor: `#${line.color}` } : undefined}
+                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}` } : undefined}
                         >
                             {line ? label : `Línea ${label}`}
                         </span>
                     ))}
                 </div>
+                {actions && <div className={styles.actions}>{actions}</div>}
+            </section>
+
+            <Card as="article">
+                <h2>Qué está ocurriendo</h2>
+                <p className={shared.preserve}>{item.description.summary}</p>
+                <dl className={styles.facts}>
+                    {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
+                    <dt>Red</dt><dd>{network.mapName}</dd>
+                    <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
+                    <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
+                    <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
+                </dl>
             </Card>
         </div>
     )
@@ -88,19 +110,24 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
         <>
             <Link className={styles.back} to="/incidencias">← Volver a incidencias</Link>
 
-            <Heading
-                title={edit ? 'Editar incidencia' : item.description.name}
-                actions={!edit && admin ? (
-                    <>
-                        <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
-                        <Action danger onClick={remove}>Eliminar</Action>
-                    </>
-                ) : undefined}
-            >
-                {edit ? 'Actualiza los datos publicados.' : `Identificador: ${id}`}
-            </Heading>
-
-            {edit ? <IncidenceEditor initial={item} /> : <IncidenceDetail item={item} maps={network.data ?? []} />}
+            {edit ? (
+                <>
+                    <Heading title="Editar incidencia">Actualiza los datos publicados.</Heading>
+                    <IncidenceEditor initial={item} />
+                </>
+            ) : (
+                <IncidenceDetail
+                    item={item}
+                    maps={network.data ?? []}
+                    identifier={admin ? id : undefined}
+                    actions={admin ? (
+                        <>
+                            <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
+                            <Action danger onClick={remove}>Eliminar</Action>
+                        </>
+                    ) : undefined}
+                />
+            )}
         </>
     )
 }

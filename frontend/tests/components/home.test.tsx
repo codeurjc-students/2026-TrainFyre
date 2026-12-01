@@ -128,7 +128,8 @@ describe('pantalla de estado de la red', () => {
         const l6 = screen.getByRole('article', { name: 'Línea L6' })
 
         expect(within(l6).getByText(/Moderada\./)).toBeInTheDocument()
-        expect(within(l6).getByText(/Aviso 01 · hasta las/)).toBeInTheDocument()
+        expect(within(l6).getByText(/Aviso 01/)).toBeInTheDocument()
+        expect(within(l6).getByText(/Hasta las/)).toBeInTheDocument()
         expect(within(l6).getByRole('link', { name: /Ver incidencia/ }))
             .toHaveAttribute('href', `/incidencias/${delay.id}`)
 
@@ -158,7 +159,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('heading', { name: 'Tus líneas hoy', level: 1 })).toBeInTheDocument()
         expect(screen.getByText('1 línea de tus líneas tiene una incidencia vigente.')).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Mis líneas' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Resto de la red' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Otras líneas con incidencias' })).toBeInTheDocument()
         expect(screen.queryByRole('link', { name: 'Crea una cuenta' })).not.toBeInTheDocument()
     })
 
@@ -259,7 +260,7 @@ describe('piezas del esquema', () => {
         expect(svg?.querySelectorAll('path, circle').length).toBeGreaterThan(0)
     })
 
-    it('recorta el nombre largo del destino en el esquema y no inventa destino si no puede leerlo', () => {
+    it('repite la placa de cada línea en los dos extremos del carril, sin rótulos que recortar', () => {
         const long = line(1, '101', 'L1', 'Línea 1: Estación de Chamartín-Clara Campoamor - Aeropuerto Adolfo Suárez')
         const circular = line(2, '102', 'L2', 'Circular')
         const statuses = lineStatuses({ ...metro, lines: [long, circular] }, [], NOW)
@@ -267,8 +268,17 @@ describe('piezas del esquema', () => {
         const { container } = render(<NetworkDiagram name="Metro" statuses={statuses} mine={new Set()} />)
         const labels = [...container.querySelectorAll('text')].map(text => text.textContent)
 
-        expect(labels).toContain('Estación de Chamartín-Clara…')
-        expect(labels).toContain('Circular')
+        expect(labels).toEqual(['L1', 'L1', 'L2', 'L2'])
+    })
+
+    it('cubre con la gravedad todo el carril de la línea afectada', () => {
+        const { container } = render(
+            <NetworkDiagram name="Metro" statuses={lineStatuses(metro, [delay], NOW)} mine={new Set()} />,
+        )
+        const casing = container.querySelector('path[class*="casing"]')
+
+        expect(casing?.getAttribute('d')).toMatch(/^M84 /)
+        expect(casing?.getAttribute('d')).toMatch(/L516 /)
     })
 
     it('resume en el esquema qué líneas tienen incidencia', () => {
@@ -336,5 +346,121 @@ describe('detalle de incidencia con catálogo', () => {
 
         expect(screen.getByText('Metro')).toBeInTheDocument()
         expect(screen.getByText('L6')).toBeInTheDocument()
+    })
+})
+
+describe('lista de incidencias vigentes', () => {
+    const active = incidence('00000000-0000-4000-8000-000000000b01', ['106'], 'HIGH')
+    const old: Incidence = {
+        ...incidence('00000000-0000-4000-8000-000000000b02', ['101'], 'LOW', 'PT1H'),
+        occurrence: { timestamp: '2026-10-01T09:00:00Z', duration: 'PT1H' },
+    }
+
+    async function listPage() {
+        const { IncidenceList } = await import('../../src/pages/incidences/IncidenceList')
+
+        resource.mockImplementation(((key: string) => ({
+            data: key === 'network' ? [metro] : [active, old],
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        return IncidenceList
+    }
+
+    it('empieza por las incidencias vigentes y permite ver el historial', async () => {
+        const events = userEvent.setup()
+        const IncidenceList = await listPage()
+
+        render(<IncidenceList />)
+
+        expect(screen.getByRole('heading', { name: 'Incidencias vigentes' })).toBeInTheDocument()
+        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+
+        expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
+        expect(screen.getByText('2 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Ver solo las vigentes' })).toBeInTheDocument()
+    })
+
+    it('muestra los filtros por identificador externo solo a los administradores', async () => {
+        const IncidenceList = await listPage()
+
+        render(<IncidenceList />)
+
+        expect(screen.queryByLabelText('ID externo del mapa')).not.toBeInTheDocument()
+
+        cleanup()
+        signIn([])
+        publishSession({
+            id: '00000000-0000-4000-8000-000000000001',
+            token: 'token',
+            deadline: Date.now() + 60_000,
+            user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
+        })
+        render(<IncidenceList />)
+
+        expect(screen.getByLabelText('ID externo del mapa')).toBeInTheDocument()
+        expect(screen.getByLabelText('ID externo de línea')).toBeInTheDocument()
+    })
+})
+
+describe('veredicto del detalle', () => {
+    async function detail(item: Incidence) {
+        const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
+
+        resource.mockImplementation(((key: string) => ({
+            data: key === 'network' ? [metro] : item,
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        render(<IncidencePage id={item.id} />)
+    }
+
+    it('lleva la gravedad, el nombre, la hora de fin y las líneas en un panel', async () => {
+        await detail(delay)
+
+        const panel = screen.getByRole('region', { name: 'Veredicto' })
+
+        expect(within(panel).getByText('Moderada')).toBeInTheDocument()
+        expect(within(panel).getByRole('heading', { name: 'Aviso 01' })).toBeInTheDocument()
+        expect(within(panel).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(panel).getByText('L6')).toBeInTheDocument()
+    })
+
+    it('no promete hora de fin en un aviso instantáneo y oculta el identificador a quien no administra', async () => {
+        await detail(notice)
+
+        expect(screen.queryByText(/Hasta las/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/Identificador/)).not.toBeInTheDocument()
+    })
+})
+
+describe('detalle para administración', () => {
+    it('ofrece las acciones y el identificador solo a un administrador', async () => {
+        const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
+
+        publishSession({
+            id: '00000000-0000-4000-8000-000000000001',
+            token: 'token',
+            deadline: Date.now() + 60_000,
+            user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
+        })
+        resource.mockImplementation(((key: string) => ({
+            data: key === 'network' ? [metro] : delay,
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        render(<IncidencePage id={delay.id} />)
+
+        expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', `/incidencias/${delay.id}/editar`)
+        expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
+        expect(screen.getByText(delay.id)).toBeInTheDocument()
     })
 })

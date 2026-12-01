@@ -1,15 +1,4 @@
 /* Filtros */
-.summary {
-    display: flex;
-    align-items: center;
-    min-height: var(--target);
-    margin-bottom: var(--space-3);
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    font-weight: 700;
-    cursor: pointer;
-}
-
 .filters {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -88,20 +77,51 @@
     .table td:first-child { font-size: var(--text-base); padding-bottom: var(--space-2); }
 }
 
-/* Detalle */
-.mapTitle { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; }
+/* Detalle: el veredicto es un panel de señal, como en la pantalla de la red. */
+.verdict {
+    --panel-bg: var(--signal);
+    --panel-fg: #ffffff;
+    --mark-ink: var(--panel-bg);
 
-.lines { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
-
-.lineTag {
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface-quiet);
-    border: 2px solid var(--line);
-    border-radius: var(--radius-control);
-    font-weight: 700;
-    font-size: var(--text-sm);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+        "mark text"
+        "lines lines";
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-5);
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border: var(--border-panel) solid var(--surface);
+    outline: 2px solid var(--panel-bg);
+    border-radius: var(--radius-panel);
 }
 
+.verdict > svg { grid-area: mark; color: var(--panel-fg); }
+.verdictText { grid-area: text; min-width: 0; }
+.verdictText h1 { margin: var(--space-1) 0; font-size: var(--text-3xl); }
+.severity { margin: 0; font-weight: 800; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
+.until { margin: 0; font-size: var(--text-lg); font-weight: 800; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.lines { grid-area: lines; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.tone-INFORMATIONAL { --panel-bg: var(--sev-informational-bg); --panel-fg: var(--sev-informational-fg); }
+.tone-LOW { --panel-bg: var(--sev-low-bg); --panel-fg: var(--sev-low-fg); outline-color: var(--ink); }
+.tone-MODERATE { --panel-bg: var(--sev-moderate-bg); --panel-fg: var(--sev-moderate-fg); }
+.tone-HIGH { --panel-bg: var(--sev-high-bg); --panel-fg: var(--sev-high-fg); }
+.tone-CRITICAL { --panel-bg: var(--sev-critical-bg); --panel-fg: var(--sev-critical-fg); outline-style: double; outline-width: 4px; }
+
+.lineTag {
+    padding: var(--space-1) var(--space-3);
+    border: 3px solid var(--surface);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 800;
+}
 .facts {
     display: grid;
     grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr);

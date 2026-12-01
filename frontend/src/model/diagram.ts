@@ -2,6 +2,7 @@
  * Esquema de líneas generado en el cliente. Todavía no hay paradas ni geometría en la API,
  * así que cada línea es un carril: los carriles nunca se cruzan (no se insinúan transbordos)
  * y se doblan a 45° en bloques, como un haz de líneas de un diagrama de metro.
+ * Cada carril lleva su placa con el código en los dos extremos, para no tener que seguirlo.
  */
 export interface Point {
     x: number
@@ -13,10 +14,10 @@ export interface Lane {
     points: Point[]
     /** Centro del tramo final, donde se marca una incidencia. */
     mark: Point
-    /** Posición de la placa con el código de la línea. */
+    /** Centro de la placa del extremo izquierdo. */
     plate: Point
-    /** Inicio del rótulo de destino. */
-    label: Point
+    /** Centro de la placa del extremo derecho. */
+    endPlate: Point
 }
 
 export interface DiagramLayout {
@@ -25,12 +26,14 @@ export interface DiagramLayout {
     lanes: Lane[]
 }
 
-export const DIAGRAM_WIDTH = 1000
-const LEFT = 56
-const BEND_X = 330
-const RIGHT = 700
-const GAP = 46
-const MARGIN = 40
+export const DIAGRAM_WIDTH = 600
+export const PLATE_WIDTH = 72
+export const PLATE_HEIGHT = 44
+const LEFT = 84
+const BEND_X = 210
+const RIGHT = 516
+const GAP = 52
+const MARGIN = 36
 const BEND = 56
 const BLOCKS = 3
 
@@ -59,8 +62,8 @@ export function layoutLanes(count: number): DiagramLayout {
         return {
             points,
             mark: { x: (bendEnd + RIGHT) / 2, y: end },
-            plate: { x: LEFT, y },
-            label: { x: RIGHT + 14, y: end },
+            plate: { x: LEFT - PLATE_WIDTH / 2, y },
+            endPlate: { x: RIGHT + PLATE_WIDTH / 2, y: end },
         }
     })
 

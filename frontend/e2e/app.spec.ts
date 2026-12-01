@@ -52,6 +52,13 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
 
     await page.goto('/incidencias')
 
+    // Por defecto solo se listan las vigentes; esta incidencia ya terminó.
+    await expect(
+        page.getByRole('heading', { name: 'Incidencias vigentes' }),
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Ver el historial' }).click()
+
     await expect(
         page.getByRole('link', { name: INCIDENCE_NAME }),
     ).toBeVisible()

@@ -1,11 +1,11 @@
 import { useId } from 'react'
 
-import { DIAGRAM_WIDTH, layoutLanes, severityLabels, terminals } from '../../model'
+import { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes, severityLabels } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import styles from './NetworkDiagram.module.css'
 
 import type { CSSProperties } from 'react'
-import type { Lane, LineStatus, Severity } from '../../model'
+import type { Lane, LineStatus, Point, Severity } from '../../model'
 
 interface NetworkDiagramProps {
     readonly name: string
@@ -16,9 +16,8 @@ interface NetworkDiagramProps {
 
 const STROKE_STRONG = 14
 const STROKE_FAINT = 6
-const CASING = 30
-const MARK_SIZE = 30
-const LABEL_MAX = 28
+const CASING = 34
+const MARK_SIZE = 34
 
 const TONES: Record<Severity, string> = {
     CRITICAL: 'critical',
@@ -32,13 +31,6 @@ function pathOf(lane: Lane): string {
     return lane.points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`).join(' ')
 }
 
-function labelOf(status: LineStatus): string {
-    const ends = terminals(status.line.longName)
-    const label = ends ? `${ends[0]} – ${ends[1]}` : status.line.longName
-
-    return label.length > LABEL_MAX ? `${label.slice(0, LABEL_MAX - 1)}…` : label
-}
-
 function toneStyle(severity: Severity): CSSProperties {
     const tone = TONES[severity]
 
@@ -46,6 +38,33 @@ function toneStyle(severity: Severity): CSSProperties {
         color: `var(--sev-${tone}-fg)`,
         ['--mark-ink' as string]: `var(--sev-${tone}-bg)`,
     }
+}
+
+interface PlateProps {
+    readonly at: Point
+    readonly status: LineStatus
+}
+
+/** Placa con el código de la línea; se repite en los dos extremos del carril. */
+function Plate({ at, status }: PlateProps) {
+    const { line } = status
+
+    return (
+        <g>
+            <rect
+                className={styles.plate}
+                x={at.x - PLATE_WIDTH / 2}
+                y={at.y - PLATE_HEIGHT / 2}
+                width={PLATE_WIDTH}
+                height={PLATE_HEIGHT}
+                rx="11"
+                fill={`#${line.color}`}
+            />
+            <text className={styles.code} x={at.x} y={at.y + 9} textAnchor="middle" fill={`#${line.textColor}`}>
+                {line.shortName}
+            </text>
+        </g>
+    )
 }
 
 interface LaneViewProps {
@@ -67,7 +86,7 @@ function LaneView({ status, lane, strong, index }: LaneViewProps) {
             {severity && (
                 <path
                     className={styles.casing}
-                    d={`M${lane.mark.x - 90} ${lane.mark.y}H${lane.mark.x + 90}`}
+                    d={pathOf(lane)}
                     stroke={`var(--sev-${tone}-bg)`}
                     strokeWidth={CASING}
                 />
@@ -83,44 +102,24 @@ function LaneView({ status, lane, strong, index }: LaneViewProps) {
                 opacity={strong ? 1 : 0.7}
             />
 
-            <rect
-                className={styles.plate}
-                x={lane.plate.x - 6}
-                y={lane.plate.y - 20}
-                width="66"
-                height="40"
-                rx="10"
-                fill={`#${line.color}`}
-            />
-            <text
-                className={styles.code}
-                x={lane.plate.x + 27}
-                y={lane.plate.y + 8}
-                textAnchor="middle"
-                fill={`#${line.textColor}`}
-            >
-                {line.shortName}
-            </text>
-
-            <text className={strong ? styles.label : styles.labelFaint} x={lane.label.x} y={lane.label.y + 6}>
-                {labelOf(status)}
-            </text>
+            <Plate at={lane.plate} status={status} />
+            <Plate at={lane.endPlate} status={status} />
 
             {severity && (
                 <g
                     transform={`translate(${lane.mark.x - MARK_SIZE / 2} ${lane.mark.y - MARK_SIZE / 2})`}
                     style={toneStyle(severity)}
                 >
-                  <g className={styles.mark}>
-                    <circle
-                        className={styles.disc}
-                        cx={MARK_SIZE / 2}
-                        cy={MARK_SIZE / 2}
-                        r={MARK_SIZE / 2 + 5}
-                        fill={`var(--sev-${tone}-bg)`}
-                    />
-                    <SeverityMark kind={severity} size={MARK_SIZE} />
-                  </g>
+                    <g className={styles.mark}>
+                        <circle
+                            className={styles.disc}
+                            cx={MARK_SIZE / 2}
+                            cy={MARK_SIZE / 2}
+                            r={MARK_SIZE / 2 + 5}
+                            fill={`var(--sev-${tone}-bg)`}
+                        />
+                        <SeverityMark kind={severity} size={MARK_SIZE} />
+                    </g>
                 </g>
             )}
         </g>
@@ -141,7 +140,7 @@ export function NetworkDiagram({ name, statuses, mine }: NetworkDiagramProps) {
         : ' Ninguna línea tiene incidencias vigentes.'
 
     return (
-        <div className={styles.scroll} tabIndex={0} role="region" aria-label={`Esquema de ${name}`}>
+        <div className={styles.frame} role="group" aria-label={`Esquema de ${name}`}>
             <svg
                 className={styles.svg}
                 viewBox={`0 0 ${DIAGRAM_WIDTH} ${layout.height}`}

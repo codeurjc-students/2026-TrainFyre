@@ -328,6 +328,7 @@ describe('páginas de incidencias', () => {
 
         render(<IncidenceList />)
 
+        await userEventApi.click(screen.getByRole('button', { name: 'Ver el historial' }))
         await userEventApi.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'Mantenimiento')
         await userEventApi.click(screen.getByRole('button', { name: 'Siguiente' }))
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()

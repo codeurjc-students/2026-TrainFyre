@@ -167,7 +167,7 @@ describe('esquema de carriles', () => {
 
         expect(lanes).toHaveLength(count)
 
-        for (const x of [60, 200, 330, 400, 500, 640, 700]) {
+        for (const x of [84, 150, 210, 260, 400, 516]) {
             const ys = lanes.map(lane => yAt(lane.points, x))
 
             expect([...ys].sort((a, b) => a - b)).toEqual(ys)
@@ -176,15 +176,19 @@ describe('esquema de carriles', () => {
         }
     })
 
-    it('coloca la marca de incidencia en el tramo final de cada carril', () => {
+    it('coloca la marca de incidencia en el tramo final y una placa en cada extremo del carril', () => {
         const { lanes } = layoutLanes(4)
 
         for (const lane of lanes) {
+            const first = lane.points[0]
             const last = lane.points.at(-1)!
 
             expect(lane.mark.y).toBe(last.y)
-            expect(lane.label.y).toBe(last.y)
             expect(lane.mark.x).toBeLessThan(last.x)
+            expect(lane.plate.y).toBe(first.y)
+            expect(lane.plate.x).toBeLessThan(first.x)
+            expect(lane.endPlate.y).toBe(last.y)
+            expect(lane.endPlate.x).toBeGreaterThan(last.x)
         }
     })
 

@@ -1,15 +1,13 @@
-.scroll {
-    overflow-x: auto;
+.frame {
     background: var(--surface);
     border: 3px solid var(--ink);
     border-radius: var(--radius-panel);
 }
 
-/* En pantallas estrechas el esquema conserva su tamaño legible y se desplaza. */
+/* El esquema escala a cualquier ancho: sin rótulos que recortar ni desplazamiento lateral. */
 .svg {
     display: block;
     width: 100%;
-    min-width: 760px;
     height: auto;
 }
 
@@ -42,15 +40,7 @@
 
 .code {
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 800;
 }
 
-.label, .labelFaint {
-    font-family: var(--font-text);
-    font-size: 17px;
-    font-weight: 700;
-    fill: var(--ink);
-}
-
-.labelFaint { fill: var(--muted); font-weight: 400; }

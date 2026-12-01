@@ -12,6 +12,7 @@ import type { Incidence, TransportMap } from '../../model'
 interface IncidenceTableProps {
     readonly rows: Incidence[]
     readonly total: number
+    readonly title: string
     readonly filteredCount: number
     readonly page: number
     readonly lastPage: number
@@ -23,6 +24,7 @@ interface IncidenceTableProps {
 export function IncidenceTable({
     rows,
     total,
+    title,
     filteredCount,
     page,
     lastPage,
@@ -32,7 +34,7 @@ export function IncidenceTable({
     return (
         <Card flush>
             <div className={`${shared.split} ${styles.heading}`}>
-                <h2>Todas las incidencias</h2>
+                <h2>{title}</h2>
                 <Badge>{filteredCount} de {total} incidencias</Badge>
             </div>
 

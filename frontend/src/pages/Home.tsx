@@ -11,6 +11,7 @@ import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
 import { bySeverity, lineStatuses, subscribedLineIds, timeLabel } from '../model'
+import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
 
 import type { Incidence, LineStatus, Subscription, TransportMap } from '../model'
@@ -59,6 +60,8 @@ function NetworkView({ maps, incidences, subscriptions, now, onRefresh }: Networ
     const statuses = lineStatuses(map, incidences, now)
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
+    const affectedOthers = others.filter(status => status.severity)
+    const quiet = others.filter(status => !status.severity)
     const signedIn = subscriptions !== undefined
 
     return (
@@ -67,7 +70,7 @@ function NetworkView({ maps, incidences, subscriptions, now, onRefresh }: Networ
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 <p className={styles.summary}>{summaryOf(mine, statuses, signedIn)}</p>
                 <p className={styles.meta}>
-                    {map.name} · actualizado a las {timeLabel(now)}{' '}
+                    <span>Actualizado a las {timeLabel(now)}</span>
                     <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
                 </p>
 
@@ -88,23 +91,38 @@ function NetworkView({ maps, incidences, subscriptions, now, onRefresh }: Networ
             </header>
 
             <section className={styles.rail} aria-label="Estado de las líneas">
-                {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
-
                 {mine.length > 0 && (
                     <>
                         <h2>Mis líneas</h2>
                         <div className={styles.list}>
-                            {mine.map(status => <LinePanel key={status.line.id} status={status} />)}
+                            {mine.map(status => (
+                                <LinePanel key={status.line.id} status={status} compact={!status.severity} />
+                            ))}
                         </div>
                     </>
                 )}
 
-                <h2>{mine.length > 0 ? 'Resto de la red' : 'Líneas'}</h2>
-                <div className={styles.list}>
-                    {others.map(status => (
-                        <LinePanel key={status.line.id} status={status} compact={!status.severity} />
-                    ))}
-                </div>
+                {affectedOthers.length > 0 && (
+                    <>
+                        <h2>{mine.length > 0 ? 'Otras líneas con incidencias' : 'Líneas con incidencias'}</h2>
+                        <div className={styles.list}>
+                            {affectedOthers.map(status => <LinePanel key={status.line.id} status={status} />)}
+                        </div>
+                    </>
+                )}
+
+                {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
+
+                {quiet.length > 0 && (
+                    <details className={styles.quiet}>
+                        <summary className={shared.disclosure}>
+                            {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
+                        </summary>
+                        <div className={styles.list}>
+                            {quiet.map(status => <LinePanel key={status.line.id} status={status} compact />)}
+                        </div>
+                    </details>
+                )}
             </section>
 
             <section className={styles.diagram} aria-label="Esquema de la red">

@@ -32,3 +32,32 @@
 }
 
 .stack { display: grid; gap: var(--space-5); }
+
+/* Resumen de un <details>: un chevron que gira al abrirse, para que se vea que se despliega. */
+.disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--target);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.disclosure::-webkit-details-marker { display: none; }
+
+.disclosure::after {
+    content: "";
+    width: 0.6em;
+    height: 0.6em;
+    margin: 0 var(--space-2);
+    border-right: 3px solid currentColor;
+    border-bottom: 3px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 120ms ease-out;
+}
+
+details[open] > .disclosure::after { transform: rotate(-135deg); }

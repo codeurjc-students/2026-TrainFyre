@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T16:51:43.662Z",
+  "title": "Design System: TrainFyre",
+  "extensions": {
+    "colorMeta": {
+      "signal-navy": {
+        "role": "neutral",
+        "displayName": "Signal Navy",
+        "canonical": "#0d1728",
+        "tonalRamp": [
+          "#172236",
+          "#263c61",
+          "#33558e",
+          "#3e6dbd",
+          "#6b8ecb",
+          "#99b0d7",
+          "#c4d1e6",
+          "#eef1f7"
+        ]
+      },
+      "alert-orange": {
+        "role": "primary",
+        "displayName": "Alert Orange",
+        "canonical": "#dc4a27",
+        "tonalRamp": [
+          "#3c1910",
+          "#6d2a1a",
+          "#a13920",
+          "#d84623",
+          "#de7157",
+          "#e49d8c",
+          "#edc6bd",
+          "#f9eeec"
+        ]
+      },
+      "alert-orange-deep": {
+        "role": "primary",
+        "displayName": "Alert Orange Deep",
+        "canonical": "#b53719",
+        "tonalRamp": [
+          "#3d180f",
+          "#6f2818",
+          "#a4371d",
+          "#dc431f",
+          "#e26f54",
+          "#e79b89",
+          "#eec6bc",
+          "#f9eeeb"
+        ]
+      },
+      "link-ember": {
+        "role": "primary",
+        "displayName": "Link Ember",
+        "canonical": "#a93519",
+        "tonalRamp": [
+          "#3d1910",
+          "#6e2918",
+          "#a3381e",
+          "#db4521",
+          "#e07055",
+          "#e69c8a",
+          "#eec6bc",
+          "#f9eeeb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#17243b",
+        "tonalRamp": [
+          "#192334",
+          "#2a3c5d",
+          "#395688",
+          "#476eb5",
+          "#728fc4",
+          "#9db0d3",
+          "#c6d1e4",
+          "#eef1f6"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#5f6d82",
+        "tonalRamp": [
+          "#22252b",
+          "#3a424c",
+          "#535e6e",
+          "#6a7a91",
+          "#8c98a9",
+          "#aeb6c2",
+          "#d0d4da",
+          "#f1f2f4"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f4f6fa",
+        "tonalRamp": [
+          "#1b2232",
+          "#2e3c59",
+          "#3f5582",
+          "#4f6ead",
+          "#788fbe",
+          "#a1b0cf",
+          "#c9d1e2",
+          "#eff1f6"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dde3ec",
+        "tonalRamp": [
+          "#1e252f",
+          "#334054",
+          "#475b7a",
+          "#5a77a1",
+          "#8096b5",
+          "#a7b4c9",
+          "#ccd3df",
+          "#f0f2f5"
+        ]
+      },
+      "focus-blue": {
+        "role": "accent",
+        "displayName": "Focus Blue",
+        "canonical": "#3185d5",
+        "tonalRamp": [
+          "#12273a",
+          "#1d446a",
+          "#25629c",
+          "#2b80d0",
+          "#5d9cd9",
+          "#8fb9e1",
+          "#bfd6eb",
+          "#ecf2f8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings inside cards."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Paragraphs and table content."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and field labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-residual",
+        "value": "0 4px 18px #17243b03",
+        "purpose": "Nearly invisible shadow on cards; separation comes from the hairline border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "background .15s, transform .15s",
+        "purpose": "State change on buttons; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "1000px"
+      },
+      {
+        "name": "phone",
+        "value": "700px"
+      },
+      {
+        "name": "small-phone",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main call to action; the only place orange is used as a fill.",
+      "html": "<button class=\"ds-btn-primary\">Acceder</button>",
+      "css": ".ds-btn-primary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:12px 18px;border:1px solid transparent;border-radius:10px;background:#dc4a27;color:#fff;font:650 .86rem/1.25 inherit;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:#b53719}.ds-btn-primary:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary actions on light surfaces.",
+      "html": "<button class=\"ds-btn-secondary\">Salir</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:12px 18px;border:1px solid #cbd5e2;border-radius:10px;background:#fff;color:#24364d;font:650 .86rem/1.25 inherit;cursor:pointer;transition:background .15s}.ds-btn-secondary:hover{background:#edf2f7}.ds-btn-secondary:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Form control with label above and muted help text below.",
+      "html": "<label class=\"ds-field\"><span>Usuario</span><input class=\"ds-input\" placeholder=\"nombre\" /><small>Entre 3 y 30 caracteres.</small></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px}.ds-field>span{font-size:.86rem;font-weight:650}.ds-field small{color:#5f6d82;line-height:1.5;font-size:.83rem}.ds-input{width:100%;min-height:45px;padding:11px 12px;border:1px solid #bdc9d9;border-radius:9px;background:#fff;color:#17243b;font:inherit}.ds-input:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Header navigation; the current page is a tinted pill.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Inicio</a><a href=\"#\" aria-current=\"page\">Incidencias</a></nav>",
+      "css": ".ds-nav{display:flex;gap:8px}.ds-nav a{padding:10px 14px;border-radius:10px;color:#5f6d82;font-size:.88rem;text-decoration:none}.ds-nav a[aria-current=\"page\"]{background:#f0f3f8;color:#0d1728;font-weight:650}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+    },
+    {
+      "name": "Severity Badge",
+      "kind": "chip",
+      "refersTo": "badge-severity",
+      "description": "Disruption severity; always carries its label as text.",
+      "html": "<span class=\"ds-badge ds-badge-critical\">Crítica</span> <span class=\"ds-badge ds-badge-low\">Baja</span>",
+      "css": ".ds-badge{display:inline-block;padding:6px 10px;border-radius:20px;font-size:.7rem;font-weight:700}.ds-badge-critical{background:#ffe0e8;color:#991c37}.ds-badge-low{background:#ddf4e8;color:#27604c}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White container with hairline border and residual shadow.",
+      "html": "<div class=\"ds-card\"><h2>Metro L1</h2><p>Servicio con retrasos.</p></div>",
+      "css": ".ds-card{background:#fff;border:1px solid #dde3ec;border-radius:18px;padding:26px;box-shadow:0 4px 18px #17243b03}.ds-card h2{margin:0 0 16px;font-size:1.3rem;letter-spacing:-.025em;color:#17243b}.ds-card p{margin:0;line-height:1.7;color:#5f6d82}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Platform Board",
+    "overview": "TrainFyre reads like the information board on a station platform: one dark signal-navy, one orange that means attention, and large, plain type understood at a glance by someone standing with a phone. The clarity of a departures board comes first; the approachability of a pocket map comes second and never reduces legibility.",
+    "keyCharacteristics": [
+      "Flat, hairline-separated surfaces on a cool off-white page.",
+      "One brand accent (alert orange) plus a navy anchor.",
+      "Rounded but not bubbly: 9-10px controls, 18px cards, 26px hero.",
+      "Inter Variable everywhere with tight tracking on large headings.",
+      "Touch-friendly controls (44px minimum) and a reduced-motion override."
+    ],
+    "rules": [
+      {
+        "name": "The One Orange Rule",
+        "body": "Orange means brand or act here. It never doubles as a severity color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Color Alone Rule",
+        "body": "Severity and line identity are always paired with text, never carried by color alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tight Heading Rule",
+        "body": "Large headings use strongly negative letter-spacing; small text never does.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces are flat at rest. Separation comes from hairlines and tone, not shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the page flat and hairline-separated; use tone, not shadow, for hierarchy.",
+      "Do keep controls at least 44px tall and keep the 3px focus-blue ring on every interactive element.",
+      "Do pair every severity and every line with text, never color alone.",
+      "Do keep orange for brand and primary action only.",
+      "Do honor prefers-reduced-motion (already global)."
+    ],
+    "donts": [
+      "Don't let the product look like a generic operator portal or corporate transport-company site.",
+      "Don't make it childish or toy-like; the tone must stay dependable for critical information.",
+      "Don't settle for a generic look: the product must be recognizable on its own through a distinctive identity.",
+      "Don't introduce nested cards, gradient text or decorative effects that slow reading on a platform.",
+      "Don't rely on color alone to separate lines or severities."
+    ]
+  }
+}

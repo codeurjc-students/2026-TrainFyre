@@ -41,11 +41,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -53,10 +50,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.net.URI;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -84,11 +79,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         JwtConfiguration.class,
         NimbusAccessTokenIssuer.class,
         AuthenticatedUserJwtConverter.class,
-        TransportMapControllerIntegrationTest.FixedClockConfiguration.class
+        FixedClockConfiguration.class
 })
 class TransportMapControllerIntegrationTest {
 
-    private static final Instant NOW = Instant.now();
+    private static final Instant NOW = FixedClockConfiguration.NOW;
     private static final String MAP_ID_TEXT = "123e4567-e89b-12d3-a456-426614174000";
     private static final UUID MAP_ID = UUID.fromString(MAP_ID_TEXT);
     private static final String BASE_PATH = "/api/v2/maps";
@@ -106,16 +101,6 @@ class TransportMapControllerIntegrationTest {
             {"metadata": %s,
              "lines": [{"externalId": "C1", "name": {"shortName": "C1", "longName": "Cercanías C1"}, "type": "RAIL"}]}
             """.formatted(METADATA_JSON);
-
-    @TestConfiguration
-    static class FixedClockConfiguration {
-
-        @Bean
-        @Primary
-        Clock fixedClock() {
-            return Clock.fixed(NOW, ZoneOffset.UTC);
-        }
-    }
 
     @Autowired
     private MockMvc mockMvc;

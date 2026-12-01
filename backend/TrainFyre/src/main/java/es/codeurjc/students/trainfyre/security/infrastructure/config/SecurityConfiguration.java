@@ -56,6 +56,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/users").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/incidences").permitAll()
                         .requestMatchers("/api/v1/incidences/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, "/api/v2/maps/**").permitAll()
+                        .requestMatchers("/api/v2/maps/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )

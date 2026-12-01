@@ -2,19 +2,32 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.*;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.CreateIncidenceUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.DeleteIncidenceUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetAllIncidencesPaginatedUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetIncidenceByIdUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.DeleteIncidenceCommand;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetAllIncidencesPaginatedQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetIncidenceByIdQuery;
-import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
-import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.CreateIncidenceRequest;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.UpdateIncidenceRequest;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceResponse;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
@@ -24,7 +37,6 @@ import java.util.UUID;
 @RequestMapping("/api/v2/incidences")
 public class IncidenceController {
 
-
     private final CreateIncidenceUseCase createIncidenceUseCase;
     private final GetAllIncidencesPaginatedUseCase getAllIncidencesPaginatedUseCase;
     private final GetIncidenceByIdUseCase getIncidenceByIdUseCase;
@@ -33,33 +45,33 @@ public class IncidenceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UUID createIncidence(@RequestBody CreateIncidenceCommand createIncidenceCommand) {
-        return createIncidenceUseCase.execute(createIncidenceCommand);
+    public IncidenceCreatedResponse createIncidence(@Valid @RequestBody CreateIncidenceRequest request) {
+        return new IncidenceCreatedResponse(createIncidenceUseCase.execute(request.toCommand()));
     }
 
     @GetMapping
-    public PagedResponse<Incidence> getAllIncidencesPaginated(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "300") int size){
-        Pageable pageable = new Pageable(page, size);
-        GetAllIncidencesPaginatedQuery getAllIncidencesPaginatedQuery = new GetAllIncidencesPaginatedQuery(pageable);
-        return getAllIncidencesPaginatedUseCase.execute(getAllIncidencesPaginatedQuery);
+    public PagedResponse<IncidenceResponse> getAllIncidencesPaginated(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "300") int size
+    ) {
+        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size));
+        return IncidenceResponse.fromPage(getAllIncidencesPaginatedUseCase.execute(query));
     }
 
     @GetMapping("/{id}")
-    public IncidenceDetails getIncidenceById(@PathVariable("id") UUID id){
-        GetIncidenceByIdQuery getIncidenceByIdQuery = new GetIncidenceByIdQuery(id);
-        return getIncidenceByIdUseCase.execute(getIncidenceByIdQuery);
+    public IncidenceResponse getIncidenceById(@PathVariable("id") UUID id) {
+        return IncidenceResponse.from(id, getIncidenceByIdUseCase.execute(new GetIncidenceByIdQuery(id)));
     }
 
-   @PutMapping("/{id}")
-   @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Void updateIncidence(@PathVariable("id") UUID id, @RequestBody UpdateIncidenceRequest updateIncidenceRequest){
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Void updateIncidence(@PathVariable("id") UUID id, @Valid @RequestBody UpdateIncidenceRequest request) {
+        return updateIncidenceUseCase.execute(request.toCommand(id));
+    }
 
-        return updateIncidenceUseCase.execute(updateIncidenceRequest.toCommand(id));
-   }
-
-   @DeleteMapping("/{id}")
-   @ResponseStatus(HttpStatus.NO_CONTENT)
-   public Void deleteIncidence(@PathVariable("id") UUID id){
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Void deleteIncidence(@PathVariable("id") UUID id) {
         return deleteIncidenceUseCase.execute(new DeleteIncidenceCommand(id));
-   }
+    }
 }

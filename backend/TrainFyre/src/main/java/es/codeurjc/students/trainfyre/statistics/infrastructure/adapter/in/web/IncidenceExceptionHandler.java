@@ -1,19 +1,26 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.NoSuchElementException;
+
 /**
- * Translates the errors of the incidence controller into problem details.
+ * Translates the errors of the incidence controller into problem details. The messages come from the domain
+ * and the persistence adapter and are safe to show.
  */
 @RestControllerAdvice(assignableTypes = IncidenceController.class)
 public class IncidenceExceptionHandler {
 
-    public ProblemDetail handleNotFound(java.util.NoSuchElementException exception) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    @ExceptionHandler(NoSuchElementException.class)
+    public ProblemDetail handleNotFound(NoSuchElementException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleInvalidValue(IllegalArgumentException exception) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 }

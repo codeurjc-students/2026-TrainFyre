@@ -18,14 +18,25 @@ public record IncidenceResponse(
 ) {
 
     public static IncidenceResponse from(Incidence incidence) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return from(incidence.getId(), incidence.getIncidenceDetails());
     }
 
     public static IncidenceResponse from(UUID id, IncidenceDetails details) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new IncidenceResponse(
+                id,
+                AffectedNetworkResponse.from(details.affectedNetwork()),
+                OccurrenceResponse.from(details.occurrence()),
+                DescriptionResponse.from(details.description()),
+                ClassificationResponse.from(details.classification())
+        );
     }
 
     public static PagedResponse<IncidenceResponse> fromPage(PagedResponse<Incidence> page) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new PagedResponse<>(
+                page.content().stream().map(IncidenceResponse::from).toList(),
+                page.page(),
+                page.size(),
+                page.totalElements()
+        );
     }
 }

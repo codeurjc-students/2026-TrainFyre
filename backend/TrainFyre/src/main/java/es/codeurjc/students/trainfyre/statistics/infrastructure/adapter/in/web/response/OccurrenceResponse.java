@@ -8,6 +8,6 @@ import java.time.ZonedDateTime;
 public record OccurrenceResponse(ZonedDateTime timestamp, Duration duration) {
 
     public static OccurrenceResponse from(Occurrence occurrence) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new OccurrenceResponse(occurrence.timestamp(), occurrence.duration());
     }
 }

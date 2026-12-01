@@ -7,6 +7,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 public record ClassificationResponse(Severity severity, Cause cause) {
 
     public static ClassificationResponse from(Classification classification) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new ClassificationResponse(classification.severity(), classification.cause());
     }
 }

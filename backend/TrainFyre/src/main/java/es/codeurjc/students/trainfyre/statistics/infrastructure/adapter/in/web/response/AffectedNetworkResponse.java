@@ -7,6 +7,6 @@ import java.util.List;
 public record AffectedNetworkResponse(String provider, String mapExternalId, List<String> lineExternalIds) {
 
     public static AffectedNetworkResponse from(AffectedNetwork network) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new AffectedNetworkResponse(network.provider(), network.mapExternalId(), network.lineExternalIds());
     }
 }

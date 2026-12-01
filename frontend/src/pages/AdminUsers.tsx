@@ -5,7 +5,9 @@ import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Heading } from '../components/Heading'
 import { Notice } from '../components/Notice'
+import { Card } from '../components/ui/Card'
 import { isUuid, text, validateNewCredentials } from '../model'
+import shared from '../styles/shared.module.css'
 
 export function AdminUsers() {
     const navigate = useNavigate()
@@ -21,8 +23,8 @@ export function AdminUsers() {
                 La gestión de otras cuentas requiere habilitar también el rol ADMIN en esa política.
             </Notice>
 
-            <div className="detail-grid">
-                <section className="card">
+            <div className={shared.detailGrid}>
+                <Card as="section">
                     <h2>Buscar por UUID</h2>
                     <Form label="Abrir cuenta" onSubmit={async data => {
                         const id = text(data, 'id').trim()
@@ -35,10 +37,10 @@ export function AdminUsers() {
                             <input name="id" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
                         </Field>
                     </Form>
-                    <p className="muted small">No existe un endpoint para listar todos los usuarios.</p>
-                </section>
+                    <p className={`${shared.muted} ${shared.small}`}>No existe un endpoint para listar todos los usuarios.</p>
+                </Card>
 
-                <section className="card">
+                <Card as="section">
                     <h2>Crear usuario</h2>
                     <Form label="Crear usuario" onSubmit={async data => {
                         const { username, password } = validateNewCredentials(data)
@@ -60,8 +62,8 @@ export function AdminUsers() {
                             <input name="confirmation" required type="password" minLength={12} maxLength={128} autoComplete="new-password" />
                         </Field>
                     </Form>
-                    <p className="muted small">El backend asigna USER a las cuentas nuevas.</p>
-                </section>
+                    <p className={`${shared.muted} ${shared.small}`}>El backend asigna USER a las cuentas nuevas.</p>
+                </Card>
             </div>
         </>
     )

@@ -1,5 +1,6 @@
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
+import { LinePicker } from '../../components/LinePicker'
 import { Notice } from '../../components/Notice'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
@@ -8,6 +9,8 @@ import {
     localInput,
     makeSubscription,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
+import styles from './Account.module.css'
 
 import type { Day, Subscription } from '../../model'
 
@@ -28,11 +31,9 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
             label={initial ? 'Guardar alerta' : 'Añadir alerta'}
             onSubmit={async data => onSave(makeSubscription(data, initial))}
         >
-            <Field label="IDs de líneas" hint="Separados por comas. Por ahora la API no permite indicar el mapa.">
-                <input name="lines" required defaultValue={initial?.lines.join(', ') ?? ''} />
-            </Field>
+            <LinePicker selected={initial?.lines ?? []} />
 
-            <div className="form-grid">
+            <div className={shared.formGrid}>
                 <Field label="Desde las">
                     <input name="startTime" type="time" step="1" required defaultValue={initial ? clock(initial.startTime) : '07:00:00'} />
                 </Field>
@@ -41,7 +42,7 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
                 </Field>
             </div>
 
-            <fieldset className="days">
+            <fieldset className={styles.days}>
                 <legend>Días de la semana</legend>
                 {(Object.entries(dayLabels) as [Day, string][]).map(([day, label]) => (
                     <label className="check" key={day}>

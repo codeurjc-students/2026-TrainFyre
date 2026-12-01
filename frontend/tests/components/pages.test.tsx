@@ -60,13 +60,14 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
+/** Todos los recursos devuelven `data`, salvo el catálogo de la red, que llega vacío. */
 function loaded<T>(data: T) {
-    resource.mockReturnValue({
-        data,
+    resource.mockImplementation(((key: string) => ({
+        data: key === 'network' ? [] : data,
         error: '',
         loading: false,
         reload: vi.fn(),
-    })
+    })) as typeof useResource)
 }
 
 describe('páginas de cuenta y administración', () => {
@@ -100,7 +101,8 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo')
         expect(screen.getByRole('button', { name: 'Guardar alerta' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
-        expect(screen.getByText('Líneas 1, 2')).toBeInTheDocument()
+        expect(screen.getByText('Línea 1')).toBeInTheDocument()
+        expect(screen.getByText('Línea 2')).toBeInTheDocument()
     })
 
     it('valida y envía la creación de usuarios desde administración', async () => {
@@ -165,6 +167,7 @@ describe('páginas de cuenta y administración', () => {
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         vi.stubGlobal('confirm', vi.fn(() => true))
         Element.prototype.scrollIntoView = vi.fn()
+        loaded(user)
         render(<SubscriptionsSection id={id} user={user} onChanged={() => {}} />)
 
         await userEventApi.click(screen.getByRole('button', { name: 'Editar' }))

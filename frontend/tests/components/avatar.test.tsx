@@ -63,7 +63,7 @@ describe('Avatar', () => {
     it('deja un marco en blanco sin imagen en su versión grande', () => {
         const { container } = render(<Avatar large />)
 
-        expect(container.querySelector('span.avatar.large.empty')).toHaveAttribute('aria-hidden', 'true')
+        expect(container.querySelector('span[class*="empty"]')).toHaveAttribute('aria-hidden', 'true')
         expect(container.querySelector('img')).toBeNull()
     })
 
@@ -72,7 +72,8 @@ describe('Avatar', () => {
         const image = container.querySelector('img')
 
         expect(image).toHaveAttribute('src', PNG_DATA_URL)
-        expect(image).toHaveClass('avatar', 'large')
+        expect(image?.className).toMatch(/avatar/)
+        expect(image?.className).toMatch(/large/)
         expect(image).toHaveAttribute('alt', '')
     })
 })
@@ -92,7 +93,7 @@ describe('Avatar en la cabecera', () => {
         signIn()
         const { container } = render(<SiteHeader />)
 
-        await waitFor(() => expect(container.querySelector('img.avatar')).toHaveAttribute('src', PNG_DATA_URL))
+        await waitFor(() => expect(container.querySelector('img[class*="avatar"]')).toHaveAttribute('src', PNG_DATA_URL))
         expect(avatar).toHaveBeenCalledWith('me', expect.any(AbortSignal))
     })
 
@@ -103,7 +104,7 @@ describe('Avatar en la cabecera', () => {
         const { container } = render(<SiteHeader />)
 
         await waitFor(() => expect(avatar).toHaveBeenCalled())
-        expect(container.querySelector('.avatar')).toBeNull()
+        expect(container.querySelector('[class*="avatar"]')).toBeNull()
         expect(screen.getByRole('link', { name: 'pablo' })).toBeInTheDocument()
     })
 })

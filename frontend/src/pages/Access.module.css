@@ -1,0 +1,11 @@
+.layout {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-6) var(--space-7);
+    align-items: start;
+    max-width: 62rem;
+    margin: var(--space-6) auto;
+}
+
+.intro { padding-top: var(--space-3); }
+.intro h1 { margin-top: 0; }

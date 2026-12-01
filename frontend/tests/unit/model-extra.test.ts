@@ -158,3 +158,26 @@ describe('validateNewCredentials', () => {
         expect(() => validateNewCredentials(form({ ...valid, password: 'corta', confirmation: 'corta' }))).toThrow()
     })
 })
+
+describe('líneas de una suscripción desde el selector', () => {
+    function form(lines: string[]): FormData {
+        const data = new FormData()
+
+        for (const line of lines) data.append('lines', line)
+
+        data.set('startTime', '07:00')
+        data.set('endTime', '09:00')
+        data.set('days', 'MONDAY')
+        data.set('expiration', '2099-11-03T10:20:30')
+
+        return data
+    }
+
+    it('lee varias líneas marcadas del formulario', () => {
+        expect(makeSubscription(form(['3', '9'])).lines).toEqual([3, 9])
+    })
+
+    it('exige al menos una línea marcada', () => {
+        expect(() => makeSubscription(form([]))).toThrow(/al menos una línea/)
+    })
+})

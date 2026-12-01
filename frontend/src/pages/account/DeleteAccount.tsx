@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router'
 
 import { api, logout, notify } from '../../api'
 import { Action } from '../../components/Action'
+import { Card } from '../../components/ui/Card'
 
 interface DeleteAccountProps {
     readonly username: string
@@ -27,7 +28,7 @@ export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
     }
 
     return (
-        <section className="card danger-zone">
+        <Card as="section" danger>
             <h2>Eliminar cuenta</h2>
             <p>
                 Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer.
@@ -35,6 +36,6 @@ export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
             <Action danger onClick={remove}>
                 {own ? 'Eliminar mi cuenta' : 'Eliminar esta cuenta'}
             </Action>
-        </section>
+        </Card>
     )
 }

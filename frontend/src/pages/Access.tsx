@@ -7,8 +7,12 @@ import { api, login } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Notice } from '../components/Notice'
+import { ButtonLink } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
 import { messageOf, text, validateNewCredentials } from '../model'
+import shared from '../styles/shared.module.css'
+import styles from './Access.module.css'
 
 interface AccessProps {
     readonly register?: boolean
@@ -83,11 +87,11 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
 
 function AlreadySignedIn({ username }: { readonly username: string }) {
     return (
-        <div className="card narrow">
+        <Card narrow>
             <h1>Ya has iniciado sesión</h1>
             <p>Estás conectado como {username}.</p>
-            <Link className="button primary" to="/cuenta">Ir a mi cuenta</Link>
-        </div>
+            <ButtonLink variant="primary" to="/cuenta">Ir a mi cuenta</ButtonLink>
+        </Card>
     )
 }
 
@@ -114,18 +118,17 @@ export function Access({ register = false }: AccessProps) {
     }
 
     return (
-        <section className="auth-layout">
-            <div className="auth-intro">
-                <span className="eyebrow">BIENVENIDO A TRAINFYRE</span>
+        <section className={styles.layout}>
+            <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
                 <p>Gestiona tu cuenta y configura tus preferencias de incidencias.</p>
-                <p className="muted">
+                <p className={shared.muted}>
                     La sesión se mantiene únicamente mientras esta página permanezca abierta.
                     Al recargar o caducar tendrás que identificarte nuevamente.
                 </p>
             </div>
 
-            <div className="card">
+            <Card>
                 <h2>{register ? 'Crear una cuenta' : 'Iniciar sesión'}</h2>
 
                 {created && (
@@ -142,13 +145,13 @@ export function Access({ register = false }: AccessProps) {
                     <AccessFields register={register} creating={creating} />
                 </Form>
 
-                <p className="muted">
+                <p className={shared.muted}>
                     {register ? '¿Ya tienes una cuenta? ' : '¿Todavía no tienes cuenta? '}
                     <Link to={register ? '/acceso' : '/registro'}>
                         {register ? 'Inicia sesión' : 'Regístrate'}
                     </Link>
                 </p>
-            </div>
+            </Card>
         </section>
     )
 }

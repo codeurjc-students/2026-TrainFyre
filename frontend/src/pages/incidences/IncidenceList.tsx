@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 
 import { loadIncidences } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
+import { StatusBlock } from '../../components/StatusBlock'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
 import { LOCAL_ZONE } from '../../lib/browser'
+import shared from '../../styles/shared.module.css'
 import { emptyFilters, filterIncidences } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable } from './IncidenceTable'
@@ -39,7 +41,7 @@ export function IncidenceList() {
 
     function results() {
         if (resource.loading) {
-            return <output className="card status-block">Cargando todas las páginas de incidencias…</output>
+            return <StatusBlock card>Cargando todas las páginas de incidencias…</StatusBlock>
         }
 
         if (resource.error) {
@@ -64,13 +66,9 @@ export function IncidenceList() {
                 title="Incidencias"
                 actions={
                     <>
-                        <button className="button secondary" onClick={resource.reload}>
-                            Actualizar
-                        </button>
+                        <Button onClick={resource.reload}>Actualizar</Button>
                         {admin && (
-                            <Link className="button primary" to="/incidencias/nueva">
-                                Nueva incidencia
-                            </Link>
+                            <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
                         )}
                     </>
                 }
@@ -86,7 +84,7 @@ export function IncidenceList() {
 
             {results()}
 
-            <p className="muted small">
+            <p className={`${shared.muted} ${shared.small}`}>
                 MVP: se consultan todas las páginas para aplicar filtros globales en el navegador.
                 Los catálogos de mapas y líneas todavía no están disponibles.
             </p>

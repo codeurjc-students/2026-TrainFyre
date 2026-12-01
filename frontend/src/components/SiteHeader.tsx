@@ -5,6 +5,7 @@ import { useAuth, useIsAdmin } from '../hooks/useAuth'
 import { useAvatar } from '../hooks/useAvatar'
 import { Avatar } from './Avatar'
 import { LogoMark } from './Logo'
+import { Button, ButtonLink } from './ui/Button'
 import styles from './SiteHeader.module.css'
 
 function HeaderAvatar() {
@@ -38,15 +39,15 @@ export function SiteHeader() {
                             {/* La clave reinicia la carga del avatar al cambiar de usuario. */}
                             <HeaderAvatar key={session.id} />
                             <Link className={styles.user} to="/cuenta">{session.user.username}</Link>
-                            <button className="button secondary compact" onClick={() => {
+                            <Button compact onClick={() => {
                                 logout()
                                 navigate('/')
                             }}>
                                 Salir
-                            </button>
+                            </Button>
                         </>
                     ) : (
-                        <Link className="button primary compact" to="/acceso">Acceder</Link>
+                        <ButtonLink variant="primary" compact to="/acceso">Acceder</ButtonLink>
                     )}
                 </div>
             </div>

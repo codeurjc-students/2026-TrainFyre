@@ -1,6 +1,6 @@
-import { Link } from 'react-router'
-
 import { useAuth } from '../hooks/useAuth'
+import { ButtonLink } from './ui/Button'
+import { Card } from './ui/Card'
 
 import type { ReactNode } from 'react'
 
@@ -18,21 +18,21 @@ export function Require({ children, admin = false }: RequireProps) {
 
     if (!session) {
         return (
-            <div className="card narrow">
+            <Card narrow>
                 <h1>Inicia sesión</h1>
                 <p>Necesitas una cuenta para acceder a esta sección.</p>
-                <Link className="button primary" to="/acceso">Iniciar sesión</Link>
-            </div>
+                <ButtonLink variant="primary" to="/acceso">Iniciar sesión</ButtonLink>
+            </Card>
         )
     }
 
     if (admin && !session.user.roles?.includes('ADMIN')) {
         return (
-            <div className="card narrow">
+            <Card narrow>
                 <h1>Acceso restringido</h1>
                 <p>Esta sección requiere el rol de administrador.</p>
-                <Link className="button secondary" to="/">Volver al inicio</Link>
-            </div>
+                <ButtonLink to="/">Volver al inicio</ButtonLink>
+            </Card>
         )
     }
 

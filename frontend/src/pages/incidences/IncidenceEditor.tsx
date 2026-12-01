@@ -5,6 +5,7 @@ import { api, notify } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
+import { Card } from '../../components/ui/Card'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
     causeLabels,
@@ -13,6 +14,7 @@ import {
     localInput,
     severityLabels,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
 import { buildIncidencePayload } from './payload'
 
 import type { Incidence, Severity } from '../../model'
@@ -69,7 +71,7 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
     }
 
     return (
-        <div className="card">
+        <Card>
             <Form label={initial ? 'Guardar incidencia' : 'Crear incidencia'} onSubmit={submit}>
                 <Field label="Nombre">
                     <input name="name" required defaultValue={defaults.name} />
@@ -79,7 +81,7 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <textarea name="summary" required rows={5} defaultValue={defaults.summary} />
                 </Field>
 
-                <div className="form-grid">
+                <div className={shared.formGrid}>
                     <Field label="Proveedor">
                         <input name="provider" required defaultValue={defaults.provider} />
                     </Field>
@@ -144,10 +146,10 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <Notice>Las incidencias informativas se guardan con duración PT0S.</Notice>
                 )}
 
-                <p className="muted small">
+                <p className={`${shared.muted} ${shared.small}`}>
                     Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.
                 </p>
             </Form>
-        </div>
+        </Card>
     )
 }

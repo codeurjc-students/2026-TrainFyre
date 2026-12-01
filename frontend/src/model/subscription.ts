@@ -77,7 +77,7 @@ export function makeSubscription(
     }
 
     return {
-        lines: parseIds(text(data, 'lines')),
+        lines: parseIds(data.getAll('lines').map(String).join(',')),
         startTime: recurringTime(start, original?.startTime),
         endTime: recurringTime(end, original?.endTime),
         daysOfTheWeek: days,

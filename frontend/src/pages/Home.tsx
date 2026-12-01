@@ -5,6 +5,8 @@ import { loadIncidences, loadNetwork } from '../api'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkDiagram } from '../components/network/NetworkDiagram'
 import { Notice } from '../components/Notice'
+import { StatusBlock } from '../components/StatusBlock'
+import { Card } from '../components/ui/Card'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
@@ -125,7 +127,7 @@ export function Home() {
     }
 
     if (network.loading || incidences.loading) {
-        return <output className="status-block">Cargando la red…</output>
+        return <StatusBlock>Cargando la red…</StatusBlock>
     }
 
     const error = network.error || incidences.error
@@ -134,10 +136,10 @@ export function Home() {
 
     if (!network.data?.length || !incidences.data) {
         return (
-            <section className="card narrow">
+            <Card as="section" narrow>
                 <h1>Todavía no hay redes</h1>
                 <p>Cuando se publique un mapa con sus líneas aparecerá aquí, con su estado.</p>
-            </section>
+            </Card>
         )
     }
 

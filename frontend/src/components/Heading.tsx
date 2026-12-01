@@ -1,3 +1,6 @@
+import shared from '../styles/shared.module.css'
+import styles from './Heading.module.css'
+
 import type { ReactNode } from 'react'
 
 interface HeadingProps {
@@ -8,13 +11,12 @@ interface HeadingProps {
 
 export function Heading({ title, children, actions }: HeadingProps) {
     return (
-        <div className="page-heading">
-            <div>
-                <span className="eyebrow">TRAINFYRE / MOVILIDAD INFORMADA</span>
+        <div className={styles.heading}>
+            <div className={styles.text}>
                 <h1>{title}</h1>
-                {children && <p className="muted">{children}</p>}
+                {children && <p className={styles.lead}>{children}</p>}
             </div>
-            {actions && <div className="actions">{actions}</div>}
+            {actions && <div className={shared.actions}>{actions}</div>}
         </div>
     )
 }

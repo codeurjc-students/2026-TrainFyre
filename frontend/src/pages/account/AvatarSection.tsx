@@ -4,8 +4,11 @@ import { Avatar } from '../../components/Avatar'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
+import { Card } from '../../components/ui/Card'
 import { useAvatar } from '../../hooks/useAvatar'
 import { AVATAR_MAX_MB, AVATAR_TYPES, avatarFromForm } from '../../model'
+import shared from '../../styles/shared.module.css'
+import styles from './Account.module.css'
 
 interface AvatarSectionProps {
     readonly id: string
@@ -29,12 +32,12 @@ export function AvatarSection({ id }: AvatarSectionProps) {
     }
 
     return (
-        <section className="card avatar-section">
+        <Card as="section">
             <h2>Foto de perfil</h2>
 
-            <div className="avatar-preview">
+            <div className={styles.preview}>
                 <Avatar url={url} large />
-                <p className="muted small">
+                <p className={`${shared.muted} ${shared.small}`}>
                     {url ? 'Foto de perfil actual.' : 'Todavía no hay foto de perfil.'}
                 </p>
             </div>
@@ -52,6 +55,6 @@ export function AvatarSection({ id }: AvatarSectionProps) {
                     Eliminar foto
                 </Action>
             )}
-        </section>
+        </Card>
     )
 }

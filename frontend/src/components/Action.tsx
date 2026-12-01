@@ -1,5 +1,6 @@
 import { useGuardedTask } from '../hooks/useGuardedTask'
 import { Notice } from './Notice'
+import { Button } from './ui/Button'
 
 import type { ReactNode } from 'react'
 
@@ -14,14 +15,9 @@ export function Action({ children, danger = false, onClick }: ActionProps) {
 
     return (
         <div>
-            <button
-                type="button"
-                className={`button ${danger ? 'danger' : 'secondary'}`}
-                disabled={busy}
-                onClick={() => run(onClick)}
-            >
+            <Button variant={danger ? 'danger' : 'secondary'} disabled={busy} onClick={() => run(onClick)}>
                 {busy ? 'Procesando…' : children}
-            </button>
+            </Button>
             <Notice error>{error}</Notice>
         </div>
     )

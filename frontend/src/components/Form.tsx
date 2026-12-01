@@ -1,5 +1,6 @@
 import { useGuardedTask } from '../hooks/useGuardedTask'
 import { Notice } from './Notice'
+import { Button } from './ui/Button'
 
 import type { FormEvent, ReactNode } from 'react'
 
@@ -25,9 +26,9 @@ export function Form({ children, label = 'Guardar cambios', onSubmit }: FormProp
         <form onSubmit={submit}>
             <fieldset disabled={busy}>
                 {children}
-                <button className="button primary" type="submit">
+                <Button variant="primary" type="submit">
                     {busy ? 'Procesando…' : label}
-                </button>
+                </Button>
             </fieldset>
             <Notice error>{error}</Notice>
         </form>

@@ -3,10 +3,10 @@ interface LogoMarkProps {
 }
 
 /**
- * Marca de TrainFyre: una línea de diagrama a 45° que termina en una parada cuya
- * silueta es una llama. Dibujada a mano; el color de la llama es la marca.
+ * Marca de TrainFyre: el frente de un tren (parabrisas, faros y carriles) con una llama
+ * que sale del techo. Dibujada a mano; la llama es el color de marca.
  */
-export function LogoMark({ size = 40 }: LogoMarkProps) {
+export function LogoMark({ size = 44 }: LogoMarkProps) {
     return (
         <svg
             width={size}
@@ -16,12 +16,16 @@ export function LogoMark({ size = 40 }: LogoMarkProps) {
             aria-hidden="true"
             focusable="false"
         >
-            <path d="M3 60H21L32 49" stroke="#004b8d" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
             <path
-                d="M42 2C42 14 56 20 56 38A14 14 0 0 1 28 38C28 30 33 28 33 20C37 22 39 25 39 29C44 22 42 12 42 2Z"
+                d="M32 1C32 9 42 12 42 21A10 10 0 0 1 22 21C22 15 26 14 26 8C29 10 30 12 30 15C34 11 32 6 32 1Z"
                 fill="#f26b21"
             />
-            <circle cx="42" cy="40" r="5.5" fill="#fff" />
+            <rect x="12" y="19" width="40" height="34" rx="13" fill="#004b8d" />
+            <rect x="18" y="25" width="28" height="13" rx="5" fill="#fff" />
+            <path d="M32 25v13" stroke="#004b8d" strokeWidth="2" />
+            <circle cx="21" cy="46" r="3.2" fill="#ffd400" />
+            <circle cx="43" cy="46" r="3.2" fill="#ffd400" />
+            <path d="M16 54 10 63M48 54l6 9" stroke="#12263a" strokeWidth="3.5" strokeLinecap="round" />
         </svg>
     )
 }

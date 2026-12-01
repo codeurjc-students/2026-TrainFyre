@@ -1,0 +1,13 @@
+.notice {
+    margin: var(--space-4) 0;
+    padding: var(--space-3) var(--space-4);
+    background: #e9f1fa;
+    color: var(--ink);
+    border: 2px solid var(--signal);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.error { background: #fdecef; border-color: var(--sev-high-bg); }

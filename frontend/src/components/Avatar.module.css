@@ -1,0 +1,12 @@
+.avatar {
+    flex: none;
+    display: inline-block;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--line);
+}
+
+.large { width: 6rem; height: 6rem; }
+.empty { background: var(--surface-quiet); }

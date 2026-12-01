@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 
-import {
-    causeLabels,
-    displayDate,
-    durationLabel,
-    severityLabels,
-} from '../../model'
+import { Badge, SeverityBadge } from '../../components/ui/Badge'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import shared from '../../styles/shared.module.css'
+import { causeLabels, displayDate, durationLabel } from '../../model'
+import styles from './Incidences.module.css'
 
 import type { Incidence } from '../../model'
 
@@ -27,77 +27,65 @@ export function IncidenceTable({
     onPageChange,
 }: IncidenceTableProps) {
     return (
-        <div className="card table-card">
-            <div className="table-heading">
-                <h2>Estado de la red</h2>
-                <span className="badge neutral">
-                    {filteredCount} de {total} incidencias
-                </span>
+        <Card flush>
+            <div className={`${shared.split} ${styles.heading}`}>
+                <h2>Todas las incidencias</h2>
+                <Badge>{filteredCount} de {total} incidencias</Badge>
             </div>
 
             {filteredCount === 0 ? (
-                <div className="empty">
+                <div className={styles.empty}>
                     <h3>No hay incidencias para esta consulta</h3>
                     <p>Prueba otros filtros o actualiza el listado.</p>
                 </div>
             ) : (
                 <>
-                    <div className="table-scroll">
-                        <table>
+                    <div className={styles.scroll}>
+                        <table className={styles.table}>
                             <thead>
                                 <tr>
-                                    <th>Incidencia</th>
-                                    <th>Red afectada</th>
-                                    <th>Gravedad</th>
-                                    <th>Duración / retraso</th>
-                                    <th>Fecha</th>
+                                    <th scope="col">Incidencia</th>
+                                    <th scope="col">Red afectada</th>
+                                    <th scope="col">Gravedad</th>
+                                    <th scope="col">Duración / retraso</th>
+                                    <th scope="col">Fecha</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {rows.map(row => (
                                     <tr key={row.id}>
-                                        <td>
-                                            <Link className="table-link" to={`/incidencias/${row.id}`}>
+                                        <td data-label="Incidencia">
+                                            <Link className={styles.name} to={`/incidencias/${row.id}`}>
                                                 {row.description.name}
                                             </Link>
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>
-                                        <td>
+                                        <td data-label="Red afectada">
                                             Mapa {row.affectedNetwork.mapExternalId}
                                             <small>Líneas {row.affectedNetwork.lineExternalIds.join(', ')}</small>
                                         </td>
-                                        <td>
-                                            <span className={`badge severity-${row.classification.severity}`}>
-                                                {severityLabels[row.classification.severity]}
-                                            </span>
+                                        <td data-label="Gravedad">
+                                            <SeverityBadge severity={row.classification.severity} />
                                         </td>
-                                        <td>{durationLabel(row.occurrence.duration)}</td>
-                                        <td>{displayDate(row.occurrence.timestamp)}</td>
+                                        <td data-label="Duración / retraso">{durationLabel(row.occurrence.duration)}</td>
+                                        <td data-label="Fecha">{displayDate(row.occurrence.timestamp)}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
 
-                    <nav className="pagination" aria-label="Paginación">
-                        <button
-                            className="button secondary"
-                            disabled={page === 0}
-                            onClick={() => onPageChange(page - 1)}
-                        >
+                    <nav className={styles.pagination} aria-label="Paginación">
+                        <Button disabled={page === 0} onClick={() => onPageChange(page - 1)}>
                             Anterior
-                        </button>
+                        </Button>
                         <span>Página {page + 1} de {lastPage + 1}</span>
-                        <button
-                            className="button secondary"
-                            disabled={page === lastPage}
-                            onClick={() => onPageChange(page + 1)}
-                        >
+                        <Button disabled={page === lastPage} onClick={() => onPageChange(page + 1)}>
                             Siguiente
-                        </button>
+                        </Button>
                     </nav>
                 </>
             )}
-        </div>
+        </Card>
     )
 }

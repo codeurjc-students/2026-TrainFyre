@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
 
-import { api, notify } from '../../api'
+import { api, loadNetwork, notify } from '../../api'
 import { Action } from '../../components/Action'
+import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { useResource } from '../../hooks/useResource'
 import {
     clock,
     dayLabels,
@@ -10,9 +13,11 @@ import {
     subscriptionKey,
     subscriptionPatch,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
+import styles from './Account.module.css'
 import { SubscriptionEditor } from './SubscriptionEditor'
 
-import type { Subscription, UserDetails } from '../../model'
+import type { NetworkLine, Subscription, UserDetails } from '../../model'
 
 interface SubscriptionsSectionProps {
     readonly id: string
@@ -38,6 +43,10 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     const [editing, setEditing] = useState<Subscription>()
     const editor = useRef<HTMLDivElement>(null)
     const keyed = withKeys(user.alertSubscriptions)
+    const network = useResource('network', loadNetwork)
+    const linesById = new Map<number, NetworkLine>(
+        (network.data ?? []).flatMap(map => map.lines).map(line => [line.id, line]),
+    )
 
     function edit(subscription: Subscription) {
         setEditing(subscription)
@@ -79,31 +88,44 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     }
 
     return (
-        <section className="card">
-            <div className="table-heading">
+        <Card as="section">
+            <div className={shared.split}>
                 <h2>Suscripciones ({user.alertSubscriptions.length})</h2>
                 {editing && (
-                    <button className="button secondary" onClick={() => setEditing(undefined)}>
-                        Cancelar edición
-                    </button>
+                    <Button onClick={() => setEditing(undefined)}>Cancelar edición</Button>
                 )}
             </div>
 
             {user.alertSubscriptions.length === 0 && (
-                <p className="muted">Todavía no hay alertas configuradas.</p>
+                <p className={shared.muted}>Todavía no hay alertas configuradas.</p>
             )}
 
-            <div className="subscription-grid">
+            <div className={styles.subscriptions}>
                 {keyed.map(({ key, subscription }) => (
-                    <article className="subscription" key={key}>
-                        <h3>Líneas {subscription.lines.join(', ')}</h3>
+                    <article className={styles.subscription} key={key}>
+                        <h3 className="sr-only">Alerta de {subscription.lines.length} líneas</h3>
+                        <div className={styles.tags}>
+                            {subscription.lines.map(lineId => {
+                                const line = linesById.get(lineId)
+
+                                return line ? (
+                                    <span
+                                        key={lineId}
+                                        className={styles.tag}
+                                        style={{ background: `#${line.color}`, color: `#${line.textColor}` }}
+                                    >
+                                        {line.shortName}
+                                    </span>
+                                ) : (
+                                    <span key={lineId} className={styles.tag}>Línea {lineId}</span>
+                                )
+                            })}
+                        </div>
                         <p>{clock(subscription.startTime)} – {clock(subscription.endTime)}</p>
                         <p>{subscription.daysOfTheWeek.map(day => dayLabels[day]).join(', ')}</p>
-                        <p className="muted small">Expira: {displayDate(subscription.expiration)}</p>
-                        <div className="actions">
-                            <button className="button secondary" onClick={() => edit(subscription)}>
-                                Editar
-                            </button>
+                        <p className={`${shared.muted} ${shared.small}`}>Expira: {displayDate(subscription.expiration)}</p>
+                        <div className={shared.actions}>
+                            <Button onClick={() => edit(subscription)}>Editar</Button>
                             <Action danger onClick={() => remove(subscription)}>
                                 Eliminar
                             </Action>
@@ -112,7 +134,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                 ))}
             </div>
 
-            <div className="editor-section" id="alert-editor" ref={editor}>
+            <div className={styles.editor} id="alert-editor" ref={editor}>
                 <h2>{editing ? 'Editar alerta' : 'Nueva alerta'}</h2>
                 <SubscriptionEditor
                     key={editing ? subscriptionKey(editing) : 'new'}
@@ -120,6 +142,6 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                     onSave={save}
                 />
             </div>
-        </section>
+        </Card>
     )
 }

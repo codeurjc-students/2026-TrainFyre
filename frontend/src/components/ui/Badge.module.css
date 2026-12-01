@@ -1,0 +1,20 @@
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3);
+    border-radius: 999px;
+    background: var(--surface-quiet);
+    color: var(--ink);
+    border: 2px solid var(--line);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.CRITICAL { background: var(--sev-critical-bg); color: var(--sev-critical-fg); border-color: var(--sev-critical-bg); --mark-ink: var(--sev-critical-bg); }
+.HIGH { background: var(--sev-high-bg); color: var(--sev-high-fg); border-color: var(--sev-high-bg); --mark-ink: var(--sev-high-bg); }
+.MODERATE { background: var(--sev-moderate-bg); color: var(--sev-moderate-fg); border-color: var(--sev-moderate-bg); --mark-ink: var(--sev-moderate-bg); }
+.LOW { background: var(--sev-low-bg); color: var(--sev-low-fg); border-color: var(--ink); --mark-ink: var(--sev-low-bg); }
+.INFORMATIONAL { background: var(--sev-informational-bg); color: var(--sev-informational-fg); border-color: var(--sev-informational-bg); --mark-ink: var(--sev-informational-bg); }

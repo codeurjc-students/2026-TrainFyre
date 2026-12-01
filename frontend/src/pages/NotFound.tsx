@@ -1,12 +1,12 @@
-import { Link } from 'react-router'
+import { ButtonLink } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 
 export function NotFound() {
     return (
-        <section className="card narrow error-page">
-            <p className="eyebrow">ERROR 404</p>
+        <Card as="section" narrow>
             <h1>Página no encontrada</h1>
             <p>La dirección no existe o contiene un identificador no válido.</p>
-            <Link className="button primary" to="/">Volver al inicio</Link>
-        </section>
+            <ButtonLink variant="primary" to="/">Volver al inicio</ButtonLink>
+        </Card>
     )
 }

@@ -7,6 +7,7 @@ import { Notice } from './components/Notice'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
 import { useAuth } from './hooks/useAuth'
+import styles from './App.module.css'
 import { AppRoutes } from './Routes'
 
 /** Revalida la sesión cuando la pestaña recupera el foco o vuelve a ser visible. */
@@ -38,7 +39,7 @@ export default function App() {
     }, [path])
 
     return (
-        <div className="app">
+        <div className={styles.app}>
             <a className="skip-link" href="#main" onClick={event => {
                 event.preventDefault()
                 main.current?.focus()
@@ -48,11 +49,11 @@ export default function App() {
 
             <SiteHeader />
 
-            <main id="main" ref={main} className="container" tabIndex={-1}>
+            <main id="main" ref={main} className={styles.main} tabIndex={-1}>
                 {notice && (
-                    <div className="global-notice">
+                    <div className={styles.notice}>
                         <Notice>{notice}</Notice>
-                        <button aria-label="Cerrar aviso" onClick={() => notify('')}>×</button>
+                        <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}>×</button>
                     </div>
                 )}
                 <ErrorBoundary key={`${path}:${session?.id ?? 'guest'}`}>

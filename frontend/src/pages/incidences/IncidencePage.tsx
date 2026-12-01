@@ -4,15 +4,20 @@ import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
+import { StatusBlock } from '../../components/StatusBlock'
+import { SeverityBadge } from '../../components/ui/Badge'
+import { ButtonLink } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
     displayDate,
     durationLabel,
-    severityLabels,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
+import styles from './Incidences.module.css'
 
 import type { Incidence } from '../../model'
 
@@ -23,29 +28,27 @@ interface IncidencePageProps {
 
 function IncidenceDetail({ item }: { readonly item: Incidence }) {
     return (
-        <div className="detail-grid">
-            <article className="card">
-                <span className={`badge severity-${item.classification.severity}`}>
-                    {severityLabels[item.classification.severity]}
-                </span>
+        <div className={shared.detailGrid}>
+            <Card as="article">
+                <SeverityBadge severity={item.classification.severity} />
                 <h2>Qué está ocurriendo</h2>
-                <p className="preserve">{item.description.summary}</p>
-                <dl>
+                <p className={shared.preserve}>{item.description.summary}</p>
+                <dl className={styles.facts}>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
                     <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
                     <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
                 </dl>
-            </article>
-            <aside className="card">
+            </Card>
+            <Card as="aside">
                 <h2>Red afectada</h2>
-                <p className="map-title">Mapa {item.affectedNetwork.mapExternalId}</p>
-                <div className="actions">
+                <p className={styles.mapTitle}>Mapa {item.affectedNetwork.mapExternalId}</p>
+                <div className={styles.lines}>
                     {item.affectedNetwork.lineExternalIds.map(line => (
-                        <span className="line-badge" key={line}>Línea {line}</span>
+                        <span className={styles.lineTag} key={line}>Línea {line}</span>
                     ))}
                 </div>
-                <p className="muted small">Los nombres de mapas y líneas estarán disponibles cuando exista su catálogo.</p>
-            </aside>
+                <p className={`${shared.muted} ${shared.small}`}>Los nombres de mapas y líneas estarán disponibles cuando exista su catálogo.</p>
+            </Card>
         </div>
     )
 }
@@ -58,7 +61,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
         signal => loadIncidence(id, admin, signal),
     )
 
-    if (resource.loading) return <output className="status-block">Cargando incidencia…</output>
+    if (resource.loading) return <StatusBlock>Cargando incidencia…</StatusBlock>
     if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
     if (!resource.data) return null
 
@@ -74,13 +77,13 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
 
     return (
         <>
-            <Link className="back-link" to="/incidencias">← Volver a incidencias</Link>
+            <Link className={styles.back} to="/incidencias">← Volver a incidencias</Link>
 
             <Heading
                 title={edit ? 'Editar incidencia' : item.description.name}
                 actions={!edit && admin ? (
                     <>
-                        <Link className="button primary" to={`/incidencias/${id}/editar`}>Editar</Link>
+                        <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
                         <Action danger onClick={remove}>Eliminar</Action>
                     </>
                 ) : undefined}

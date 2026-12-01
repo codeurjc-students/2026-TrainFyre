@@ -59,3 +59,32 @@ main:focus { outline: none; }
     white-space: nowrap;
     border: 0;
 }
+
+/* Controles de formulario: borde con contraste suficiente (3:1) y objetivo táctil de 44 px. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--target);
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled { background: var(--surface-quiet); color: var(--muted); }
+textarea { resize: vertical; }
+input[type="checkbox"] { width: 1.375rem; height: 1.375rem; flex: none; accent-color: var(--signal); }
+input[type="file"] { padding: var(--space-2); }
+
+.check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target);
+    margin-right: var(--space-4);
+}

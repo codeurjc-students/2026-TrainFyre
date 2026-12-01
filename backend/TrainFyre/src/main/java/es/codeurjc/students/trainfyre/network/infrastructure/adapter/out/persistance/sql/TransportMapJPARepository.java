@@ -46,8 +46,9 @@ public class TransportMapJPARepository implements TransportMapPort {
     }
 
     /**
-     * Deletes the map with that id together with its lines, whatever its version. It does nothing if no map
-     * has that id.
+     * Deletes the map with that id together with its lines, whatever its version, even if another
+     * transaction modified or deleted it in the meantime. It does nothing if no map has that id, so it is
+     * idempotent.
      *
      * @throws NullPointerException if {@code id} is {@code null}
      */
@@ -56,7 +57,7 @@ public class TransportMapJPARepository implements TransportMapPort {
     public Void delete(UUID id) {
         Objects.requireNonNull(id, "id should not be null");
 
-        mapRepository.deleteById(id);
+        mapRepository.deleteMapById(id);
         return null;
     }
 

@@ -9,6 +9,9 @@ import type {
     Incidence,
     IncidenceDetails,
     Page,
+    Slice,
+    TransportMap,
+    TransportMapSummary,
     UpdateUser,
     UserDetails,
 } from '../model'
@@ -17,6 +20,7 @@ const encode = encodeURIComponent
 const INCIDENCE_PATH = '/incidences'
 const USERS_PATH = '/users'
 const AVATARS_PATH = '/avatars'
+const MAPS_PATH = '/maps'
 const HTTP_NOT_FOUND = 404
 
 export const api = {
@@ -177,6 +181,44 @@ export async function loadIncidences(
             )
         }
     }
+}
+
+/** Descarga todas las páginas del listado público de mapas. */
+async function loadMapSummaries(signal: AbortSignal): Promise<TransportMapSummary[]> {
+    const maps: TransportMapSummary[] = []
+
+    for (let page = 0; ; page++) {
+        const slice = await request<Slice<TransportMapSummary>>(
+            `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
+            { signal, public: true },
+        )
+
+        if (!slice || !Array.isArray(slice.content)) {
+            throw new Error('La API devolvió un listado de mapas no válido.')
+        }
+
+        maps.push(...slice.content)
+
+        if (!slice.hasNext || !slice.content.length) return maps
+    }
+}
+
+/** Mapas con sus líneas: el catálogo de la red. Lecturas públicas. */
+export async function loadNetwork(signal: AbortSignal): Promise<TransportMap[]> {
+    const summaries = await loadMapSummaries(signal)
+
+    return Promise.all(summaries.map(async summary => {
+        const map = await request<TransportMap>(
+            `${MAPS_PATH}/${encode(summary.id)}`,
+            { signal, public: true },
+        )
+
+        if (!map || !Array.isArray(map.lines)) {
+            throw new Error('La API devolvió un mapa sin líneas válidas.')
+        }
+
+        return map
+    }))
 }
 
 export async function loadIncidence(

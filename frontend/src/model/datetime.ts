@@ -166,3 +166,10 @@ export function localOffset(now = new Date()): string {
         `${pad(Math.floor(absolute / MINUTES_PER_HOUR))}:${pad(absolute % MINUTES_PER_HOUR)}`
     )
 }
+
+/** Hora local en formato 24 h, p. ej. `10:30`. */
+export function timeLabel(value: Date | string): string {
+    const date = typeof value === 'string' ? new Date(stripZone(value)) : value
+
+    return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+}

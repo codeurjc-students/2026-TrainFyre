@@ -1,0 +1,71 @@
+/* Panel de señal: cada línea, su veredicto y su marca. El color de fondo es la gravedad. */
+.panel {
+    --panel-bg: var(--signal);
+    --panel-fg: #ffffff;
+    --mark-ink: var(--panel-bg);
+
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        "plate body mark"
+        "link link link";
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4);
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border: var(--border-panel) solid var(--surface);
+    outline: 2px solid var(--panel-bg);
+    border-radius: var(--radius-panel);
+}
+
+.tone-OK { --panel-bg: var(--surface); --panel-fg: var(--ink); border-color: var(--signal); outline: 0; color: var(--ink); }
+.tone-OK .plate { border-color: var(--line); }
+.tone-INFORMATIONAL { --panel-bg: var(--sev-informational-bg); --panel-fg: var(--sev-informational-fg); }
+.tone-LOW { --panel-bg: var(--sev-low-bg); --panel-fg: var(--sev-low-fg); outline-color: var(--ink); }
+.tone-MODERATE { --panel-bg: var(--sev-moderate-bg); --panel-fg: var(--sev-moderate-fg); }
+.tone-HIGH { --panel-bg: var(--sev-high-bg); --panel-fg: var(--sev-high-fg); }
+.tone-CRITICAL { --panel-bg: var(--sev-critical-bg); --panel-fg: var(--sev-critical-fg); outline-style: double; outline-width: 4px; }
+
+.plate {
+    grid-area: plate;
+    display: grid;
+    place-items: center;
+    min-width: 3.75rem;
+    min-height: 3.5rem;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    border: 3px solid var(--surface);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.body { grid-area: body; min-width: 0; }
+.name { margin: 0; font-size: var(--text-lg); line-height: 1.15; }
+.verdict { margin: var(--space-1) 0 0; font-size: var(--text-sm); line-height: 1.35; }
+.severity { font-weight: 800; }
+.panel > svg { grid-area: mark; color: var(--panel-fg); }
+
+.link {
+    grid-area: link;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: var(--panel-fg);
+    font-weight: 700;
+    --focus: var(--panel-fg);
+}
+
+.compact {
+    grid-template-areas: "plate body mark";
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-3);
+}
+
+.compact .plate { min-height: 2.5rem; min-width: 3rem; font-size: var(--text-base); }
+.compact .name { font-size: var(--text-base); }
+.compact .link { grid-area: auto; display: none; }

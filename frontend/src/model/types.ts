@@ -87,3 +87,37 @@ export const emptyFilters: Filters = {
     from: '',
     to: '',
 }
+
+export type LineType = 'TRAM' | 'METRO' | 'RAIL' | 'BUS' | 'FERRY' | 'OTHER'
+
+export interface NetworkLine {
+    id: number
+    externalId: string
+    shortName: string
+    longName: string
+    type: LineType
+    /** Seis dígitos hexadecimales en mayúsculas, sin `#`. */
+    color: string
+    textColor: string
+}
+
+export interface TransportMapSummary {
+    id: string
+    provider: string
+    externalId: string
+    name: string
+    timezone: string
+    country: string
+    website: string | null
+    lastUpdatedAt: string
+}
+
+export interface TransportMap extends TransportMapSummary {
+    lines: NetworkLine[]
+}
+
+export interface Slice<T> {
+    content: T[]
+    page: number
+    hasNext: boolean
+}

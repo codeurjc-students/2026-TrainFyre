@@ -1,4 +1,4 @@
-export { causeLabels, dayLabels, severityLabels } from './labels'
+export { causeLabels, dayLabels, lineTypeLabels, severityLabels } from './labels'
 export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,
@@ -32,6 +32,7 @@ export {
     localInput,
     localToIso,
     stripZone,
+    timeLabel,
 } from './datetime'
 export {
     makeSubscription,
@@ -41,3 +42,18 @@ export {
 } from './subscription'
 export { readIdentity, tokenDeadline } from './identity'
 export { filterIncidences, normalizeIncidence } from './incidence'
+export {
+    INSTANT_WINDOW_HOURS,
+    bySeverity,
+    incidenceEnd,
+    isActive,
+    lineStatuses,
+    routeName,
+    severityOrder,
+    severityRank,
+    subscribedLineIds,
+    terminals,
+} from './network'
+export type { LineStatus } from './network'
+export { DIAGRAM_WIDTH, layoutLanes } from './diagram'
+export type { DiagramLayout, Lane, Point } from './diagram'

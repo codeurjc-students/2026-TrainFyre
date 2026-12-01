@@ -203,7 +203,6 @@ describe('componentes de presentación y rutas públicas', () => {
     })
 
     it.each([
-        ['/', 'Menos incertidumbre.'],
         ['/acceso', 'Qué bueno verte de nuevo.'],
         ['/registro', 'Tu próximo viaje empieza aquí.'],
         ['/ruta-inexistente', 'Página no encontrada'],

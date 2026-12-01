@@ -1,0 +1,111 @@
+import { durationSeconds, stripZone } from './datetime'
+
+import type {
+    Incidence,
+    NetworkLine,
+    Severity,
+    Subscription,
+    TransportMap,
+} from './types'
+
+const MS_PER_SECOND = 1000
+/** Un aviso instantáneo (duración 0) se considera vigente durante este tiempo. */
+export const INSTANT_WINDOW_HOURS = 6
+const MS_PER_HOUR = 3_600_000
+
+/** De más a menos grave. */
+export const severityOrder: readonly Severity[] = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', 'INFORMATIONAL']
+
+export function severityRank(severity: Severity): number {
+    return severityOrder.length - severityOrder.indexOf(severity)
+}
+
+/** Momento en que termina la incidencia; los avisos instantáneos usan una ventana fija. */
+export function incidenceEnd(incidence: Incidence): Date {
+    const start = new Date(stripZone(incidence.occurrence.timestamp)).getTime()
+    const seconds = durationSeconds(incidence.occurrence.duration)
+    const length = seconds === 0 ? INSTANT_WINDOW_HOURS * MS_PER_HOUR : seconds * MS_PER_SECOND
+
+    return new Date(start + length)
+}
+
+export function isActive(incidence: Incidence, now: Date): boolean {
+    const start = new Date(stripZone(incidence.occurrence.timestamp))
+
+    return start <= now && now < incidenceEnd(incidence)
+}
+
+export interface LineStatus {
+    line: NetworkLine
+    map: TransportMap
+    /** Gravedad de la incidencia vigente más grave; `undefined` si la línea va bien. */
+    severity?: Severity
+    incidence?: Incidence
+    until?: Date
+}
+
+function affects(incidence: Incidence, map: TransportMap, line: NetworkLine): boolean {
+    const { provider, mapExternalId, lineExternalIds } = incidence.affectedNetwork
+
+    return provider === map.provider
+        && mapExternalId === map.externalId
+        && lineExternalIds.includes(line.externalId)
+}
+
+/** Elige la incidencia más grave y, a igual gravedad, la que termina más tarde. */
+function worst(candidates: Incidence[]): Incidence | undefined {
+    return candidates.reduce<Incidence | undefined>((best, current) => {
+        if (!best) return current
+
+        const byRank = severityRank(current.classification.severity) - severityRank(best.classification.severity)
+
+        if (byRank !== 0) return byRank > 0 ? current : best
+
+        return incidenceEnd(current) > incidenceEnd(best) ? current : best
+    }, undefined)
+}
+
+export function lineStatuses(map: TransportMap, incidences: Incidence[], now: Date): LineStatus[] {
+    const active = incidences.filter(item => isActive(item, now))
+
+    return map.lines.map(line => {
+        const incidence = worst(active.filter(item => affects(item, map, line)))
+
+        return incidence
+            ? { line, map, incidence, severity: incidence.classification.severity, until: incidenceEnd(incidence) }
+            : { line, map }
+    })
+}
+
+/** Primero las líneas con incidencia, de más a menos graves; el resto conserva su orden. */
+export function bySeverity(statuses: LineStatus[]): LineStatus[] {
+    return statuses
+        .map((status, index) => ({ status, index }))
+        .sort((a, b) => {
+            const rank = (a.status.severity ? severityRank(a.status.severity) : 0)
+                - (b.status.severity ? severityRank(b.status.severity) : 0)
+
+            return rank === 0 ? a.index - b.index : -rank
+        })
+        .map(entry => entry.status)
+}
+
+/** Identificadores de las líneas que el usuario sigue en alguna suscripción. */
+export function subscribedLineIds(subscriptions: Subscription[]): Set<number> {
+    return new Set(subscriptions.flatMap(subscription => subscription.lines))
+}
+
+/** Nombre de la ruta sin el prefijo con el código ("Línea 1: Norte - Sur" → "Norte - Sur"). */
+export function routeName(longName: string): string {
+    return longName.includes(':') ? longName.slice(longName.indexOf(':') + 1).trim() : longName
+}
+
+/**
+ * Extremos de una línea a partir de su nombre largo, si tiene la forma
+ * "Línea 1: Norte - Sur" o "Norte - Sur". Si no, `undefined`: no se inventa nada.
+ */
+export function terminals(longName: string): [string, string] | undefined {
+    const parts = routeName(longName).split(' - ').map(part => part.trim())
+
+    return parts.length === 2 && parts.every(Boolean) ? [parts[0], parts[1]] : undefined
+}

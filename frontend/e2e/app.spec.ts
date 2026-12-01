@@ -309,3 +309,57 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
     await page.getByRole('button', { name: 'Volver a cargar' }).click()
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
 })
+
+test('el inicio muestra el estado de las líneas y el esquema de la red', async ({ page }) => {
+    const now = Date.now()
+    const map = {
+        id: '22222222-2222-4222-8222-222222222201',
+        provider: 'seed',
+        externalId: '1',
+        name: 'Metro',
+        timezone: 'Europe/Madrid',
+        country: 'ES',
+        website: null,
+        lastUpdatedAt: '2026-10-02T00:00:00Z',
+    }
+    const lines = [
+        { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
+        { id: 6, externalId: '106', shortName: 'L6', longName: 'Línea 6: Circular', type: 'METRO', color: '9A9A9A', textColor: 'FFFFFF' },
+    ]
+    const delay = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+        occurrence: { timestamp: new Date(now - 30 * 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(
+        reply({ content: [map], page: 0, hasNext: false }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${map.id}`, route => route.fulfill(
+        reply({ ...map, lines }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({ content: [delay], page: 0, size: 100, totalElements: 1 }),
+    ))
+
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeVisible()
+    await expect(page.getByText('1 línea de la red tiene una incidencia vigente.')).toBeVisible()
+
+    const l6 = page.getByRole('article', { name: 'Línea L6' })
+
+    await expect(l6).toContainText('Retrasos en la línea 6')
+    await expect(page.getByRole('img', { name: /Con incidencia: L6 \(moderada\)/ })).toBeVisible()
+
+    await l6.getByRole('link', { name: /Ver incidencia/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/incidencias/${INCIDENCE_ID}$`))
+})

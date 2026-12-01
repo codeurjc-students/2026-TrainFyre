@@ -1,6 +1,6 @@
 export { getAvatarVersion, subscribeAvatar } from './avatarSync'
 export { login, validateUser } from './auth'
-export { api, loadIncidence, loadIncidences } from './client'
+export { api, loadIncidence, loadIncidences, loadNetwork } from './client'
 export { API_BASE_URL } from './config'
 export { ApiError, request } from './http'
 export {

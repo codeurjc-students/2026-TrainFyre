@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import {
     INSTANT_WINDOW_HOURS,
+    byRecent,
     bySeverity,
+    bySeverityThenRecent,
     incidenceEnd,
     isActive,
     describeNetwork,
@@ -237,5 +239,19 @@ describe('nombres de la red afectada', () => {
         expect(described.mapName).toBe(mapName)
         expect(described.lines.map(item => item.label)).toEqual(labels)
         expect(described.lines.every(item => item.line === undefined) || mapName === 'Metro').toBe(true)
+    })
+})
+
+describe('orden de las incidencias', () => {
+    const older = incidence({ id: '00000000-0000-4000-8000-0000000000c1', start: '2026-12-01T08:00:00Z', severity: 'HIGH' })
+    const newer = incidence({ id: '00000000-0000-4000-8000-0000000000c2', start: '2026-12-01T09:00:00Z', severity: 'HIGH' })
+    const light = incidence({ id: '00000000-0000-4000-8000-0000000000c3', start: '2026-12-01T09:30:00Z', severity: 'LOW' })
+
+    it('ordena primero la más reciente', () => {
+        expect([older, light, newer].sort(byRecent).map(item => item.id)).toEqual([light.id, newer.id, older.id])
+    })
+
+    it('ordena primero la más grave y, a igual gravedad, la más reciente', () => {
+        expect([light, older, newer].sort(bySeverityThenRecent).map(item => item.id)).toEqual([newer.id, older.id, light.id])
     })
 })

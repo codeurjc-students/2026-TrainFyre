@@ -10,7 +10,7 @@ import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
 import { LOCAL_ZONE } from '../../lib/browser'
 import shared from '../../styles/shared.module.css'
-import { emptyFilters, filterIncidences, isActive } from '../../model'
+import { byRecent, bySeverityThenRecent, emptyFilters, filterIncidences, isActive } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable } from './IncidenceTable'
 
@@ -28,7 +28,8 @@ export function IncidenceList() {
     const [now] = useState(() => new Date())
 
     const matching = filterIncidences(resource.data ?? [], filters)
-    const filtered = onlyActive ? matching.filter(item => isActive(item, now)) : matching
+    const filtered = [...(onlyActive ? matching.filter(item => isActive(item, now)) : matching)]
+        .sort(onlyActive ? bySeverityThenRecent : byRecent)
     const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_LENGTH) - 1)
     const currentPage = Math.min(page, lastPage)
     const visible = filtered.slice(currentPage * PAGE_LENGTH, (currentPage + 1) * PAGE_LENGTH)

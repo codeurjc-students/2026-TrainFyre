@@ -88,7 +88,7 @@
     grid-template-areas:
         "mark text"
         "lines lines";
-    align-items: center;
+    align-items: start;
     gap: var(--space-3) var(--space-4);
     padding: var(--space-5);
     background: var(--panel-bg);
@@ -98,10 +98,10 @@
     border-radius: var(--radius-panel);
 }
 
-.verdict > svg { grid-area: mark; color: var(--panel-fg); }
+.verdict > svg { grid-area: mark; color: var(--panel-fg); margin-top: var(--space-1); }
 .verdictText { grid-area: text; min-width: 0; }
 .verdictText h1 { margin: var(--space-1) 0; font-size: var(--text-3xl); }
-.severity { margin: 0; font-weight: 800; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; }
+.severity { font-weight: 800; }
 .until { margin: 0; font-size: var(--text-lg); font-weight: 800; }
 .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .lines { grid-area: lines; display: flex; flex-wrap: wrap; gap: var(--space-2); }

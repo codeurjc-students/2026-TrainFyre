@@ -78,6 +78,18 @@ export function lineStatuses(map: TransportMap, incidences: Incidence[], now: Da
     })
 }
 
+/** Más grave primero y, a igual gravedad, la más reciente. */
+export function bySeverityThenRecent(a: Incidence, b: Incidence): number {
+    const rank = severityRank(b.classification.severity) - severityRank(a.classification.severity)
+
+    return rank === 0 ? byRecent(a, b) : rank
+}
+
+/** La más reciente primero. */
+export function byRecent(a: Incidence, b: Incidence): number {
+    return new Date(stripZone(b.occurrence.timestamp)).getTime() - new Date(stripZone(a.occurrence.timestamp)).getTime()
+}
+
 /** Primero las líneas con incidencia, de más a menos graves; el resto conserva su orden. */
 export function bySeverity(statuses: LineStatus[]): LineStatus[] {
     return statuses

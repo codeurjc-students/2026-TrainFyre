@@ -50,8 +50,10 @@ function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailPro
             <section className={`${styles.verdict} ${styles[`tone-${severity}`]}`} aria-label="Veredicto">
                 <SeverityMark kind={severity} size={44} />
                 <div className={styles.verdictText}>
-                    <p className={styles.severity}>{severityLabels[severity]}</p>
-                    <h1>{item.description.name}</h1>
+                    <h1>
+                        <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
+                        {item.description.name}
+                    </h1>
                     {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
                 </div>
                 <div className={styles.lines}>

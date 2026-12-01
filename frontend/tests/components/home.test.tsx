@@ -426,8 +426,7 @@ describe('veredicto del detalle', () => {
 
         const panel = screen.getByRole('region', { name: 'Veredicto' })
 
-        expect(within(panel).getByText('Moderada')).toBeInTheDocument()
-        expect(within(panel).getByRole('heading', { name: 'Aviso 01' })).toBeInTheDocument()
+        expect(within(panel).getByRole('heading', { name: /Moderada. Aviso 01/ })).toBeInTheDocument()
         expect(within(panel).getByText(/Hasta las/)).toBeInTheDocument()
         expect(within(panel).getByText('L6')).toBeInTheDocument()
     })

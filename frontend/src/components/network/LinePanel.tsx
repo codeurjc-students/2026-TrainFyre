@@ -30,7 +30,7 @@ export function LinePanel({ status, compact = false }: LinePanelProps) {
             <div className={styles.body}>
                 {/* El veredicto va primero: es lo que el viajero necesita leer. */}
                 <h3 className={styles.verdict}>
-                    {severity && <span className={styles.severity}>{severityLabels[severity]}. </span>}
+                    {severity && <><span className={styles.severity}>{severityLabels[severity]}.</span>{' '}</>}
                     {incidence ? incidence.description.name : 'Sin incidencias'}
                 </h3>
                 <p className={styles.route}>{routeName(line.longName)}</p>

@@ -45,6 +45,8 @@ export { filterIncidences, normalizeIncidence } from './incidence'
 export {
     INSTANT_WINDOW_HOURS,
     bySeverity,
+    bySeverityThenRecent,
+    byRecent,
     describeNetwork,
     incidenceEnd,
     isActive,

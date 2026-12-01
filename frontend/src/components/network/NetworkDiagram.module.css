@@ -11,6 +11,11 @@
     height: auto;
 }
 
+/* En escritorio el esquema es fijo junto a los paneles: nunca más alto que la ventana. */
+@media (min-width: 1000px) {
+    .svg { max-height: calc(100vh - 6rem); }
+}
+
 .track, .casing { fill: none; }
 
 /*

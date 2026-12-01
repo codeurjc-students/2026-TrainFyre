@@ -126,7 +126,7 @@ function NetworkView({ maps, incidences, subscriptions, now, onRefresh }: Networ
             </section>
 
             <section className={styles.diagram} aria-label="Esquema de la red">
-                <NetworkDiagram name={map.name} statuses={statuses} mine={mineIds} />
+                <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mineIds} />
             </section>
         </div>
     )

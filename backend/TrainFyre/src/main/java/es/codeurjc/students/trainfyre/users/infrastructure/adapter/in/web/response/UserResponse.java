@@ -12,6 +12,10 @@ import java.util.Set;
 public record UserResponse(String username, List<AlertSubscriptionResponse> alertSubscriptions, Set<Role> roles) {
 
     public static UserResponse from(UserDetails details) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new UserResponse(
+                details.username(),
+                details.alertSubscriptions().stream().map(AlertSubscriptionResponse::from).toList(),
+                details.roles()
+        );
     }
 }

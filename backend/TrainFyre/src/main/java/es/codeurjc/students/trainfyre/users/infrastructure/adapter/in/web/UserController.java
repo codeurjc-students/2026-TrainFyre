@@ -7,9 +7,10 @@ import es.codeurjc.students.trainfyre.users.application.port.in.GetUserByIdUseCa
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
-import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.CreateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -32,20 +33,20 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UUID createUser(@Valid @RequestBody CreateUserRequest request) {
-        return createUserUseCase.execute(request.toCommand());
+    public UserCreatedResponse createUser(@Valid @RequestBody CreateUserRequest request) {
+        return new UserCreatedResponse(createUserUseCase.execute(request.toCommand()));
     }
 
     @GetMapping("/{id}")
-    public UserDetails getUserById(@PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser requester) {
+    public UserResponse getUserById(@PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser requester) {
         GetUserByIdQuery getUserByIdQuery = new GetUserByIdQuery(requester, id);
-        return getUserByIdUseCase.execute(getUserByIdQuery);
+        return UserResponse.from(getUserByIdUseCase.execute(getUserByIdQuery));
     }
 
     @GetMapping("/me")
-    public UserDetails getUserById(@AuthenticationPrincipal AuthenticatedUser requester) {
+    public UserResponse getUserById(@AuthenticationPrincipal AuthenticatedUser requester) {
         GetUserByIdQuery getUserByIdQuery = new GetUserByIdQuery(requester, requester.id());
-        return getUserByIdUseCase.execute(getUserByIdQuery);
+        return UserResponse.from(getUserByIdUseCase.execute(getUserByIdQuery));
     }
 
     @PutMapping("/{id}")

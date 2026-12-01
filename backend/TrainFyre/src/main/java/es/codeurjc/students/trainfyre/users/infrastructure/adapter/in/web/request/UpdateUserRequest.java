@@ -3,7 +3,10 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reque
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
+import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -18,8 +21,8 @@ public record UpdateUserRequest(
         @Size(min = UserConstraints.PASSWORD_MIN_LENGTH, max = UserConstraints.PASSWORD_MAX_LENGTH)
         String password,
 
-        List<AlertSubscriptionRequest> alertSubscriptionListToAdd,
-        List<AlertSubscriptionRequest> alertSubscriptionListToDelete
+        List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToAdd,
+        List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToDelete
 ) {
 
     @JsonIgnore
@@ -32,7 +35,18 @@ public record UpdateUserRequest(
     }
 
     public UpdateUserCommand toCommand(AuthenticatedUser requester, UUID id) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new UpdateUserCommand(
+                requester,
+                id,
+                username,
+                password,
+                toDomain(alertSubscriptionListToAdd),
+                toDomain(alertSubscriptionListToDelete)
+        );
+    }
+
+    private static List<AlertSubscription> toDomain(List<AlertSubscriptionRequest> subscriptions) {
+        return subscriptions == null ? null : subscriptions.stream().map(AlertSubscriptionRequest::toDomain).toList();
     }
 
     @Override

@@ -58,7 +58,7 @@ class AlertSubscriptionRequestTest {
                 Arguments.of("empty lines", new AlertSubscriptionRequest(Set.of(), START, END, DAYS, EXPIRATION),
                         "lines"),
                 Arguments.of("null line", new AlertSubscriptionRequest(linesWithNull, START, END, DAYS, EXPIRATION),
-                        "lines[]"),
+                        "lines[].<iterable element>"),
                 Arguments.of("null start", new AlertSubscriptionRequest(LINES, null, END, DAYS, EXPIRATION),
                         "startTime"),
                 Arguments.of("null end", new AlertSubscriptionRequest(LINES, START, null, DAYS, EXPIRATION), "endTime"),
@@ -67,7 +67,7 @@ class AlertSubscriptionRequestTest {
                 Arguments.of("empty days", new AlertSubscriptionRequest(LINES, START, END, Set.of(), EXPIRATION),
                         "daysOfTheWeek"),
                 Arguments.of("null day", new AlertSubscriptionRequest(LINES, START, END, daysWithNull, EXPIRATION),
-                        "daysOfTheWeek[]"),
+                        "daysOfTheWeek[].<iterable element>"),
                 Arguments.of("null expiration", new AlertSubscriptionRequest(LINES, START, END, DAYS, null),
                         "expiration")
         );

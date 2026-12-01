@@ -18,6 +18,12 @@ public record AlertSubscriptionResponse(
 ) {
 
     public static AlertSubscriptionResponse from(AlertSubscription subscription) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return new AlertSubscriptionResponse(
+                subscription.lines(),
+                subscription.startTime(),
+                subscription.endTime(),
+                subscription.daysOfTheWeek(),
+                subscription.expiration()
+        );
     }
 }

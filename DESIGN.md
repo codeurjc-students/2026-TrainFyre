@@ -1,224 +1,256 @@
 ---
 name: TrainFyre
-description: Live status of metro, bus and rail networks, read at a glance on a platform and trusted as an information board.
+description: Live status of metro, bus and rail networks as signal-blue sign panels beside a schematic line diagram, readable in five seconds on a phone.
 colors:
-  signal-navy: "#0d1728"
-  alert-orange: "#dc4a27"
-  alert-orange-deep: "#b53719"
-  link-ember: "#a93519"
-  ember-glow: "#ff9c77"
-  ink: "#17243b"
-  slate-muted: "#5f6d82"
-  slate-label: "#526176"
-  paper: "#f4f6fa"
+  ink: "#12263a"
+  signal: "#004b8d"
+  signal-deep: "#003a70"
+  flame: "#f26b21"
+  warning: "#ffd400"
+  paper: "#f4f6f8"
   surface: "#ffffff"
-  surface-quiet: "#f7f9fc"
-  hairline: "#dde3ec"
-  hairline-input: "#bdc9d9"
-  focus-blue: "#3185d5"
-  severity-critical-bg: "#ffe0e8"
-  severity-critical-fg: "#991c37"
-  severity-high-bg: "#ffeadf"
-  severity-high-fg: "#9a3418"
-  severity-moderate-bg: "#fff1c4"
-  severity-moderate-fg: "#715000"
-  severity-low-bg: "#ddf4e8"
-  severity-low-fg: "#27604c"
-  severity-info-bg: "#e3efff"
-  severity-info-fg: "#255e98"
+  surface-quiet: "#eef1f4"
+  line: "#d5dce4"
+  line-strong: "#98a6b5"
+  control-border: "#66788a"
+  muted: "#46586a"
+  sev-informational: "#004b8d"
+  sev-low: "#fff4b8"
+  sev-moderate: "#ffd400"
+  sev-high: "#c8102e"
+  sev-critical: "#7a0a1e"
 typography:
   display:
-    fontFamily: "Inter Variable, system-ui, sans-serif"
-    fontSize: "clamp(2.3rem, 4.7vw, 4.4rem)"
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 4vw, 2.75rem)"
     fontWeight: 800
-    lineHeight: 1.1
-    letterSpacing: "-0.055em"
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
   headline:
-    fontFamily: "Inter Variable, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 4vw, 3rem)"
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "1.5625rem"
     fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.055em"
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
   title:
-    fontFamily: "Inter Variable, system-ui, sans-serif"
-    fontSize: "1.3rem"
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "-0.025em"
+    lineHeight: 1.2
   body:
-    fontFamily: "Inter Variable, system-ui, sans-serif"
-    fontSize: "1rem"
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.0625rem"
     fontWeight: 400
-    lineHeight: 1.7
+    lineHeight: 1.5
   label:
-    fontFamily: "Inter Variable, system-ui, sans-serif"
-    fontSize: "0.86rem"
-    fontWeight: 650
-    lineHeight: 1.25
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 700
+    lineHeight: 1.2
 rounded:
-  input: "9px"
-  button: "10px"
-  card: "18px"
-  hero: "26px"
-  pill: "20px"
+  control: "10px"
+  panel: "14px"
+  plate: "8px"
+  pill: "999px"
 spacing:
-  sm: "10px"
-  md: "20px"
-  lg: "26px"
-  container: "1240px"
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "24px"
+  "6": "32px"
+  "7": "48px"
+  "8": "64px"
+  target: "44px"
 components:
   button-primary:
-    backgroundColor: "{colors.alert-orange}"
+    backgroundColor: "{colors.signal}"
     textColor: "{colors.surface}"
-    typography: "{typography.label}"
-    rounded: "{rounded.button}"
-    padding: "12px 18px"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "{colors.alert-orange-deep}"
+    backgroundColor: "{colors.signal-deep}"
   button-secondary:
     backgroundColor: "{colors.surface}"
-    textColor: "#24364d"
-    rounded: "{rounded.button}"
-    padding: "12px 18px"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  button-danger:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.sev-high}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
     height: "44px"
   card:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.card}"
-    padding: "26px"
-  input:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "24px"
+  sign-panel-ok:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.input}"
-    padding: "11px 12px"
-    height: "45px"
-  badge-severity:
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  sign-panel-high:
+    backgroundColor: "{colors.sev-high}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  sign-panel-moderate:
+    backgroundColor: "{colors.sev-moderate}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  line-plate:
+    rounded: "{rounded.plate}"
+    padding: "4px 8px"
+  badge:
+    backgroundColor: "{colors.surface-quiet}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
-    padding: "6px 10px"
+    padding: "4px 12px"
+  notice:
+    backgroundColor: "#e9f1fa"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "12px 16px"
+  field-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "8px 12px"
 ---
 
 # Design System: TrainFyre
 
 ## Overview
 
-**Creative North Star: "The Platform Board"**
+**Creative North Star: "The Signal Board"**
 
-TrainFyre reads like the information board on a station platform: one dark signal-navy, one orange that means "attention", and large, plain type that is understood in a glance by someone standing up with a phone in one hand. The clarity of a departures board comes first; the approachability of a pocket map (soft corners, white cards, generous touch targets) comes second and never reduces legibility.
+TrainFyre reads like transport signage, not like software. Two borrowed languages meet. Kinneir/Calvert road and rail signs supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines drawn heavy and the rest receding. The network diagram beside a rail of sign panels is the product; everything else is quiet furniture around it.
 
-The system is flat and quiet. Surfaces are near-white, separated by hairlines rather than shadows, and the page is content-first. Color is spent where it carries meaning: the orange for the primary action and the brand, and a five-step severity scale for how bad a disruption is. The interface should feel dependable for critical information and must never read as childish or as a generic operator portal.
+The page is a cool grey field with white cards, white panel borders and a white diagram frame. Orange (the flame) is the brand and nothing else; it never signals severity. Severity speaks in blue, yellow and red, in a fixed mark and always with a word, so no state depends on colour alone. The voice is plain and civic: confident, dense enough to scan, never decorative.
 
-This file records the **current** implementation. It is the starting point of the redesign, not its goal: the brand owner has asked for a distinct, instantly recognizable identity ("it must not look generic under any circumstances"), so the shipped look is expected to be replaced or deepened in later steps. What is recorded here is what exists today, and the constraints that are confirmed to survive: clarity first, glanceable on a platform, no operator-portal look, nothing toy-like.
+The system rejects, and the user confirmed, three things: a generic operator portal (list of cards with coloured pills over a stock map), anything childish or toy-like, and anything that could belong to any other transit brand. It carries no eyebrows or kickers above headings.
 
 **Key Characteristics:**
-- Flat, hairline-separated surfaces on a cool off-white page (#f4f6fa).
-- One brand accent (alert orange) plus a navy anchor; everything else is neutral or semantic.
-- Rounded but not bubbly: 9-10px controls, 18px cards, 26px hero.
-- Inter Variable for everything, with tight negative tracking on large headings.
-- Touch-friendly controls (44px minimum height) and a reduced-motion override.
+- Sign panels and a schematic diagram are the two signature objects.
+- Flat: hairlines and borders instead of shadows.
+- Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
+- 44px minimum targets, 3:1 control borders, visible 3px focus ring.
+- One authored motion moment, off under reduced motion.
+- Mobile first: panels first, diagram below, bottom navigation.
 
 ## Colors
 
-A cool, desaturated neutral field with a dark navy anchor and a single hot orange accent; semantic severity colors are pale tinted pairs.
+A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 
 ### Primary
-- **Alert Orange** (#dc4a27): the brand and the main call to action (primary button, checkbox accent, the "Fyre" half of the wordmark). White text on it is large/bold only; confirm contrast before using it for small text.
-- **Alert Orange Deep** (#b53719): hover state of the primary button.
-- **Link Ember** (#a93519): inline links, a darker orange chosen so link text passes contrast on white.
-- **Ember Glow** (#ff9c77): decorative orange on navy (hero emphasis, schematic line art), never for text on light backgrounds.
+- **Signal Blue** (#004b8d): the sign colour. Primary buttons, links, informational severity, the OK panel's border, the notice border, checkbox accent, the "Fyre" half of the wordmark.
+- **Signal Deep** (#003a70): primary button hover.
+- **Ink** (#12263a): all text, the header's 3px rule, the secondary button border, selected states, the focus ring.
+
+### Secondary
+- **Flame Orange** (#f26b21): the brand flame in the logo. Never used for severity, status, links or buttons.
+- **Warning Yellow** (#ffd400): moderate severity, the skip link, text selection.
 
 ### Neutral
-- **Signal Navy** (#0d1728): the hero panel, brand wordmark and avatar fallback; the anchor of the identity.
-- **Ink** (#17243b): body text and input text.
-- **Slate Muted** (#5f6d82): secondary text, captions, eyebrows, table labels.
-- **Slate Label** (#526176): table header text.
-- **Paper** (#f4f6fa): the page background.
-- **Surface** (#ffffff): header, footer, cards, inputs.
-- **Surface Quiet** (#f7f9fc): table header background.
-- **Hairline** (#dde3ec): the default border and divider.
-- **Hairline Input** (#bdc9d9): the stronger border of form controls.
-- **Focus Blue** (#3185d5): the keyboard focus ring (3px outline, 4px offset), deliberately outside the orange brand so focus is always visible.
+- **Cool Paper** (#f4f6f8): the page field. A deliberate choice recorded here: the direction contract said white paper, but the shipped ground is this cool grey so that white cards, white sign-panel borders and the white diagram frame read as objects set on it.
+- **Surface White** (#ffffff): cards, inputs, diagram frame, header, panel borders.
+- **Quiet Surface** (#eef1f4): disabled fields, badge default, selected option, active bottom-nav tab.
+- **Hairline** (#d5dce4): card borders. **Strong Hairline** (#98a6b5): hover underline, scrollbar.
+- **Control Border** (#66788a): form-control and picker-option borders, at least 3:1 on white.
+- **Muted Slate** (#46586a): secondary text, hints, inactive nav.
 
-### Semantic: severity
-Each severity is a pale tint with a dark text of the same hue family:
-- **Critical** (#ffe0e8 / #991c37), **High** (#ffeadf / #9a3418), **Moderate** (#fff1c4 / #715000), **Low** (#ddf4e8 / #27604c), **Informational** (#e3efff / #255e98).
+### Severity (background / text)
+- **Informational** (#004b8d / white), **Low** (#fff4b8 / ink, ink outline), **Moderate** (#ffd400 / ink), **High** (#c8102e / white), **Critical** (#7a0a1e / white). OK is a white panel with a blue border.
 
 ### Named Rules
-**The One Orange Rule.** Orange means "brand or act here". It never doubles as a severity color: the severity scale has its own tinted pairs, so a traveler never confuses a button with a warning.
-
-**The Never Color Alone Rule.** Severity and line identity are always paired with text (the label, the line number), never carried by color alone. This is a product commitment (see PRODUCT.md).
+**The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
+**The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
 
 ## Typography
 
-**Display, Headline, Body, Label:** Inter Variable (fallback system-ui, sans-serif), a single family at several weights.
+**Display Font:** Overpass Variable (with Arial Narrow, system-ui)
+**Body Font:** Atkinson Hyperlegible Next Variable (with system-ui)
 
-**Character:** neutral, highly legible and widely available; the identity comes from scale, weight and tight tracking rather than from a distinctive typeface. This is the part of the system most likely to change when a distinctive brand voice is introduced.
+**Character:** Overpass is the highway-sign voice, used for headings, line codes and the wordmark. Atkinson Hyperlegible Next is built for low-vision legibility and carries all running text and controls; its slashed zero is the font's deliberate glyph, kept so 0 and O never confuse in codes and times.
 
 ### Hierarchy
-- **Display** (800, clamp(2.3rem, 4.7vw, 4.4rem), 1.1, -0.055em): the hero headline only.
-- **Headline** (700, clamp(2rem, 4vw, 3rem), 1.1, -0.055em): page titles.
-- **Title** (700, 1.3rem, -0.025em): section headings inside cards.
-- **Body** (400, 1rem, 1.7): paragraphs; table cells and form text run at 0.86-0.88rem.
-- **Label** (650, 0.86rem, 1.25): buttons and field labels; eyebrows are 0.67rem, 750, tracking 0.15em.
+- **Display** (800, clamp(2rem, 4vw, 2.75rem), 1.08, -0.02em): page h1.
+- **Headline** (700, 1.5625rem, 1.15): h2, panel verdicts (800 weight there).
+- **Title** (700, 1.25rem): h3, disclosure summaries, line plates in panels.
+- **Body** (400, 1.0625rem, 1.5): paragraphs capped at 70ch, line-height 1.6.
+- **Label** (700, 0.9375rem): buttons, field labels, hints at 400. Badges use 0.8125rem 700.
 
 ### Named Rules
-**The Tight Heading Rule.** Large headings use strongly negative letter-spacing (-0.055em); small text never does.
+**The Code Is Overpass Rule.** Line codes, plates and the wordmark are always Overpass 800, never the text face.
 
 ## Layout
 
-A single centered column, max 1240px wide with 24px side margins (15px on phones), flowing vertically: header, content, footer. Content uses CSS grid with `minmax(0, 1fr)` columns: a 3-up feature grid, a 1.5fr/1fr detail grid, a two-column form grid and a two-column auth layout, each collapsing to one column at 700px. Responsive breakpoints are 1000px (tablet), 700px (phone) and 420px (small phone).
-
-Spacing is a loose scale around 10, 16-20, 24-26 and 40-64px rather than a strict token set. Incidence lists are tables with a horizontal scroll container (minimum width 800px), which is a known weak point on phones. Page headings pair a title with an action area and stack on small screens.
+Single column on phones; at 1000px and up the home page is a two-column grid, diagram on the left (fluid) and a 26rem rail of sign panels on the right, the diagram sticky and capped to the viewport height. On phones panels come first and the diagram below. The header container is 1240px max with 24px gutters (16px on phones). Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and a 4px ink indicator on the current tab; under 420px the header sheds its avatar and shrinks the logo.
 
 ## Elevation & Depth
 
-Flat by default. Cards carry a nearly invisible shadow (`0 4px 18px` at 1% opacity) and rely on a 1px hairline border for separation; depth is otherwise conveyed by tone: white surfaces on the off-white page, a dark navy hero block as the one strong contrast area. There are no hover lifts; hover is a background change.
+Flat. No box-shadow exists in the stylesheets. Depth is made with borders and layering: 2px hairline on cards, a 3px ink rule under the header and around the diagram frame, and a 4px white border plus a 2px coloured outer outline on sign panels (the critical panel uses a 4px double outline). Form controls use a stronger 2px 3:1 border.
 
 ### Named Rules
-**The Flat-By-Default Rule.** Surfaces are flat at rest. Separation comes from hairlines and tone, not shadow. Shadow, if ever used, is a response to state.
+**The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
 
 ## Shapes
 
-Softly rounded rectangles: inputs 9px, buttons 10px, subscription tiles 13px, cards 18px, hero 26px, and fully rounded pills (20px) for badges and the hero tag. Avatars are circles. Corners grow with the size of the surface, which keeps the system consistent. The hero's schematic line (a thick orange line with ringed stops, tilted -5°) is the only decorative geometry and the seed of a possible brand motif.
+Rounded-rectangle geometry from a road sign: 14px on panels, cards and the diagram frame; 10px on controls, buttons, notices and plates in panels; 8px on small line plates; full pill only on badges. Severity marks are the fixed vocabulary of shape: circle with i (informational), empty triangle (low), filled triangle (moderate), triangle within a triangle (high, a double border), octagon with cross (critical), circle with check for OK. Diagram strokes are 14px for the rider's lines and 6px for the rest, on a 34px casing, with square butt caps.
 
 ## Components
 
+### Sign panel (LinePanel)
+The signature component. A grid of line plate, verdict (severity word, route, end time) and severity mark, with a full-width action link beneath that stretches to cover the whole panel. Tones: OK (white, blue border), informational (blue), low (pale yellow, ink outline), moderate (yellow), high (red), critical (dark red, double outline). A compact variant drops the link row and tightens padding for lists.
+
+### Line plate
+A bold Overpass 800 code in a 3px white-bordered block (8px radius in pickers, 10px in panels, 24px minimum height), coloured by the line's status.
+
+### Severity badge
+Pill with a 2px border, 13px bold text, filled in the severity colours; low keeps an ink border for contrast.
+
 ### Buttons
-- **Shape:** 10px radius, minimum 44px height (40px compact), 650 weight, 0.86rem label.
-- **Primary:** alert orange fill, white text, 12px 18px padding; hover darkens to #b53719.
-- **Secondary:** white fill, 1px #cbd5e2 border, #24364d text; hover tints to #edf2f7.
-- **Danger:** pale red fill (#fff1f3), red text, red-tinted border. **Light:** dark slate fill for use on navy.
-- **Focus:** the global 3px focus-blue ring. Transition is background and transform at 150ms.
+44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px.
 
-### Cards / Containers
-- **Corner Style:** 18px. **Background:** white. **Border:** 1px hairline. **Padding:** 26px (21px on phones). **Shadow:** residual only (see Elevation).
-- Table cards remove padding and let the table touch the edges; subscription tiles are inner cards at 13px on #fbfcff.
+### Card
+White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
 
-### Inputs / Fields
-- **Style:** white, 1px #bdc9d9 border, 9px radius, 45px minimum height, 11px 12px padding. Labels sit above in 650 weight with a small muted help line below.
-- **Focus:** the global focus-blue ring. **Disabled:** #eef1f6 background. Checkboxes are 18px with the orange accent.
+### Notice
+Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border.
 
-### Severity badges
-- **Style:** pill (20px), 0.7rem bold, 6px 10px; tinted background with a dark foreground from the severity scale. A neutral variant (#edf1f7) is used for non-severity labels.
+### Field and line picker
+Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text.
 
-### Navigation
-- **Style:** a white header (90px tall) with a hairline bottom border: logo mark plus a two-tone wordmark ("Train" navy, "Fyre" orange), a text nav, and the account area (avatar, name, exit button, or an orange "Acceder" button).
-- **States:** the current page is a #f0f3f8 pill with navy 650 text; other links are muted slate. On narrow screens the nav wraps to its own row.
+### Disclosure
+A details summary in Overpass 18px 700 with a 44px target and a chevron that rotates 180 degrees when open.
 
-### Hero (signature)
-A rounded navy panel with a two-column layout: tag pill, large two-tone headline, short lead and actions on the left; a tilted "rail art" of an orange line with ringed stops on the right (hidden below 1000px).
+### Network diagram
+Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
+
+### Header and navigation
+White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs with a 4px underline that is ink when current, and the account at the right. At 720px and below the tabs move to a fixed bottom bar.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the page flat and hairline-separated; use tone, not shadow, for hierarchy.
-- **Do** keep controls at least 44px tall and keep the 3px focus-blue ring on every interactive element.
-- **Do** pair every severity and every line with text, never color alone.
-- **Do** keep orange for brand and primary action only.
-- **Do** honor `prefers-reduced-motion` (already global).
+- **Do** pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
+- **Do** keep orange to the brand flame.
+- **Do** keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
+- **Do** separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
+- **Do** put line codes in Overpass 800 on a bordered plate.
+- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
 
 ### Don't:
-- **Don't** let the product look like a generic operator portal or corporate transport-company site (confirmed by the product owner).
-- **Don't** make it childish or toy-like; the tone must stay dependable for critical information (confirmed).
-- **Don't** settle for a generic look: the product must be recognizable on its own through a distinctive identity (confirmed).
-- **Don't** introduce nested cards, gradient text or decorative effects that slow reading on a platform.
-- **Don't** rely on color alone to separate lines or severities.
+- **Don't** use shadows.
+- **Don't** use orange, or colour alone, for status.
+- **Don't** put an eyebrow, kicker or small label above a heading.
+- **Don't** make a generic operator portal: no list of cards with coloured pills over a stock map.
+- **Don't** make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
+- **Don't** draw crossing lanes or invent stops in the diagram.
+- **Don't** use the text face for line codes or headings.

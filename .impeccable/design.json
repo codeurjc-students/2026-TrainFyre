@@ -1,290 +1,152 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T16:51:43.662Z",
+  "generatedAt": "2026-12-01T00:00:00Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
-      "signal-navy": {
-        "role": "neutral",
-        "displayName": "Signal Navy",
-        "canonical": "#0d1728",
-        "tonalRamp": [
-          "#172236",
-          "#263c61",
-          "#33558e",
-          "#3e6dbd",
-          "#6b8ecb",
-          "#99b0d7",
-          "#c4d1e6",
-          "#eef1f7"
-        ]
-      },
-      "alert-orange": {
-        "role": "primary",
-        "displayName": "Alert Orange",
-        "canonical": "#dc4a27",
-        "tonalRamp": [
-          "#3c1910",
-          "#6d2a1a",
-          "#a13920",
-          "#d84623",
-          "#de7157",
-          "#e49d8c",
-          "#edc6bd",
-          "#f9eeec"
-        ]
-      },
-      "alert-orange-deep": {
-        "role": "primary",
-        "displayName": "Alert Orange Deep",
-        "canonical": "#b53719",
-        "tonalRamp": [
-          "#3d180f",
-          "#6f2818",
-          "#a4371d",
-          "#dc431f",
-          "#e26f54",
-          "#e79b89",
-          "#eec6bc",
-          "#f9eeeb"
-        ]
-      },
-      "link-ember": {
-        "role": "primary",
-        "displayName": "Link Ember",
-        "canonical": "#a93519",
-        "tonalRamp": [
-          "#3d1910",
-          "#6e2918",
-          "#a3381e",
-          "#db4521",
-          "#e07055",
-          "#e69c8a",
-          "#eec6bc",
-          "#f9eeeb"
-        ]
-      },
-      "ink": {
-        "role": "neutral",
-        "displayName": "Ink",
-        "canonical": "#17243b",
-        "tonalRamp": [
-          "#192334",
-          "#2a3c5d",
-          "#395688",
-          "#476eb5",
-          "#728fc4",
-          "#9db0d3",
-          "#c6d1e4",
-          "#eef1f6"
-        ]
-      },
-      "slate-muted": {
-        "role": "neutral",
-        "displayName": "Slate Muted",
-        "canonical": "#5f6d82",
-        "tonalRamp": [
-          "#22252b",
-          "#3a424c",
-          "#535e6e",
-          "#6a7a91",
-          "#8c98a9",
-          "#aeb6c2",
-          "#d0d4da",
-          "#f1f2f4"
-        ]
-      },
-      "paper": {
-        "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "#f4f6fa",
-        "tonalRamp": [
-          "#1b2232",
-          "#2e3c59",
-          "#3f5582",
-          "#4f6ead",
-          "#788fbe",
-          "#a1b0cf",
-          "#c9d1e2",
-          "#eff1f6"
-        ]
-      },
-      "hairline": {
-        "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "#dde3ec",
-        "tonalRamp": [
-          "#1e252f",
-          "#334054",
-          "#475b7a",
-          "#5a77a1",
-          "#8096b5",
-          "#a7b4c9",
-          "#ccd3df",
-          "#f0f2f5"
-        ]
-      },
-      "focus-blue": {
-        "role": "accent",
-        "displayName": "Focus Blue",
-        "canonical": "#3185d5",
-        "tonalRamp": [
-          "#12273a",
-          "#1d446a",
-          "#25629c",
-          "#2b80d0",
-          "#5d9cd9",
-          "#8fb9e1",
-          "#bfd6eb",
-          "#ecf2f8"
-        ]
-      }
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#12263a", "tonalRamp": ["#0a1622", "#12263a", "#243f58", "#46586a", "#66788a", "#98a6b5", "#d5dce4", "#eef1f4"] },
+      "signal": { "role": "primary", "displayName": "Signal Blue", "canonical": "#004b8d", "tonalRamp": ["#00203d", "#003a70", "#004b8d", "#2a6aa6", "#5a8fc0", "#94b6d6", "#c8dbec", "#e9f1fa"] },
+      "signal-deep": { "role": "primary", "displayName": "Signal Deep", "canonical": "#003a70", "tonalRamp": ["#001a33", "#002a50", "#003a70", "#004b8d", "#2a6aa6", "#5a8fc0", "#94b6d6", "#e9f1fa"] },
+      "flame": { "role": "secondary", "displayName": "Flame Orange", "canonical": "#f26b21", "tonalRamp": ["#5a2208", "#8f3a10", "#c4521a", "#f26b21", "#f58d52", "#f8ae82", "#fccfb4", "#fdebe0"] },
+      "warning": { "role": "secondary", "displayName": "Warning Yellow", "canonical": "#ffd400", "tonalRamp": ["#4d3f00", "#806a00", "#b39500", "#e6bf00", "#ffd400", "#ffe14d", "#fff0a0", "#fff4b8"] },
+      "paper": { "role": "neutral", "displayName": "Cool Paper", "canonical": "#f4f6f8", "tonalRamp": ["#98a6b5", "#b9c3ce", "#d5dce4", "#e3e8ed", "#eef1f4", "#f4f6f8", "#f9fafb", "#ffffff"] },
+      "sev-high": { "role": "tertiary", "displayName": "Signal Red", "canonical": "#c8102e", "tonalRamp": ["#3d0510", "#7a0a1e", "#a30d26", "#c8102e", "#de4a60", "#ec8896", "#f6c3cb", "#fdecef"] },
+      "sev-critical": { "role": "tertiary", "displayName": "Deep Alarm Red", "canonical": "#7a0a1e", "tonalRamp": ["#2a030a", "#4d0612", "#7a0a1e", "#a30d26", "#c8102e", "#de4a60", "#ec8896", "#fdecef"] }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Display",
-        "purpose": "Hero headline only."
-      },
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Page titles."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Section headings inside cards."
-      },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Paragraphs and table content."
-      },
-      "label": {
-        "displayName": "Label",
-        "purpose": "Buttons and field labels."
-      }
+      "display": { "displayName": "Display", "purpose": "Page h1 in Overpass 800." },
+      "headline": { "displayName": "Headline", "purpose": "h2 and sign-panel verdicts." },
+      "title": { "displayName": "Title", "purpose": "h3, disclosure summaries, plates." },
+      "body": { "displayName": "Body", "purpose": "Running text in Atkinson Hyperlegible Next, 70ch max." },
+      "label": { "displayName": "Label", "purpose": "Buttons, field labels." }
     },
-    "shadows": [
-      {
-        "name": "card-residual",
-        "value": "0 4px 18px #17243b03",
-        "purpose": "Nearly invisible shadow on cards; separation comes from the hairline border."
-      }
-    ],
+    "shadows": [],
     "motion": [
-      {
-        "name": "control-transition",
-        "value": "background .15s, transform .15s",
-        "purpose": "State change on buttons; disabled under prefers-reduced-motion."
-      }
+      { "name": "diagram-draw", "value": "650ms cubic-bezier(0.2, 0.8, 0.2, 1), 45ms stagger per lane", "purpose": "Lanes draw in left to right; the single authored moment." },
+      { "name": "mark-pop", "value": "320ms cubic-bezier(0.2, 0.8, 0.2, 1) after 900ms", "purpose": "Incident marks appear once lanes finish." },
+      { "name": "state-change", "value": "120ms ease-out", "purpose": "Button background and disclosure chevron." }
     ],
     "breakpoints": [
-      {
-        "name": "tablet",
-        "value": "1000px"
-      },
-      {
-        "name": "phone",
-        "value": "700px"
-      },
-      {
-        "name": "small-phone",
-        "value": "420px"
-      }
+      { "name": "narrow", "value": "420px" },
+      { "name": "mobile-nav", "value": "720px" },
+      { "name": "two-column", "value": "1000px" }
     ]
   },
   "components": [
     {
+      "name": "Sign Panel (high)",
+      "kind": "custom",
+      "refersTo": "sign-panel-high",
+      "description": "Per-line verdict: plate, severity word, route, end time and mark.",
+      "html": "<div class=\"ds-panel\"><span class=\"ds-plate\">L3</span><div><p class=\"ds-verdict\"><b>Grave</b> L3</p><p class=\"ds-until\">Hasta las 18:30</p></div><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5 22.5 21H1.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M12 7.2 18.7 19H5.3Z\" fill=\"currentColor\"/><path d=\"M12 10.6v3.6M12 16.4v.2\" stroke=\"#c8102e\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><a class=\"ds-link\" href=\"#\">Ver incidencia</a></div>",
+      "css": ".ds-panel{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:'plate body mark' 'link link link';align-items:center;gap:8px 16px;padding:16px;background:#c8102e;color:#fff;border:4px solid #fff;outline:2px solid #c8102e;border-radius:14px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:340px}.ds-plate{grid-area:plate;display:grid;place-items:center;min-width:60px;min-height:56px;border:3px solid #fff;border-radius:10px;font:800 1.5625rem/1 'Overpass Variable',sans-serif}.ds-panel>div{grid-area:body}.ds-panel>svg{grid-area:mark}.ds-verdict{margin:0;font:700 1.25rem/1.15 'Overpass Variable',sans-serif}.ds-until{margin:4px 0 0;font-weight:800}.ds-link{grid-area:link;display:flex;align-items:center;justify-content:center;min-height:44px;background:#fff;color:#c8102e;border-radius:10px;font-weight:800;text-decoration:none}.ds-link:focus-visible{outline:3px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Sign Panel (OK)",
+      "kind": "custom",
+      "refersTo": "sign-panel-ok",
+      "description": "A line with no incidence: white panel, blue border, check mark.",
+      "html": "<div class=\"ds-ok\"><span class=\"ds-okplate\">L1</span><p class=\"ds-okv\"><b>Sin incidencias</b></p></div>",
+      "css": ".ds-ok{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;color:#12263a;border:4px solid #004b8d;border-radius:14px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-okplate{display:grid;place-items:center;min-width:60px;min-height:56px;border:3px solid #d5dce4;border-radius:10px;font:800 1.5625rem/1 'Overpass Variable',sans-serif;background:#f4f6f8}.ds-okv{margin:0;font:700 1.25rem/1.15 'Overpass Variable',sans-serif}"
+    },
+    {
       "name": "Primary Button",
-      "kind": "button",
+      "kind": "custom",
       "refersTo": "button-primary",
-      "description": "Main call to action; the only place orange is used as a fill.",
-      "html": "<button class=\"ds-btn-primary\">Acceder</button>",
-      "css": ".ds-btn-primary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:12px 18px;border:1px solid transparent;border-radius:10px;background:#dc4a27;color:#fff;font:650 .86rem/1.25 inherit;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:#b53719}.ds-btn-primary:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+      "description": "Main action; signal blue, 44px.",
+      "html": "<button class=\"ds-btn-primary\">Guardar cambios</button>",
+      "css": ".ds-btn-primary{min-height:44px;padding:8px 16px;background:#004b8d;color:#fff;border:2px solid transparent;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-primary:hover{background:#003a70}.ds-btn-primary:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     },
     {
       "name": "Secondary Button",
-      "kind": "button",
+      "kind": "custom",
       "refersTo": "button-secondary",
-      "description": "Secondary actions on light surfaces.",
-      "html": "<button class=\"ds-btn-secondary\">Salir</button>",
-      "css": ".ds-btn-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:12px 18px;border:1px solid #cbd5e2;border-radius:10px;background:#fff;color:#24364d;font:650 .86rem/1.25 inherit;cursor:pointer;transition:background .15s}.ds-btn-secondary:hover{background:#edf2f7}.ds-btn-secondary:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+      "description": "Secondary action; white with ink border.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary{min-height:44px;padding:8px 16px;background:#fff;color:#12263a;border:2px solid #12263a;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-secondary:hover{background:#eef1f4}.ds-btn-secondary:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     },
     {
-      "name": "Text Input",
+      "name": "Danger Button",
+      "kind": "custom",
+      "refersTo": "button-danger",
+      "description": "Destructive action; white with red border.",
+      "html": "<button class=\"ds-btn-danger\">Eliminar</button>",
+      "css": ".ds-btn-danger{min-height:44px;padding:8px 16px;background:#fff;color:#c8102e;border:2px solid #c8102e;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-danger:hover{background:#fdecef}.ds-btn-danger:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Form control with label above and muted help text below.",
-      "html": "<label class=\"ds-field\"><span>Usuario</span><input class=\"ds-input\" placeholder=\"nombre\" /><small>Entre 3 y 30 caracteres.</small></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:8px}.ds-field>span{font-size:.86rem;font-weight:650}.ds-field small{color:#5f6d82;line-height:1.5;font-size:.83rem}.ds-input{width:100%;min-height:45px;padding:11px 12px;border:1px solid #bdc9d9;border-radius:9px;background:#fff;color:#17243b;font:inherit}.ds-input:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
-    },
-    {
-      "name": "Navigation",
-      "kind": "nav",
-      "description": "Header navigation; the current page is a tinted pill.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\">Inicio</a><a href=\"#\" aria-current=\"page\">Incidencias</a></nav>",
-      "css": ".ds-nav{display:flex;gap:8px}.ds-nav a{padding:10px 14px;border-radius:10px;color:#5f6d82;font-size:.88rem;text-decoration:none}.ds-nav a[aria-current=\"page\"]{background:#f0f3f8;color:#0d1728;font-weight:650}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid #3185d5;outline-offset:4px}"
+      "refersTo": "field-input",
+      "description": "Label above, 44px control with 3:1 border.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Correo</span><input class=\"ds-input\" type=\"email\" value=\"ana@example.com\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:280px}.ds-label{font-size:.9375rem;font-weight:700;color:#12263a}.ds-input{width:100%;min-height:44px;padding:8px 12px;background:#fff;color:#12263a;border:2px solid #66788a;border-radius:10px;font:inherit}.ds-input:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     },
     {
       "name": "Severity Badge",
       "kind": "chip",
-      "refersTo": "badge-severity",
-      "description": "Disruption severity; always carries its label as text.",
-      "html": "<span class=\"ds-badge ds-badge-critical\">Crítica</span> <span class=\"ds-badge ds-badge-low\">Baja</span>",
-      "css": ".ds-badge{display:inline-block;padding:6px 10px;border-radius:20px;font-size:.7rem;font-weight:700}.ds-badge-critical{background:#ffe0e8;color:#991c37}.ds-badge-low{background:#ddf4e8;color:#27604c}"
+      "refersTo": "badge",
+      "description": "Pill carrying the severity word in its colour.",
+      "html": "<span class=\"ds-badge\">Moderada</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:#ffd400;color:#12263a;border:2px solid #ffd400;font:700 .8125rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;white-space:nowrap}"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "White container with hairline border and residual shadow.",
-      "html": "<div class=\"ds-card\"><h2>Metro L1</h2><p>Servicio con retrasos.</p></div>",
-      "css": ".ds-card{background:#fff;border:1px solid #dde3ec;border-radius:18px;padding:26px;box-shadow:0 4px 18px #17243b03}.ds-card h2{margin:0 0 16px;font-size:1.3rem;letter-spacing:-.025em;color:#17243b}.ds-card p{margin:0;line-height:1.7;color:#5f6d82}"
+      "description": "White container with a hairline border; flat.",
+      "html": "<div class=\"ds-card\"><h2>Mi cuenta</h2><p>Datos y alertas.</p></div>",
+      "css": ".ds-card{padding:24px;background:#fff;border:2px solid #d5dce4;border-radius:14px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:320px}.ds-card h2{margin:0 0 16px;font:700 1.5625rem/1.15 'Overpass Variable',sans-serif;letter-spacing:-.01em}.ds-card p{margin:0}"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Inline message with signal border.",
+      "html": "<div class=\"ds-notice\">Tus alertas se han guardado.</div>",
+      "css": ".ds-notice{padding:12px 16px;background:#e9f1fa;color:#12263a;border:2px solid #004b8d;border-radius:10px;font:.9375rem/1.55 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:320px}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "card",
+      "description": "Wordmark, text tabs with 4px underline on current; bottom bar on mobile.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\">Train<b>Fyre</b></span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Mi red</a><a href=\"#\">Incidencias</a><a href=\"#\">Cuenta</a></nav></header>",
+      "css": ".ds-header{display:flex;align-items:center;gap:32px;min-height:76px;padding:0 24px;background:#fff;border-bottom:3px solid #12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-brand{font:800 1.5625rem/1 'Overpass Variable',sans-serif;letter-spacing:-.02em;color:#12263a}.ds-brand b{color:#004b8d}.ds-nav{display:flex;align-self:stretch;gap:24px}.ds-nav a{display:inline-flex;align-items:center;padding:0 4px;color:#46586a;font-weight:700;text-decoration:none;border-bottom:4px solid transparent;margin-bottom:-3px}.ds-nav a:hover{color:#12263a;border-bottom-color:#98a6b5}.ds-nav a[aria-current=page]{color:#12263a;border-bottom-color:#12263a}.ds-nav a:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     }
   ],
   "narrative": {
-    "northStar": "The Platform Board",
-    "overview": "TrainFyre reads like the information board on a station platform: one dark signal-navy, one orange that means attention, and large, plain type understood at a glance by someone standing with a phone. The clarity of a departures board comes first; the approachability of a pocket map comes second and never reduces legibility.",
+    "northStar": "The Signal Board",
+    "overview": "TrainFyre reads like transport signage, not like software. Kinneir/Calvert sign panels supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines heavy and the rest receding. The page is a cool grey field with white cards and a white diagram frame. Orange is the brand flame only; severity speaks in blue, yellow and red, in a fixed mark and always with a word.",
     "keyCharacteristics": [
-      "Flat, hairline-separated surfaces on a cool off-white page.",
-      "One brand accent (alert orange) plus a navy anchor.",
-      "Rounded but not bubbly: 9-10px controls, 18px cards, 26px hero.",
-      "Inter Variable everywhere with tight tracking on large headings.",
-      "Touch-friendly controls (44px minimum) and a reduced-motion override."
+      "Sign panels and a schematic diagram are the two signature objects.",
+      "Flat: hairlines and borders instead of shadows.",
+      "Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.",
+      "44px minimum targets, 3:1 control borders, visible 3px focus ring.",
+      "One authored motion moment, off under reduced motion.",
+      "Mobile first: panels first, diagram below, bottom navigation."
     ],
     "rules": [
-      {
-        "name": "The One Orange Rule",
-        "body": "Orange means brand or act here. It never doubles as a severity color.",
-        "section": "colors"
-      },
-      {
-        "name": "The Never Color Alone Rule",
-        "body": "Severity and line identity are always paired with text, never carried by color alone.",
-        "section": "colors"
-      },
-      {
-        "name": "The Tight Heading Rule",
-        "body": "Large headings use strongly negative letter-spacing; small text never does.",
-        "section": "typography"
-      },
-      {
-        "name": "The Flat-By-Default Rule",
-        "body": "Surfaces are flat at rest. Separation comes from hairlines and tone, not shadow.",
-        "section": "elevation"
-      }
+      { "name": "The Flame Is Brand Rule", "body": "Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.", "section": "colors" },
+      { "name": "The Mark And Word Rule", "body": "Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.", "section": "colors" },
+      { "name": "The Code Is Overpass Rule", "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face.", "section": "typography" },
+      { "name": "The Flat Rule", "body": "Never add a shadow. Separate with a border, a rule or a surface change.", "section": "elevation" }
     ],
     "dos": [
-      "Do keep the page flat and hairline-separated; use tone, not shadow, for hierarchy.",
-      "Do keep controls at least 44px tall and keep the 3px focus-blue ring on every interactive element.",
-      "Do pair every severity and every line with text, never color alone.",
-      "Do keep orange for brand and primary action only.",
-      "Do honor prefers-reduced-motion (already global)."
+      "Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.",
+      "Do keep orange to the brand flame.",
+      "Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).",
+      "Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.",
+      "Do put line codes in Overpass 800 on a bordered plate.",
+      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion."
     ],
     "donts": [
-      "Don't let the product look like a generic operator portal or corporate transport-company site.",
-      "Don't make it childish or toy-like; the tone must stay dependable for critical information.",
-      "Don't settle for a generic look: the product must be recognizable on its own through a distinctive identity.",
-      "Don't introduce nested cards, gradient text or decorative effects that slow reading on a platform.",
-      "Don't rely on color alone to separate lines or severities."
+      "Don't use shadows.",
+      "Don't use orange, or colour alone, for status.",
+      "Don't put an eyebrow, kicker or small label above a heading.",
+      "Don't make a generic operator portal: no list of cards with coloured pills over a stock map.",
+      "Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.",
+      "Don't draw crossing lanes or invent stops in the diagram.",
+      "Don't use the text face for line codes or headings."
     ]
   }
 }

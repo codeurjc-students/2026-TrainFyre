@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -11,4 +12,19 @@ import java.util.List;
  */
 @ValueObject
 public record AffectedNetwork(String provider, String mapExternalId, List<String> lineExternalIds) {
+
+    public AffectedNetwork {
+        requireText(provider, "provider");
+        requireText(mapExternalId, "map external id");
+        if (lineExternalIds == null) throw new IllegalArgumentException("line external ids should not be null");
+        if (lineExternalIds.isEmpty()) throw new IllegalArgumentException("line external ids should not be an empty list");
+        lineExternalIds.forEach(lineExternalId -> requireText(lineExternalId, "line external id"));
+        if (new HashSet<>(lineExternalIds).size() != lineExternalIds.size()) {
+            throw new IllegalArgumentException("line external ids should not be duplicated");
+        }
+    }
+
+    private static void requireText(String value, String name) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(name + " should not be null or blank");
+    }
 }

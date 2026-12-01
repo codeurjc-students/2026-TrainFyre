@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request;
+package es.codeurjc.students.trainfyre.common;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 /**
  * Runs Bean Validation on a request and reports the property paths that were violated.
  */
-final class RequestValidation {
+public final class RequestValidation {
 
     private static final Validator VALIDATOR;
 
@@ -24,7 +24,7 @@ final class RequestValidation {
     private RequestValidation() {
     }
 
-    static Set<String> violatedPaths(Object request) {
+    public static Set<String> violatedPaths(Object request) {
         return VALIDATOR.validate(request).stream()
                 .map(ConstraintViolation::getPropertyPath)
                 .map(Object::toString)

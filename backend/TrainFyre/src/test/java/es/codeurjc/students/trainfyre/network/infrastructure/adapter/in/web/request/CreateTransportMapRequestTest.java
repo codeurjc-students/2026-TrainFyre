@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
-import static es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CreateTransportMapRequestTest {

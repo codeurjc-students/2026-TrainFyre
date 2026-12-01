@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.NetworkConstraints.IDENTIFIER_MAX_LENGTH;
-import static es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LineRequestTest {

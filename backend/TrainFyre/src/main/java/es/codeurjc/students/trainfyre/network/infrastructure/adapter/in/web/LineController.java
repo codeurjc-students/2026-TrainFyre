@@ -5,9 +5,15 @@ import es.codeurjc.students.trainfyre.network.application.port.in.DeleteLineUseC
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllLinesUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetLineUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateLineUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.DeleteLineCommand;
+import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllLinesQuery;
+import es.codeurjc.students.trainfyre.network.application.port.in.query.GetLineQuery;
+import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
+import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.LineRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.UpdateLineRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.LineResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
@@ -21,11 +27,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Endpoints of the lines of a map. The map is addressed by its id or by its source, and the line by its id or
+ * by its external id ({@code /lines/external/{lineExternalId}}), as different paths because an external id can
+ * look like an id. Reads are public and writes are restricted to administrators by the security configuration.
+ */
 @RequiredArgsConstructor
 @PrimaryAdapter
 @RestController
@@ -50,13 +64,25 @@ public class LineController {
     private final DeleteLineUseCase deleteLineUseCase;
     private final Clock clock;
 
+    /**
+     * The new line gets its id when the map is persisted, so the response locates it by its external id.
+     */
     @PostMapping({MAP_BY_ID_LINES, MAP_BY_SOURCE_LINES})
     public ResponseEntity<Void> createLine(
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId,
-            @RequestBody LineRequest request) {
-        throw new UnsupportedOperationException();
+            @Valid @RequestBody LineRequest request) {
+        MapRef map = WebRefs.map(mapId, provider, externalId);
+        var command = request.toCommand(map, now());
+        createLineUseCase.execute(command);
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
+                .pathSegment("external", command.externalId())
+                .build()
+                .encode()
+                .toUri();
+        return ResponseEntity.created(location).build();
     }
 
     @GetMapping({MAP_BY_ID_LINES, MAP_BY_SOURCE_LINES})
@@ -64,7 +90,9 @@ public class LineController {
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId) {
-        throw new UnsupportedOperationException();
+        var query = new GetAllLinesQuery(WebRefs.map(mapId, provider, externalId));
+
+        return LineResponse.fromAll(getAllLinesUseCase.execute(query));
     }
 
     @GetMapping({MAP_ID_LINE_ID, MAP_ID_LINE_EXTERNAL_ID, SOURCE_LINE_ID, SOURCE_LINE_EXTERNAL_ID})
@@ -74,7 +102,10 @@ public class LineController {
             @PathVariable(required = false) String externalId,
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId) {
-        throw new UnsupportedOperationException();
+        var query = new GetLineQuery(WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId));
+
+        Line line = getLineUseCase.execute(query);
+        return LineResponse.from(line);
     }
 
     @PatchMapping({MAP_ID_LINE_ID, MAP_ID_LINE_EXTERNAL_ID, SOURCE_LINE_ID, SOURCE_LINE_EXTERNAL_ID})
@@ -85,8 +116,9 @@ public class LineController {
             @PathVariable(required = false) String externalId,
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId,
-            @RequestBody UpdateLineRequest request) {
-        throw new UnsupportedOperationException();
+            @Valid @RequestBody UpdateLineRequest request) {
+        updateLineUseCase.execute(request.toCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
     }
 
     @DeleteMapping({MAP_ID_LINE_ID, MAP_ID_LINE_EXTERNAL_ID, SOURCE_LINE_ID, SOURCE_LINE_EXTERNAL_ID})
@@ -97,6 +129,11 @@ public class LineController {
             @PathVariable(required = false) String externalId,
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId) {
-        throw new UnsupportedOperationException();
+        deleteLineUseCase.execute(new DeleteLineCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
+    }
+
+    private Instant now() {
+        return Instant.now(clock);
     }
 }

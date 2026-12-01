@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.load;
 import io.gatling.javaapi.core.ChainBuilder;
 import io.gatling.javaapi.core.PopulationBuilder;
 import io.gatling.javaapi.core.ScenarioBuilder;
+import io.gatling.javaapi.core.Session;
 import io.gatling.javaapi.core.Simulation;
 import io.gatling.javaapi.http.HttpProtocolBuilder;
 
@@ -60,10 +61,16 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private static final Pattern TOKEN_PATTERN = Pattern.compile(
             "\"accessToken\"\\s*:\\s*\"([^\"]+)\""
     );
+    private static final Pattern LINE_ID_PATTERN = Pattern.compile("\"id\"\\s*:\\s*(\\d+)");
+    private static final String LOAD_PROVIDER = "loadtest";
+    private static final String[] LINE_TYPES = {"TRAM", "METRO", "RAIL", "BUS"};
 
     private final Config config = Config.fromSystemProperties();
+    private final String runId = UUID.randomUUID().toString().substring(0, 8);
     private volatile List<String> incidenceIds = List.of();
+    private volatile List<SeedMap> seedMaps = List.of();
     private final List<String> createdSeedIncidenceIds = new CopyOnWriteArrayList<>();
+    private final List<String> createdSeedMapIds = new CopyOnWriteArrayList<>();
     private String avatarFilePath = "";
 
     public TrainFyreLoadSimulation() {
@@ -216,6 +223,126 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(204)));
 
+        ScenarioBuilder mapBrowseScenario = scenario("08 - Public map browsing")
+                .repeat(3).on(
+                        exec(session -> {
+                            int[] pageSizes = {10, 20, 50, 100};
+                            int pageSize = pageSizes[ThreadLocalRandom.current().nextInt(pageSizes.length)];
+                            int pageCount = Math.max(1, (seedMaps.size() + pageSize - 1) / pageSize);
+                            int page = ThreadLocalRandom.current().nextInt(pageCount);
+                            return session.set("mapPageSize", pageSize).set("mapPage", page);
+                        })
+                        .exec(http("GET /api/v2/maps")
+                                .get("/api/v2/maps")
+                                .queryParam("page", session -> Integer.toString(session.getInt("mapPage")))
+                                .queryParam("size", session -> Integer.toString(session.getInt("mapPageSize")))
+                                .check(status().is(200))
+                                .check(jsonPath("$.content").exists()))
+                        .pause(1, 3)
+                );
+
+        ScenarioBuilder mapDetailScenario = scenario("09 - Public map details with lines")
+                .exec(session -> withRandomMap(session, "mapId", "mapProvider", "mapExternalId"))
+                .exec(http("GET /api/v2/maps/{id}")
+                        .get("/api/v2/maps/#{mapId}")
+                        .check(status().is(200))
+                        .check(jsonPath("$.lines").exists()))
+                .pause(1, 3)
+                .exec(session -> withRandomMap(session, "mapId", "mapProvider", "mapExternalId"))
+                .exec(http("GET /api/v2/maps/sources/{provider}/{externalId}")
+                        .get("/api/v2/maps/sources/#{mapProvider}/#{mapExternalId}")
+                        .check(status().is(200))
+                        .check(jsonPath("$.lines").exists()))
+                .pause(1, 3);
+
+        ScenarioBuilder lineReadScenario = scenario("10 - Public line reads")
+                .exec(session -> withRandomLine(withRandomMap(session, "mapId", "mapProvider", "mapExternalId")))
+                .exec(http("GET /api/v2/maps/{id}/lines")
+                        .get("/api/v2/maps/#{mapId}/lines")
+                        .check(status().is(200))
+                        .check(jsonPath("$[0].id").exists()))
+                .pause(1, 3)
+                .exec(http("GET /api/v2/maps/{id}/lines/{lineId}")
+                        .get("/api/v2/maps/#{mapId}/lines/#{lineId}")
+                        .check(status().is(200)))
+                .pause(1, 3)
+                .exec(http("GET /api/v2/maps/{id}/lines/external/{lineExternalId}")
+                        .get("/api/v2/maps/#{mapId}/lines/external/#{lineExternalId}")
+                        .check(status().is(200)))
+                .pause(1, 3);
+
+        ScenarioBuilder mapCrudScenario = scenario("11 - Map create/read/update/delete")
+                .exec(adminLogin())
+                .exec(session -> session.set("crudMapExternalId", "crud-" + runId + "-" + UUID.randomUUID()))
+                .exec(http("POST /api/v2/maps")
+                        .post("/api/v2/maps")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .asJson()
+                        .body(StringBody(session -> createMapBody(
+                                session.getString("crudMapExternalId"), "Load map", config.crudMapLines())))
+                        .check(status().is(201))
+                        .check(jsonPath("$").saveAs("createdMapId")))
+                .exitHereIfFailed()
+                .pause(Duration.ofMillis(200))
+                .exec(http("GET /api/v2/maps/{id} [created]")
+                        .get("/api/v2/maps/#{createdMapId}")
+                        .check(status().is(200)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("PUT /api/v2/maps/{id}")
+                        .put("/api/v2/maps/#{createdMapId}")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .asJson()
+                        .body(StringBody(session -> mapMetadataBody(
+                                session.getString("crudMapExternalId"), "Load map updated")))
+                        .check(status().is(204)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("DELETE /api/v2/maps/{id}")
+                        .delete("/api/v2/maps/#{createdMapId}")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .check(status().is(204)));
+
+        // Each line journey works on its own map, because every write to a map bumps its version and
+        // concurrent writes to a shared map would fail with 409 and distort the baseline.
+        ScenarioBuilder lineCrudScenario = scenario("12 - Line create/read/update/delete")
+                .exec(adminLogin())
+                .exec(session -> session.set("crudMapExternalId", "line-crud-" + runId + "-" + UUID.randomUUID()))
+                .exec(http("POST /api/v2/maps [for lines]")
+                        .post("/api/v2/maps")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .asJson()
+                        .body(StringBody(session -> createMapBody(session.getString("crudMapExternalId"), "Load map", 0)))
+                        .check(status().is(201))
+                        .check(jsonPath("$").saveAs("createdMapId")))
+                .exitHereIfFailed()
+                .pause(Duration.ofMillis(200))
+                .exec(http("POST /api/v2/maps/{id}/lines")
+                        .post("/api/v2/maps/#{createdMapId}/lines")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .asJson()
+                        .body(StringBody(lineBody("CRUD", "CRUD", "Load line", "RAIL")))
+                        .check(status().is(201)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("GET /api/v2/maps/{id}/lines/external/{lineExternalId} [created]")
+                        .get("/api/v2/maps/#{createdMapId}/lines/external/CRUD")
+                        .check(status().is(200)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("PATCH /api/v2/maps/{id}/lines/external/{lineExternalId}")
+                        .patch("/api/v2/maps/#{createdMapId}/lines/external/CRUD")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .asJson()
+                        .body(StringBody("{\"type\":\"BUS\",\"name\":{\"shortName\":\"CRUD\",\"longName\":\"Load updated\"}}"))
+                        .check(status().is(204)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("DELETE /api/v2/maps/{id}/lines/external/{lineExternalId}")
+                        .delete("/api/v2/maps/#{createdMapId}/lines/external/CRUD")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .check(status().is(204)))
+                .pause(Duration.ofMillis(200))
+                .exec(http("DELETE /api/v2/maps/{id} [for lines]")
+                        .delete("/api/v2/maps/#{createdMapId}")
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
+                        .check(status().is(204)));
+
         List<PopulationBuilder> populations = new ArrayList<>();
         addPopulation(populations, browseScenario, config.browseRate());
         addPopulation(populations, loginScenario, config.loginRate());
@@ -223,6 +350,11 @@ public final class TrainFyreLoadSimulation extends Simulation {
         addPopulation(populations, incidenceDetailScenario, config.detailRate());
         addPopulation(populations, incidenceCrudScenario, config.incidenceCrudRate());
         addPopulation(populations, userLifecycleScenario, config.userLifecycleRate());
+        addPopulation(populations, mapBrowseScenario, config.mapBrowseRate());
+        addPopulation(populations, mapDetailScenario, config.mapDetailRate());
+        addPopulation(populations, lineReadScenario, config.lineReadRate());
+        addPopulation(populations, mapCrudScenario, config.mapCrudRate());
+        addPopulation(populations, lineCrudScenario, config.lineCrudRate());
         if (config.includeAvatarTests()) {
             addPopulation(populations, avatarScenario, config.avatarRate());
         }
@@ -296,14 +428,17 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
             verifyAdminAccess(client, token, ids.getFirst());
             incidenceIds = List.copyOf(ids);
+            seedMaps = createSeedMaps(client, token);
 
             if (config.includeAvatarTests()) {
                 avatarFilePath = createTemporaryAvatarFile();
             }
 
             System.out.printf(
-                    "TrainFyre load setup: profile=%s, baseUrl=%s, incidences=%d, garageAvatarFlow=%s%n",
-                    config.profile(), config.baseUrl(), incidenceIds.size(), config.includeAvatarTests()
+                    "TrainFyre load setup: profile=%s, baseUrl=%s, incidences=%d, maps=%d x %d lines, "
+                            + "garageAvatarFlow=%s%n",
+                    config.profile(), config.baseUrl(), incidenceIds.size(), seedMaps.size(),
+                    config.seedLinesPerMap(), config.includeAvatarTests()
             );
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
@@ -328,6 +463,17 @@ public final class TrainFyreLoadSimulation extends Simulation {
                     System.err.printf(
                             "Could not remove setup incidence %s: HTTP %d%n", id, response.statusCode()
                     );
+                }
+            }
+            for (String id : createdSeedMapIds) {
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(config.baseUrl() + "/api/v2/maps/" + id))
+                        .header(AUTHORIZATION_HEADER, BEARER_PREFIX + token)
+                        .DELETE()
+                        .build();
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 204) {
+                    System.err.printf("Could not remove setup map %s: HTTP %d%n", id, response.statusCode());
                 }
             }
         } catch (Exception exception) {
@@ -357,6 +503,10 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 || config.seedIncidenceCount() <= 0) {
             throw new IllegalArgumentException("Load factor, durations and seed count must be positive");
         }
+        if (config.seedMapCount() <= 0 || config.seedLinesPerMap() <= 0 || config.crudMapLines() < 0) {
+            throw new IllegalArgumentException(
+                    "seedMapCount and seedLinesPerMap must be positive and crudMapLines cannot be negative");
+        }
         if (config.maxFailedPercent() < 0
                 || config.maxFailedPercent() > 100
                 || config.maxP95Millis() <= 0
@@ -367,6 +517,81 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
     private String randomIncidenceId() {
         return incidenceIds.get(ThreadLocalRandom.current().nextInt(incidenceIds.size()));
+    }
+
+    private Session withRandomMap(Session session, String idKey, String providerKey, String externalIdKey) {
+        SeedMap map = seedMaps.get(ThreadLocalRandom.current().nextInt(seedMaps.size()));
+        return session.set(idKey, map.id()).set(providerKey, map.provider()).set(externalIdKey, map.externalId());
+    }
+
+    private Session withRandomLine(Session session) {
+        SeedMap map = seedMaps.stream()
+                .filter(candidate -> candidate.id().equals(session.getString("mapId")))
+                .findFirst()
+                .orElseThrow();
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return session
+                .set("lineId", map.lineIds().get(random.nextInt(map.lineIds().size())))
+                .set("lineExternalId", map.lineExternalIds().get(random.nextInt(map.lineExternalIds().size())));
+    }
+
+    private List<SeedMap> createSeedMaps(HttpClient client, String token) throws IOException, InterruptedException {
+        List<SeedMap> maps = new ArrayList<>();
+        for (int index = 0; index < config.seedMapCount(); index++) {
+            String externalId = "seed-" + runId + "-" + index;
+            HttpRequest create = HttpRequest.newBuilder()
+                    .uri(URI.create(config.baseUrl() + "/api/v2/maps"))
+                    .header("Content-Type", CONTENT_TYPE_JSON)
+                    .header(AUTHORIZATION_HEADER, BEARER_PREFIX + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            createMapBody(externalId, "Load seed map " + index, config.seedLinesPerMap())))
+                    .build();
+            HttpResponse<String> created = client.send(create, HttpResponse.BodyHandlers.ofString());
+            if (created.statusCode() != 201) {
+                throw new IllegalStateException(
+                        "Could not create setup map " + index + ": HTTP " + created.statusCode()
+                                + " - " + created.body()
+                );
+            }
+            String id = extractUuid(created.body());
+            if (id == null) {
+                throw new IllegalStateException("Create map response did not contain a UUID");
+            }
+            createdSeedMapIds.add(id);
+            maps.add(new SeedMap(id, LOAD_PROVIDER, externalId, readLineIds(client, id), lineExternalIds()));
+        }
+        return List.copyOf(maps);
+    }
+
+    private List<Long> readLineIds(HttpClient client, String mapId) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(config.baseUrl() + "/api/v2/maps/" + mapId + "/lines"))
+                .header("Accept", CONTENT_TYPE_JSON)
+                .GET()
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException(
+                    "GET lines of map " + mapId + " failed: HTTP " + response.statusCode() + " - " + response.body()
+            );
+        }
+        Matcher matcher = LINE_ID_PATTERN.matcher(response.body());
+        List<Long> ids = new ArrayList<>();
+        while (matcher.find()) {
+            ids.add(Long.parseLong(matcher.group(1)));
+        }
+        if (ids.isEmpty()) {
+            throw new IllegalStateException("Map " + mapId + " was created without readable lines");
+        }
+        return List.copyOf(ids);
+    }
+
+    private List<String> lineExternalIds() {
+        List<String> ids = new ArrayList<>();
+        for (int index = 0; index < config.seedLinesPerMap(); index++) {
+            ids.add("L" + index);
+        }
+        return List.copyOf(ids);
     }
 
     private List<String> readIncidenceIds(HttpClient client) throws IOException, InterruptedException {
@@ -536,6 +761,29 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 + "\"name\":\"Load updated\",\"summary\":\"Updated by load test\"}}";
     }
 
+    private static String mapMetadataBody(String externalId, String name) {
+        return "{\"provider\":\"" + LOAD_PROVIDER + "\",\"externalId\":\"" + jsonEscape(externalId)
+                + "\",\"name\":\"" + jsonEscape(name) + "\",\"timezone\":\"Europe/Madrid\","
+                + "\"country\":\"ES\",\"website\":\"https://www.example.com\"}";
+    }
+
+    private static String lineBody(String externalId, String shortName, String longName, String type) {
+        return "{\"externalId\":\"" + externalId + "\",\"name\":{\"shortName\":\"" + shortName
+                + "\",\"longName\":\"" + longName + "\"},\"type\":\"" + type + "\"}";
+    }
+
+    private static String createMapBody(String externalId, String name, int lineCount) {
+        StringBuilder lines = new StringBuilder();
+        for (int index = 0; index < lineCount; index++) {
+            if (index > 0) {
+                lines.append(',');
+            }
+            lines.append(lineBody("L" + index, "L" + index, "Load line " + index,
+                    LINE_TYPES[index % LINE_TYPES.length]));
+        }
+        return "{\"metadata\":" + mapMetadataBody(externalId, name) + ",\"lines\":[" + lines + "]}";
+    }
+
     private static String extractUuid(String body) {
         Matcher matcher = UUID_PATTERN.matcher(body);
         return matcher.find() ? matcher.group() : null;
@@ -543,6 +791,15 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
     private static String jsonEscape(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private record SeedMap(
+            String id,
+            String provider,
+            String externalId,
+            List<Long> lineIds,
+            List<String> lineExternalIds
+    ) {
     }
 
     private record Config(
@@ -565,6 +822,14 @@ public final class TrainFyreLoadSimulation extends Simulation {
             double incidenceCrudRate,
             double userLifecycleRate,
             double avatarRate,
+            double mapBrowseRate,
+            double mapDetailRate,
+            double lineReadRate,
+            double mapCrudRate,
+            double lineCrudRate,
+            int seedMapCount,
+            int seedLinesPerMap,
+            int crudMapLines,
             double maxFailedPercent,
             int maxP95Millis,
             int maxP99Millis
@@ -591,6 +856,14 @@ public final class TrainFyreLoadSimulation extends Simulation {
                     doubleProperty("incidenceCrudRate", 0.25) * loadFactor,
                     doubleProperty("userLifecycleRate", 0.10) * loadFactor,
                     doubleProperty("avatarRate", 0.02) * loadFactor,
+                    doubleProperty("mapBrowseRate", 6.0) * loadFactor,
+                    doubleProperty("mapDetailRate", 4.0) * loadFactor,
+                    doubleProperty("lineReadRate", 4.0) * loadFactor,
+                    doubleProperty("mapCrudRate", 0.10) * loadFactor,
+                    doubleProperty("lineCrudRate", 0.15) * loadFactor,
+                    intProperty("seedMapCount", 30),
+                    intProperty("seedLinesPerMap", 40),
+                    intProperty("crudMapLines", 5),
                     doubleProperty("maxFailedPercent", 2.0),
                     intProperty("maxP95Millis", 1000),
                     intProperty("maxP99Millis", 2000)

@@ -126,8 +126,15 @@ Rates represent new user journeys per second, not raw HTTP requests per second. 
 | Incidence CRUD | 0.25 | Admin login, create, read, update, and delete. |
 | User lifecycle | 0.10 | Register, log in, read own profile, update own username, and delete own account. |
 | Avatar lifecycle | 0.02 | Register, log in, multipart upload, read avatar, delete avatar, and delete user. The upload payload is a generated 256×256 PNG (approximately 200 KB). |
+| Map browsing | 6.0 | Three requests per visit to `GET /api/v2/maps` (public), with 1–3 second think time. Page sizes vary between 10, 20, 50, and 100 (the maximum). |
+| Map details | 4.0 | Public `GET /api/v2/maps/{id}` and then `GET /api/v2/maps/sources/{provider}/{externalId}`, each on a random seeded map with all its lines. |
+| Line reads | 4.0 | Public list of the lines of a map, then one line by id and one by external id. |
+| Map CRUD | 0.10 | Admin login, create a map with `crudMapLines` lines, read, replace its metadata, and delete it. |
+| Line CRUD | 0.15 | Admin login, create an empty map, then create, read, update and delete one line by external id, and delete the map. It uses its own map because every write bumps the map version and concurrent writes to a shared map would fail with 409. |
 
-Before load starts, the simulation reads existing incidence IDs and creates enough temporary test incidences to reach `seedIncidenceCount` (100 by default). It removes only the setup incidences it created. Incidence CRUD and user lifecycle journeys delete their own records on successful completion.
+The network journeys are a read-heavy baseline: reads are about 14 journeys per second against 0.25 for writes, a ratio of roughly 55 to 1, taken before any optimisation of the persistence layer (lazy lines, no cache). Keep it to compare against later runs.
+
+Before load starts, the simulation reads existing incidence IDs and creates enough temporary test incidences to reach `seedIncidenceCount` (100 by default). It also creates `seedMapCount` maps (30 by default) with `seedLinesPerMap` lines each (40 by default), under the provider `loadtest`, and reads the ids of their lines. It removes only the setup incidences and maps it created (deleting a map deletes its lines). Incidence CRUD, user lifecycle, map CRUD and line CRUD journeys delete their own records on successful completion.
 
 ## Configuration properties
 
@@ -146,6 +153,14 @@ Before load starts, the simulation reads existing incidence IDs and creates enou
 | `incidenceCrudRate` | `0.25` | Incidence CRUD journeys per second. |
 | `userLifecycleRate` | `0.10` | User lifecycle journeys per second. |
 | `avatarRate` | `0.02` | Garage-backed avatar journeys per second. |
+| `mapBrowseRate` | `6.0` | Public map browsing journeys per second. |
+| `mapDetailRate` | `4.0` | Public map detail journeys per second. |
+| `lineReadRate` | `4.0` | Public line read journeys per second. |
+| `mapCrudRate` | `0.10` | Map CRUD journeys per second. |
+| `lineCrudRate` | `0.15` | Line CRUD journeys per second. |
+| `seedMapCount` | `30` | Maps created before load starts (at least 1). |
+| `seedLinesPerMap` | `40` | Lines of each seeded map (at least 1). |
+| `crudMapLines` | `5` | Lines of each map created by the map CRUD journey (0 or more). |
 | `includeAvatarTests` | `true` | Enables the Garage-backed avatar scenario. Set to `false` to disable it. |
 | `rampUpSeconds` | `60` | Initial ramp duration for `realistic`. |
 | `durationSeconds` | `180` | Constant-rate duration for `realistic`. |
@@ -182,7 +197,7 @@ Monitor PostgreSQL for active connections, slow queries, locks, and connection-p
 
 ## Safety and data cleanup
 
-Run these tests only against a disposable test environment. They create and delete incidences and users, and the avatar scenario writes and deletes objects in the configured Garage bucket. Do not point the tests at production. If a journey fails mid-way, check for leftover temporary users or incidences before the next run.
+Run these tests only against a disposable test environment. They create and delete incidences, maps, lines and users, and the avatar scenario writes and deletes objects in the configured Garage bucket. Do not point the tests at production. If a journey fails mid-way, check for leftover temporary users, incidences or maps (provider `loadtest`) before the next run.
 
 ## Java compatibility note
 

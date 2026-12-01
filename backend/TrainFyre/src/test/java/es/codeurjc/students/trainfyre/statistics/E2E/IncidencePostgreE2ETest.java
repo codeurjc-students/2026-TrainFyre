@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -256,7 +257,7 @@ class IncidencePostgreE2ETest {
                 .statusCode(201)
                 .extract().asString();
 
-        UUID id = objectMapper.readValue(response, UUID.class);
+        UUID id = objectMapper.readValue(response, IncidenceCreatedResponse.class).id();
         createdIds.add(id);
         return id;
     }

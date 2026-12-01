@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -87,7 +88,7 @@ class IncidenceControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
-        UUID id = objectMapper.readValue(createResponse, UUID.class);
+        UUID id = objectMapper.readValue(createResponse, IncidenceCreatedResponse.class).id();
         assertThat(incidences).containsKey(id);
         assertThat(incidences.get(id).getDescription())
                 .isEqualTo(createCommand.description());

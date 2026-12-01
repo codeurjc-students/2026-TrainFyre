@@ -1,17 +1,20 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request;
 
-import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
-import es.codeurjc.students.trainfyre.statistics.domain.Classification;
-import es.codeurjc.students.trainfyre.statistics.domain.Description;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
 
-public record UpdateIncidenceRequest(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+import java.util.UUID;
 
-    public UpdateIncidenceRequest {
-        if(affectedNetwork == null &&
-                occurrence == null &&
-                description == null &&
-                classification == null)
-        {throw new NullPointerException("At least one argument must not be null");}
+/**
+ * The changes to an incidence: only the groups that are present are changed.
+ */
+public record UpdateIncidenceRequest(
+        AffectedNetworkRequest affectedNetwork,
+        OccurrenceRequest occurrence,
+        DescriptionRequest description,
+        ClassificationRequest classification
+) {
+
+    public UpdateIncidenceCommand toCommand(UUID id) {
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 }

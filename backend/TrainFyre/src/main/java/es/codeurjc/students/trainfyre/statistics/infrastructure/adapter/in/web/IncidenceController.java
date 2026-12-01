@@ -54,15 +54,7 @@ public class IncidenceController {
    @ResponseStatus(HttpStatus.NO_CONTENT)
     public Void updateIncidence(@PathVariable("id") UUID id, @RequestBody UpdateIncidenceRequest updateIncidenceRequest){
 
-        return updateIncidenceUseCase.execute(
-                new UpdateIncidenceCommand(
-                        id,
-                        updateIncidenceRequest.affectedNetwork(),
-                        updateIncidenceRequest.occurrence(),
-                        updateIncidenceRequest.description(),
-                        updateIncidenceRequest.classification()
-                )
-        );
+        return updateIncidenceUseCase.execute(updateIncidenceRequest.toCommand(id));
    }
 
    @DeleteMapping("/{id}")

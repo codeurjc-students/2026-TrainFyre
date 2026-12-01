@@ -129,7 +129,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .asJson()
                         .body(StringBody(session -> createIncidenceBody(session.getString("incidenceName"))))
                         .check(status().is(201))
-                        .check(jsonPath("$").saveAs("createdIncidenceId")))
+                        .check(jsonPath("$.id").saveAs("createdIncidenceId")))
                 .exitHereIfFailed()
                 .pause(Duration.ofMillis(200))
                 .exec(http("GET /api/v2/incidences/{id} [created]")

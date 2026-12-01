@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetAl
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetIncidenceByIdQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.IncidenceController;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.IncidenceExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,13 +23,17 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,6 +56,7 @@ class IncidenceControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new IncidenceController(createIncidenceUseCase, getAllIncidencesPaginatedUseCase, getIncidenceByIdUseCase, updateIncidenceUseCase, deleteIncidenceUseCase))
+                .setControllerAdvice(new IncidenceExceptionHandler())
                 .build();
     }
 
@@ -95,7 +101,7 @@ class IncidenceControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
-                .andExpect(content().string("\"" + id + "\""));
+                .andExpect(jsonPath("$.id").value(id.toString()));
 
         verify(createIncidenceUseCase).execute(createIncidenceCommand);
     }
@@ -118,7 +124,11 @@ class IncidenceControllerTest {
         mockMvc.perform(get("/api/v2/incidences")
                         .param("page", "0")
                         .param("size", "10"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].description.name").value("Train failure"))
+                .andExpect(jsonPath("$.content[0].affectedNetwork.provider").value("renfe"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
         verify(getAllIncidencesPaginatedUseCase).execute(getAllIncidencesPaginatedQuery);
     }
@@ -133,7 +143,9 @@ class IncidenceControllerTest {
         when(getIncidenceByIdUseCase.execute(getIncidenceByIdQuery)).thenReturn(incidence.getIncidenceDetails());
 
         mockMvc.perform(get("/api/v2/incidences/{id}", id))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.classification.severity").value("MODERATE"));
 
         verify(getIncidenceByIdUseCase).execute(getIncidenceByIdQuery);
     }
@@ -177,5 +189,47 @@ class IncidenceControllerTest {
                 .andExpect(content().string(""));
 
         verify(deleteIncidenceUseCase).execute(command);
+    }
+
+    @Test
+    void shouldRejectAnIncompleteCreationWithBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v2/incidences")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(createIncidenceUseCase);
+    }
+
+    @Test
+    void shouldRejectAnUpdateWithoutChangesWithBadRequest() throws Exception {
+        mockMvc.perform(put("/api/v2/incidences/{id}", UUID.randomUUID())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(updateIncidenceUseCase);
+    }
+
+    @Test
+    void shouldAnswerNotFoundWhenTheIncidenceDoesNotExist() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(getIncidenceByIdUseCase.execute(new GetIncidenceByIdQuery(id))).thenThrow(new NoSuchElementException("Incidence not found"));
+
+        mockMvc.perform(get("/api/v2/incidences/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Incidence not found"));
+    }
+
+    @Test
+    void shouldAnswerBadRequestWhenTheDomainRejectsTheChange() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(updateIncidenceUseCase.execute(any())).thenThrow(new IllegalArgumentException("an informational incidence must have Duration.ZERO"));
+
+        mockMvc.perform(put("/api/v2/incidences/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"occurrence\": {\"timestamp\": \"2026-09-30T10:00:00Z\", \"duration\": \"PT5M\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("an informational incidence must have Duration.ZERO"));
     }
 }

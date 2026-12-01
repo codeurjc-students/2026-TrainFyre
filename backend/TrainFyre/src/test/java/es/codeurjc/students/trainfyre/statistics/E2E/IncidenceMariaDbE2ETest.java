@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -250,7 +251,7 @@ class IncidenceMariaDbE2ETest {
                 .statusCode(201)
                 .extract().asString();
 
-        UUID id = objectMapper.readValue(response, UUID.class);
+        UUID id = objectMapper.readValue(response, IncidenceCreatedResponse.class).id();
         createdIds.add(id);
         return id;
     }

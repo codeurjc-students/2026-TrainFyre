@@ -20,9 +20,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * SQL adapter of {@link TransportMapPort}. {@code findBySource}, {@code save} and {@code delete} are
- * implemented so far: the other operations fail loudly with {@link UnsupportedOperationException} until
- * their persistence exists.
+ * SQL adapter of {@link TransportMapPort}. Everything but {@code findSlice} is implemented so far:
+ * that one fails loudly with {@link UnsupportedOperationException} until its persistence exists.
  */
 @RequiredArgsConstructor
 @SecondaryAdapter
@@ -99,13 +98,22 @@ public class TransportMapJPARepository implements TransportMapPort {
         return cause != null && cause.contains(TransportMapEntity.SOURCE_CONSTRAINT);
     }
 
+    /**
+     * Runs in a read-only transaction because rebuilding the map reads its lines, which are lazy. The
+     * returned map is a plain domain object, detached from the persistence: changing it saves nothing until
+     * it is passed to {@link #save(TransportMap)}. The class argument is not used.
+     *
+     * @throws NullPointerException if {@code id} is {@code null}
+     * @throws MapNotFoundException if no map has that id
+     */
     @Override
     @Transactional(readOnly = true)
     public TransportMap findById(UUID id, Class<TransportMap> transportMapClass) {
         Objects.requireNonNull(id, "id should not be null");
 
-        return mapRepository.findById(id).map(TransportMapEntity::toDomain)
-                .orElseThrow(() -> new MapNotFoundException("the map with id: " + id +" was not found"));
+        return mapRepository.findById(id)
+                .map(TransportMapEntity::toDomain)
+                .orElseThrow(() -> new MapNotFoundException("no map with id " + id + " exists"));
     }
 
     /**

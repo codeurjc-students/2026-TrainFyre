@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.LineNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
+import es.codeurjc.students.trainfyre.network.domain.OutdatedUpdateException;
 
 /**
  * Applies the changes to the line identified by a {@link LineRef} in the
@@ -14,7 +15,7 @@ import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
  *
  * @throws MapNotFoundException if no map matches the reference
  * @throws LineNotFoundException if the map has no line matching the reference
- * @throws IllegalArgumentException if {@code now} is earlier than the last update of the map
+ * @throws OutdatedUpdateException if {@code now} is earlier than the last update of the map
  */
 public interface UpdateLineUseCase extends UseCase<UpdateLineCommand, Void> {
 }

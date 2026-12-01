@@ -21,9 +21,13 @@ import java.util.Objects;
  * external id, which is always present. Both are unique within the map, and the map indexes its lines by
  * each of them. Lines can only be modified through this class.
  * <p>
+ * The {@code version} is the optimistic locking token of the persistence: it is {@code null} until the map
+ * is persisted, it is not part of the equality and no operation of the map changes it.
+ * <p>
  * The operations on an existing map that receive an {@code Instant now} reject one earlier than
- * {@code lastUpdatedAt}, accept one equal to it, and set it as the new {@code lastUpdatedAt} when they
- * succeed. An operation that is rejected leaves the map unchanged. Instances are not thread-safe.
+ * {@code lastUpdatedAt} with an {@link OutdatedUpdateException}, accept one equal to it, and set it as the
+ * new {@code lastUpdatedAt} when they succeed. An operation that is rejected leaves the map unchanged.
+ * Instances are not thread-safe.
  */
 @AggregateRoot
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
@@ -34,14 +38,17 @@ public class TransportMap {
     @EqualsAndHashCode.Include
     private final MapId id;
     @Getter
+    private final Long version;
+    @Getter
     private MapMetadata mapMetadata;
     @Getter
     private Instant lastUpdatedAt;
     private final Map<LineId, Line> lines = new HashMap<>();
     private final Map<String, Line> linesByExternalId = new HashMap<>();
 
-    private TransportMap(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt) {
+    private TransportMap(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt) {
         this.id = id;
+        this.version = version;
         this.mapMetadata = mapMetadata;
         this.lastUpdatedAt = lastUpdatedAt;
     }
@@ -64,22 +71,23 @@ public class TransportMap {
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
     public static TransportMap createTransportMap(MapMetadata mapMetadata, Collection<Line> lines, Instant now) {
-        return build(MapId.generate(), mapMetadata, now, lines);
+        return build(MapId.generate(), null, mapMetadata, now, lines);
     }
 
     /**
-     * Rebuilds a map that was already persisted, so the id and the last update are given and every line
-     * must already have a {@link LineId}. The collection is copied.
+     * Rebuilds a map that was already persisted, so the id, the version and the last update are given and
+     * every line must already have a {@link LineId}. The collection is copied.
      *
      * @throws NullPointerException if any argument, or any line, is {@code null}
      * @throws IllegalArgumentException if any line has no id
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
-    public static TransportMap reconstitute(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+    public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+        Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
         lines.forEach(TransportMap::requirePersisted);
 
-        return build(id, mapMetadata, lastUpdatedAt, lines);
+        return build(id, version, mapMetadata, lastUpdatedAt, lines);
     }
 
     /**
@@ -136,7 +144,7 @@ public class TransportMap {
      * metadata is cleared. The {@code source} can be replaced too.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      */
     public void updateMetadata(MapMetadata mapMetadata, Instant now) {
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
@@ -162,7 +170,7 @@ public class TransportMap {
      * only indexed by its external id.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws DuplicateLineException if the map already has a line with the same external id or {@link LineId}
      */
     public void addLine(Line line, Instant now) {
@@ -177,7 +185,7 @@ public class TransportMap {
      * that are not {@code null} are applied, and the ids of the line never change.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that id
      */
     public void updateLine(LineId lineId, LineChanges lineChanges, Instant now) {
@@ -191,8 +199,8 @@ public class TransportMap {
      * the components of the changes that are not {@code null} are applied, and the ids of the line never change.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank, or if {@code now} is earlier
-     *                                  than the last update
+     * @throws IllegalArgumentException if {@code externalId} is empty or blank
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that external id
      */
     public void updateLine(String externalId, LineChanges lineChanges, Instant now) {
@@ -206,7 +214,7 @@ public class TransportMap {
      * again afterwards.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that id
      */
     public void removeLine(LineId lineId, Instant now) {
@@ -220,8 +228,8 @@ public class TransportMap {
      * A line with the same ids can be added again afterwards.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank, or if {@code now} is earlier
-     *                                  than the last update
+     * @throws IllegalArgumentException if {@code externalId} is empty or blank
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that external id
      */
     public void removeLine(String externalId, Instant now) {
@@ -230,13 +238,13 @@ public class TransportMap {
         remove(findLine(externalId), now);
     }
 
-    private static TransportMap build(MapId id, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+    private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
         Objects.requireNonNull(lastUpdatedAt, "last updated at should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
 
-        TransportMap map = new TransportMap(id, mapMetadata, lastUpdatedAt);
+        TransportMap map = new TransportMap(id, version, mapMetadata, lastUpdatedAt);
         lines.forEach(map::index);
         return map;
     }
@@ -284,7 +292,7 @@ public class TransportMap {
     private void requireNotBeforeLastUpdate(Instant now) {
         Objects.requireNonNull(now, "now should not be null");
         if (now.isBefore(lastUpdatedAt)) {
-            throw new IllegalArgumentException("now cannot be before the last update");
+            throw new OutdatedUpdateException("now cannot be before the last update");
         }
     }
 }

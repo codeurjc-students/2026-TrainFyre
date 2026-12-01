@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -406,6 +407,33 @@ class TransportMapJPARepositoryIntegrationTest {
 
         assertThat(adapter.findBySource(SOURCE)).map(TransportMap::getId).contains(existing.getId());
         assertThat(countLines()).isEqualTo(2);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldDeleteTheMapWhateverItsVersionWhenAnotherTransactionModifiedItAfterItWasLoaded() {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        TransactionTemplate otherTransaction = new TransactionTemplate(transactionManager);
+        otherTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        transaction.executeWithoutResult(status -> adapter.save(newMapWithTwoLines()));
+
+        try {
+            TransportMap loaded = transaction.execute(status -> adapter.findBySource(SOURCE).orElseThrow());
+            loaded.updateMetadata(FULL_METADATA, LATER);
+
+            transaction.executeWithoutResult(status -> {
+                repository.findById(loaded.getId().value()).orElseThrow();
+                otherTransaction.executeWithoutResult(other -> adapter.save(loaded));
+
+                adapter.delete(loaded.getId().value());
+            });
+
+            Optional<TransportMap> found = transaction.execute(status -> adapter.findBySource(SOURCE));
+            assertThat(found).isEmpty();
+            assertThat(repository.count()).isZero();
+        } finally {
+            repository.deleteAll();
+        }
     }
 
     @Test

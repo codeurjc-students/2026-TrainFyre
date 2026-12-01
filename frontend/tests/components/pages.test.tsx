@@ -46,7 +46,7 @@ const user: UserDetails = {
 
 const incidence: Incidence = {
     id,
-    affectedNetwork: { mapId: 1, lineIds: [4] },
+    affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4'] },
     occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
     description: { name: 'Mantenimiento', summary: 'Trabajos programados' },
     classification: { severity: 'LOW', cause: 'MAINTENANCE' },
@@ -277,11 +277,14 @@ describe('páginas de incidencias', () => {
 
         await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Nueva')
         await user.type(screen.getByRole('textbox', { name: 'Descripción' }), 'Descripción')
-        await user.type(screen.getByRole('textbox', { name: 'ID del mapa' }), '1')
-        await user.type(screen.getByRole('textbox', { name: /IDs de líneas/ }), '4')
+        await user.type(screen.getByRole('textbox', { name: 'Proveedor' }), 'renfe')
+        await user.type(screen.getByRole('textbox', { name: 'ID externo del mapa' }), 'map-1')
+        await user.type(screen.getByRole('textbox', { name: /IDs externos de líneas/ }), 'C4, C5')
         await user.click(screen.getByRole('button', { name: 'Crear incidencia' }))
 
-        await waitFor(() => expect(create).toHaveBeenCalled())
+        await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
+            affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4', 'C5'] },
+        })))
     })
 
     it('envía la actualización de una incidencia y permite cancelar acciones destructivas', async () => {

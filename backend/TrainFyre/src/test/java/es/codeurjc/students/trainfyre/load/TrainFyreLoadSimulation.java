@@ -90,8 +90,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                             int page = ThreadLocalRandom.current().nextInt(pageCount);
                             return session.set("pageSize", pageSize).set("page", page);
                         })
-                        .exec(http("GET /api/v1/incidences")
-                                .get("/api/v1/incidences")
+                        .exec(http("GET /api/v2/incidences")
+                                .get("/api/v2/incidences")
                                 .queryParam("page", session -> Integer.toString(session.getInt("page")))
                                 .queryParam("size", session -> Integer.toString(session.getInt("pageSize")))
                                 .check(status().is(200))
@@ -105,8 +105,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
         ScenarioBuilder profileScenario = scenario("03 - Authenticated user profile")
                 .exec(adminLogin())
-                .exec(http("GET /api/v1/users/me")
-                        .get("/api/v1/users/me")
+                .exec(http("GET /api/v2/users/me")
+                        .get("/api/v2/users/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .check(status().is(200)))
                 .pause(1, 3);
@@ -114,8 +114,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
         ScenarioBuilder incidenceDetailScenario = scenario("04 - Incidence details")
                 .exec(adminLogin())
                 .exec(session -> session.set("incidenceId", randomIncidenceId()))
-                .exec(http("GET /api/v1/incidences/{id}")
-                        .get("/api/v1/incidences/#{incidenceId}")
+                .exec(http("GET /api/v2/incidences/{id}")
+                        .get("/api/v2/incidences/#{incidenceId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .check(status().is(200)))
                 .pause(1, 3);
@@ -123,44 +123,44 @@ public final class TrainFyreLoadSimulation extends Simulation {
         ScenarioBuilder incidenceCrudScenario = scenario("05 - Incidence create/read/update/delete")
                 .exec(adminLogin())
                 .exec(session -> session.set("incidenceName", "Load-" + UUID.randomUUID()))
-                .exec(http("POST /api/v1/incidences")
-                        .post("/api/v1/incidences")
+                .exec(http("POST /api/v2/incidences")
+                        .post("/api/v2/incidences")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .asJson()
                         .body(StringBody(session -> createIncidenceBody(session.getString("incidenceName"))))
                         .check(status().is(201))
-                        .check(jsonPath("$").saveAs("createdIncidenceId")))
+                        .check(jsonPath("$.id").saveAs("createdIncidenceId")))
                 .exitHereIfFailed()
                 .pause(Duration.ofMillis(200))
-                .exec(http("GET /api/v1/incidences/{id} [created]")
-                        .get("/api/v1/incidences/#{createdIncidenceId}")
+                .exec(http("GET /api/v2/incidences/{id} [created]")
+                        .get("/api/v2/incidences/#{createdIncidenceId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .check(status().is(200)))
                 .pause(Duration.ofMillis(200))
-                .exec(http("PUT /api/v1/incidences/{id}")
-                        .put("/api/v1/incidences/#{createdIncidenceId}")
+                .exec(http("PUT /api/v2/incidences/{id}")
+                        .put("/api/v2/incidences/#{createdIncidenceId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .asJson()
                         .body(StringBody(session -> updateIncidenceBody()))
                         .check(status().is(204)))
                 .pause(Duration.ofMillis(200))
-                .exec(http("DELETE /api/v1/incidences/{id}")
-                        .delete("/api/v1/incidences/#{createdIncidenceId}")
+                .exec(http("DELETE /api/v2/incidences/{id}")
+                        .delete("/api/v2/incidences/#{createdIncidenceId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .check(status().is(204)));
 
         ScenarioBuilder userLifecycleScenario = scenario("06 - User registration and self-management")
                 .exec(session -> session.set("createdUsername", uniqueUsername()))
-                .exec(http("POST /api/v1/users")
-                        .post("/api/v1/users")
+                .exec(http("POST /api/v2/users")
+                        .post("/api/v2/users")
                         .asJson()
                         .body(StringBody(session -> createUserBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(201))
                         .check(jsonPath("$").saveAs("createdUserId")))
                 .exitHereIfFailed()
-                .exec(http("POST /api/v1/auth/login [new user]")
-                        .post("/api/v1/auth/login")
+                .exec(http("POST /api/v2/auth/login [new user]")
+                        .post("/api/v2/auth/login")
                         .asJson()
                         .body(StringBody(session -> loginBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
@@ -168,20 +168,20 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .check(jsonPath("$.accessToken").saveAs("userAccessToken")))
                 .exitHereIfFailed()
                 .pause(Duration.ofMillis(200))
-                .exec(http("GET /api/v1/users/me [new user]")
-                        .get("/api/v1/users/me")
+                .exec(http("GET /api/v2/users/me [new user]")
+                        .get("/api/v2/users/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(200)))
                 .pause(Duration.ofMillis(200))
-                .exec(http("PUT /api/v1/users/me")
-                        .put("/api/v1/users/me")
+                .exec(http("PUT /api/v2/users/me")
+                        .put("/api/v2/users/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .asJson()
                         .body(StringBody(session -> updateUserBody(session.getString("createdUsername"))))
                         .check(status().is(204)))
                 .pause(Duration.ofMillis(200))
-                .exec(http("DELETE /api/v1/users/{id} [owner]")
-                        .delete("/api/v1/users/#{createdUserId}")
+                .exec(http("DELETE /api/v2/users/{id} [owner]")
+                        .delete("/api/v2/users/#{createdUserId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(204)));
 
@@ -189,37 +189,37 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 .exec(session -> session
                         .set("createdUsername", uniqueUsername())
                         .set("avatarFilePath", avatarFilePath))
-                .exec(http("POST /api/v1/users [avatar user]")
-                        .post("/api/v1/users")
+                .exec(http("POST /api/v2/users [avatar user]")
+                        .post("/api/v2/users")
                         .asJson()
                         .body(StringBody(session -> createUserBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(201))
                         .check(jsonPath("$").saveAs("createdUserId")))
                 .exitHereIfFailed()
-                .exec(http("POST /api/v1/auth/login [avatar user]")
-                        .post("/api/v1/auth/login")
+                .exec(http("POST /api/v2/auth/login [avatar user]")
+                        .post("/api/v2/auth/login")
                         .asJson()
                         .body(StringBody(session -> loginBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(200))
                         .check(jsonPath("$.accessToken").saveAs("userAccessToken")))
                 .exitHereIfFailed()
-                .exec(http("PUT /api/v1/avatars/me [multipart file]")
-                        .put("/api/v1/avatars/me")
+                .exec(http("PUT /api/v2/avatars/me [multipart file]")
+                        .put("/api/v2/avatars/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .formUpload("file", session -> session.getString("avatarFilePath"))
                         .check(status().is(204)))
-                .exec(http("GET /api/v1/avatars/me")
-                        .get("/api/v1/avatars/me")
+                .exec(http("GET /api/v2/avatars/me")
+                        .get("/api/v2/avatars/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(200)))
-                .exec(http("DELETE /api/v1/avatars/me")
-                        .delete("/api/v1/avatars/me")
+                .exec(http("DELETE /api/v2/avatars/me")
+                        .delete("/api/v2/avatars/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(204)))
-                .exec(http("DELETE /api/v1/users/{id} [avatar owner]")
-                        .delete("/api/v1/users/#{createdUserId}")
+                .exec(http("DELETE /api/v2/users/{id} [avatar owner]")
+                        .delete("/api/v2/users/#{createdUserId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .check(status().is(204)));
 
@@ -404,8 +404,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
     }
 
     private ChainBuilder adminLogin() {
-        return exec(http("POST /api/v1/auth/login")
-                .post("/api/v1/auth/login")
+        return exec(http("POST /api/v2/auth/login")
+                .post("/api/v2/auth/login")
                 .asJson()
                 .body(StringBody(loginBody(config.adminUsername(), config.adminPassword())))
                 .check(status().is(200))
@@ -454,7 +454,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
             String token = loginAndGetToken(client, config.adminUsername(), config.adminPassword());
             for (String id : createdSeedIncidenceIds) {
                 HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create(config.baseUrl() + "/api/v1/incidences/" + id))
+                        .uri(URI.create(config.baseUrl() + "/api/v2/incidences/" + id))
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + token)
                         .DELETE()
                         .build();
@@ -596,14 +596,14 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
     private List<String> readIncidenceIds(HttpClient client) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(config.baseUrl() + "/api/v1/incidences?page=0&size=300"))
+                .uri(URI.create(config.baseUrl() + "/api/v2/incidences?page=0&size=300"))
                 .header("Accept", CONTENT_TYPE_JSON)
                 .GET()
                 .build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) {
             throw new IllegalStateException(
-                    "GET /api/v1/incidences failed: HTTP " + response.statusCode() + " - " + response.body()
+                    "GET /api/v2/incidences failed: HTTP " + response.statusCode() + " - " + response.body()
             );
         }
 
@@ -621,7 +621,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private String createSeedIncidence(HttpClient client, String token, int index)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(config.baseUrl() + "/api/v1/incidences"))
+                .uri(URI.create(config.baseUrl() + "/api/v2/incidences"))
                 .header("Content-Type", CONTENT_TYPE_JSON)
                 .header(AUTHORIZATION_HEADER, BEARER_PREFIX + token)
                 .POST(HttpRequest.BodyPublishers.ofString(createIncidenceBody("Load-seed-" + index)))
@@ -643,7 +643,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private void verifyAdminAccess(HttpClient client, String token, String id)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(config.baseUrl() + "/api/v1/incidences/" + id))
+                .uri(URI.create(config.baseUrl() + "/api/v2/incidences/" + id))
                 .header(AUTHORIZATION_HEADER, BEARER_PREFIX + token)
                 .GET()
                 .build();
@@ -659,7 +659,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private String loginAndGetToken(HttpClient client, String username, String password)
             throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(config.baseUrl() + "/api/v1/auth/login"))
+                .uri(URI.create(config.baseUrl() + "/api/v2/auth/login"))
                 .header("Content-Type", CONTENT_TYPE_JSON)
                 .POST(HttpRequest.BodyPublishers.ofString(loginBody(username, password)))
                 .build();
@@ -748,7 +748,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private static String createIncidenceBody(String name) {
         String timestamp = OffsetDateTime.now().plusMinutes(5).toString();
         return "{"
-                + "\"affectedNetwork\":{\"mapId\":1,\"lineIds\":[2,3]},"
+                + "\"affectedNetwork\":{\"provider\":\"renfe\",\"mapExternalId\":\"map-1\",\"lineExternalIds\":[\"line-2\",\"line-3\"]},"
                 + "\"occurrence\":{\"timestamp\":\"" + timestamp + "\",\"duration\":\"PT5M\"},"
                 + "\"description\":{\"name\":\"" + jsonEscape(name)
                 + "\",\"summary\":\"Service interruption created by load test\"},"

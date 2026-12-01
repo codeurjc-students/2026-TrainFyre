@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
-import static es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LineColorsRequestTest {

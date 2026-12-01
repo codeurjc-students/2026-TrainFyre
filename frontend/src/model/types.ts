@@ -7,13 +7,13 @@ export type Role = 'USER' | 'ADMIN'
 
 export interface IncidenceDetails {
     affectedNetwork: {
-        mapId: number
-        lineIds: number[]
+        provider: string
+        mapExternalId: string
+        lineExternalIds: string[]
     }
     occurrence: {
         timestamp: string
         duration: string
-        instantaneous?: boolean
     }
     description: {
         name: string
@@ -23,6 +23,10 @@ export interface IncidenceDetails {
         severity: Severity
         cause: Cause
     }
+}
+
+export interface Created {
+    id: string
 }
 
 export interface Incidence extends IncidenceDetails {

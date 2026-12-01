@@ -42,7 +42,7 @@ class UpdateIncidenceServiceIntegrationTest {
     }
 
     static Stream<Arguments> updateCases() {
-        AffectedNetwork network = new AffectedNetwork(3L, List.of(1L));
+        AffectedNetwork network = new AffectedNetwork("renfe", "map-3", List.of("line-1"));
         Occurrence occurrence =
                 new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(50));
         Description description =

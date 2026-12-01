@@ -71,7 +71,7 @@ describe('Cliente HTTP', () => {
 
         const [url, options] = fetchMock.mock.calls.at(-1)!
 
-        expect(url).toBe(`https://api.test/api/v1/incidences/${USER_ID}`)
+        expect(url).toBe(`https://api.test/api/v2/incidences/${USER_ID}`)
         expect(options.method).toBe('DELETE')
 
         expect(options.body).toBeUndefined()

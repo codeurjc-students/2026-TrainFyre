@@ -2,14 +2,29 @@ package es.codeurjc.students.trainfyre.statistics.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import java.util.HashSet;
 import java.util.List;
 
+/**
+ * The lines of a map that an incidence affects, identified by the external ids of the data provider so the
+ * incidence does not depend on the ids of this system. The map is the pair {@code provider} and
+ * {@code mapExternalId}; each line is identified by its external id inside that map.
+ */
 @ValueObject
-public record AffectedNetwork(Long mapId, List<Long> lineIds) {
+public record AffectedNetwork(String provider, String mapExternalId, List<String> lineExternalIds) {
 
-    public AffectedNetwork{
-        if(mapId == null) throw  new IllegalArgumentException("map id should not be null");
-        if(lineIds == null) throw new IllegalArgumentException("lineIds should not be null");
-        if(lineIds.isEmpty()) throw new IllegalArgumentException("lineIds should not be an empty list");
+    public AffectedNetwork {
+        requireText(provider, "provider");
+        requireText(mapExternalId, "map external id");
+        if (lineExternalIds == null) throw new IllegalArgumentException("line external ids should not be null");
+        if (lineExternalIds.isEmpty()) throw new IllegalArgumentException("line external ids should not be an empty list");
+        lineExternalIds.forEach(lineExternalId -> requireText(lineExternalId, "line external id"));
+        if (new HashSet<>(lineExternalIds).size() != lineExternalIds.size()) {
+            throw new IllegalArgumentException("line external ids should not be duplicated");
+        }
+    }
+
+    private static void requireText(String value, String name) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(name + " should not be null or blank");
     }
 }

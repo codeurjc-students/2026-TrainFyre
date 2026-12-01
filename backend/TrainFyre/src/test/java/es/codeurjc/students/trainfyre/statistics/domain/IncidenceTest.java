@@ -51,7 +51,7 @@ class IncidenceTest {
 
         Description newDescription = new Description("New Description", "This is the new description!!!");
 
-        AffectedNetwork newAffectedNetwork = new AffectedNetwork(3L, List.of(1L));
+        AffectedNetwork newAffectedNetwork = new AffectedNetwork("renfe", "map-3", List.of("line-1"));
 
         Occurrence newOccurrence = new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(50));
 

@@ -30,7 +30,7 @@ const user = {
 
 const incidence = {
     id: '00000000-0000-4000-8000-000000000001',
-    affectedNetwork: { mapId: 1, lineIds: [4] },
+    affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4'] },
     occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
     description: { name: 'Mantenimiento', summary: 'Trabajos en la vía' },
     classification: { severity: 'LOW' as const, cause: 'MAINTENANCE' as const },
@@ -207,7 +207,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Administración' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Mantenimiento' })).toBeInTheDocument()
-        expect(screen.getByText('Mapa 1')).toBeInTheDocument()
+        expect(screen.getByText('Mapa map-1')).toBeInTheDocument()
     })
 
     it.each([

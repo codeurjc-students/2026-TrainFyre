@@ -7,7 +7,9 @@ import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.Aut
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.AlertSubscriptionRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
@@ -80,7 +82,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void createShouldSaveUserAndReturnItsIdUsingRealService() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/users")
+        String response = mockMvc.perform(post("/api/v2/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .accept(MediaType.APPLICATION_JSON)
                         .content("""
@@ -97,7 +99,7 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        UUID returnedId = objectMapper.readValue(response, UUID.class);
+        UUID returnedId = objectMapper.readValue(response, UserCreatedResponse.class).id();
 
         var userCaptor = ArgumentCaptor.forClass(User.class);
 
@@ -146,7 +148,7 @@ class UserControllerIntegrationTest {
 
         when(userPort.findById(id, User.class)).thenReturn(user);
 
-        String response = mockMvc.perform(get("/api/v1/users/{id}", id)
+        String response = mockMvc.perform(get("/api/v2/users/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -258,13 +260,13 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 username,
                 password,
-                subscriptionsToAdd,
-                subscriptionsToDelete
+                toRequests(subscriptionsToAdd),
+                toRequests(subscriptionsToDelete)
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
 
-        mockMvc.perform(put("/api/v1/users/{id}", id)
+        mockMvc.perform(put("/api/v2/users/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -290,6 +292,43 @@ class UserControllerIntegrationTest {
                 .containsExactlyElementsOf(expectedSubscriptions);
     }
 
+    private static List<AlertSubscriptionRequest> toRequests(List<AlertSubscription> subscriptions) {
+        if (subscriptions == null) {
+            return null;
+        }
+        return subscriptions.stream()
+                .map(subscription -> new AlertSubscriptionRequest(
+                        subscription.lines(),
+                        subscription.startTime(),
+                        subscription.endTime(),
+                        subscription.daysOfTheWeek(),
+                        subscription.expiration()))
+                .toList();
+    }
+
+    @Test
+    void updateWithInvalidSubscriptionIsABadRequest() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(put("/api/v2/users/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "alertSubscriptionListToAdd": [{
+                                    "lines": [],
+                                    "startTime": "2026-10-19T08:00:00Z",
+                                    "endTime": "2026-10-19T10:00:00Z",
+                                    "daysOfTheWeek": ["MONDAY"],
+                                    "expiration": "2026-11-19T08:00:00Z"
+                                  }]
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userPort);
+    }
+
     private AlertSubscription updateSubscription(long lineId) {
         var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
 
@@ -309,7 +348,7 @@ class UserControllerIntegrationTest {
                 "123e4567-e89b-12d3-a456-426614174000"
         );
 
-        mockMvc.perform(delete("/api/v1/users/{id}", id)
+        mockMvc.perform(delete("/api/v2/users/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, bearer(id)))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
@@ -321,10 +360,10 @@ class UserControllerIntegrationTest {
     void requestsWithoutTokenAreUnauthorized() throws Exception {
         UUID id = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/v1/users/{id}", id))
+        mockMvc.perform(get("/api/v2/users/{id}", id))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(delete("/api/v1/users/{id}", id))
+        mockMvc.perform(delete("/api/v2/users/{id}", id))
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userPort);
@@ -332,7 +371,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void requestsWithMalformedTokenAreUnauthorized() throws Exception {
-        mockMvc.perform(get("/api/v1/users/{id}", UUID.randomUUID())
+        mockMvc.perform(get("/api/v2/users/{id}", UUID.randomUUID())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized());
 
@@ -344,7 +383,7 @@ class UserControllerIntegrationTest {
         UUID owner = UUID.randomUUID();
         UUID attacker = UUID.randomUUID();
 
-        mockMvc.perform(get("/api/v1/users/{id}", owner)
+        mockMvc.perform(get("/api/v2/users/{id}", owner)
                         .header(HttpHeaders.AUTHORIZATION, bearer(attacker)))
                 .andExpect(status().isForbidden());
 
@@ -356,7 +395,7 @@ class UserControllerIntegrationTest {
         UUID owner = UUID.randomUUID();
         UUID attacker = UUID.randomUUID();
 
-        mockMvc.perform(put("/api/v1/users/{id}", owner)
+        mockMvc.perform(put("/api/v2/users/{id}", owner)
                         .header(HttpHeaders.AUTHORIZATION, bearer(attacker))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -374,7 +413,7 @@ class UserControllerIntegrationTest {
         UUID owner = UUID.randomUUID();
         UUID attacker = UUID.randomUUID();
 
-        mockMvc.perform(delete("/api/v1/users/{id}", owner)
+        mockMvc.perform(delete("/api/v2/users/{id}", owner)
                         .header(HttpHeaders.AUTHORIZATION, bearer(attacker)))
                 .andExpect(status().isForbidden());
 
@@ -385,7 +424,7 @@ class UserControllerIntegrationTest {
     void updateWithoutModificationsIsABadRequest() throws Exception {
         UUID id = UUID.randomUUID();
 
-        mockMvc.perform(put("/api/v1/users/{id}", id)
+        mockMvc.perform(put("/api/v2/users/{id}", id)
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
@@ -396,7 +435,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void createRejectsWeakPassword() throws Exception {
-        mockMvc.perform(post("/api/v1/users")
+        mockMvc.perform(post("/api/v2/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -439,7 +478,7 @@ class UserControllerIntegrationTest {
 
         when(userPort.findById(id, User.class)).thenReturn(user);
 
-        mockMvc.perform(put("/api/v1/users/me")
+        mockMvc.perform(put("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -471,7 +510,7 @@ class UserControllerIntegrationTest {
                 null
         );
 
-        mockMvc.perform(put("/api/v1/users/me")
+        mockMvc.perform(put("/api/v2/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
@@ -488,7 +527,7 @@ class UserControllerIntegrationTest {
                 null
         );
 
-        mockMvc.perform(put("/api/v1/users/me")
+        mockMvc.perform(put("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
@@ -501,7 +540,7 @@ class UserControllerIntegrationTest {
     void updateMeWithoutModificationsIsABadRequest() throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
-        mockMvc.perform(put("/api/v1/users/me")
+        mockMvc.perform(put("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
@@ -534,7 +573,7 @@ class UserControllerIntegrationTest {
 
         when(userPort.findById(id, User.class)).thenReturn(user);
 
-        String response = mockMvc.perform(get("/api/v1/users/me")
+        String response = mockMvc.perform(get("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -564,7 +603,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void getMeWithoutTokenIsUnauthorized() throws Exception {
-        mockMvc.perform(get("/api/v1/users/me")
+        mockMvc.perform(get("/api/v2/users/me")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
 
@@ -573,7 +612,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void getMeWithMalformedTokenIsUnauthorized() throws Exception {
-        mockMvc.perform(get("/api/v1/users/me")
+        mockMvc.perform(get("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());

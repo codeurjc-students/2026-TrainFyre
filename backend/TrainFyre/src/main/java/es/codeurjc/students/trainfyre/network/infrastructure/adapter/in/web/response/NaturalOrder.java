@@ -49,6 +49,6 @@ final class NaturalOrder {
         String firstNumber = first.replaceFirst("^0+(?=\\d)", "");
         String secondNumber = second.replaceFirst("^0+(?=\\d)", "");
         int byLength = Integer.compare(firstNumber.length(), secondNumber.length());
-        return byLength != 0 ? byLength : firstNumber.compareTo(secondNumber);
+        return byLength == 0 ? firstNumber.compareTo(secondNumber) : byLength;
     }
 }

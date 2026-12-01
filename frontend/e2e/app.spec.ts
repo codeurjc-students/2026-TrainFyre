@@ -7,7 +7,7 @@ const USER_ID = '00000000-0000-4000-8000-000000000001'
 const INCIDENCE_ID = '00000000-0000-4000-8000-000000000002'
 
 const API_ORIGIN = 'https://localhost:443'
-const API_PATH = '/api/v1'
+const API_PATH = '/api/v2'
 const APP_ORIGIN = 'http://localhost:5173'
 const INCIDENCE_NAME = 'Trabajos en la vía'
 const HEADING_LOGIN = 'Inicia sesión'
@@ -26,8 +26,9 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
                 {
                     id: INCIDENCE_ID,
                     affectedNetwork: {
-                        mapId: 1,
-                        lineIds: [4],
+                        provider: 'renfe',
+                        mapExternalId: 'map-1',
+                        lineExternalIds: ['C4'],
                     },
                     occurrence: {
                         timestamp: '2026-11-03T12:00:00Z',
@@ -103,7 +104,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
             path === `${API_PATH}/users` &&
             request.method() === 'POST'
         ) {
-            body = USER_ID
+            body = { id: USER_ID }
             status = 201
         } else if (path === `${API_PATH}/auth/login`) {
             body = {
@@ -221,12 +222,12 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
         } else if (path === `${API_PATH}/users/me`) {
             body = { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] }
         } else if (path === `${API_PATH}/incidences` && request.method() === 'POST') {
-            body = INCIDENCE_ID
+            body = { id: INCIDENCE_ID }
             status = 201
         } else if (path === `${API_PATH}/incidences/${INCIDENCE_ID}`) {
             body = {
                 id: INCIDENCE_ID,
-                affectedNetwork: { mapId: 1, lineIds: [4] },
+                affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4'] },
                 occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
                 description: { name: INCIDENCE_NAME, summary: 'Mantenimiento programado.' },
                 classification: { severity: 'LOW', cause: 'MAINTENANCE' },
@@ -254,8 +255,9 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     await page.goto('/#/incidencias/nueva')
     await page.locator('input[name="name"]').fill(INCIDENCE_NAME)
     await page.locator('textarea[name="summary"]').fill('Mantenimiento programado.')
-    await page.locator('input[name="mapId"]').fill('1')
-    await page.locator('input[name="lineIds"]').fill('4')
+    await page.locator('input[name="provider"]').fill('renfe')
+    await page.locator('input[name="mapExternalId"]').fill('map-1')
+    await page.locator('input[name="lineExternalIds"]').fill('C4')
     await page.locator('select[name="cause"]').selectOption('MAINTENANCE')
     await page.getByRole('button', { name: 'Crear incidencia' }).click()
 

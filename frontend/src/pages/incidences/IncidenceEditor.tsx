@@ -20,12 +20,19 @@ interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
+function networkDefaultsOf(initial?: Incidence) {
+    return {
+        provider: initial?.affectedNetwork.provider ?? '',
+        mapExternalId: initial?.affectedNetwork.mapExternalId ?? '',
+        lineExternalIds: initial?.affectedNetwork.lineExternalIds.join(', ') ?? '',
+    }
+}
+
 function defaultsOf(initial?: Incidence) {
     return {
+        ...networkDefaultsOf(initial),
         name: initial?.description.name ?? '',
         summary: initial?.description.summary ?? '',
-        mapId: initial?.affectedNetwork.mapId ?? '',
-        lineIds: initial?.affectedNetwork.lineIds.join(', ') ?? '',
         cause: initial?.classification.cause ?? 'OTHER',
         duration: initial?.occurrence.duration ?? 'PT15M',
         timestamp: localInput(initial?.occurrence.timestamp ?? new Date().toISOString()),
@@ -71,11 +78,14 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                 </Field>
 
                 <div className="form-grid">
-                    <Field label="ID del mapa">
-                        <input name="mapId" required defaultValue={defaults.mapId} />
+                    <Field label="Proveedor">
+                        <input name="provider" required defaultValue={defaults.provider} />
                     </Field>
-                    <Field label="IDs de líneas" hint="Separados por comas. Ejemplo: 1, 4, 7.">
-                        <input name="lineIds" required defaultValue={defaults.lineIds} />
+                    <Field label="ID externo del mapa">
+                        <input name="mapExternalId" required defaultValue={defaults.mapExternalId} />
+                    </Field>
+                    <Field label="IDs externos de líneas" hint="Separados por comas. Ejemplo: C1, C2, C10.">
+                        <input name="lineExternalIds" required defaultValue={defaults.lineExternalIds} />
                     </Field>
                     <Field label="Gravedad">
                         <select

@@ -1,17 +1,44 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request;
 
-import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
-import es.codeurjc.students.trainfyre.statistics.domain.Classification;
-import es.codeurjc.students.trainfyre.statistics.domain.Description;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 
-public record UpdateIncidenceRequest(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
 
-    public UpdateIncidenceRequest {
-        if(affectedNetwork == null &&
-                occurrence == null &&
-                description == null &&
-                classification == null)
-        {throw new NullPointerException("At least one argument must not be null");}
+/**
+ * The changes to an incidence: only the groups that are present are changed.
+ */
+public record UpdateIncidenceRequest(
+        @Valid AffectedNetworkRequest affectedNetwork,
+        @Valid OccurrenceRequest occurrence,
+        @Valid DescriptionRequest description,
+        @Valid ClassificationRequest classification
+) {
+
+    @JsonIgnore
+    @AssertTrue(message = "At least one modification must be provided")
+    public boolean isModifying() {
+        return affectedNetwork != null || occurrence != null || description != null || classification != null;
+    }
+
+    /**
+     * @throws IllegalArgumentException if any value is not valid for the domain
+     */
+    public UpdateIncidenceCommand toCommand(UUID id) {
+        return new UpdateIncidenceCommand(
+                id,
+                convert(affectedNetwork, AffectedNetworkRequest::toDomain),
+                convert(occurrence, OccurrenceRequest::toDomain),
+                convert(description, DescriptionRequest::toDomain),
+                convert(classification, ClassificationRequest::toDomain)
+        );
+    }
+
+    private static <T, R> R convert(T group, Function<T, R> toDomain) {
+        return Optional.ofNullable(group).map(toDomain).orElse(null);
     }
 }

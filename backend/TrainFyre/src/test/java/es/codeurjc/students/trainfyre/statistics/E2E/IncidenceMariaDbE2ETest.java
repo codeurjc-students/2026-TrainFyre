@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -80,7 +81,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"))
@@ -95,7 +96,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"))
@@ -115,7 +116,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería actualizada"))
@@ -159,7 +160,7 @@ class IncidenceMariaDbE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", hasItem(id.toString()));
@@ -172,7 +173,7 @@ class IncidenceMariaDbE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", not(hasItem(id.toString())));
@@ -186,7 +187,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"));
@@ -197,7 +198,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería actualizada"))
@@ -209,7 +210,7 @@ class IncidenceMariaDbE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", hasItem(id.toString()));
@@ -222,7 +223,7 @@ class IncidenceMariaDbE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", not(hasItem(id.toString())));
@@ -230,7 +231,7 @@ class IncidenceMariaDbE2ETest {
 
     private UUID createIncidence(String name, String summary) throws Exception {
         CreateIncidenceCommand command = new CreateIncidenceCommand(
-                new AffectedNetwork(1L, List.of(2L, 3L)),
+                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
                 new Occurrence(
                         ZonedDateTime.parse("2026-09-30T10:00:00Z"),
                         Duration.ofMinutes(5)
@@ -245,12 +246,12 @@ class IncidenceMariaDbE2ETest {
                 .contentType(ContentType.JSON)
                 .body(objectMapper.writeValueAsString(command))
                 .when()
-                .post("/api/v1/incidences")
+                .post("/api/v2/incidences")
                 .then()
                 .statusCode(201)
                 .extract().asString();
 
-        UUID id = objectMapper.readValue(response, UUID.class);
+        UUID id = objectMapper.readValue(response, IncidenceCreatedResponse.class).id();
         createdIds.add(id);
         return id;
     }
@@ -267,7 +268,7 @@ class IncidenceMariaDbE2ETest {
                 .contentType(ContentType.JSON)
                 .body(body)
                 .when()
-                .put("/api/v1/incidences/{id}", id)
+                .put("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(204);
     }
@@ -277,7 +278,7 @@ class IncidenceMariaDbE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .delete("/api/v1/incidences/{id}", id)
+                .delete("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(204);
     }
@@ -289,7 +290,7 @@ class IncidenceMariaDbE2ETest {
                 .queryParam("page", page)
                 .queryParam("size", size)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .extract().asString();

@@ -56,8 +56,9 @@ class IncidenceJPARepositoryIntegrationTest {
 
         IncidenceEntity saved = captor.getValue();
         assertEquals(incidence.getId(), saved.getId());
-        assertEquals(incidence.getAffectedNetwork().mapId(), saved.getMapId());
-        assertEquals(incidence.getAffectedNetwork().lineIds(), saved.getLineIds());
+        assertEquals(incidence.getAffectedNetwork().provider(), saved.getMapProvider());
+        assertEquals(incidence.getAffectedNetwork().mapExternalId(), saved.getMapExternalId());
+        assertEquals(incidence.getAffectedNetwork().lineExternalIds(), saved.getLineExternalIds());
         assertEquals(incidence.getOccurrence().timestamp(), saved.getTimestamp());
         assertEquals(incidence.getOccurrence().duration(), saved.getDuration());
         assertEquals(incidence.getDescription().name(), saved.getName());

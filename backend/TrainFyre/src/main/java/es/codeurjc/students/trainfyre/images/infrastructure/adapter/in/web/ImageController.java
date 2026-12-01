@@ -5,7 +5,6 @@ import es.codeurjc.students.trainfyre.images.application.port.FindUserAvatarUseC
 import es.codeurjc.students.trainfyre.images.application.port.UploadUserAvatarUseCase;
 import es.codeurjc.students.trainfyre.images.application.port.in.command.Delete;
 import es.codeurjc.students.trainfyre.images.application.port.in.command.Upload;
-import es.codeurjc.students.trainfyre.images.application.port.in.query.AvatarNotFoundException;
 import es.codeurjc.students.trainfyre.images.application.port.in.query.Find;
 import es.codeurjc.students.trainfyre.images.domain.Image;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
@@ -19,118 +18,79 @@ import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.UUID;
 
 @AllArgsConstructor
 @PrimaryAdapter
 @RestController
-@RequestMapping("/api/v1/avatars")
+@RequestMapping("/api/v2/avatars")
 public class ImageController {
 
     private final UploadUserAvatarUseCase uploadUserAvatarUseCase;
     private final FindUserAvatarUseCase findUserAvatarUseCase;
     private final DeleteUserAvatarUseCase deleteUserAvatarUseCase;
 
-    @ExceptionHandler({
-            MissingServletRequestPartException.class,
-            MissingServletRequestParameterException.class,
-            MultipartException.class
-    })
-    public ResponseEntity<Void> handleMissingFile() {
-        return ResponseEntity.badRequest().build();
-    }
-
-    @ExceptionHandler(AvatarNotFoundException.class)
-    public ResponseEntity<Void> handleAvatarNotFound() {
-        return ResponseEntity.notFound().build();
-    }
-
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Void upload(@NonNull @PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser authenticatedUser,@NonNull @RequestParam("file") MultipartFile file) {
-
-        if(file.isEmpty()) {
-            throw new IllegalArgumentException("image file cannot be empty");
-        }
-
-        try {
-
-            InputStream inputStream = file.getInputStream();
-
-            Image image = new Image(id, inputStream, file.getSize(), file.getContentType());
-
-            Upload upload = new Upload(authenticatedUser, image);
-
-            uploadUserAvatarUseCase.execute(upload);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        return null;
+    public Void upload(@NonNull @PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser authenticatedUser, @NonNull @RequestParam("file") MultipartFile file) {
+        return upload(authenticatedUser, id, file);
     }
 
     @PutMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Void upload(@AuthenticationPrincipal AuthenticatedUser authenticatedUser,@NonNull @RequestParam("file") MultipartFile file) {
-
-        if(file.isEmpty()) {
-            throw new IllegalArgumentException("image file cannot be empty");
-        }
-
-        try {
-
-            InputStream inputStream = file.getInputStream();
-
-            Image image = new Image(authenticatedUser.id(), inputStream, file.getSize(), file.getContentType());
-
-            Upload upload = new Upload(authenticatedUser, image);
-
-            uploadUserAvatarUseCase.execute(upload);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-        return null;
+    public Void upload(@AuthenticationPrincipal AuthenticatedUser authenticatedUser, @NonNull @RequestParam("file") MultipartFile file) {
+        return upload(authenticatedUser, authenticatedUser.id(), file);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<InputStreamResource> find(@NonNull @PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-
         return toResponse(findUserAvatarUseCase.execute(new Find(authenticatedUser, id)));
-
     }
 
     @GetMapping("/me")
     public ResponseEntity<InputStreamResource> find(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-
         return toResponse(findUserAvatarUseCase.execute(new Find(authenticatedUser, authenticatedUser.id())));
-
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Void delete(@NonNull @PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-
         return deleteUserAvatarUseCase.execute(new Delete(authenticatedUser, id));
-
     }
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Void delete(@AuthenticationPrincipal AuthenticatedUser authenticatedUser) {
-
         return deleteUserAvatarUseCase.execute(new Delete(authenticatedUser, authenticatedUser.id()));
+    }
 
+    /**
+     * @throws IllegalArgumentException if the file is empty
+     */
+    private Void upload(AuthenticatedUser authenticatedUser, UUID id, MultipartFile file) {
+        if (file.isEmpty()) {
+            throw new IllegalArgumentException("image file cannot be empty");
+        }
+
+        try (InputStream inputStream = file.getInputStream()) {
+            Image image = new Image(id, inputStream, file.getSize(), file.getContentType());
+            return uploadUserAvatarUseCase.execute(new Upload(authenticatedUser, image));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -162,6 +122,5 @@ public class ImageController {
         }
 
     }
-
 
 }

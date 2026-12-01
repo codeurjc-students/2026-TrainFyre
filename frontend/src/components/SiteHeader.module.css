@@ -1,0 +1,94 @@
+.header {
+    background: var(--surface);
+    border-bottom: 3px solid var(--ink);
+}
+
+.inner {
+    width: min(1240px, calc(100% - 2 * var(--space-5)));
+    min-height: 4.75rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.brand b { color: var(--signal); font-weight: 800; }
+
+.nav {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-5);
+    align-self: stretch;
+}
+
+.nav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-1);
+    color: var(--muted);
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 4px solid transparent;
+    margin-bottom: -3px;
+}
+
+.nav a:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
+.nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+
+.account {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.user {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+    font-weight: 700;
+}
+
+/* En móvil la navegación pasa a una barra inferior, al alcance del pulgar. */
+@media (max-width: 720px) {
+    .inner { gap: var(--space-3); min-height: 4rem; width: calc(100% - 2 * var(--space-4)); }
+
+    .nav {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 10;
+        gap: 0;
+        background: var(--surface);
+        border-top: 3px solid var(--ink);
+    }
+
+    .nav a {
+        flex: 1;
+        justify-content: center;
+        min-height: 3.5rem;
+        margin: 0;
+        border-bottom: 0;
+        border-top: 4px solid transparent;
+        margin-top: -3px;
+        font-size: var(--text-sm);
+    }
+
+    .nav a:hover { border-top-color: var(--line-strong); }
+    .nav a[aria-current="page"] { border-top-color: var(--ink); background: var(--surface-quiet); }
+    .user { max-width: 6rem; }
+}

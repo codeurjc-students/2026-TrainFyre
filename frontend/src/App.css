@@ -1,41 +1,7 @@
-@import "@fontsource-variable/inter";
-
-:root {
-    font-family: "Inter Variable", system-ui, sans-serif;
-    color: #17243b;
-    background: #f4f6fa;
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-
-    --navy: #0d1728;
-    --accent: #dc4a27;
-    --accent-dark: #b53719;
-    --border: #dde3ec;
-    --muted: #5f6d82;
-    --radius: 18px;
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; }
-button, input, textarea, select { font: inherit; }
-button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .55; }
-a { color: #a93519; text-decoration: none; }
-a:hover { text-decoration: underline; }
-h1, h2, h3, p { overflow-wrap: anywhere; }
-h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.055em; line-height: 1.1; margin: 12px 0 16px; }
-h2 { font-size: 1.3rem; letter-spacing: -.025em; margin: 0 0 16px; }
-h3 { font-size: 1.05rem; margin: 0 0 12px; }
-p { line-height: 1.7; }
-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-legend { font-weight: 650; padding: 0; margin-bottom: 12px; }
-:focus-visible { outline: 3px solid #3185d5; outline-offset: 4px; }
-main:focus { outline: none; }
-::selection { background: #ffcfba; color: #17243b; }
+/* Estilos heredados, en migración a CSS Modules. Tokens y base: src/styles. */
 
 .app { min-height: 100svh; display: flex; flex-direction: column; }
+@media (max-width: 720px) { .app { padding-bottom: 3.5rem; } }
 .container { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 42px 0 64px; flex: 1; }
 .muted { color: var(--muted); }
 .small, small { font-size: .83rem; }
@@ -44,26 +10,15 @@ main:focus { outline: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .back-link { display: inline-block; margin-bottom: 22px; }
 
-.site-header { background: white; border-bottom: 1px solid var(--border); }
-.header-inner { max-width: 1340px; min-height: 90px; margin: auto; padding: 16px 32px; display: flex; align-items: center; gap: 35px; }
-.brand { display: flex; flex-shrink: 0; align-items: center; gap: 10px; color: var(--navy); font-size: 1.35rem; font-weight: 800; letter-spacing: -.06em; }
-.brand:hover { text-decoration: none; }
-.brand > span > span { color: var(--accent); }
-.brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 12px; }
-.site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
-.site-header nav a { color: var(--muted); padding: 10px 14px; font-size: .88rem; border-radius: 10px; }
-.site-header nav a[aria-current="page"] { color: var(--navy); background: #f0f3f8; font-weight: 650; }
-.account-nav { display: flex; align-items: center; gap: 14px; }
 .avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--navy); color: white; font-size: .85rem; font-weight: 700; }
 .avatar.empty { background: #f0f3f8; border: 1px solid var(--border); }
 .avatar.large { width: 96px; height: 96px; font-size: 2.2rem; }
 .avatar-preview { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
 .avatar-preview p { margin: 0; }
 .avatar-section form { margin-bottom: 14px; }
-.user-link { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .87rem; font-weight: 650; }
 
 .button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; gap: 8px; padding: 12px 18px; border: 1px solid transparent; border-radius: 10px; font-weight: 650; font-size: .86rem; line-height: 1.25; text-align: center; transition: background .15s, transform .15s; }
-.button:hover { text-decoration: none; }
+.button, .button:hover { text-decoration: none; }
 .button.primary { color: white; background: var(--accent); }
 .button.primary:hover { background: var(--accent-dark); }
 .button.secondary { color: #24364d; background: white; border-color: #cbd5e2; }
@@ -548,51 +503,11 @@ dd {
 
 /* ===== Pie de página ===== */
 
-.site-footer {
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    padding: 27px max(24px, calc((100vw - 1240px) / 2));
-    display: flex;
-    justify-content: space-between;
-    gap: 20px;
-    font-size: .78rem;
-    background: white;
-}
-
-.site-footer > div {
-    display: flex;
-    gap: 15px;
-    flex-wrap: wrap;
-}
-
-.site-footer strong {
-    color: var(--navy);
-}
-
 /* ===== Accesibilidad ===== */
-
-.skip-link {
-    position: fixed;
-    top: -100px;
-    left: 20px;
-    z-index: 10;
-    padding: 15px;
-    background: white;
-    border: 2px solid var(--accent);
-}
-
-.skip-link:focus {
-    top: 15px;
-}
 
 /* ===== Ajustes para evitar desbordamientos ===== */
 
 .hero > *,
-.header-inner > *,
-.auth-layout > *,
-.detail-grid > * {
-    min-width: 0;
-}
 
 .actions > div {
     min-width: 0;
@@ -602,22 +517,6 @@ dd {
 /* ===== Tabletas y pantallas intermedias ===== */
 
 @media (max-width: 1000px) {
-    .header-inner {
-        gap: 18px;
-        padding: 14px 22px;
-        flex-wrap: wrap;
-    }
-
-    .site-header nav {
-        order: 3;
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .account-nav {
-        margin-left: auto;
-    }
-
     .hero {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -690,23 +589,6 @@ dd {
         padding: 0;
     }
 
-    .site-footer {
-        flex-direction: column;
-    }
-
-    .site-header nav {
-        gap: 3px;
-    }
-
-    .site-header nav a {
-        padding: 9px;
-        font-size: .8rem;
-    }
-
-    .user-link {
-        max-width: 110px;
-    }
-
     dl {
         grid-template-columns: minmax(0, 1fr);
         gap: 6px;
@@ -722,29 +604,6 @@ dd {
 }
 
 @media (max-width: 420px) {
-    .header-inner {
-        padding: 14px 15px;
-        gap: 12px;
-    }
-
-    .brand {
-        font-size: 1.15rem;
-        gap: 7px;
-    }
-
-    .brand img {
-        width: 36px;
-        height: 36px;
-    }
-
-    .account-nav {
-        gap: 8px;
-    }
-
-    .user-link {
-        max-width: 75px;
-    }
-
     .filters {
         grid-template-columns: minmax(0, 1fr);
     }

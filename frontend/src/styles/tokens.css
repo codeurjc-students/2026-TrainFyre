@@ -1,0 +1,78 @@
+/*
+ * Tokens de diseño de TrainFyre. Un único lugar para color, tipografía, espacio y forma.
+ * Naranja = marca (la llama). La gravedad usa azul, amarillo y rojo, nunca naranja.
+ */
+:root {
+    /* Marca */
+    --ink: #12263a;
+    --signal: #004b8d;
+    --signal-deep: #003a70;
+    --flame: #f26b21;
+    --warning: #ffd400;
+
+    /* Superficies y texto */
+    --paper: #f4f6f8;
+    --surface: #ffffff;
+    --surface-quiet: #eef1f4;
+    --line: #d5dce4;
+    --line-strong: #98a6b5;
+    --text: var(--ink);
+    --muted: #46586a;
+
+    /* Gravedad: fondo, texto y marca propios. Siempre acompañados de texto. */
+    --sev-informational-bg: #004b8d;
+    --sev-informational-fg: #ffffff;
+    --sev-low-bg: #fff4b8;
+    --sev-low-fg: #12263a;
+    --sev-moderate-bg: #ffd400;
+    --sev-moderate-fg: #12263a;
+    --sev-high-bg: #c8102e;
+    --sev-high-fg: #ffffff;
+    --sev-critical-bg: #7a0a1e;
+    --sev-critical-fg: #ffffff;
+
+    /* Foco: anillo oscuro sobre claro, amarillo sobre fondos de señal. */
+    --focus: var(--ink);
+
+    /* Tipografía */
+    --font-display: "Overpass Variable", "Arial Narrow", system-ui, sans-serif;
+    --font-text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5625rem;
+    --text-2xl: 1.953rem;
+    --text-3xl: clamp(2rem, 4vw, 2.75rem);
+
+    /* Espacio (base 4px) */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+
+    /* Forma */
+    --radius-control: 10px;
+    --radius-panel: 14px;
+    --border-panel: 4px;
+    --target: 2.75rem;
+
+    /* Compatibilidad con la hoja heredada mientras se migra página a página. */
+    --navy: var(--ink);
+    --accent: var(--signal);
+    --accent-dark: var(--signal-deep);
+    --border: var(--line);
+    --radius: var(--radius-panel);
+
+    color: var(--text);
+    background: var(--paper);
+    font-family: var(--font-text);
+    font-size: 100%;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+}

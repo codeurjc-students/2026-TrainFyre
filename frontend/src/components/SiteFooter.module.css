@@ -1,0 +1,22 @@
+.footer {
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.inner {
+    width: min(1240px, calc(100% - 2 * var(--space-5)));
+    margin: 0 auto;
+    padding: var(--space-5) 0;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+}
+
+.name { color: var(--ink); font-family: var(--font-display); font-weight: 800; margin-right: var(--space-3); }
+
+@media (max-width: 720px) {
+    .inner { width: calc(100% - 2 * var(--space-4)); }
+}

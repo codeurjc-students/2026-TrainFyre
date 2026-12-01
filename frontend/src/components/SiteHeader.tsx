@@ -4,6 +4,8 @@ import { logout } from '../api'
 import { useAuth, useIsAdmin } from '../hooks/useAuth'
 import { useAvatar } from '../hooks/useAvatar'
 import { Avatar } from './Avatar'
+import { LogoMark } from './Logo'
+import styles from './SiteHeader.module.css'
 
 function HeaderAvatar() {
     const { url } = useAvatar('me')
@@ -17,27 +19,25 @@ export function SiteHeader() {
     const admin = useIsAdmin()
 
     return (
-        <header className="site-header">
-            <div className="header-inner">
-                <Link className="brand" to="/" aria-label="TrainFyre, inicio">
-                    <img src="/logo.jpg" alt="" />
-                    <span>Train<span>Fyre</span></span>
+        <header className={styles.header}>
+            <div className={styles.inner}>
+                <Link className={styles.brand} to="/" aria-label="TrainFyre, inicio">
+                    <LogoMark />
+                    <span>Train<b>Fyre</b></span>
                 </Link>
 
-                <nav aria-label="Navegación principal">
-                    <NavLink to="/" end>Inicio</NavLink>
+                <nav className={styles.nav} aria-label="Navegación principal">
+                    <NavLink to="/" end>Mi red</NavLink>
                     <NavLink to="/incidencias">Incidencias</NavLink>
-                    {admin && (
-                        <NavLink to="/admin/usuarios">Administración</NavLink>
-                    )}
+                    {admin && <NavLink to="/admin/usuarios">Administración</NavLink>}
                 </nav>
 
-                <div className="account-nav">
+                <div className={styles.account}>
                     {session ? (
                         <>
                             {/* La clave reinicia la carga del avatar al cambiar de usuario. */}
                             <HeaderAvatar key={session.id} />
-                            <Link className="user-link" to="/cuenta">{session.user.username}</Link>
+                            <Link className={styles.user} to="/cuenta">{session.user.username}</Link>
                             <button className="button secondary compact" onClick={() => {
                                 logout()
                                 navigate('/')

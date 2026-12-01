@@ -1,13 +1,17 @@
+import styles from './SiteFooter.module.css'
+
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function SiteFooter() {
     return (
-        <footer className="site-footer">
-            <div>
-                <strong>TrainFyre</strong>
-                <span>Información para moverte mejor.</span>
+        <footer className={styles.footer}>
+            <div className={styles.inner}>
+                <div>
+                    <strong className={styles.name}>TrainFyre</strong>
+                    <span>Información para moverte mejor.</span>
+                </div>
+                <span>© {CURRENT_YEAR} · Versión MVP</span>
             </div>
-            <span>© {CURRENT_YEAR} · Versión MVP</span>
         </footer>
     )
 }

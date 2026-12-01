@@ -1,7 +1,5 @@
 package es.codeurjc.students.trainfyre.images.infrastructure.adapter.in.web;
 
-import es.codeurjc.students.trainfyre.images.application.port.in.command.ChangeAvatarDeniedException;
-import es.codeurjc.students.trainfyre.images.application.port.in.query.FindAvatarDeniedException;
 import es.codeurjc.students.trainfyre.images.application.port.out.ImagePort;
 import es.codeurjc.students.trainfyre.images.application.service.DeleteUserAvatarService;
 import es.codeurjc.students.trainfyre.images.application.service.FindUserAvatarService;
@@ -194,7 +192,7 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateEmptyFileValidationErrorForMeEndpoint() {
+    void shouldRejectEmptyFileWithBadRequestForMeEndpoint() throws Exception {
         MockMultipartFile emptyFile = new MockMultipartFile(
                 "file",
                 "empty.png",
@@ -202,9 +200,10 @@ class ImageControllerIntegrationTest {
                 new byte[0]
         );
 
-        assertThatThrownBy(() -> mockMvc.perform(multipartPutMe(emptyFile)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID))))
-                .hasCause(new IllegalArgumentException("image file cannot be empty"));
+        mockMvc.perform(multipartPutMe(emptyFile)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("image file cannot be empty"));
 
         verifyNoInteractions(imagePort);
     }
@@ -213,7 +212,8 @@ class ImageControllerIntegrationTest {
     void shouldRejectMissingFileParameterForMeEndpoint() throws Exception {
         mockMvc.perform(put("/api/v2/avatars/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A file is required"));
 
         verifyNoInteractions(imagePort);
     }
@@ -235,7 +235,7 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateChangeAvatarDeniedExceptionWhenUserIsNotOwnerAndNotAdmin() {
+    void shouldAnswerForbiddenWhenUserIsNotOwnerAndNotAdmin() throws Exception {
         UUID imageOwnerId = UUID.randomUUID();
         UUID attackerId = UUID.randomUUID();
         MockMultipartFile file = new MockMultipartFile(
@@ -245,9 +245,10 @@ class ImageControllerIntegrationTest {
                 IMAGE_CONTENT
         );
 
-        assertThatThrownBy(() -> mockMvc.perform(multipartPut(imageOwnerId, file)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(attackerId))))
-                .hasCauseInstanceOf(ChangeAvatarDeniedException.class);
+        mockMvc.perform(multipartPut(imageOwnerId, file)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(attackerId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Access denied"));
 
         verifyNoInteractions(imagePort);
     }
@@ -284,7 +285,7 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateEmptyFileValidationError() {
+    void shouldRejectEmptyFileWithBadRequest() throws Exception {
         MockMultipartFile emptyFile = new MockMultipartFile(
                 "file",
                 "empty.png",
@@ -292,9 +293,10 @@ class ImageControllerIntegrationTest {
                 new byte[0]
         );
 
-        assertThatThrownBy(() -> mockMvc.perform(multipartPut(USER_ID, emptyFile)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID))))
-                        .hasCause(new IllegalArgumentException("image file cannot be empty"));
+        mockMvc.perform(multipartPut(USER_ID, emptyFile)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("image file cannot be empty"));
 
         verifyNoInteractions(imagePort);
     }
@@ -303,7 +305,8 @@ class ImageControllerIntegrationTest {
     void shouldRejectMissingFileParameter() throws Exception {
         mockMvc.perform(put("/api/v2/avatars/{id}", USER_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("A file is required"));
 
         verifyNoInteractions(imagePort);
     }
@@ -344,7 +347,7 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateChangeAvatarDeniedException() {
+    void shouldAnswerForbiddenWhenUploadingAnotherUsersAvatar() throws Exception {
         UUID imageOwnerId = UUID.randomUUID();
         UUID attackerId = UUID.randomUUID();
 
@@ -355,9 +358,10 @@ class ImageControllerIntegrationTest {
                 IMAGE_CONTENT
         );
 
-        assertThatThrownBy(() -> mockMvc.perform(multipartPut(imageOwnerId, file)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(attackerId))))
-                .hasCauseInstanceOf(ChangeAvatarDeniedException.class);
+        mockMvc.perform(multipartPut(imageOwnerId, file)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(attackerId)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Access denied"));
 
         verifyNoInteractions(imagePort);
     }
@@ -488,7 +492,7 @@ class ImageControllerIntegrationTest {
         mockMvc.perform(get("/api/v2/avatars/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.detail").value("Avatar not found"));
 
         verify(imagePort).find(USER_ID);
     }
@@ -506,12 +510,13 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateFindAvatarDeniedExceptionWhenUserIsNotOwnerAndNotAdmin() {
+    void shouldAnswerForbiddenWhenFindingAnotherUsersAvatar() throws Exception {
         UUID imageOwnerId = UUID.randomUUID();
 
-        assertThatThrownBy(() -> mockMvc.perform(get("/api/v2/avatars/{id}", imageOwnerId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID))))
-                .hasCauseInstanceOf(FindAvatarDeniedException.class);
+        mockMvc.perform(get("/api/v2/avatars/{id}", imageOwnerId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Access denied"));
 
         verifyNoInteractions(imagePort);
     }
@@ -549,7 +554,7 @@ class ImageControllerIntegrationTest {
         mockMvc.perform(get("/api/v2/avatars/{id}", USER_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
                 .andExpect(status().isNotFound())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.detail").value("Avatar not found"));
 
         verify(imagePort).find(USER_ID);
     }
@@ -587,12 +592,13 @@ class ImageControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateChangeAvatarDeniedExceptionWhenDeletingAvatarAsUnauthorizedUser() {
+    void shouldAnswerForbiddenWhenDeletingAnotherUsersAvatar() throws Exception {
         UUID imageOwnerId = UUID.randomUUID();
 
-        assertThatThrownBy(() -> mockMvc.perform(delete("/api/v2/avatars/{id}", imageOwnerId)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID))))
-                .hasCauseInstanceOf(ChangeAvatarDeniedException.class);
+        mockMvc.perform(delete("/api/v2/avatars/{id}", imageOwnerId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Access denied"));
 
         verifyNoInteractions(imagePort);
     }

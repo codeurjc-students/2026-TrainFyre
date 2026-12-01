@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @PrimaryAdapter
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping("/api/v2/auth")
 @RequiredArgsConstructor
 public class AuthController {
 

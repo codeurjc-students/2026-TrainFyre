@@ -90,7 +90,7 @@ class IncidenceControllerTest {
                 }
                 """.formatted(Severity.MODERATE.name(), Cause.WEATHER.name());
 
-        mockMvc.perform(post("/api/v1/incidences")
+        mockMvc.perform(post("/api/v2/incidences")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isCreated())
@@ -114,7 +114,7 @@ class IncidenceControllerTest {
                         )
                 );
 
-        mockMvc.perform(get("/api/v1/incidences")
+        mockMvc.perform(get("/api/v2/incidences")
                         .param("page", "0")
                         .param("size", "10"))
                 .andExpect(status().isOk());
@@ -131,7 +131,7 @@ class IncidenceControllerTest {
 
         when(getIncidenceByIdUseCase.execute(getIncidenceByIdQuery)).thenReturn(incidence.getIncidenceDetails());
 
-        mockMvc.perform(get("/api/v1/incidences/{id}", id))
+        mockMvc.perform(get("/api/v2/incidences/{id}", id))
                 .andExpect(status().isOk());
 
         verify(getIncidenceByIdUseCase).execute(getIncidenceByIdQuery);
@@ -157,7 +157,7 @@ class IncidenceControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/v1/incidences/{id}", id)
+        mockMvc.perform(put("/api/v2/incidences/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isNoContent())
@@ -171,7 +171,7 @@ class IncidenceControllerTest {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         DeleteIncidenceCommand command = new DeleteIncidenceCommand(id);
 
-        mockMvc.perform(delete("/api/v1/incidences/{id}", id))
+        mockMvc.perform(delete("/api/v2/incidences/{id}", id))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 

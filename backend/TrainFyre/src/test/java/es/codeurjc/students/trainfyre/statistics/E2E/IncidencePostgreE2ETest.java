@@ -86,7 +86,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"))
@@ -101,7 +101,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"))
@@ -121,7 +121,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería actualizada"))
@@ -165,7 +165,7 @@ class IncidencePostgreE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", hasItem(id.toString()));
@@ -178,7 +178,7 @@ class IncidencePostgreE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", not(hasItem(id.toString())));
@@ -192,7 +192,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"));
@@ -203,7 +203,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .get("/api/v1/incidences/{id}", id)
+                .get("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(200)
                 .body("description.name", equalTo("Avería actualizada"))
@@ -215,7 +215,7 @@ class IncidencePostgreE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", hasItem(id.toString()));
@@ -228,7 +228,7 @@ class IncidencePostgreE2ETest {
                 .queryParam("page", 0)
                 .queryParam("size", 10)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .body("content.id", not(hasItem(id.toString())));
@@ -251,7 +251,7 @@ class IncidencePostgreE2ETest {
                 .contentType(ContentType.JSON)
                 .body(objectMapper.writeValueAsString(command))
                 .when()
-                .post("/api/v1/incidences")
+                .post("/api/v2/incidences")
                 .then()
                 .statusCode(201)
                 .extract().asString();
@@ -273,7 +273,7 @@ class IncidencePostgreE2ETest {
                 .contentType(ContentType.JSON)
                 .body(body)
                 .when()
-                .put("/api/v1/incidences/{id}", id)
+                .put("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(204);
     }
@@ -283,7 +283,7 @@ class IncidencePostgreE2ETest {
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .when()
-                .delete("/api/v1/incidences/{id}", id)
+                .delete("/api/v2/incidences/{id}", id)
                 .then()
                 .statusCode(204);
     }
@@ -295,7 +295,7 @@ class IncidencePostgreE2ETest {
                 .queryParam("page", page)
                 .queryParam("size", size)
                 .when()
-                .get("/api/v1/incidences")
+                .get("/api/v2/incidences")
                 .then()
                 .statusCode(200)
                 .extract().asString();

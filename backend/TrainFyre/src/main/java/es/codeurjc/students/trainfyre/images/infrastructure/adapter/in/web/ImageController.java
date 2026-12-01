@@ -32,7 +32,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @PrimaryAdapter
 @RestController
-@RequestMapping("/api/v1/avatars")
+@RequestMapping("/api/v2/avatars")
 public class ImageController {
 
     private final UploadUserAvatarUseCase uploadUserAvatarUseCase;

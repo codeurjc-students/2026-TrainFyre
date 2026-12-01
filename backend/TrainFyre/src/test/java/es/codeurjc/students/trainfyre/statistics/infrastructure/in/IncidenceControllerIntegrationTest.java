@@ -80,7 +80,7 @@ class IncidenceControllerIntegrationTest {
                 new Classification(Severity.MODERATE, Cause.WEATHER)
         );
 
-        String createResponse = mockMvc.perform(post("/api/v1/incidences")
+        String createResponse = mockMvc.perform(post("/api/v2/incidences")
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createCommand)))
@@ -92,7 +92,7 @@ class IncidenceControllerIntegrationTest {
         assertThat(incidences.get(id).getDescription())
                 .isEqualTo(createCommand.description());
 
-        mockMvc.perform(get("/api/v1/incidences/{id}", id)
+        mockMvc.perform(get("/api/v2/incidences/{id}", id)
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description.name").value("Avería"));
@@ -106,19 +106,19 @@ class IncidenceControllerIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/v1/incidences/{id}", id)
+        mockMvc.perform(put("/api/v2/incidences/{id}", id)
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/incidences/{id}", id)
+        mockMvc.perform(get("/api/v2/incidences/{id}", id)
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description.name").value("Avería actualizada"))
                 .andExpect(jsonPath("$.description.summary").value("Servicio restablecido"));
 
-        String listResponse = mockMvc.perform(get("/api/v1/incidences")
+        String listResponse = mockMvc.perform(get("/api/v2/incidences")
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                         .param("page", "0")
                         .param("size", "10"))
@@ -138,7 +138,7 @@ class IncidenceControllerIntegrationTest {
         assertThat(firstIncidence.path("description").path("summary").asText())
                 .isEqualTo("Servicio restablecido");
 
-        mockMvc.perform(delete("/api/v1/incidences/{id}", id)
+        mockMvc.perform(delete("/api/v2/incidences/{id}", id)
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer)))
                 .andExpect(status().isNoContent());
 

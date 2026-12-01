@@ -121,7 +121,7 @@ Rates represent new user journeys per second, not raw HTTP requests per second. 
 |---|---:|---|
 | Public browsing | 8.0 | Three paginated incidence-list requests per visit, with 1–3 second think time. Page sizes vary between 10, 20, 50, and 300. |
 | Incidence details | 2.0 | Admin login followed by a detail request for an existing incidence. |
-| User profile | 1.0 | Admin login followed by `GET /api/v1/users/me`. |
+| User profile | 1.0 | Admin login followed by `GET /api/v2/users/me`. |
 | Login | 0.5 | Login request only. |
 | Incidence CRUD | 0.25 | Admin login, create, read, update, and delete. |
 | User lifecycle | 0.10 | Register, log in, read own profile, update own username, and delete own account. |
@@ -175,9 +175,9 @@ Before load starts, the simulation reads existing incidence IDs and creates enou
 
 The avatar journey measures these API operations separately in the Gatling report:
 
-1. `PUT /api/v1/avatars/me` — multipart upload to Garage through the backend S3 client.
-2. `GET /api/v1/avatars/me` — read the avatar through the backend.
-3. `DELETE /api/v1/avatars/me` — remove the avatar through the backend.
+1. `PUT /api/v2/avatars/me` — multipart upload to Garage through the backend S3 client.
+2. `GET /api/v2/avatars/me` — read the avatar through the backend.
+3. `DELETE /api/v2/avatars/me` — remove the avatar through the backend.
 
 Gatling measures end-to-end API latency, not Garage's internal latency in isolation. To isolate Garage as the bottleneck, correlate these request timings with backend CPU/heap, application logs, and Garage/container resource metrics. The upload size is approximately 200 KB; tune it in `createTemporaryAvatarFile()` if your real avatar policy uses a different maximum size.
 

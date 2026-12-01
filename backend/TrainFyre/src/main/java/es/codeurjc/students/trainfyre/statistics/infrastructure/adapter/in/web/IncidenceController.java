@@ -21,7 +21,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @PrimaryAdapter
 @RestController
-@RequestMapping("/api/v1/incidences")
+@RequestMapping("/api/v2/incidences")
 public class IncidenceController {
 
 

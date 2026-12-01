@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql;
 
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,4 +22,7 @@ public interface TransportMapRepository extends JpaRepository<TransportMapEntity
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from TransportMapEntity m where m.id = :id")
     void deleteMapById(@Param("id") UUID id);
+
+    @Query("select m from TransportMapEntity m order by lower(m.name) asc, m.id asc")
+    Slice<TransportMapEntity> findAllSlice(Pageable pageable);
 }

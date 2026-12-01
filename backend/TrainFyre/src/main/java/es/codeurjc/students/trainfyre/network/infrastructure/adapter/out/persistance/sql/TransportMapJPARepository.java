@@ -12,6 +12,8 @@ import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -121,7 +123,16 @@ public class TransportMapJPARepository implements TransportMapPort {
      * The result says whether another slice follows, but not how many elements exist in total.
      */
     @Override
+    @Transactional(readOnly = true)
     public SliceResponse<TransportMap> findSlice(Pageable pageable) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(pageable, "pageable should not be null");
+
+        Slice<TransportMapEntity> slice = mapRepository.findAllSlice(
+                PageRequest.of(pageable.page(), pageable.size()));
+
+        return new SliceResponse<>(
+                slice.stream().map(TransportMapEntity::toDomain).toList(),
+                pageable.page(),
+                slice.hasNext());
     }
 }

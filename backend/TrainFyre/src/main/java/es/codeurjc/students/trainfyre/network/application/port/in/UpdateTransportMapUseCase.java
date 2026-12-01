@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Update
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
+import es.codeurjc.students.trainfyre.network.domain.OutdatedUpdateException;
 
 /**
  * Replaces the whole metadata of the map identified by a {@link MapRef}.
@@ -12,7 +13,7 @@ import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
  *
  * @throws MapNotFoundException if no map matches the reference
  * @throws MapAlreadyExistsException if another map already has the new source
- * @throws IllegalArgumentException if {@code now} is earlier than the last update of the map
+ * @throws OutdatedUpdateException if {@code now} is earlier than the last update of the map
  */
 public interface UpdateTransportMapUseCase extends UseCase<UpdateTransportMapCommand, Void> {
 }

@@ -25,8 +25,9 @@ import java.util.Objects;
  * is persisted, it is not part of the equality and no operation of the map changes it.
  * <p>
  * The operations on an existing map that receive an {@code Instant now} reject one earlier than
- * {@code lastUpdatedAt}, accept one equal to it, and set it as the new {@code lastUpdatedAt} when they
- * succeed. An operation that is rejected leaves the map unchanged. Instances are not thread-safe.
+ * {@code lastUpdatedAt} with an {@link OutdatedUpdateException}, accept one equal to it, and set it as the
+ * new {@code lastUpdatedAt} when they succeed. An operation that is rejected leaves the map unchanged.
+ * Instances are not thread-safe.
  */
 @AggregateRoot
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
@@ -143,7 +144,7 @@ public class TransportMap {
      * metadata is cleared. The {@code source} can be replaced too.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      */
     public void updateMetadata(MapMetadata mapMetadata, Instant now) {
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
@@ -169,7 +170,7 @@ public class TransportMap {
      * only indexed by its external id.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws DuplicateLineException if the map already has a line with the same external id or {@link LineId}
      */
     public void addLine(Line line, Instant now) {
@@ -184,7 +185,7 @@ public class TransportMap {
      * that are not {@code null} are applied, and the ids of the line never change.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that id
      */
     public void updateLine(LineId lineId, LineChanges lineChanges, Instant now) {
@@ -198,8 +199,8 @@ public class TransportMap {
      * the components of the changes that are not {@code null} are applied, and the ids of the line never change.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank, or if {@code now} is earlier
-     *                                  than the last update
+     * @throws IllegalArgumentException if {@code externalId} is empty or blank
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that external id
      */
     public void updateLine(String externalId, LineChanges lineChanges, Instant now) {
@@ -213,7 +214,7 @@ public class TransportMap {
      * again afterwards.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code now} is earlier than the last update
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that id
      */
     public void removeLine(LineId lineId, Instant now) {
@@ -227,8 +228,8 @@ public class TransportMap {
      * A line with the same ids can be added again afterwards.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank, or if {@code now} is earlier
-     *                                  than the last update
+     * @throws IllegalArgumentException if {@code externalId} is empty or blank
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that external id
      */
     public void removeLine(String externalId, Instant now) {
@@ -291,7 +292,7 @@ public class TransportMap {
     private void requireNotBeforeLastUpdate(Instant now) {
         Objects.requireNonNull(now, "now should not be null");
         if (now.isBefore(lastUpdatedAt)) {
-            throw new IllegalArgumentException("now cannot be before the last update");
+            throw new OutdatedUpdateException("now cannot be before the last update");
         }
     }
 }

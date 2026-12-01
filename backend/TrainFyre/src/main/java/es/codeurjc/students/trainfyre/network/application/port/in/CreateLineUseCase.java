@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Create
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
+import es.codeurjc.students.trainfyre.network.domain.OutdatedUpdateException;
 
 /**
  * Adds a new line to the map identified by a {@link MapRef}. The line gets
@@ -12,7 +13,7 @@ import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
  *
  * @throws MapNotFoundException if no map matches the reference
  * @throws DuplicateLineException if the map already has a line with that external id
- * @throws IllegalArgumentException if {@code now} is earlier than the last update of the map
+ * @throws OutdatedUpdateException if {@code now} is earlier than the last update of the map
  */
 public interface CreateLineUseCase extends UseCase<CreateLineCommand, Void> {
 }

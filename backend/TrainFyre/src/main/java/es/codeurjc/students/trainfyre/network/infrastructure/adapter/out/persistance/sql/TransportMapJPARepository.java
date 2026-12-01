@@ -22,8 +22,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * SQL adapter of {@link TransportMapPort}. Everything but {@code findSlice} is implemented so far:
- * that one fails loudly with {@link UnsupportedOperationException} until its persistence exists.
+ * SQL adapter of {@link TransportMapPort}. The maps are rebuilt with all their lines, so the operations that
+ * read them run in a read-only transaction, and the maps it returns are detached from the persistence.
  */
 @RequiredArgsConstructor
 @SecondaryAdapter
@@ -120,19 +120,22 @@ public class TransportMapJPARepository implements TransportMapPort {
 
     /**
      * Finds the slice at the page and size of the given {@link Pageable}. The first page is 0.
-     * The result says whether another slice follows, but not how many elements exist in total.
+     * The maps are ordered by name ignoring case and then by id, so the pages neither repeat nor skip maps.
+     * The result says whether another slice follows, but not how many maps exist in total. It runs in a
+     * read-only transaction because rebuilding each map reads its lines, which are lazy.
+     *
+     * @throws NullPointerException if {@code pageable} is {@code null}
      */
     @Override
     @Transactional(readOnly = true)
     public SliceResponse<TransportMap> findSlice(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");
 
-        Slice<TransportMapEntity> slice = mapRepository.findAllSlice(
-                PageRequest.of(pageable.page(), pageable.size()));
+        Slice<TransportMapEntity> slice = mapRepository.findAllSlice(PageRequest.of(pageable.page(), pageable.size()));
 
         return new SliceResponse<>(
-                slice.stream().map(TransportMapEntity::toDomain).toList(),
-                pageable.page(),
+                slice.map(TransportMapEntity::toDomain).getContent(),
+                slice.getNumber(),
                 slice.hasNext());
     }
 }

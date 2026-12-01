@@ -463,6 +463,16 @@ class TransportMapJPARepositoryIntegrationTest {
     }
 
     @Test
+    void shouldOrderMapsByNameIgnoringCase() {
+        persistMapsNamed(List.of("charlie", "Bravo", "alpha", "Delta"));
+
+        SliceResponse<TransportMap> slice = adapter.findSlice(new Pageable(0, SLICE_SIZE));
+
+        assertThat(slice.content()).extracting(map -> map.getMapMetadata().name())
+                .containsExactly("alpha", "Bravo", "charlie", "Delta");
+    }
+
+    @Test
     void shouldOrderMapsWithTheSameNameById() {
         List<TransportMap> maps = persistMapsNamed(List.of("same", "same", "same"));
 

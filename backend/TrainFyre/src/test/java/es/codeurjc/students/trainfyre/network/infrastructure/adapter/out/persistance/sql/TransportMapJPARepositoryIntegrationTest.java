@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.Pageable;
+import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
@@ -62,7 +64,10 @@ class TransportMapJPARepositoryIntegrationTest {
     private static final MapMetadata METADATA = new MapMetadata(SOURCE, "Cercanias Madrid", TIMEZONE, null, null);
     private static final MapMetadata FULL_METADATA =
             new MapMetadata(SOURCE, "Cercanias Madrid", TIMEZONE, "ES", URI.create("https://www.renfe.com"));
-    private static final Instant LATER = LAST_UPDATED_AT.plusSeconds(3600);
+    private static final int SLICE_SIZE = 10;
+    private static final List<String> SORTED_NAMES = List.of("alpha", "bravo", "charlie", "delta", "echo");
+    private static final List<String> UNORDERED_NAMES = List.of("charlie", "alpha", "echo", "bravo", "delta");
+    private static final Instant LATER =LAST_UPDATED_AT.plusSeconds(3600);
     private static final DataSource OTHER_SOURCE = new DataSource("metro", "metro-madrid");
     private static final MapMetadata OTHER_METADATA =
             new MapMetadata(OTHER_SOURCE, "Metro Madrid", TIMEZONE, null, null);
@@ -428,6 +433,80 @@ class TransportMapJPARepositoryIntegrationTest {
     }
 
     @Test
+    void shouldThrowNullPointerExceptionWhenThePageableIsNull() {
+        assertThatThrownBy(() -> adapter.findSlice(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldReturnEmptySliceWithoutNextWhenThereAreNoMaps() {
+        SliceResponse<TransportMap> slice = adapter.findSlice(new Pageable(0, SLICE_SIZE));
+
+        assertThat(slice.content()).isEmpty();
+        assertThat(slice.page()).isZero();
+        assertThat(slice.hasNext()).isFalse();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("slicesOfFiveMaps")
+    void shouldReturnTheMapsOfThePageInNameOrderAndWhetherAnotherSliceFollows(String scenario,
+                                                                              Pageable pageable,
+                                                                              List<String> expectedNames,
+                                                                              boolean expectedHasNext) {
+        persistMapsNamed(UNORDERED_NAMES);
+
+        SliceResponse<TransportMap> slice = adapter.findSlice(pageable);
+
+        assertThat(slice.content()).extracting(map -> map.getMapMetadata().name())
+                .containsExactlyElementsOf(expectedNames);
+        assertThat(slice.page()).isEqualTo(pageable.page());
+        assertThat(slice.hasNext()).isEqualTo(expectedHasNext);
+    }
+
+    @Test
+    void shouldOrderMapsWithTheSameNameById() {
+        List<TransportMap> maps = persistMapsNamed(List.of("same", "same", "same"));
+
+        SliceResponse<TransportMap> slice = adapter.findSlice(new Pageable(0, SLICE_SIZE));
+
+        assertThat(slice.content()).extracting(map -> map.getId().value().toString())
+                .isSorted()
+                .containsExactlyInAnyOrderElementsOf(maps.stream().map(map -> map.getId().value().toString()).toList());
+    }
+
+    @Test
+    void shouldReturnEachMapWithItsOwnMetadataAndLines() {
+        persist(TransportMap.createTransportMap(FULL_METADATA, List.of(
+                Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS),
+                Line.createLine("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS)), LAST_UPDATED_AT));
+        persist(TransportMap.createTransportMap(OTHER_METADATA, List.of(
+                Line.createLine("M1", FIRST_LINE_NAME, LineType.METRO, FIRST_LINE_COLORS)), LATER));
+
+        List<TransportMap> content = adapter.findSlice(new Pageable(0, SLICE_SIZE)).content();
+
+        assertThat(content).extracting(TransportMap::getMapMetadata).containsExactly(FULL_METADATA, OTHER_METADATA);
+        assertThat(content).extracting(TransportMap::getLastUpdatedAt).containsExactly(LAST_UPDATED_AT, LATER);
+        assertThat(content.get(0).lines()).extracting(Line::getExternalId).containsExactlyInAnyOrder("C1", "C2");
+        assertThat(content.get(1).lines()).extracting(Line::getExternalId).containsExactly("M1");
+        assertThat(content).allSatisfy(map -> assertThat(map.getVersion()).isNotNull());
+        assertThat(content).flatExtracting(TransportMap::lines).extracting(Line::getId).doesNotContainNull();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void shouldReturnTheMapsWithTheirLinesWhenTheCallerHasNoTransactionAndAskedForASlice() {
+        persist(newMapWithTwoLines());
+
+        try {
+            List<TransportMap> content = adapter.findSlice(new Pageable(0, SLICE_SIZE)).content();
+
+            assertThat(content).hasSize(1);
+            assertThat(content.get(0).lines()).extracting(Line::getExternalId).containsExactlyInAnyOrder("C1", "C2");
+        } finally {
+            repository.deleteAll();
+        }
+    }
+
+    @Test
     void shouldThrowNullPointerExceptionWhenTheIdToFindIsNull() {
         assertThatThrownBy(() -> adapter.findById(null, TransportMap.class))
                 .isInstanceOf(NullPointerException.class);
@@ -516,6 +595,24 @@ class TransportMapJPARepositoryIntegrationTest {
         TransportMap recreated = saveAndReload(TransportMap.createTransportMap(METADATA, LATER));
 
         assertThat(recreated.getId()).isNotEqualTo(map.getId());
+    }
+
+    private static Stream<Arguments> slicesOfFiveMaps() {
+        return Stream.of(
+                Arguments.of("first page", new Pageable(0, 2), List.of("alpha", "bravo"), true),
+                Arguments.of("middle page", new Pageable(1, 2), List.of("charlie", "delta"), true),
+                Arguments.of("last page with fewer maps than the size", new Pageable(2, 2), List.of("echo"), false),
+                Arguments.of("last page that is exactly full", new Pageable(0, 5), SORTED_NAMES, false),
+                Arguments.of("size larger than the number of maps", new Pageable(0, 10), SORTED_NAMES, false),
+                Arguments.of("page right after the last one", new Pageable(3, 2), List.of(), false),
+                Arguments.of("page far beyond the last one", new Pageable(10, 2), List.of(), false));
+    }
+
+    private List<TransportMap> persistMapsNamed(List<String> names) {
+        return names.stream()
+                .map(name -> persist(TransportMap.createTransportMap(new MapMetadata(
+                        new DataSource(PROVIDER, "id-" + UUID.randomUUID()), name, TIMEZONE, null, null), LAST_UPDATED_AT)))
+                .toList();
     }
 
     private static Stream<Arguments> modificationsOfAnExistingMap() {

@@ -23,8 +23,9 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The development seed of maps and lines must load into the generated schema and match the incidence seed, so
- * the incidences of the development profile always point to maps and lines that exist.
+ * The development seed of maps and lines must load into the generated schema and match the incidence seeds, so
+ * the incidences of the development profile always point to maps and lines that exist, and the live incidences
+ * are still running when the application starts.
  */
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -32,7 +33,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         TransportMapJPARepository.class,
         NetworkSeedIntegrationTest.DatabaseConfiguration.class
 })
-@Sql({"/seed/network-postgresql.sql", "/seed/incidences-postgresql.sql"})
+@Sql({
+        "/seed/network-postgresql.sql",
+        "/seed/incidences-postgresql.sql",
+        "/seed/incidences-live-postgresql.sql"
+})
 class NetworkSeedIntegrationTest {
 
     private static final String PROVIDER = "seed";
@@ -86,6 +91,19 @@ class NetworkSeedIntegrationTest {
                 """).getSingleResult();
 
         assertThat(missing.longValue()).isZero();
+    }
+
+    @Test
+    void shouldLoadLiveIncidencesThatAreStillRunningWhenTheApplicationStarts() {
+        Number running = (Number) entityManager.createNativeQuery("""
+                SELECT count(*) FROM incidence
+                WHERE id::text LIKE '99999999-%'
+                  AND timestamp <= (now() AT TIME ZONE 'UTC')
+                  AND timestamp + (GREATEST(duration, 21600000000000) / 1000) * interval '1 microsecond'
+                      > (now() AT TIME ZONE 'UTC')
+                """).getSingleResult();
+
+        assertThat(running.longValue()).isEqualTo(6);
     }
 
     @TestConfiguration(proxyBeanMethods = false)

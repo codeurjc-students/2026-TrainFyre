@@ -7,6 +7,7 @@ spring:
     init:
       mode: always
       data-locations:
+        - classpath:/seed/network-postgresql.sql
         - classpath:/seed/incidences-postgresql.sql
         - classpath:/seed/users-postgresql.sql
 

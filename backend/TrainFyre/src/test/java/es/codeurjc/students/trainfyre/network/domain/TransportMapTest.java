@@ -906,6 +906,33 @@ class TransportMapTest {
         return TransportMap.reconstitute(MAP_ID, VERSION, METADATA, NOW, List.of(LINE_WITH_ID));
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("operationsWithInstantBeforeLastUpdate")
+    void shouldThrowOutdatedUpdateExceptionWhenOperationIsGivenInstantBeforeLastUpdate(
+            String scenario, Consumer<TransportMap> operation) {
+        TransportMap map = mapUpdatedAtNow();
+
+        assertThatThrownBy(() -> operation.accept(map))
+                .isInstanceOf(OutdatedUpdateException.class);
+    }
+
+    private static Stream<Arguments> operationsWithInstantBeforeLastUpdate() {
+        return Stream.of(
+                Arguments.of("update metadata",
+                        (Consumer<TransportMap>) map -> map.updateMetadata(OTHER_METADATA, EARLIER)),
+                Arguments.of("add line",
+                        (Consumer<TransportMap>) map -> map.addLine(LINE_WITHOUT_ID, EARLIER)),
+                Arguments.of("update line by id",
+                        (Consumer<TransportMap>) map -> map.updateLine(new LineId(1L), LINE_CHANGES, EARLIER)),
+                Arguments.of("update line by external id",
+                        (Consumer<TransportMap>) map -> map.updateLine(SECOND_EXTERNAL_ID, LINE_CHANGES, EARLIER)),
+                Arguments.of("remove line by id",
+                        (Consumer<TransportMap>) map -> map.removeLine(new LineId(1L), EARLIER)),
+                Arguments.of("remove line by external id",
+                        (Consumer<TransportMap>) map -> map.removeLine(SECOND_EXTERNAL_ID, EARLIER))
+        );
+    }
+
     private static Stream<Arguments> invalidNullArgumentsForUpdateMetadata() {
         return Stream.of(
                 Arguments.of("null metadata", null, LATER),

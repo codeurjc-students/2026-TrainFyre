@@ -39,7 +39,7 @@ export function SiteHeader() {
                             {/* La clave reinicia la carga del avatar al cambiar de usuario. */}
                             <HeaderAvatar key={session.id} />
                             <Link className={styles.user} to="/cuenta">{session.user.username}</Link>
-                            <Button compact onClick={() => {
+                            <Button onClick={() => {
                                 logout()
                                 navigate('/')
                             }}>
@@ -47,7 +47,7 @@ export function SiteHeader() {
                             </Button>
                         </>
                     ) : (
-                        <ButtonLink variant="primary" compact to="/acceso">Acceder</ButtonLink>
+                        <ButtonLink variant="primary" to="/acceso">Acceder</ButtonLink>
                     )}
                 </div>
             </div>

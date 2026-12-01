@@ -299,3 +299,42 @@ describe('piezas del esquema', () => {
         expect(screen.getByRole('article', { name: 'Línea L6' })).toBeInTheDocument()
     })
 })
+
+describe('nombres en incidencias', () => {
+    it('muestra en la tabla el nombre de la red y de las líneas', async () => {
+        const { IncidenceTable } = await import('../../src/pages/incidences/IncidenceTable')
+
+        render(
+            <IncidenceTable
+                rows={[delay]}
+                total={1}
+                filteredCount={1}
+                page={0}
+                lastPage={0}
+                onPageChange={() => {}}
+                maps={[metro]}
+            />,
+        )
+
+        expect(screen.getByText('Metro')).toBeInTheDocument()
+        expect(screen.getByText('Líneas L6')).toBeInTheDocument()
+    })
+})
+
+describe('detalle de incidencia con catálogo', () => {
+    it('muestra la red afectada con el nombre del mapa y las placas de las líneas', async () => {
+        const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
+
+        resource.mockImplementation(((key: string) => ({
+            data: key === 'network' ? [metro] : delay,
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        render(<IncidencePage id={delay.id} />)
+
+        expect(screen.getByText('Metro')).toBeInTheDocument()
+        expect(screen.getByText('L6')).toBeInTheDocument()
+    })
+})

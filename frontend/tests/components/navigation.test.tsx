@@ -136,7 +136,12 @@ describe('navegación tras las acciones', () => {
     it('vuelve al listado tras eliminar una incidencia', async () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'deleteIncidence').mockResolvedValue(undefined)
-        vi.mocked(useResource).mockReturnValue({ data: incidence, error: '', loading: false, reload: vi.fn() })
+        vi.mocked(useResource).mockImplementation(((key: string) => ({
+            data: key === 'network' ? [] : incidence,
+            error: '',
+            loading: false,
+            reload: vi.fn(),
+        })) as typeof useResource)
         signIn()
 
         render(<><IncidencePage id={id} /><Where /></>, { route: `/incidencias/${id}` })

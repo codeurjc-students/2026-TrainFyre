@@ -4,10 +4,10 @@ import { Badge, SeverityBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import shared from '../../styles/shared.module.css'
-import { causeLabels, displayDate, durationLabel } from '../../model'
+import { causeLabels, describeNetwork, displayDate, durationLabel } from '../../model'
 import styles from './Incidences.module.css'
 
-import type { Incidence } from '../../model'
+import type { Incidence, TransportMap } from '../../model'
 
 interface IncidenceTableProps {
     readonly rows: Incidence[]
@@ -16,6 +16,8 @@ interface IncidenceTableProps {
     readonly page: number
     readonly lastPage: number
     readonly onPageChange: (page: number) => void
+    /** Catálogo para mostrar nombres; sin él se muestran los identificadores. */
+    readonly maps?: TransportMap[]
 }
 
 export function IncidenceTable({
@@ -25,6 +27,7 @@ export function IncidenceTable({
     page,
     lastPage,
     onPageChange,
+    maps = [],
 }: IncidenceTableProps) {
     return (
         <Card flush>
@@ -52,7 +55,10 @@ export function IncidenceTable({
                                 </tr>
                             </thead>
                             <tbody>
-                                {rows.map(row => (
+                                {rows.map(row => {
+                                    const network = describeNetwork(row.affectedNetwork, maps)
+
+                                    return (
                                     <tr key={row.id}>
                                         <td data-label="Incidencia">
                                             <Link className={styles.name} to={`/incidencias/${row.id}`}>
@@ -61,8 +67,8 @@ export function IncidenceTable({
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>
                                         <td data-label="Red afectada">
-                                            Mapa {row.affectedNetwork.mapExternalId}
-                                            <small>Líneas {row.affectedNetwork.lineExternalIds.join(', ')}</small>
+                                            {network.mapName}
+                                            <small>Líneas {network.lines.map(line => line.label).join(', ')}</small>
                                         </td>
                                         <td data-label="Gravedad">
                                             <SeverityBadge severity={row.classification.severity} />
@@ -70,7 +76,8 @@ export function IncidenceTable({
                                         <td data-label="Duración / retraso">{durationLabel(row.occurrence.duration)}</td>
                                         <td data-label="Fecha">{displayDate(row.occurrence.timestamp)}</td>
                                     </tr>
-                                ))}
+                                    )
+                                })}
                             </tbody>
                         </table>
                     </div>

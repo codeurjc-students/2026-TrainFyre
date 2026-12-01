@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 
-import { api, loadIncidence, notify } from '../../api'
+import { api, loadIncidence, loadNetwork, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
@@ -12,6 +12,7 @@ import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
+    describeNetwork,
     displayDate,
     durationLabel,
 } from '../../model'
@@ -19,14 +20,16 @@ import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
 import styles from './Incidences.module.css'
 
-import type { Incidence } from '../../model'
+import type { Incidence, TransportMap } from '../../model'
 
 interface IncidencePageProps {
     readonly id: string
     readonly edit?: boolean
 }
 
-function IncidenceDetail({ item }: { readonly item: Incidence }) {
+function IncidenceDetail({ item, maps }: { readonly item: Incidence, readonly maps: TransportMap[] }) {
+    const network = describeNetwork(item.affectedNetwork, maps)
+
     return (
         <div className={shared.detailGrid}>
             <Card as="article">
@@ -41,13 +44,18 @@ function IncidenceDetail({ item }: { readonly item: Incidence }) {
             </Card>
             <Card as="aside">
                 <h2>Red afectada</h2>
-                <p className={styles.mapTitle}>Mapa {item.affectedNetwork.mapExternalId}</p>
+                <p className={styles.mapTitle}>{network.mapName}</p>
                 <div className={styles.lines}>
-                    {item.affectedNetwork.lineExternalIds.map(line => (
-                        <span className={styles.lineTag} key={line}>Línea {line}</span>
+                    {network.lines.map(({ externalId, label, line }) => (
+                        <span
+                            className={styles.lineTag}
+                            key={externalId}
+                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}`, borderColor: `#${line.color}` } : undefined}
+                        >
+                            {line ? label : `Línea ${label}`}
+                        </span>
                     ))}
                 </div>
-                <p className={`${shared.muted} ${shared.small}`}>Los nombres de mapas y líneas estarán disponibles cuando exista su catálogo.</p>
             </Card>
         </div>
     )
@@ -56,6 +64,7 @@ function IncidenceDetail({ item }: { readonly item: Incidence }) {
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     const navigate = useNavigate()
     const admin = useIsAdmin()
+    const network = useResource('network', loadNetwork)
     const resource = useResource(
         `incidence:${id}:${admin}`,
         signal => loadIncidence(id, admin, signal),
@@ -91,7 +100,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
                 {edit ? 'Actualiza los datos publicados.' : `Identificador: ${id}`}
             </Heading>
 
-            {edit ? <IncidenceEditor initial={item} /> : <IncidenceDetail item={item} />}
+            {edit ? <IncidenceEditor initial={item} /> : <IncidenceDetail item={item} maps={network.data ?? []} />}
         </>
     )
 }

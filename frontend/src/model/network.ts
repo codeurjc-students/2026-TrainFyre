@@ -2,6 +2,7 @@ import { durationSeconds, stripZone } from './datetime'
 
 import type {
     Incidence,
+    IncidenceDetails,
     NetworkLine,
     Severity,
     Subscription,
@@ -93,6 +94,29 @@ export function bySeverity(statuses: LineStatus[]): LineStatus[] {
 /** Identificadores de las líneas que el usuario sigue en alguna suscripción. */
 export function subscribedLineIds(subscriptions: Subscription[]): Set<number> {
     return new Set(subscriptions.flatMap(subscription => subscription.lines))
+}
+
+export interface NetworkDescription {
+    mapName: string
+    lines: { externalId: string, label: string, line?: NetworkLine }[]
+}
+
+/**
+ * Traduce los identificadores externos de una incidencia a nombres legibles con el catálogo.
+ * Lo que el catálogo no conoce se muestra con su identificador: nunca se inventa un nombre.
+ */
+export function describeNetwork(network: IncidenceDetails['affectedNetwork'], maps: TransportMap[]): NetworkDescription {
+    const map = maps.find(candidate => candidate.provider === network.provider
+        && candidate.externalId === network.mapExternalId)
+
+    return {
+        mapName: map?.name ?? `Mapa ${network.mapExternalId}`,
+        lines: network.lineExternalIds.map(externalId => {
+            const line = map?.lines.find(candidate => candidate.externalId === externalId)
+
+            return { externalId, label: line?.shortName ?? externalId, line }
+        }),
+    }
 }
 
 /** Nombre de la ruta sin el prefijo con el código ("Línea 1: Norte - Sur" → "Norte - Sur"). */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { loadIncidences } from '../../api'
+import { loadIncidences, loadNetwork } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
@@ -21,6 +21,7 @@ const PAGE_LENGTH = 10
 export function IncidenceList() {
     const admin = useIsAdmin()
     const resource = useResource('incidences', loadIncidences)
+    const network = useResource('network', loadNetwork)
     const [filters, setFilters] = useState<Filters>({ ...emptyFilters })
     const [page, setPage] = useState(0)
 
@@ -51,6 +52,7 @@ export function IncidenceList() {
         return (
             <IncidenceTable
                 rows={visible}
+                maps={network.data}
                 total={resource.data?.length ?? 0}
                 filteredCount={filtered.length}
                 page={currentPage}

@@ -52,9 +52,11 @@ interface LaneViewProps {
     readonly status: LineStatus
     readonly lane: Lane
     readonly strong: boolean
+    /** Posición de la línea: escalona la animación de entrada. */
+    readonly index: number
 }
 
-function LaneView({ status, lane, strong }: LaneViewProps) {
+function LaneView({ status, lane, strong, index }: LaneViewProps) {
     const { line, severity } = status
     const tone = severity ? TONES[severity] : undefined
 
@@ -73,6 +75,8 @@ function LaneView({ status, lane, strong }: LaneViewProps) {
 
             <path
                 d={pathOf(lane)}
+                pathLength="1"
+                style={{ ['--i' as string]: index }}
                 className={styles.track}
                 stroke={strong ? `#${line.color}` : 'var(--line-strong)'}
                 strokeWidth={strong ? STROKE_STRONG : STROKE_FAINT}
@@ -107,6 +111,7 @@ function LaneView({ status, lane, strong }: LaneViewProps) {
                     transform={`translate(${lane.mark.x - MARK_SIZE / 2} ${lane.mark.y - MARK_SIZE / 2})`}
                     style={toneStyle(severity)}
                 >
+                  <g className={styles.mark}>
                     <circle
                         className={styles.disc}
                         cx={MARK_SIZE / 2}
@@ -115,6 +120,7 @@ function LaneView({ status, lane, strong }: LaneViewProps) {
                         fill={`var(--sev-${tone}-bg)`}
                     />
                     <SeverityMark kind={severity} size={MARK_SIZE} />
+                  </g>
                 </g>
             )}
         </g>
@@ -152,6 +158,7 @@ export function NetworkDiagram({ name, statuses, mine }: NetworkDiagramProps) {
                         status={status}
                         lane={layout.lanes[index]}
                         strong={emphasizeAll || mine.has(status.line.id)}
+                        index={index}
                     />
                 ))}
             </svg>

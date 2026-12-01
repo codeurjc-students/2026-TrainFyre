@@ -45,6 +45,7 @@ export { filterIncidences, normalizeIncidence } from './incidence'
 export {
     INSTANT_WINDOW_HOURS,
     bySeverity,
+    describeNetwork,
     incidenceEnd,
     isActive,
     lineStatuses,
@@ -54,6 +55,6 @@ export {
     subscribedLineIds,
     terminals,
 } from './network'
-export type { LineStatus } from './network'
+export type { LineStatus, NetworkDescription } from './network'
 export { DIAGRAM_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'

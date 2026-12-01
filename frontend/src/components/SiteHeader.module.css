@@ -56,6 +56,10 @@
 }
 
 .user {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    min-width: 0;
     max-width: 10rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -91,4 +95,14 @@
     .nav a:hover { border-top-color: var(--line-strong); }
     .nav a[aria-current="page"] { border-top-color: var(--ink); background: var(--surface-quiet); }
     .user { max-width: 6rem; }
+}
+
+/* En pantallas muy estrechas la cabecera cede espacio sin desbordar: el avatar es decorativo. */
+@media (max-width: 420px) {
+    .inner { gap: var(--space-2); }
+    .brand { font-size: var(--text-lg); }
+    .brand svg { width: 2.25rem; height: 2.25rem; }
+    .account { gap: var(--space-2); min-width: 0; }
+    .account img { display: none; }
+    .user { max-width: 4.5rem; }
 }

@@ -5,6 +5,7 @@ import {
     bySeverity,
     incidenceEnd,
     isActive,
+    describeNetwork,
     layoutLanes,
     routeName,
     lineStatuses,
@@ -207,5 +208,30 @@ describe('nombre de la ruta', () => {
         ['Cercanías C4:   Alcobendas - Parla', 'Alcobendas - Parla'],
     ])('quita el prefijo con el código de "%s"', (name, expected) => {
         expect(routeName(name)).toBe(expected)
+    })
+})
+
+describe('nombres de la red afectada', () => {
+    it('traduce los identificadores externos con el catálogo', () => {
+        const described = describeNetwork(
+            { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101', '103'] },
+            [map],
+        )
+
+        expect(described.mapName).toBe('Metro')
+        expect(described.lines.map(item => item.label)).toEqual(['L1', 'L3'])
+        expect(described.lines[0].line?.id).toBe(1)
+    })
+
+    it.each([
+        ['un mapa que el catálogo no conoce', { provider: 'seed', mapExternalId: '9', lineExternalIds: ['101'] }, 'Mapa 9', ['101']],
+        ['otro proveedor', { provider: 'otro', mapExternalId: '1', lineExternalIds: ['101'] }, 'Mapa 1', ['101']],
+        ['una línea desconocida', { provider: 'seed', mapExternalId: '1', lineExternalIds: ['999'] }, 'Metro', ['999']],
+    ])('muestra los identificadores cuando hay %s', (_name, network, mapName, labels) => {
+        const described = describeNetwork(network, [map])
+
+        expect(described.mapName).toBe(mapName)
+        expect(described.lines.map(item => item.label)).toEqual(labels)
+        expect(described.lines.every(item => item.line === undefined) || mapName === 'Metro').toBe(true)
     })
 })

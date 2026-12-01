@@ -10,7 +10,7 @@ import {
 import { publishSession } from '../../src/api/session'
 
 const USER_ID = '00000000-0000-4000-8000-000000000001'
-const AVATARS_URL = 'https://api.test/api/v1/avatars'
+const AVATARS_URL = 'https://api.test/api/v2/avatars'
 
 const PNG_BYTES = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]
 

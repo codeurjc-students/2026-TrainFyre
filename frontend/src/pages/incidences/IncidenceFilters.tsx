@@ -20,10 +20,10 @@ export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFilter
                     onChange={event => onChange('text', event.target.value)}
                 />
             </Field>
-            <Field label="ID del mapa">
+            <Field label="ID externo del mapa">
                 <input value={filters.map} onChange={event => onChange('map', event.target.value)} />
             </Field>
-            <Field label="ID de línea">
+            <Field label="ID externo de línea">
                 <input value={filters.line} onChange={event => onChange('line', event.target.value)} />
             </Field>
             <Field label="Gravedad">

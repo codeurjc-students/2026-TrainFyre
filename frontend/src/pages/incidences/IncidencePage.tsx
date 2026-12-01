@@ -37,9 +37,9 @@ function IncidenceDetail({ item }: { readonly item: Incidence }) {
             </article>
             <aside className="card">
                 <h2>Red afectada</h2>
-                <p className="map-title">Mapa {item.affectedNetwork.mapId}</p>
+                <p className="map-title">Mapa {item.affectedNetwork.mapExternalId}</p>
                 <div className="actions">
-                    {item.affectedNetwork.lineIds.map(line => (
+                    {item.affectedNetwork.lineExternalIds.map(line => (
                         <span className="line-badge" key={line}>Línea {line}</span>
                     ))}
                 </div>

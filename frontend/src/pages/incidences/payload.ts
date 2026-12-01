@@ -3,8 +3,7 @@ import {
     durationSeconds,
     localInput,
     localToIso,
-    parseId,
-    parseIds,
+    parseExternalIds,
     text,
 } from '../../model'
 
@@ -46,9 +45,15 @@ export function buildIncidencePayload(
 ): IncidenceDetails {
     const name = text(data, 'name').trim()
     const summary = text(data, 'summary').trim()
+    const provider = text(data, 'provider').trim()
+    const mapExternalId = text(data, 'mapExternalId').trim()
 
     if (!name || !summary) {
         throw new Error('El nombre y la descripción son obligatorios.')
+    }
+
+    if (!provider || !mapExternalId) {
+        throw new Error('El proveedor y el mapa son obligatorios.')
     }
 
     const duration =
@@ -71,13 +76,13 @@ export function buildIncidencePayload(
 
     return {
         affectedNetwork: {
-            mapId: parseId(text(data, 'mapId')),
-            lineIds: parseIds(text(data, 'lineIds')),
+            provider,
+            mapExternalId,
+            lineExternalIds: parseExternalIds(text(data, 'lineExternalIds')),
         },
         occurrence: {
             timestamp,
             duration,
-            // instantaneous es calculado por Java a partir de duration.
         },
         description: { name, summary },
         classification: {

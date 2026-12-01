@@ -61,8 +61,8 @@ export function IncidenceTable({
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>
                                         <td>
-                                            Mapa {row.affectedNetwork.mapId}
-                                            <small>Líneas {row.affectedNetwork.lineIds.join(', ')}</small>
+                                            Mapa {row.affectedNetwork.mapExternalId}
+                                            <small>Líneas {row.affectedNetwork.lineExternalIds.join(', ')}</small>
                                         </td>
                                         <td>
                                             <span className={`badge severity-${row.classification.severity}`}>

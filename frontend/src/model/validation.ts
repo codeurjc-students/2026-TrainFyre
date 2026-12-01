@@ -40,6 +40,16 @@ export function parseIds(value: string): number[] {
     return [...new Set(value.split(',').map(item => parseId(item)))]
 }
 
+export function parseExternalIds(value: string): string[] {
+    const ids = value.split(',').map(item => item.trim()).filter(Boolean)
+
+    if (!ids.length) {
+        throw new Error('Indica al menos una línea.')
+    }
+
+    return [...new Set(ids)]
+}
+
 export function validateUsername(value: string): string {
     if (!USERNAME_PATTERN.test(value)) {
         throw new Error(

@@ -23,7 +23,7 @@ const OTHER_ID = '00000000-0000-4000-8000-000000000002'
 
 const incidence = {
     id: ID,
-    affectedNetwork: { mapId: 1, lineIds: [4] },
+    affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4'] },
     occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
     description: { name: 'Mantenimiento', summary: 'Trabajos' },
     classification: { severity: 'LOW' as const, cause: 'MAINTENANCE' as const },
@@ -136,11 +136,7 @@ describe('paginación e incidencias', () => {
 
     it('carga detalles administrativos y públicos y valida identificadores', async () => {
         const fetchMock = vi.fn()
-            .mockResolvedValueOnce(response({
-                ...incidence,
-                description: undefined,
-                incidenceDetails: incidence,
-            }))
+            .mockResolvedValueOnce(response(incidence))
             .mockResolvedValueOnce(response({
                 content: [incidence],
                 totalElements: 1,
@@ -162,6 +158,26 @@ describe('paginación e incidencias', () => {
             .rejects.toThrow(/UUID/)
     })
 
+    it('rechaza detalles incompletos o con identificadores externos no válidos', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(response({ ...incidence, description: undefined }))
+            .mockResolvedValueOnce(response({
+                ...incidence,
+                affectedNetwork: { ...incidence.affectedNetwork, lineExternalIds: [4] },
+            })))
+        publishSession({
+            id: ID,
+            token: jwt(),
+            deadline: Date.now() + 60_000,
+            user: { username: 'user', alertSubscriptions: [] },
+        })
+
+        await expect(loadIncidence(ID, true, new AbortController().signal))
+            .rejects.toThrow(/incompleta/)
+        await expect(loadIncidence(ID, true, new AbortController().signal))
+            .rejects.toThrow(/identificadores externos/)
+    })
+
     it('devuelve 404 para incidencias públicas ausentes', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
             content: [],
@@ -176,7 +192,10 @@ describe('paginación e incidencias', () => {
 describe('operaciones de API', () => {
     it('construye las peticiones de usuarios e incidencias', async () => {
         const fetchMock = vi.fn()
-            .mockResolvedValue(response('created-id', 201))
+            .mockResolvedValueOnce(response({ id: OTHER_ID }, 201))
+            .mockResolvedValueOnce(response(undefined, 204))
+            .mockResolvedValueOnce(response(undefined, 204))
+            .mockResolvedValueOnce(response({ id: ID }, 201))
             .mockResolvedValue(response(undefined, 204))
 
         vi.stubGlobal('fetch', fetchMock)
@@ -187,10 +206,10 @@ describe('operaciones de API', () => {
             user: { username: 'user', alertSubscriptions: [] },
         })
 
-        await api.register('new-user', 'password')
+        await expect(api.register('new-user', 'password')).resolves.toBe(OTHER_ID)
         await api.updateUser(ID, { username: 'changed' })
         await api.deleteUser(ID)
-        await api.createIncidence(incidence)
+        await expect(api.createIncidence(incidence)).resolves.toBe(ID)
         await api.updateIncidence(ID, incidence)
         await api.deleteIncidence(ID)
 

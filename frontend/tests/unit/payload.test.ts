@@ -14,8 +14,9 @@ function form(values: Record<string, string>): FormData {
 const valid = {
     name: 'Obras',
     summary: 'Trabajos en la vía',
-    mapId: '4',
-    lineIds: '1, 2, 1',
+    provider: 'renfe',
+    mapExternalId: 'cercanias',
+    lineExternalIds: 'C1, C2, C1',
     cause: 'MAINTENANCE',
     timestamp: '2030-11-03T10:00:00',
     duration: 'PT15M',
@@ -27,7 +28,7 @@ describe('buildIncidencePayload', () => {
             severity: 'LOW',
             instant: false,
         })).toEqual({
-            affectedNetwork: { mapId: 4, lineIds: [1, 2] },
+            affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1', 'C2'] },
             occurrence: {
                 timestamp: new Date('2030-11-03T10:00:00').toISOString(),
                 duration: 'PT15M',
@@ -52,7 +53,7 @@ describe('buildIncidencePayload', () => {
     it('mantiene el timestamp original cuando no cambia el campo local', () => {
         const initial = {
             id: '00000000-0000-4000-8000-000000000001',
-            affectedNetwork: { mapId: 4, lineIds: [1] },
+            affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1'] },
             occurrence: {
                 timestamp: '2030-11-03T10:00:00.000Z',
                 duration: 'PT15M',
@@ -77,6 +78,21 @@ describe('buildIncidencePayload', () => {
             instant: false,
         })).toThrow(/obligatorios/)
 
+        expect(() => buildIncidencePayload(form({ ...valid, provider: ' ' }), {
+            severity: 'LOW',
+            instant: false,
+        })).toThrow(/proveedor y el mapa/)
+
+        expect(() => buildIncidencePayload(form({ ...valid, mapExternalId: '' }), {
+            severity: 'LOW',
+            instant: false,
+        })).toThrow(/proveedor y el mapa/)
+
+        expect(() => buildIncidencePayload(form({ ...valid, lineExternalIds: ' , ' }), {
+            severity: 'LOW',
+            instant: false,
+        })).toThrow(/al menos una línea/)
+
         expect(() => buildIncidencePayload(form({ ...valid, cause: 'UNKNOWN' }), {
             severity: 'LOW',
             instant: false,
@@ -84,7 +100,7 @@ describe('buildIncidencePayload', () => {
 
         const initial = {
             id: '00000000-0000-4000-8000-000000000001',
-            affectedNetwork: { mapId: 4, lineIds: [1] },
+            affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1'] },
             occurrence: {
                 timestamp: '2030-11-03T10:00:00.000Z',
                 duration: 'PT0S',

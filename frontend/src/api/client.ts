@@ -5,6 +5,7 @@ import { ApiError, request } from './http'
 import { validateUser } from './auth'
 
 import type {
+    Created,
     Incidence,
     IncidenceDetails,
     Page,
@@ -19,12 +20,14 @@ const AVATARS_PATH = '/avatars'
 const HTTP_NOT_FOUND = 404
 
 export const api = {
-    register(username: string, password: string) {
-        return request<string>(USERS_PATH, {
+    async register(username: string, password: string) {
+        const created = await request<Created>(USERS_PATH, {
             method: 'POST',
             public: true,
             body: { username, password },
         })
+
+        return created.id
     },
 
     async user(id: string, signal?: AbortSignal) {
@@ -76,11 +79,13 @@ export const api = {
         avatarChanged()
     },
 
-    createIncidence(body: IncidenceDetails) {
-        return request<string>(INCIDENCE_PATH, {
+    async createIncidence(body: IncidenceDetails) {
+        const created = await request<Created>(INCIDENCE_PATH, {
             method: 'POST',
             body,
         })
+
+        return created.id
     },
 
     updateIncidence(id: string, body: IncidenceDetails) {

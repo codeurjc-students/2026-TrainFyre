@@ -7,6 +7,7 @@ import {
     emptyFilters,
     isUuid,
     parseId,
+    parseExternalIds,
     parseIds,
     sameSubscription,
     subscriptionPatch,
@@ -42,6 +43,13 @@ describe('Identificadores y credenciales', () => {
         expect(() => parseIds('')).toThrow()
         expect(() => parseId('1.5')).toThrow()
         expect(() => parseId('9007199254740992')).toThrow()
+    })
+
+    it('separa, recorta y deduplica los IDs externos de líneas', () => {
+        expect(parseExternalIds('C1, C2 ,,C1')).toEqual(['C1', 'C2'])
+
+        expect(() => parseExternalIds('')).toThrow(/al menos una línea/)
+        expect(() => parseExternalIds(' , ')).toThrow(/al menos una línea/)
     })
 
     it('aplica las restricciones del usuario', () => {
@@ -134,8 +142,9 @@ describe('Filtros', () => {
     const item: Incidence = {
         id: '00000000-0000-4000-8000-000000000001',
         affectedNetwork: {
-            mapId: 1,
-            lineIds: [4],
+            provider: 'renfe',
+            mapExternalId: 'map-1',
+            lineExternalIds: ['C4'],
 },
     occurrence: {
         timestamp: '2026-11-03T12:00:00Z',
@@ -156,16 +165,17 @@ describe('Filtros', () => {
             ...item,
             id: '00000000-0000-4000-8000-000000000002',
             affectedNetwork: {
-                mapId: 2,
-                lineIds: [4],
+                provider: 'renfe',
+                mapExternalId: 'map-2',
+                lineExternalIds: ['C4'],
     },
     }
 
         expect(
             filterIncidences([item, other], {
                 ...emptyFilters,
-                map: '1',
-                line: '4',
+                map: 'map-1',
+                line: 'C4',
             }),
         ).toEqual([item])
     })

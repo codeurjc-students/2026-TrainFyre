@@ -1,32 +1,31 @@
 import { localInput } from './datetime'
 import { isUuid } from './validation'
 
-import type { Filters, Incidence, IncidenceDetails } from './types'
+import type { Filters, Incidence } from './types'
 
-export function normalizeIncidence(
-    raw: Incidence & { incidenceDetails?: IncidenceDetails },
-): Incidence {
-    const details = raw.incidenceDetails ?? raw
-
+export function normalizeIncidence(raw: Incidence): Incidence {
     if (
         !isUuid(raw.id) ||
-        !details.affectedNetwork ||
-        !details.occurrence ||
-        !details.description ||
-        !details.classification ||
-        !Array.isArray(details.affectedNetwork.lineIds)
+        !raw.affectedNetwork ||
+        !raw.occurrence ||
+        !raw.description ||
+        !raw.classification ||
+        !Array.isArray(raw.affectedNetwork.lineExternalIds)
     ) {
         throw new Error('La API devolvió una incidencia incompleta.')
     }
 
+    const { provider, mapExternalId, lineExternalIds } = raw.affectedNetwork
+
     if (
-        !Number.isSafeInteger(details.affectedNetwork.mapId) ||
-        !details.affectedNetwork.lineIds.every(id => Number.isSafeInteger(id))
+        typeof provider !== 'string' ||
+        typeof mapExternalId !== 'string' ||
+        !lineExternalIds.every(id => typeof id === 'string')
     ) {
-        throw new Error('La API devolvió IDs fuera del rango numérico seguro del navegador.')
+        throw new Error('La API devolvió identificadores externos no válidos.')
     }
 
-    return { ...details, id: raw.id }
+    return raw
 }
 
 export function filterIncidences(rows: Incidence[], filters: Filters): Incidence[] {
@@ -37,10 +36,8 @@ export function filterIncidences(rows: Incidence[], filters: Filters): Incidence
 
         return (
             (!filters.text || description.includes(filters.text.toLocaleLowerCase('es'))) &&
-            (!filters.map || String(row.affectedNetwork.mapId) === filters.map.trim()) &&
-            (!filters.line || row.affectedNetwork.lineIds.some(
-                id => String(id) === filters.line.trim(),
-            )) &&
+            (!filters.map || row.affectedNetwork.mapExternalId === filters.map.trim()) &&
+            (!filters.line || row.affectedNetwork.lineExternalIds.includes(filters.line.trim())) &&
             (!filters.severity || row.classification.severity === filters.severity) &&
             (!filters.cause || row.classification.cause === filters.cause) &&
             (!filters.from || date >= filters.from) &&

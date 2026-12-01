@@ -16,6 +16,7 @@ export {
     isUuid,
     messageOf,
     parseId,
+    parseExternalIds,
     parseIds,
     text,
     validateNewCredentials,

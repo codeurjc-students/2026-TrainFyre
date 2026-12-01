@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * SQL adapter of {@link TransportMapPort}. Only {@code findBySource} and {@code save} are implemented so
- * far: the other operations fail loudly with {@link UnsupportedOperationException} until their persistence
- * exists.
+ * SQL adapter of {@link TransportMapPort}. {@code findBySource}, {@code save} and {@code delete} are
+ * implemented so far: the other operations fail loudly with {@link UnsupportedOperationException} until
+ * their persistence exists.
  */
 @RequiredArgsConstructor
 @SecondaryAdapter
@@ -45,14 +45,18 @@ public class TransportMapJPARepository implements TransportMapPort {
                 .map(TransportMapEntity::toDomain);
     }
 
+    /**
+     * Deletes the map with that id together with its lines, whatever its version. It does nothing if no map
+     * has that id.
+     *
+     * @throws NullPointerException if {@code id} is {@code null}
+     */
     @Override
     @Transactional
     public Void delete(UUID id) {
-
         Objects.requireNonNull(id, "id should not be null");
 
         mapRepository.deleteById(id);
-
         return null;
     }
 

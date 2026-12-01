@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
+import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -99,8 +100,12 @@ public class TransportMapJPARepository implements TransportMapPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TransportMap findById(UUID id, Class<TransportMap> transportMapClass) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(id, "id should not be null");
+
+        return mapRepository.findById(id).map(TransportMapEntity::toDomain)
+                .orElseThrow(() -> new MapNotFoundException("the map with id: " + id +" was not found"));
     }
 
     /**

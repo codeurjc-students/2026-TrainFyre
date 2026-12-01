@@ -7,7 +7,9 @@ import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.Aut
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.AlertSubscriptionRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
@@ -97,7 +99,7 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        UUID returnedId = objectMapper.readValue(response, UUID.class);
+        UUID returnedId = objectMapper.readValue(response, UserCreatedResponse.class).id();
 
         var userCaptor = ArgumentCaptor.forClass(User.class);
 
@@ -258,8 +260,8 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 username,
                 password,
-                subscriptionsToAdd,
-                subscriptionsToDelete
+                toRequests(subscriptionsToAdd),
+                toRequests(subscriptionsToDelete)
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
@@ -288,6 +290,43 @@ class UserControllerIntegrationTest {
         }
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactlyElementsOf(expectedSubscriptions);
+    }
+
+    private static List<AlertSubscriptionRequest> toRequests(List<AlertSubscription> subscriptions) {
+        if (subscriptions == null) {
+            return null;
+        }
+        return subscriptions.stream()
+                .map(subscription -> new AlertSubscriptionRequest(
+                        subscription.lines(),
+                        subscription.startTime(),
+                        subscription.endTime(),
+                        subscription.daysOfTheWeek(),
+                        subscription.expiration()))
+                .toList();
+    }
+
+    @Test
+    void updateWithInvalidSubscriptionIsABadRequest() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(put("/api/v2/users/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "alertSubscriptionListToAdd": [{
+                                    "lines": [],
+                                    "startTime": "2026-10-19T08:00:00Z",
+                                    "endTime": "2026-10-19T10:00:00Z",
+                                    "daysOfTheWeek": ["MONDAY"],
+                                    "expiration": "2026-11-19T08:00:00Z"
+                                  }]
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userPort);
     }
 
     private AlertSubscription updateSubscription(long lineId) {

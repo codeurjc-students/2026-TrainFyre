@@ -1,0 +1,17 @@
+package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response;
+
+import es.codeurjc.students.trainfyre.security.domain.Role;
+import es.codeurjc.students.trainfyre.users.domain.UserDetails;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * A user as the API shows it: never its id, password nor persistence version.
+ */
+public record UserResponse(String username, List<AlertSubscriptionResponse> alertSubscriptions, Set<Role> roles) {
+
+    public static UserResponse from(UserDetails details) {
+        throw new UnsupportedOperationException("Not implemented yet");
+    }
+}

@@ -3,7 +3,6 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reque
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
-import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,8 +18,8 @@ public record UpdateUserRequest(
         @Size(min = UserConstraints.PASSWORD_MIN_LENGTH, max = UserConstraints.PASSWORD_MAX_LENGTH)
         String password,
 
-        List<AlertSubscription> alertSubscriptionListToAdd,
-        List<AlertSubscription> alertSubscriptionListToDelete
+        List<AlertSubscriptionRequest> alertSubscriptionListToAdd,
+        List<AlertSubscriptionRequest> alertSubscriptionListToDelete
 ) {
 
     @JsonIgnore
@@ -33,14 +32,7 @@ public record UpdateUserRequest(
     }
 
     public UpdateUserCommand toCommand(AuthenticatedUser requester, UUID id) {
-        return new UpdateUserCommand(
-                requester,
-                id,
-                username,
-                password,
-                alertSubscriptionListToAdd,
-                alertSubscriptionListToDelete
-        );
+        throw new UnsupportedOperationException("Not implemented yet");
     }
 
     @Override

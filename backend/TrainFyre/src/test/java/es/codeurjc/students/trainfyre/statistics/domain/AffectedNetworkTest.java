@@ -1,36 +1,82 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
-
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-
 
 class AffectedNetworkTest {
 
-    private Long mapId = 1L;
-    private List<Long> lineIds = Arrays.asList(1L, 2L, 3L);
+    private static final String PROVIDER = "renfe";
+    private static final String MAP_EXTERNAL_ID = "cercanias-madrid";
+    private static final List<String> LINE_EXTERNAL_IDS = List.of("C1", "C2", "C10");
 
     @Test
-    void shouldRejectNullMap(){
-        assertThrows(IllegalArgumentException.class, () -> {
-            new AffectedNetwork(null, lineIds);
-        });
+    void shouldKeepTheProviderTheMapAndTheLinesWhenTheyAreValid() {
+        AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS);
+
+        assertThat(network.provider()).isEqualTo(PROVIDER);
+        assertThat(network.mapExternalId()).isEqualTo(MAP_EXTERNAL_ID);
+        assertThat(network.lineExternalIds()).containsExactlyElementsOf(LINE_EXTERNAL_IDS);
     }
 
-    @Test
-    void shouldRejectNullLineIds() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            new AffectedNetwork(mapId, null);
-        });
-    }
-
-    @Test
-    void shouldRejectEmptyLineIds() {
+    @ParameterizedTest(name = "[{index}] provider=''{0}''")
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    void shouldRejectNullEmptyOrBlankProvider(String provider) {
         assertThrows(IllegalArgumentException.class,
-                () -> new AffectedNetwork(mapId, List.of()));
+                () -> new AffectedNetwork(provider, MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS));
+    }
+
+    @ParameterizedTest(name = "[{index}] mapExternalId=''{0}''")
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t"})
+    void shouldRejectNullEmptyOrBlankMapExternalId(String mapExternalId) {
+        assertThrows(IllegalArgumentException.class,
+                () -> new AffectedNetwork(PROVIDER, mapExternalId, LINE_EXTERNAL_IDS));
+    }
+
+    @Test
+    void shouldRejectNullLineExternalIds() {
+        assertThrows(IllegalArgumentException.class, () -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, null));
+    }
+
+    @Test
+    void shouldRejectEmptyLineExternalIds() {
+        assertThrows(IllegalArgumentException.class, () -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of()));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("lineExternalIdsWithAnInvalidElement")
+    void shouldRejectLineExternalIdsContainingNullOrBlankElements(String scenario, List<String> lineExternalIds) {
+        assertThatThrownBy(() -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, lineExternalIds))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldRejectDuplicatedLineExternalIds() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2", "C1")));
+    }
+
+    private static Stream<Arguments> lineExternalIdsWithAnInvalidElement() {
+        List<String> withNull = new ArrayList<>(Arrays.asList("C1", null));
+
+        return Stream.of(
+                Arguments.of("null element", withNull),
+                Arguments.of("empty element", List.of("C1", "")),
+                Arguments.of("blank element", List.of("C1", " "))
+        );
     }
 }

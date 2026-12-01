@@ -23,12 +23,15 @@ public class IncidenceEntity {
     @Id
     private UUID id;
 
-    @Column(name = "map_id", nullable = false)
-    private Long mapId;
+    @Column(name = "map_provider", nullable = false)
+    private String mapProvider;
+
+    @Column(name = "map_external_id", nullable = false)
+    private String mapExternalId;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "line_ids", nullable = false)
-    private List<Long> lineIds;
+    @Column(name = "line_external_ids", nullable = false)
+    private List<String> lineExternalIds;
 
     private ZonedDateTime timestamp;
     private Duration duration;
@@ -49,8 +52,9 @@ public class IncidenceEntity {
         Classification classification = incidence.getClassification();
         this(
                 incidence.getId(),
-                affectedNetwork.mapId(),
-                List.copyOf(affectedNetwork.lineIds()),
+                affectedNetwork.provider(),
+                affectedNetwork.mapExternalId(),
+                List.copyOf(affectedNetwork.lineExternalIds()),
                 occurrence.timestamp(),
                 occurrence.duration(),
                 description.name(),
@@ -63,7 +67,7 @@ public class IncidenceEntity {
     public Incidence toDomain() {
         return Incidence.reconstitute(
                 id,
-                new AffectedNetwork(mapId, List.copyOf(lineIds)),
+                new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
                 new Occurrence(timestamp, duration),
                 new Description(name, summary),
                 new Classification(severity, cause)

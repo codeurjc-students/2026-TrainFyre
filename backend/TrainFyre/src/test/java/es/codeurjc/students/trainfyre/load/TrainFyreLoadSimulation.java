@@ -748,7 +748,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private static String createIncidenceBody(String name) {
         String timestamp = OffsetDateTime.now().plusMinutes(5).toString();
         return "{"
-                + "\"affectedNetwork\":{\"mapId\":1,\"lineIds\":[2,3]},"
+                + "\"affectedNetwork\":{\"provider\":\"renfe\",\"mapExternalId\":\"map-1\",\"lineExternalIds\":[\"line-2\",\"line-3\"]},"
                 + "\"occurrence\":{\"timestamp\":\"" + timestamp + "\",\"duration\":\"PT5M\"},"
                 + "\"description\":{\"name\":\"" + jsonEscape(name)
                 + "\",\"summary\":\"Service interruption created by load test\"},"

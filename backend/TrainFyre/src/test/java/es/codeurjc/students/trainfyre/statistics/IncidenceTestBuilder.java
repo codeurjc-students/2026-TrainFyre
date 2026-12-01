@@ -8,7 +8,7 @@ import java.util.List;
 
 public class IncidenceTestBuilder {
 
-    private AffectedNetwork affectedNetwork = new AffectedNetwork(1L, List.of(1L, 2L, 3L));
+    private AffectedNetwork affectedNetwork = new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2", "line-3"));
 
     private Occurrence occurrence =
             new Occurrence(
@@ -66,7 +66,7 @@ public class IncidenceTestBuilder {
     }
 
     public static AffectedNetwork generateDefaultAffectedNetwork() {
-        return new AffectedNetwork(1L, List.of(1L, 2L, 3L));
+        return new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2", "line-3"));
     }
     public static Occurrence generateDefaultOccurrence() {
         return new Occurrence(

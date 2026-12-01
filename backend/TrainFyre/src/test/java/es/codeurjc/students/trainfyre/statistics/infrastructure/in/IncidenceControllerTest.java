@@ -58,7 +58,7 @@ class IncidenceControllerTest {
     void shouldCreateAnIncidenceAndReturnId() throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         CreateIncidenceCommand createIncidenceCommand = new CreateIncidenceCommand(
-                new AffectedNetwork(1L, List.of(2L, 3L)),
+                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
                 new Occurrence(
                         ZonedDateTime.parse("2026-09-30T10:00:00Z"),
                         Duration.ofMinutes(5)
@@ -72,8 +72,9 @@ class IncidenceControllerTest {
         String json = """
                 {
                   "affectedNetwork": {
-                    "mapId": 1,
-                    "lineIds": [2, 3]
+                    "provider": "renfe",
+                    "mapExternalId": "map-1",
+                    "lineExternalIds": ["line-2", "line-3"]
                   },
                   "occurrence": {
                     "timestamp": "2026-09-30T10:00:00Z",

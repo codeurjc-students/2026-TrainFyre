@@ -41,8 +41,8 @@ class IncidencePersistenceIntegrationTest {
         assertEquals(original.getIncidenceDetails(),
                 reloaded.getIncidenceDetails());
         assertEquals(
-                original.getAffectedNetwork().lineIds(),
-                reloaded.getAffectedNetwork().lineIds()
+                original.getAffectedNetwork().lineExternalIds(),
+                reloaded.getAffectedNetwork().lineExternalIds()
         );
     }
 }

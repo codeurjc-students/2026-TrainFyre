@@ -236,7 +236,7 @@ class IncidencePostgreE2ETest {
 
     private UUID createIncidence(String name, String summary) throws Exception {
         CreateIncidenceCommand command = new CreateIncidenceCommand(
-                new AffectedNetwork(1L, List.of(2L, 3L)),
+                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
                 new Occurrence(
                         ZonedDateTime.parse("2026-09-30T10:00:00Z"),
                         Duration.ofMinutes(5)

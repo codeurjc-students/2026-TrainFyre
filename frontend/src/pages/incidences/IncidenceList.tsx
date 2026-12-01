@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { loadIncidences } from '../../api'
 import { Heading } from '../../components/Heading'
@@ -67,9 +68,9 @@ export function IncidenceList() {
                             Actualizar
                         </button>
                         {admin && (
-                            <a className="button primary" href="#/incidencias/nueva">
+                            <Link className="button primary" to="/incidencias/nueva">
                                 Nueva incidencia
-                            </a>
+                            </Link>
                         )}
                     </>
                 }

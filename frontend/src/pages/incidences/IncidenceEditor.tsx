@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 
 import { api, notify } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
-import { go, LOCAL_ZONE } from '../../lib/browser'
+import { LOCAL_ZONE } from '../../lib/browser'
 import {
     causeLabels,
     durationSeconds,
@@ -40,6 +41,7 @@ function defaultsOf(initial?: Incidence) {
 }
 
 export function IncidenceEditor({ initial }: IncidenceEditorProps) {
+    const navigate = useNavigate()
     // Se calculan una sola vez: un renderizado posterior no debe alterar el formulario.
     const [defaults] = useState(() => defaultsOf(initial))
     const [severity, setSeverity] = useState<Severity>(
@@ -56,14 +58,14 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
         if (initial) {
             await api.updateIncidence(initial.id, payload)
             notify('Incidencia actualizada.')
-            go(`/incidencias/${initial.id}`)
+            navigate(`/incidencias/${initial.id}`)
             return
         }
 
         const id = await api.createIncidence(payload)
 
         notify('Incidencia creada.')
-        go(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
+        navigate(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
     }
 
     return (

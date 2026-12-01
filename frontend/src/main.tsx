@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router'
 
 import './App.css'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -18,9 +19,11 @@ try {
 
     root.render(
         <StrictMode>
-            <ErrorBoundary>
-                <App />
-            </ErrorBoundary>
+            <BrowserRouter>
+                <ErrorBoundary>
+                    <App />
+                </ErrorBoundary>
+            </BrowserRouter>
         </StrictMode>,
     )
 } catch (error: unknown) {

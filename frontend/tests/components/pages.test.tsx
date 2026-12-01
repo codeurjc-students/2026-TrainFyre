@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,12 +16,13 @@ import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
 import { useResource } from '../../src/hooks/useResource'
 import { UserPage } from '../../src/pages/account/UserPage'
 import { Access } from '../../src/pages/Access'
-import { Routes } from '../../src/Routes'
+import { AppRoutes } from '../../src/Routes'
 import { IncidenceFilters } from '../../src/pages/incidences/IncidenceFilters'
 import { IncidenceTable } from '../../src/pages/incidences/IncidenceTable'
 import { emptyFilters } from '../../src/model'
 
 import type { Incidence, Subscription, UserDetails } from '../../src/model'
+import { render } from './render'
 
 vi.mock('../../src/hooks/useResource', () => ({
     useResource: vi.fn(),
@@ -337,7 +338,7 @@ describe('acceso y componentes de filtros', () => {
         render(<Access register />)
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '#/acceso')
+        expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
     })
 
     it('completa un registro y muestra el error de login posterior', async () => {
@@ -416,14 +417,15 @@ describe('acceso y componentes de filtros', () => {
             user,
         })
         loaded(incidence)
-        render(<><Routes path={`/incidencias/${id}`} /><Routes path={`/incidencias/${id}/editar`} /></>)
+        render(<AppRoutes />, { route: `/incidencias/${id}` })
+        render(<AppRoutes />, { route: `/incidencias/${id}/editar` })
 
         expect(screen.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Guardar incidencia' })).toBeInTheDocument()
 
         cleanup()
         loaded(user)
-        render(<Routes path={`/admin/usuarios/${id}`} />)
+        render(<AppRoutes />, { route: `/admin/usuarios/${id}` })
         expect(screen.getByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
     })
 })

@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import { useAuth } from '../hooks/useAuth'
 
 export function Home() {
@@ -14,15 +16,15 @@ export function Home() {
                         y prepara tus próximos desplazamientos.
                     </p>
                     <div className="actions">
-                        <a className="button primary" href="#/incidencias">
+                        <Link className="button primary" to="/incidencias">
                             Consultar incidencias →
-                        </a>
-                        <a
+                        </Link>
+                        <Link
                             className="button light"
-                            href={session ? '#/cuenta' : '#/registro'}
+                            to={session ? '/cuenta' : '/registro'}
                         >
                             {session ? 'Gestionar mis alertas' : 'Crear una cuenta'}
-                        </a>
+                        </Link>
                     </div>
                 </div>
                 <div className="rail-art" aria-hidden="true">
@@ -39,7 +41,7 @@ export function Home() {
                     <span className="feature-number">01</span>
                     <h2>Consulta abierta</h2>
                     <p>Incidencias, causas, gravedad y duración sin necesidad de registrarte.</p>
-                    <a href="#/incidencias">Explorar incidencias →</a>
+                    <Link to="/incidencias">Explorar incidencias →</Link>
                 </article>
 
                 <article className="card">

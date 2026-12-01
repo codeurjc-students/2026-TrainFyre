@@ -1,10 +1,11 @@
+import { Link, useNavigate } from 'react-router'
+
 import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
-import { go } from '../../lib/browser'
 import {
     causeLabels,
     displayDate,
@@ -50,6 +51,7 @@ function IncidenceDetail({ item }: { readonly item: Incidence }) {
 }
 
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
+    const navigate = useNavigate()
     const admin = useIsAdmin()
     const resource = useResource(
         `incidence:${id}:${admin}`,
@@ -67,18 +69,18 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
 
         await api.deleteIncidence(id)
         notify('Incidencia eliminada.')
-        go('/incidencias')
+        navigate('/incidencias')
     }
 
     return (
         <>
-            <a className="back-link" href="#/incidencias">← Volver a incidencias</a>
+            <Link className="back-link" to="/incidencias">← Volver a incidencias</Link>
 
             <Heading
                 title={edit ? 'Editar incidencia' : item.description.name}
                 actions={!edit && admin ? (
                     <>
-                        <a className="button primary" href={`#/incidencias/${id}/editar`}>Editar</a>
+                        <Link className="button primary" to={`/incidencias/${id}/editar`}>Editar</Link>
                         <Action danger onClick={remove}>Eliminar</Action>
                     </>
                 ) : undefined}

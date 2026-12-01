@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +9,7 @@ import { publishSession } from '../../src/api/session'
 import { Avatar } from '../../src/components/Avatar'
 import { SiteHeader } from '../../src/components/SiteHeader'
 import { AvatarSection } from '../../src/pages/account/AvatarSection'
+import { render } from './render'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const PNG_DATA_URL = 'data:image/png;base64,eA=='
@@ -80,7 +81,7 @@ describe('Avatar en la cabecera', () => {
     it('no pide ninguna imagen a un visitante', () => {
         const avatar = vi.spyOn(api, 'avatar')
 
-        render(<SiteHeader path="/" />)
+        render(<SiteHeader />)
 
         expect(avatar).not.toHaveBeenCalled()
     })
@@ -89,7 +90,7 @@ describe('Avatar en la cabecera', () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(png())
 
         signIn()
-        const { container } = render(<SiteHeader path="/" />)
+        const { container } = render(<SiteHeader />)
 
         await waitFor(() => expect(container.querySelector('img.avatar')).toHaveAttribute('src', PNG_DATA_URL))
         expect(avatar).toHaveBeenCalledWith('me', expect.any(AbortSignal))
@@ -99,7 +100,7 @@ describe('Avatar en la cabecera', () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(null)
 
         signIn()
-        const { container } = render(<SiteHeader path="/" />)
+        const { container } = render(<SiteHeader />)
 
         await waitFor(() => expect(avatar).toHaveBeenCalled())
         expect(container.querySelector('.avatar')).toBeNull()

@@ -50,7 +50,7 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
         }),
     }))
 
-    await page.goto('/#/incidencias')
+    await page.goto('/incidencias')
 
     await expect(
         page.getByRole('link', { name: INCIDENCE_NAME }),
@@ -131,7 +131,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
         })
     })
 
-    await page.goto('/#/registro')
+    await page.goto('/registro')
 
     // Seleccionamos por name para que los textos de ayuda
     // incluidos en los labels no alteren los selectores.
@@ -181,7 +181,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
 })
 
 test('las rutas administrativas no son accesibles sin sesión', async ({ page }) => {
-    await page.goto('/#/admin/usuarios')
+    await page.goto('/admin/usuarios')
 
     await expect(
         page.getByRole('heading', {
@@ -244,7 +244,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
         })
     })
 
-    await page.goto('/#/acceso')
+    await page.goto('/acceso')
     await page.locator('input[name="username"]').fill('admin')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
@@ -252,7 +252,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Administración' })).toBeVisible()
 
-    await page.goto('/#/incidencias/nueva')
+    await page.goto('/incidencias/nueva')
     await page.locator('input[name="name"]').fill(INCIDENCE_NAME)
     await page.locator('textarea[name="summary"]').fill('Mantenimiento programado.')
     await page.locator('input[name="provider"]').fill('renfe')
@@ -304,7 +304,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
         })
     })
 
-    await page.goto('/#/incidencias')
+    await page.goto('/incidencias')
     await expect(page.getByRole('button', { name: 'Volver a cargar' })).toBeVisible()
     await page.getByRole('button', { name: 'Volver a cargar' }).click()
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()

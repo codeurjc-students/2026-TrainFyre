@@ -1,12 +1,15 @@
+import { useNavigate } from 'react-router'
+
 import { api, notify } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Heading } from '../components/Heading'
 import { Notice } from '../components/Notice'
-import { go } from '../lib/browser'
 import { isUuid, text, validateNewCredentials } from '../model'
 
 export function AdminUsers() {
+    const navigate = useNavigate()
+
     return (
         <>
             <Heading title="Administrar usuarios">
@@ -26,7 +29,7 @@ export function AdminUsers() {
 
                         if (!isUuid(id)) throw new Error('Introduce un UUID válido.')
 
-                        go(`/admin/usuarios/${id}`)
+                        navigate(`/admin/usuarios/${id}`)
                     }}>
                         <Field label="UUID del usuario">
                             <input name="id" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
@@ -45,7 +48,7 @@ export function AdminUsers() {
 
                         notify(`Usuario creado${suffix}. Se mantiene tu sesión de administrador.`)
 
-                        if (isUuid(id)) go(`/admin/usuarios/${id}`)
+                        if (isUuid(id)) navigate(`/admin/usuarios/${id}`)
                     }}>
                         <Field label="Usuario">
                             <input name="username" required minLength={3} maxLength={32} autoComplete="off" />

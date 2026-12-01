@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Routes } from '../../src/Routes'
+import { AppRoutes } from '../../src/Routes'
 import App from '../../src/App'
 import { Field } from '../../src/components/Field'
 import { Heading } from '../../src/components/Heading'
@@ -20,7 +20,7 @@ import { ErrorPage } from '../../src/pages/ErrorPage'
 import { IncidenceFilters } from '../../src/pages/incidences/IncidenceFilters'
 import { IncidenceTable } from '../../src/pages/incidences/IncidenceTable'
 import { emptyFilters } from '../../src/model'
-import { currentPath } from '../../src/lib/browser'
+import { render } from './render'
 
 const user = {
     username: 'admin',
@@ -47,12 +47,6 @@ afterEach(() => {
 })
 
 describe('componentes de presentación y rutas públicas', () => {
-    it('resuelve rutas directas sin hash', () => {
-        globalThis.history.replaceState({}, '', '/urlerronea')
-
-        expect(currentPath()).toBe('/urlerronea')
-    })
-
     it('muestra la página de error cuando falla un componente inesperadamente', () => {
         const error = new Error('fallo de prueba')
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -92,13 +86,11 @@ describe('componentes de presentación y rutas públicas', () => {
         await user.click(screen.getByRole('button', { name: 'Recargar página' }))
 
         expect(reload).toHaveBeenCalledOnce()
-        expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '#/')
+        expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/')
     })
 
     it('monta la aplicación y actualiza el título de la ruta', () => {
         vi.stubGlobal('scrollTo', vi.fn())
-        globalThis.location.hash = '#/'
-
         render(<App />)
 
         expect(screen.getByRole('main')).toBeInTheDocument()
@@ -167,7 +159,7 @@ describe('componentes de presentación y rutas públicas', () => {
     })
 
     it('renderiza el encabezado para visitante', () => {
-        render(<SiteHeader path="/" />)
+        render(<SiteHeader />)
 
         expect(screen.getByRole('link', { name: 'TrainFyre, inicio' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Acceder' })).toBeInTheDocument()
@@ -184,7 +176,7 @@ describe('componentes de presentación y rutas públicas', () => {
 
         render(
             <>
-                <SiteHeader path="/incidencias" />
+                <SiteHeader />
                 <Require><Home /></Require>
                 <Require admin><Home /></Require>
                 <IncidenceFilters
@@ -217,7 +209,7 @@ describe('componentes de presentación y rutas públicas', () => {
         ['/ruta-inexistente', 'Página no encontrada'],
         ['/incidencias/incorrecto', 'Página no encontrada'],
     ])('resuelve la ruta pública %s', (path, text) => {
-        render(<Routes path={path} />)
+        render(<AppRoutes />, { route: path })
 
         expect(screen.getByText(text, { exact: false })).toBeInTheDocument()
     })

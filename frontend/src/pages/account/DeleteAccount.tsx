@@ -1,6 +1,7 @@
+import { useNavigate } from 'react-router'
+
 import { api, logout, notify } from '../../api'
 import { Action } from '../../components/Action'
-import { go } from '../../lib/browser'
 
 interface DeleteAccountProps {
     readonly username: string
@@ -9,6 +10,8 @@ interface DeleteAccountProps {
 }
 
 export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
+    const navigate = useNavigate()
+
     async function remove() {
         if (!globalThis.confirm(`¿Eliminar permanentemente la cuenta "${username}"?`)) return
 
@@ -16,10 +19,10 @@ export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
 
         if (own) {
             logout('Tu cuenta se ha eliminado.')
-            go('/')
+            navigate('/')
         } else {
             notify('Cuenta eliminada.')
-            go('/admin/usuarios')
+            navigate('/admin/usuarios')
         }
     }
 

@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import {
     causeLabels,
     displayDate,
@@ -55,9 +57,9 @@ export function IncidenceTable({
                                 {rows.map(row => (
                                     <tr key={row.id}>
                                         <td>
-                                            <a className="table-link" href={`#/incidencias/${row.id}`}>
+                                            <Link className="table-link" to={`/incidencias/${row.id}`}>
                                                 {row.description.name}
-                                            </a>
+                                            </Link>
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>
                                         <td>

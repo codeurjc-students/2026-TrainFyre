@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import { useAuth } from '../hooks/useAuth'
 
 import type { ReactNode } from 'react'
@@ -19,7 +21,7 @@ export function Require({ children, admin = false }: RequireProps) {
             <div className="card narrow">
                 <h1>Inicia sesión</h1>
                 <p>Necesitas una cuenta para acceder a esta sección.</p>
-                <a className="button primary" href="#/acceso">Iniciar sesión</a>
+                <Link className="button primary" to="/acceso">Iniciar sesión</Link>
             </div>
         )
     }
@@ -29,7 +31,7 @@ export function Require({ children, admin = false }: RequireProps) {
             <div className="card narrow">
                 <h1>Acceso restringido</h1>
                 <p>Esta sección requiere el rol de administrador.</p>
-                <a className="button secondary" href="#/">Volver al inicio</a>
+                <Link className="button secondary" to="/">Volver al inicio</Link>
             </div>
         )
     }

@@ -1,21 +1,23 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import type { NavigateFunction } from 'react-router'
 
 import { api, login } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Notice } from '../components/Notice'
 import { useAuth } from '../hooks/useAuth'
-import { go } from '../lib/browser'
 import { messageOf, text, validateNewCredentials } from '../model'
 
 interface AccessProps {
     readonly register?: boolean
 }
 
-async function signIn(data: FormData, justCreated: boolean) {
+async function signIn(data: FormData, justCreated: boolean, navigate: NavigateFunction) {
     try {
         await login(text(data, 'username'), text(data, 'password'))
-        go('/cuenta')
+        navigate('/cuenta')
     } catch (error) {
         throw justCreated
             ? new Error(
@@ -84,7 +86,7 @@ function AlreadySignedIn({ username }: { readonly username: string }) {
         <div className="card narrow">
             <h1>Ya has iniciado sesión</h1>
             <p>Estás conectado como {username}.</p>
-            <a className="button primary" href="#/cuenta">Ir a mi cuenta</a>
+            <Link className="button primary" to="/cuenta">Ir a mi cuenta</Link>
         </div>
     )
 }
@@ -93,6 +95,7 @@ export function Access({ register = false }: AccessProps) {
     const { session } = useAuth()
     const [created, setCreated] = useState(false)
     const creating = register && !created
+    const navigate = useNavigate()
 
     if (session) return <AlreadySignedIn username={session.user.username} />
 
@@ -107,7 +110,7 @@ export function Access({ register = false }: AccessProps) {
             justCreated = true
         }
 
-        await signIn(data, justCreated)
+        await signIn(data, justCreated, navigate)
     }
 
     return (
@@ -141,9 +144,9 @@ export function Access({ register = false }: AccessProps) {
 
                 <p className="muted">
                     {register ? '¿Ya tienes una cuenta? ' : '¿Todavía no tienes cuenta? '}
-                    <a href={register ? '#/acceso' : '#/registro'}>
+                    <Link to={register ? '/acceso' : '/registro'}>
                         {register ? 'Inicia sesión' : 'Regístrate'}
-                    </a>
+                    </Link>
                 </p>
             </div>
         </section>

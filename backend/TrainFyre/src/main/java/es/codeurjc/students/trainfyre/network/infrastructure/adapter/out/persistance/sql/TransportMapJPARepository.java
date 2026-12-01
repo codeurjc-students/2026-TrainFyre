@@ -46,8 +46,14 @@ public class TransportMapJPARepository implements TransportMapPort {
     }
 
     @Override
+    @Transactional
     public Void delete(UUID id) {
-        throw new UnsupportedOperationException();
+
+        Objects.requireNonNull(id, "id should not be null");
+
+        mapRepository.deleteById(id);
+
+        return null;
     }
 
     /**

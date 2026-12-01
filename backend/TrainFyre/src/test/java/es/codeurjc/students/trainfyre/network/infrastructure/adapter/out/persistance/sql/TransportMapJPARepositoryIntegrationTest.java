@@ -35,10 +35,12 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -358,6 +360,64 @@ class TransportMapJPARepositoryIntegrationTest {
         }
     }
 
+    @Test
+    void shouldThrowNullPointerExceptionWhenTheIdToDeleteIsNull() {
+        assertThatThrownBy(() -> adapter.delete(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldDeleteTheMapWhenItExists() {
+        TransportMap map = persist(newMapWithTwoLines());
+
+        deleteAndFlush(map);
+
+        assertThat(adapter.findBySource(SOURCE)).isEmpty();
+        assertThat(repository.existsById(map.getId().value())).isFalse();
+    }
+
+    @Test
+    void shouldDeleteTheLinesOfTheMapWhenTheMapIsDeleted() {
+        TransportMap map = persist(newMapWithTwoLines());
+
+        deleteAndFlush(map);
+
+        assertThat(countLines()).isZero();
+    }
+
+    @Test
+    void shouldKeepOtherMapsAndTheirLinesWhenAMapIsDeleted() {
+        TransportMap map = persist(newMapWithTwoLines());
+        TransportMap other = persist(TransportMap.createTransportMap(OTHER_METADATA, List.of(
+                Line.createLine("M1", FIRST_LINE_NAME, LineType.METRO, FIRST_LINE_COLORS)), LAST_UPDATED_AT));
+
+        deleteAndFlush(map);
+
+        assertThat(adapter.findBySource(OTHER_SOURCE)).map(TransportMap::getId).contains(other.getId());
+        assertThat(adapter.findBySource(OTHER_SOURCE).orElseThrow().lines())
+                .extracting(Line::getExternalId).containsExactly("M1");
+        assertThat(countLines()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldDoNothingWhenTheMapToDeleteDoesNotExist() {
+        TransportMap existing = persist(newMapWithTwoLines());
+
+        assertThatCode(() -> adapter.delete(UUID.randomUUID())).doesNotThrowAnyException();
+
+        assertThat(adapter.findBySource(SOURCE)).map(TransportMap::getId).contains(existing.getId());
+        assertThat(countLines()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldAllowSavingAMapWithTheSameSourceWhenTheMapWasDeleted() {
+        TransportMap map = persist(newMapWithTwoLines());
+        deleteAndFlush(map);
+
+        TransportMap recreated = saveAndReload(TransportMap.createTransportMap(METADATA, LATER));
+
+        assertThat(recreated.getId()).isNotEqualTo(map.getId());
+    }
+
     private static Stream<Arguments> modificationsOfAnExistingMap() {
         return Stream.of(
                 Arguments.of("metadata change",
@@ -378,6 +438,12 @@ class TransportMapJPARepositoryIntegrationTest {
         entityManager.flush();
         entityManager.clear();
         return adapter.findBySource(map.getMapMetadata().source()).orElseThrow();
+    }
+
+    private void deleteAndFlush(TransportMap map) {
+        adapter.delete(map.getId().value());
+        entityManager.flush();
+        entityManager.clear();
     }
 
     private long countLines() {

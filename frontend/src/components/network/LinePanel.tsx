@@ -41,7 +41,7 @@ export function LinePanel({ status, compact = false }: LinePanelProps) {
 
             {incidence && (
                 <Link className={styles.link} to={`/incidencias/${incidence.id}`}>
-                    Ver incidencia<span className="sr-only"> de la línea {line.shortName}</span>
+                    Ver incidencia{' '}<span className="sr-only">de la línea {line.shortName}</span>
                 </Link>
             )}
         </article>

@@ -79,7 +79,8 @@ function Results({ label, listId, optionId, visible, total, query, active, selec
                                 {map.name}
                                 {map.id === selectedId && (
                                     <>
-                                        <span className="sr-only"> (elegido)</span>
+                                        {' '}
+                                        <span className="sr-only">(elegido)</span>
                                         <span aria-hidden="true"> ✓</span>
                                     </>
                                 )}

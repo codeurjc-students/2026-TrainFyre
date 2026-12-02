@@ -7,10 +7,18 @@ import type { FormEvent, ReactNode } from 'react'
 interface FormProps {
     readonly children: ReactNode
     readonly label?: string
+    /** Desactiva el botón de enviar, por ejemplo mientras no haya cambios que guardar. */
+    readonly disabled?: boolean
     readonly onSubmit: (data: FormData) => Promise<void>
+    /** Un segundo botón de enviar, con otra acción (por ejemplo, guardar y seguir con otra). */
+    readonly alternate?: { readonly label: string, readonly onSubmit: (data: FormData) => Promise<void> }
+    /** Un botón más después de los de enviar, por ejemplo Cancelar. */
+    readonly secondary?: ReactNode
+    /** Clase para el contenedor de los botones. */
+    readonly actionsClassName?: string
 }
 
-export function Form({ children, label = 'Guardar cambios', onSubmit }: FormProps) {
+export function Form({ children, label = 'Guardar cambios', disabled = false, onSubmit, alternate, secondary, actionsClassName }: FormProps) {
     const { busy, error, run } = useGuardedTask()
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -19,16 +27,24 @@ export function Form({ children, label = 'Guardar cambios', onSubmit }: FormProp
         // Los datos se leen de forma síncrona: tras un `await` el formulario ya no es accesible.
         const data = new FormData(event.currentTarget)
 
-        run(() => onSubmit(data))
+        const again = alternate && (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'again'
+
+        run(() => (again ? alternate.onSubmit(data) : onSubmit(data)))
     }
 
     return (
         <form onSubmit={submit}>
             <fieldset disabled={busy}>
                 {children}
-                <Button variant="primary" type="submit">
-                    {busy ? 'Procesando…' : label}
-                </Button>
+                <div className={actionsClassName}>
+                    <Button variant="primary" type="submit" disabled={disabled}>
+                        {busy ? 'Procesando…' : label}
+                    </Button>
+                    {alternate && (
+                        <Button type="submit" value="again" disabled={disabled}>{alternate.label}</Button>
+                    )}
+                    {secondary}
+                </div>
             </fieldset>
             <Notice error>{error}</Notice>
         </form>

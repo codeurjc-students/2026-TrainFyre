@@ -584,3 +584,142 @@ test.describe('esqueletos de carga', () => {
         await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]')).toHaveCount(0)
     })
 })
+
+
+// El servidor simulado hace de maqueta con estado: es largo a propósito, no es código de producción.
+// eslint-disable-next-line complexity
+test('un administrador crea, edita y borra un mapa con sus líneas', async ({ page }) => {
+    const payload = Buffer.from(JSON.stringify({ sub: USER_ID, roles: ['ADMIN'], exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url')
+    const jwt = `header.${payload}.signature`
+    const MAP_ID = '33333333-3333-4333-8333-333333333301'
+    const store: { map?: Record<string, unknown>, lines: Record<string, unknown>[] } = { lines: [] }
+    const calls: string[] = []
+    let nextLine = 1
+
+    const reply = (status: number, body?: unknown) => ({
+        status,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: body === undefined ? '' : JSON.stringify(body),
+    })
+
+    // eslint-disable-next-line complexity
+    await page.route(`${API_ORIGIN}${API_PATH}/**`, async route => {
+        const request = route.request()
+        const path = new URL(request.url()).pathname.replace(API_PATH, '')
+        const method = request.method()
+        const body = request.postData() ? JSON.parse(request.postData()!) : undefined
+
+        calls.push(`${method} ${path}`)
+
+        if (path === '/auth/login') return route.fulfill(reply(200, { accessToken: jwt, tokenType: 'Bearer', expiresIn: 900 }))
+        if (path === '/users/me') return route.fulfill(reply(200, { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] }))
+        if (path === '/incidences') return route.fulfill(reply(200, { content: [], page: 0, size: 100, totalElements: 0 }))
+
+        if (path === '/maps' && method === 'POST') {
+            store.map = { id: MAP_ID, ...body.metadata, lastUpdatedAt: new Date().toISOString() }
+            store.lines = (body.lines as Record<string, unknown>[]).map(item => ({ id: nextLine++, ...(item.name as object), externalId: item.externalId, type: item.type, ...(item.colors as object) }))
+
+            return route.fulfill(reply(201, MAP_ID))
+        }
+
+        if (path === '/maps' && method === 'GET') {
+            return route.fulfill(reply(200, { content: store.map ? [store.map] : [], page: 0, hasNext: false }))
+        }
+
+        if (path === `/maps/${MAP_ID}`) {
+            if (method === 'GET') return route.fulfill(reply(200, { ...store.map, lines: store.lines }))
+            if (method === 'PUT') { store.map = { ...store.map, ...body }; return route.fulfill(reply(204)) }
+            if (method === 'DELETE') { store.map = undefined; return route.fulfill(reply(204)) }
+        }
+
+        if (path === `/maps/${MAP_ID}/lines` && method === 'POST') {
+            if (store.lines.some(item => item.externalId === body.externalId)) {
+                return route.fulfill(reply(409, { detail: 'a line with external id already exists' }))
+            }
+
+            store.lines.push({ id: nextLine++, ...body.name, externalId: body.externalId, type: body.type, ...body.colors })
+
+            return route.fulfill(reply(201))
+        }
+
+        const lineMatch = /^\/maps\/[^/]+\/lines\/(\d+)$/.exec(path)
+
+        if (lineMatch) {
+            const index = store.lines.findIndex(item => item.id === Number(lineMatch[1]))
+
+            if (method === 'PATCH') {
+                store.lines[index] = { ...store.lines[index], ...body.name, ...(body.type && { type: body.type }), ...body.colors }
+            } else if (method === 'DELETE') {
+                store.lines.splice(index, 1)
+            }
+
+            return route.fulfill(reply(204))
+        }
+
+        return route.fulfill(reply(404, {}))
+    })
+
+    await page.goto('/acceso')
+    await page.locator('input[name="username"]').fill('admin')
+    await page.locator('input[name="password"]').fill('contraseña-segura')
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+    await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
+
+    // Lista vacía y creación con una línea inicial
+    await page.getByRole('link', { name: 'Administración' }).click()
+    await page.getByRole('link', { name: 'Mapas', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
+    await page.getByRole('link', { name: 'Crear el primero' }).click()
+
+    await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Metro de prueba')
+    await page.getByRole('combobox', { name: /^País/ }).fill('España (ES)')
+    await page.getByRole('textbox', { name: 'Proveedor' }).fill('seed')
+    await page.getByRole('textbox', { name: 'Identificador del mapa' }).fill('1')
+    await page.getByRole('button', { name: 'Añadir una línea' }).click()
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
+    await page.getByRole('textbox', { name: /^Nombre corto/ }).fill('L1')
+    await page.getByRole('button', { name: 'Crear mapa' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Metro de prueba', level: 1 })).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('L1')
+
+    // Añadir una línea y detectar el duplicado
+    await page.getByRole('button', { name: 'Nueva línea' }).first().click()
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
+    await page.getByRole('textbox', { name: /^Nombre corto/ }).fill('Otra')
+    await page.getByRole('button', { name: 'Crear línea' }).click()
+    await expect(page.getByText('Ya existe una línea con ese identificador en este mapa.')).toBeVisible()
+
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L2')
+    await page.getByRole('button', { name: 'Crear línea' }).click()
+    await expect(page.getByRole('heading', { name: 'Líneas (2)' })).toBeVisible()
+
+    // Editar una línea (solo cambia el tipo) y los datos del mapa
+    await page.getByRole('button', { name: /Editar la línea Otra/ }).click()
+    await page.getByRole('combobox', { name: 'Tipo' }).selectOption('BUS')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('Autobús')
+    expect(calls).toContain(`PATCH /maps/${MAP_ID}/lines/2`)
+
+    await page.getByRole('button', { name: 'Editar datos' }).click()
+    await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Metro renombrado')
+    await page.getByRole('button', { name: 'Guardar datos' }).click()
+    await expect(page.getByRole('heading', { name: 'Metro renombrado', level: 1 })).toBeVisible()
+
+    // Borrar una línea y después el mapa, escribiendo su nombre
+    await page.getByRole('button', { name: /Borrar la línea Otra/ }).click()
+    await page.getByRole('button', { name: 'Borrar línea' }).click()
+    await expect(page.getByRole('heading', { name: 'Líneas (1)' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Borrar mapa' }).click()
+
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Borrar mapa' })
+
+    await expect(confirm).toBeDisabled()
+    await page.getByRole('alertdialog').getByRole('textbox').fill('Metro renombrado')
+    await confirm.click()
+
+    await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
+    expect(calls).toContain(`DELETE /maps/${MAP_ID}`)
+})

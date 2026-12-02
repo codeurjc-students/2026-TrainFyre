@@ -1,0 +1,149 @@
+/* Submenú de Administración: pestañas planas; la activa es un bloque de tinta, como en el encabezado. */
+.subnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+    border-bottom: 3px solid var(--ink);
+}
+
+.subnav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    color: var(--muted);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.subnav a:hover { color: var(--ink); background: var(--surface-quiet); }
+.subnav a[aria-current="page"] { color: var(--surface); background: var(--ink); }
+.subnav a:focus-visible { outline-offset: -6px; }
+.subnav a[aria-current="page"]:focus-visible { outline-color: var(--surface); }
+
+.search { max-width: 32rem; }
+
+.tableCard { overflow: hidden; }
+
+.cell small { display: block; color: var(--muted); }
+
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 0 var(--space-5) var(--space-4);
+}
+
+.filter { width: min(100%, 22rem); }
+
+/* Datos de un mapa: pares etiqueta/valor sin cajas. */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: 0; }
+.facts dt { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Líneas y panel de edición: lado a lado en escritorio, el panel a pantalla completa en móvil. */
+.linesLayout { display: grid; gap: var(--space-5); align-items: start; }
+
+@media (min-width: 1000px) {
+    .linesLayout.withPanel { grid-template-columns: minmax(0, 1fr) 26rem; }
+    .panel { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+}
+
+@media (max-width: 999px) {
+    .panel {
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        overflow-y: auto;
+        scroll-padding-block: 9rem 5rem;
+        background: var(--paper);
+    }
+}
+
+.panelHead { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); }
+.panelHead h2 { margin: 0 0 var(--space-3); }
+
+/* Cabecera del panel: el título y la placa quedan a la vista mientras se rellenan los campos. */
+.panelTop { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface); }
+
+/* Los botones de guardar quedan siempre al alcance, al final del panel. */
+.panelActions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3) 0 max(var(--space-1), env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+
+.presets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+
+.preset {
+    min-width: var(--target);
+    min-height: var(--target);
+    font-family: var(--font-display);
+    font-weight: 700;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+}
+
+.preset[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.colorRow { display: flex; gap: var(--space-2); }
+.colorRow input:first-child { flex: 1; font-family: var(--font-display); }
+
+.swatch {
+    flex: none;
+    width: var(--target) !important;
+    min-height: var(--target);
+    padding: var(--space-1) !important;
+    cursor: pointer;
+}
+
+.preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+/* El hueco reservado para las imágenes que llegarán en una segunda tanda. */
+.reserved {
+    margin: 0;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+}
+
+.logoCell { color: var(--muted); }
+
+@media (max-width: 720px) {
+    td.logoCell.logoCell { display: none; }
+}
+
+.activeRow { background: var(--paper); }
+.activeRow td:first-child { border-left: 4px solid var(--ink); }
+
+.formActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+
+.mapLink { display: inline-flex; align-items: center; min-height: var(--target); }
+
+.initialLine {
+    display: grid;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    margin-bottom: var(--space-4);
+    border-top: 1px solid var(--line);
+}
+
+.initialHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.initialHead h3 { margin: 0; font-size: var(--text-base); }

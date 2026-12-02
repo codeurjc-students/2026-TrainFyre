@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 
 import { logout } from '../api'
 import { useAuth, useIsAdmin } from '../hooks/useAuth'
@@ -18,6 +18,7 @@ export function SiteHeader() {
     const navigate = useNavigate()
     const { session } = useAuth()
     const admin = useIsAdmin()
+    const inAdmin = useLocation().pathname.startsWith('/admin')
 
     return (
         <header className={styles.header}>
@@ -30,7 +31,7 @@ export function SiteHeader() {
                 <nav className={styles.nav} aria-label="Navegación principal">
                     <NavLink to="/" end>Mi red</NavLink>
                     <NavLink to="/incidencias">Incidencias</NavLink>
-                    {admin && <NavLink to="/admin/usuarios">Administración</NavLink>}
+                    {admin && <Link to="/admin/usuarios" aria-current={inAdmin ? 'page' : undefined}>Administración</Link>}
                 </nav>
 
                 <div className={styles.account}>

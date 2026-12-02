@@ -8,12 +8,15 @@ import { Notice } from '../components/Notice'
 import { Card } from '../components/ui/Card'
 import { isUuid, text, validateNewCredentials } from '../model'
 import shared from '../styles/shared.module.css'
+import { AdminNav } from './admin/AdminNav'
 
 export function AdminUsers() {
     const navigate = useNavigate()
 
     return (
         <>
+            <AdminNav />
+
             <Heading title="Administrar usuarios">
                 Busca una cuenta por UUID o crea una nueva.
             </Heading>

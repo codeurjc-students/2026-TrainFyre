@@ -5,6 +5,9 @@ import { Require } from './components/Require'
 import { isUuid } from './model'
 import { Access } from './pages/Access'
 import { AdminUsers } from './pages/AdminUsers'
+import { MapCreate } from './pages/admin/MapCreate'
+import { MapDetail } from './pages/admin/MapDetail'
+import { MapsAdmin } from './pages/admin/MapsAdmin'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { UserPage } from './pages/account/UserPage'
@@ -49,6 +52,12 @@ export function AppRoutes() {
             <Route
                 path="/admin/usuarios/:id"
                 element={<WithUuid render={id => <Require admin><UserPage id={id} /></Require>} />}
+            />
+            <Route path="/admin/mapas" element={<Require admin><MapsAdmin /></Require>} />
+            <Route path="/admin/mapas/nuevo" element={<Require admin><MapCreate /></Require>} />
+            <Route
+                path="/admin/mapas/:id"
+                element={<WithUuid render={id => <Require admin><MapDetail id={id} /></Require>} />}
             />
             <Route path="*" element={<NotFound />} />
         </Routes>

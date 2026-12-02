@@ -1,3 +1,4 @@
+import { classNames } from '../styles/classNames'
 import styles from './Avatar.module.css'
 
 interface AvatarProps {
@@ -10,7 +11,7 @@ interface AvatarProps {
  * nada, salvo en su versión grande, que deja un marco en blanco.
  */
 export function Avatar({ url, large = false }: AvatarProps) {
-    const className = `${styles.avatar}${large ? ` ${styles.large}` : ''}`
+    const className = classNames(styles.avatar, large && styles.large)
 
     if (url) return <img className={className} src={url} alt="" />
     if (large) return <span className={`${className} ${styles.empty}`} aria-hidden="true" />

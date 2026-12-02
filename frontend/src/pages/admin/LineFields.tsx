@@ -75,7 +75,7 @@ const PRESETS = [
 /** Pares de colores habituales: un clic rellena la placa y el texto a la vez. */
 function ColorPresets({ values, onChange }: Pick<LineFieldsProps, 'values' | 'onChange'>) {
     return (
-        <div role="group" aria-label="Colores habituales" className={styles.presets}>
+        <fieldset aria-label="Colores habituales" className={styles.presets}>
             {PRESETS.map(preset => {
                 const active = normalizeHex(values.color) === preset.color && normalizeHex(values.textColor) === preset.textColor
 
@@ -93,7 +93,7 @@ function ColorPresets({ values, onChange }: Pick<LineFieldsProps, 'values' | 'on
                     </button>
                 )
             })}
-        </div>
+        </fieldset>
     )
 }
 

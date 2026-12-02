@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { routeName, severityLabels, timeLabel } from '../../model'
 import { SeverityMark } from './SeverityMark'
+import { classNames } from '../../styles/classNames'
 import styles from './LinePanel.module.css'
 
 import type { LineStatus } from '../../model'
@@ -16,7 +17,7 @@ export function LinePanel({ status, compact = false }: LinePanelProps) {
     const { line, severity, incidence, until } = status
     const tone = severity ?? 'OK'
     const instant = incidence?.occurrence.duration === 'PT0S'
-    const className = `${styles.panel} ${styles[`tone-${tone}`]}${compact ? ` ${styles.compact}` : ''}`
+    const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact)
 
     return (
         <article className={className} aria-label={`Línea ${line.shortName}`}>

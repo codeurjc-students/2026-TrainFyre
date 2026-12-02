@@ -1,4 +1,5 @@
 .frame {
+    margin: 0;
     background: var(--surface);
     border: 3px solid var(--ink);
     border-radius: var(--radius-panel);
@@ -40,6 +41,10 @@
     from { opacity: 0; }
     to { opacity: 0.95; }
 }
+@media (prefers-reduced-motion: reduce) {
+    .track, .mark, .casing { animation: none; }
+}
+
 /* El estado llegó después del trazo: las marcas salen enseguida. */
 .late .mark, .late .casing { animation-delay: 0ms; }
 

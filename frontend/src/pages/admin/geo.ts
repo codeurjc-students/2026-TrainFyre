@@ -33,7 +33,11 @@ export function countryText(code: string | null | undefined, countries: readonly
 
 /** Los valores de los campos de un mapa en un formulario, como texto. */
 export function mapValues(data: FormData): Record<'provider' | 'externalId' | 'name' | 'timezone' | 'country' | 'website', string> {
-    const get = (name: string) => String(data.get(name) ?? '')
+    const get = (name: string) => {
+        const value = data.get(name)
+
+        return typeof value === 'string' ? value : ''
+    }
 
     return {
         provider: get('provider'),

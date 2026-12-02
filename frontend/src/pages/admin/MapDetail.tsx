@@ -12,14 +12,14 @@ import { Card } from '../../components/ui/Card'
 import { CardSkeleton, Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import { useMap } from '../../hooks/useMapCatalog'
 import { displayDate, lineTypeLabels, normalizeText, readMap } from '../../model'
+import { classNames } from '../../styles/classNames'
 import shared from '../../styles/shared.module.css'
 import incidences from '../incidences/Incidences.module.css'
 import { AdminNav } from './AdminNav'
-import { isOriginConflict } from './geo'
 import { LineEditorPanel } from './LineEditorPanel'
 import { LinesTable } from './LinesTable'
 import { MapFields } from './MapFields'
-import { countryText, mapValues, useGeoOptions } from './geo'
+import { countryText, isOriginConflict, mapValues, useGeoOptions } from './geo'
 import styles from './Admin.module.css'
 
 import type { NetworkLine, TransportMap } from '../../model'
@@ -114,7 +114,7 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
     }
 
     return (
-        <div className={`${styles.linesLayout}${panel ? ` ${styles.withPanel}` : ''}`}>
+        <div className={classNames(styles.linesLayout, panel && styles.withPanel)}>
             <Card flush as="section">
                 <div className={`${shared.split} ${incidences.heading}`}>
                     <h2>Líneas ({map.lines.length})</h2>

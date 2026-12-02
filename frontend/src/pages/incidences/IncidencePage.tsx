@@ -22,6 +22,7 @@ import {
 } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
+import { classNames } from '../../styles/classNames'
 import styles from './Incidences.module.css'
 
 import type { ReactNode } from 'react'
@@ -50,7 +51,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
 
     return (
         <div className={shared.stack}>
-            <section className={`${styles.verdict} ${styles[`tone-${severity}`]}`} aria-label="Veredicto">
+            <section className={classNames(styles.verdict, styles[`tone-${severity}`])} aria-label="Veredicto">
                 <SeverityMark kind={severity} size={44} />
                 <div className={styles.verdictText}>
                     <h1>

@@ -25,14 +25,20 @@ export function useIncidences() {
     useEffect(() => {
         const controller = new AbortController()
 
+        async function pull(): Promise<void> {
+            if (progress.current.complete) return
+
+            const page = await loadIncidencePage(progress.current.nextPage, controller.signal)
+
+            progress.current = appendIncidencePage(progress.current, page)
+            if (!controller.signal.aborted) setState({ stream: progress.current, error: '' })
+
+            await pull()
+        }
+
         async function run() {
             try {
-                while (!progress.current.complete) {
-                    const page = await loadIncidencePage(progress.current.nextPage, controller.signal)
-
-                    progress.current = appendIncidencePage(progress.current, page)
-                    if (!controller.signal.aborted) setState({ stream: progress.current, error: '' })
-                }
+                await pull()
             } catch (reason) {
                 if (!controller.signal.aborted) setState({ stream: progress.current, error: messageOf(reason) })
             }

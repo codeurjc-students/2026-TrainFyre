@@ -8,7 +8,7 @@ function luminance(hex: string): number {
     const [red, green, blue] = Array.from({ length: CHANNELS }, (_, index) => {
         const channel = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255
 
-        return channel <= 0.039_28 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
     })
 
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue

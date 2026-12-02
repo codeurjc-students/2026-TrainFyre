@@ -1,4 +1,5 @@
 import { useAfterDelay } from '../../hooks/useAfterDelay'
+import { classNames } from '../../styles/classNames'
 import styles from './Skeleton.module.css'
 
 import type { CSSProperties, ReactNode } from 'react'
@@ -19,10 +20,10 @@ export function Loading({ label, children }: LoadingProps) {
     const visible = useAfterDelay()
 
     return (
-        <div className={styles.loading} role="status" aria-busy="true">
+        <output className={styles.loading} aria-busy="true">
             <span className="sr-only">{label}</span>
-            <div className={`${styles.shapes}${visible ? '' : ` ${styles.reserved}`}`} aria-hidden="true">{children}</div>
-        </div>
+            <div className={classNames(styles.shapes, !visible && styles.reserved)} aria-hidden="true">{children}</div>
+        </output>
     )
 }
 
@@ -37,7 +38,7 @@ interface BarProps {
 export function Bar({ width = '100%', height = '1rem', radius, className }: BarProps) {
     const style: CSSProperties = { width, ...(height !== 'auto' && { height }), ...(radius && { borderRadius: radius }) }
 
-    return <span className={`${styles.bar}${className ? ` ${className}` : ''}`} style={style} />
+    return <span className={classNames(styles.bar, className)} style={style} />
 }
 
 /** Un panel de línea: su placa, dos líneas de texto y la marca. */
@@ -181,5 +182,5 @@ export function AccountSkeleton() {
 export function PendingText({ children }: { readonly children: ReactNode }) {
     const visible = useAfterDelay()
 
-    return <span className={`${styles.pending}${visible ? '' : ` ${styles.reserved}`}`}>{children}</span>
+    return <span className={classNames(styles.pending, !visible && styles.reserved)}>{children}</span>
 }

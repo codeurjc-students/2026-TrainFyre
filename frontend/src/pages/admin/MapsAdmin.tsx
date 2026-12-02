@@ -79,7 +79,7 @@ export function MapsAdmin() {
                 </div>
 
                 {catalog.loadingMore && (
-                    <p className={incidences.note} role="status">Cargando más mapas… ({maps.length} hasta ahora)</p>
+                    <output className={incidences.note}>Cargando más mapas… ({maps.length} hasta ahora)</output>
                 )}
 
                 <nav className={incidences.pagination} aria-label="Paginación">

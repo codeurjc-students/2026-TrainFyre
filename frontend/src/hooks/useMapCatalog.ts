@@ -54,7 +54,7 @@ export function useMap(id: string | undefined) {
 }
 
 function networkKey(networks: readonly AffectedNetwork[]): string {
-    return [...new Set(networks.map(network => `${network.provider}/${network.mapExternalId}`))].sort().join(',')
+    return [...new Set(networks.map(network => `${network.provider}/${network.mapExternalId}`))].sort((a, b) => a.localeCompare(b)).join(',')
 }
 
 /**

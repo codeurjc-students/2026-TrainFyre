@@ -11,6 +11,9 @@
 }
 
 .dialog {
+    position: static;
+    margin: 0;
+    color: inherit;
     width: min(34rem, 100%);
     padding: var(--space-5);
     background: var(--surface);

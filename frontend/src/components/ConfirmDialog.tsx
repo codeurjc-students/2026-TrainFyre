@@ -5,7 +5,7 @@ import { Notice } from './Notice'
 import { Button } from './ui/Button'
 import styles from './ConfirmDialog.module.css'
 
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 interface ConfirmDialogProps {
     readonly title: string
@@ -27,7 +27,7 @@ export function ConfirmDialog({ title, children, confirmLabel, requireText, onCo
     const titleId = useId()
     const inputId = useId()
     const bodyId = useId()
-    const box = useRef<HTMLDivElement>(null)
+    const box = useRef<HTMLDialogElement>(null)
     const [typed, setTyped] = useState('')
     const { busy, error, run } = useGuardedTask()
     const confirmed = !requireText || typed.trim().toLowerCase() === requireText.trim().toLowerCase()
@@ -41,31 +41,37 @@ export function ConfirmDialog({ title, children, confirmLabel, requireText, onCo
         return () => previous?.focus()
     }, [requireText])
 
-    function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-        if (event.key === 'Escape') {
-            event.stopPropagation()
-            if (!busy) onCancel()
-            return
+    useEffect(() => {
+        function onKeyDown(event: globalThis.KeyboardEvent) {
+            if (event.key === 'Escape') {
+                event.stopPropagation()
+                if (!busy) onCancel()
+                return
+            }
+
+            if (event.key !== 'Tab') return
+
+            const items = [...box.current!.querySelectorAll<HTMLElement>(FOCUSABLE)]
+            const first = items[0]
+            const last = items.at(-1)!
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault()
+                last.focus()
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault()
+                first.focus()
+            }
         }
 
-        if (event.key !== 'Tab') return
+        document.addEventListener('keydown', onKeyDown)
 
-        const items = [...box.current!.querySelectorAll<HTMLElement>(FOCUSABLE)]
-        const first = items[0]
-        const last = items.at(-1)!
-
-        if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault()
-            last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault()
-            first.focus()
-        }
-    }
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [busy, onCancel])
 
     return (
-        <div className={styles.overlay} onKeyDown={onKeyDown}>
-            <div ref={box} className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}>
+        <div className={styles.overlay}>
+            <dialog ref={box} open className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}>
                 <h2 id={titleId}>{title}</h2>
 
                 <div id={bodyId} className={styles.body}>{children}</div>
@@ -90,7 +96,7 @@ export function ConfirmDialog({ title, children, confirmLabel, requireText, onCo
                         {busy ? 'Procesando…' : confirmLabel}
                     </Button>
                 </div>
-            </div>
+            </dialog>
         </div>
     )
 }

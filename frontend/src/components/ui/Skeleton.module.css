@@ -3,7 +3,7 @@
  * El pulso de opacidad es movimiento funcional de carga (distinto del momento de marca del esquema);
  * con movimiento reducido, base.css lo detiene y los bloques quedan quietos.
  */
-.loading { min-width: 0; }
+.loading { display: block; min-width: 0; }
 
 .shapes { animation: pulse 1.2s ease-in-out infinite alternate; }
 

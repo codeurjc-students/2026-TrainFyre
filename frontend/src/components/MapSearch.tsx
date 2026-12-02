@@ -70,10 +70,12 @@ function Results({ label, listId, optionId, visible, total, query, active, selec
                             aria-selected={map.id === selectedId}
                             className={styles.option}
                             data-active={index === active || undefined}
-                            // El campo no debe perder el foco al pulsar una opción.
-                            onMouseDown={event => event.preventDefault()}
+                            // El campo no debe perder el foco al pulsar una opción: se elige al pulsar.
+                            onMouseDown={event => {
+                                event.preventDefault()
+                                onChoose(map)
+                            }}
                             onMouseEnter={() => onActive(index)}
-                            onClick={() => onChoose(map)}
                         >
                             <span className={styles.name}>
                                 {map.name}
@@ -244,7 +246,7 @@ export function MapSearch({
 
             {hint && <small className={styles.hint}>{hint}</small>}
 
-            <p className="sr-only" role="status">{statusText(open, results.length)}</p>
+            <output className="sr-only">{statusText(open, results.length)}</output>
         </div>
     )
 }

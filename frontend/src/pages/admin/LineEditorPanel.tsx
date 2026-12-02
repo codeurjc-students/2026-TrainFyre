@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { networkApi, notify } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -7,10 +7,9 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { EMPTY_LINE, lineChanges, readLine, valuesOf } from '../../model'
 import { LineFields, LinePreview } from './LineFields'
+import { classNames } from '../../styles/classNames'
 import shared from '../../styles/shared.module.css'
 import styles from './Admin.module.css'
-
-import type { KeyboardEvent } from 'react'
 
 import type { LineValues, NetworkLine } from '../../model'
 
@@ -59,7 +58,7 @@ function isDirty(line: NetworkLine | undefined, values: LineValues): boolean {
 }
 
 /** Mantiene el foco dentro del panel a pantalla completa: Tab del último vuelve al primero y al revés. */
-function keepFocusInside(event: KeyboardEvent<HTMLElement>, root: HTMLElement | null) {
+function keepFocusInside(event: KeyboardEvent, root: HTMLElement | null) {
     const focusable = root?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')
 
     if (!focusable?.length) return
@@ -80,8 +79,10 @@ function keepFocusInside(event: KeyboardEvent<HTMLElement>, root: HTMLElement | 
 export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: LineEditorPanelProps) {
     const [values, setValues] = useState<LineValues>(() => (line ? valuesOf(line) : { ...EMPTY_LINE }))
     const [discarding, setDiscarding] = useState(false)
-    const panel = useRef<HTMLElement>(null)
+    const panel = useRef<HTMLElement | null>(null)
+    const attach = useCallback((element: HTMLElement | null) => { panel.current = element }, [])
     const modal = useCompactScreen()
+    const dirty = isDirty(line, values)
     const title = line ? `Editar la línea ${line.shortName}` : 'Nueva línea'
 
     useEffect(() => {
@@ -95,18 +96,28 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
     }, [])
 
     function requestClose() {
-        if (isDirty(line, values)) setDiscarding(true)
+        if (dirty) setDiscarding(true)
         else onClose()
     }
 
-    function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-        if (event.key === 'Escape') {
-            event.stopPropagation()
-            requestClose()
-        } else if (event.key === 'Tab' && modal) {
-            keepFocusInside(event, panel.current)
+    // El teclado se escucha en el propio panel: Escape cierra (o pregunta) y, a pantalla completa, Tab no sale de él.
+    useEffect(() => {
+        const element = panel.current
+
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                event.stopPropagation()
+                if (dirty) setDiscarding(true)
+                else onClose()
+            } else if (event.key === 'Tab' && modal) {
+                keepFocusInside(event, element)
+            }
         }
-    }
+
+        element?.addEventListener('keydown', onKeyDown)
+
+        return () => element?.removeEventListener('keydown', onKeyDown)
+    }, [dirty, modal, onClose])
 
     async function save() {
         if (line) {
@@ -133,39 +144,36 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
         onSaved(true)
     }
 
+    const content = (
+        <Card as="section">
+            <div className={styles.panelTop}>
+                <div className={styles.panelHead}>
+                    <div>
+                        <h2>{title}</h2>
+                        <p className={classNames(shared.muted, shared.small)}>En {mapName}</p>
+                    </div>
+                    <Button compact onClick={requestClose}>Cerrar</Button>
+                </div>
+                <LinePreview values={values} />
+            </div>
+
+            <Form
+                label={line ? 'Guardar cambios' : 'Crear línea'}
+                disabled={!hasChanges(line, values)}
+                actionsClassName={styles.panelActions}
+                alternate={line ? undefined : { label: 'Crear y añadir otra', onSubmit: saveAndAddAnother }}
+                onSubmit={save}
+            >
+                <LineFields values={values} onChange={setValues} lockId={Boolean(line)} inlinePreview={false} />
+            </Form>
+        </Card>
+    )
+
     return (
         <>
-            <aside
-                ref={panel}
-                className={styles.panel}
-                aria-label={title}
-                role={modal ? 'dialog' : undefined}
-                aria-modal={modal || undefined}
-                onKeyDown={onKeyDown}
-            >
-                <Card as="section">
-                    <div className={styles.panelTop}>
-                        <div className={styles.panelHead}>
-                            <div>
-                                <h2>{title}</h2>
-                                <p className={`${shared.muted} ${shared.small}`}>En {mapName}</p>
-                            </div>
-                            <Button compact onClick={requestClose}>Cerrar</Button>
-                        </div>
-                        <LinePreview values={values} />
-                    </div>
-
-                    <Form
-                        label={line ? 'Guardar cambios' : 'Crear línea'}
-                        disabled={!hasChanges(line, values)}
-                        actionsClassName={styles.panelActions}
-                        alternate={line ? undefined : { label: 'Crear y añadir otra', onSubmit: saveAndAddAnother }}
-                        onSubmit={save}
-                    >
-                        <LineFields values={values} onChange={setValues} lockId={Boolean(line)} inlinePreview={false} />
-                    </Form>
-                </Card>
-            </aside>
+            {modal
+                ? <dialog ref={attach} open className={styles.panel} aria-label={title} aria-modal="true">{content}</dialog>
+                : <aside ref={attach} className={styles.panel} aria-label={title}>{content}</aside>}
 
             {discarding && (
                 <ConfirmDialog

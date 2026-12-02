@@ -54,9 +54,9 @@ export function IncidenceTable({
             {filterNote && <p className={styles.note}>Solo se muestran las incidencias de {filterNote}.</p>}
 
             {loadingMore && (
-                <p className={styles.note} role="status">
+                <output className={styles.note}>
                     Cargando el resto de incidencias… ({loaded} hasta ahora)
-                </p>
+                </output>
             )}
 
             {filteredCount === 0 && loadingMore && (

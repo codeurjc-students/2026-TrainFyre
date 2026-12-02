@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes, severityLabels } from '../../model'
 import { SeverityMark } from './SeverityMark'
+import { classNames } from '../../styles/classNames'
 import styles from './NetworkDiagram.module.css'
 
 import type { CSSProperties } from 'react'
@@ -47,7 +48,9 @@ function summaryOf(neutral: boolean, affected: LineStatus[]): string {
     if (neutral) return ' Todavía se está cargando el estado de las líneas.'
     if (!affected.length) return ' Ninguna línea tiene incidencias vigentes.'
 
-    return ` Con incidencia: ${affected.map(status => `${status.line.shortName} (${severityLabels[status.severity!].toLowerCase()})`).join(', ')}.`
+    const names = affected.map(status => status.line.shortName + ' (' + severityLabels[status.severity!].toLowerCase() + ')')
+
+    return ` Con incidencia: ${names.join(', ')}.`
 }
 
 interface PlateProps {
@@ -154,9 +157,9 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
     const worst = summaryOf(neutral, affected)
 
     return (
-        <div className={styles.frame} role="group" aria-label={`Esquema de ${name}`}>
+        <figure className={styles.frame} aria-label={`Esquema de ${name}`}>
             <svg
-                className={`${styles.svg}${late ? ` ${styles.late}` : ''}`}
+                className={classNames(styles.svg, late && styles.late)}
                 viewBox={`0 0 ${DIAGRAM_WIDTH} ${layout.height}`}
                 role="img"
                 aria-labelledby={`${id}-title`}
@@ -176,6 +179,6 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
                     />
                 ))}
             </svg>
-        </div>
+        </figure>
     )
 }

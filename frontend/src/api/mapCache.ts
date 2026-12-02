@@ -197,6 +197,14 @@ function fetchNextPage(): Promise<void> {
     })
 }
 
+/** Pide las páginas que faltan una tras otra, mientras no cambie la caché ni se complete el catálogo. */
+async function pullCatalog(startedIn: number): Promise<void> {
+    if (startedIn !== generation || catalog.complete) return
+
+    await fetchNextPage()
+    await pullCatalog(startedIn)
+}
+
 /** Sigue pidiendo páginas en segundo plano; si una falla, lo ya descargado se conserva y se reanuda desde ahí. */
 function continueCatalog(): Promise<void> {
     if (liveCatalog().complete) return Promise.resolve()
@@ -205,7 +213,7 @@ function continueCatalog(): Promise<void> {
         const startedIn = generation
 
         try {
-            while (startedIn === generation && !catalog.complete) await fetchNextPage()
+            await pullCatalog(startedIn)
         } finally {
             if (startedIn === generation) catalogTask = undefined
         }
@@ -253,23 +261,27 @@ export async function loadFirstSummaries(): Promise<readonly TransportMapSummary
  * puede quitar cuando el backend ofrezca el mapa de cada línea (p. ej. GET /lines/{id}).
  */
 export async function resolveLines(ids: readonly number[]): Promise<void> {
-    const pending = new Set(ids.filter(id => !cachedLine(id)))
-    const visited = new Set<string>()
+    await scanLines(new Set(ids.filter(id => !cachedLine(id))), new Set())
+}
 
-    while (pending.size) {
-        const batch = catalogSnapshot().filter(summary => !visited.has(summary.id)).slice(0, SCAN_BATCH)
+/** Un paso del recorrido de `resolveLines`: mira el siguiente lote de mapas y sigue hasta encontrar todas o agotarlos. */
+async function scanLines(pending: Set<number>, visited: Set<string>): Promise<void> {
+    if (!pending.size) return
 
-        if (!batch.length) {
-            if (catalogComplete()) return
+    const batch = catalogSnapshot().filter(summary => !visited.has(summary.id)).slice(0, SCAN_BATCH)
 
-            await fetchNextPage()
-            continue
-        }
+    if (!batch.length) {
+        if (catalogComplete()) return
 
-        for (const summary of batch) visited.add(summary.id)
-
-        await Promise.all(batch.map(summary => getMap(summary.id).catch(() => undefined)))
-
-        for (const id of pending) if (cachedLine(id)) pending.delete(id)
+        await fetchNextPage()
+        return scanLines(pending, visited)
     }
+
+    for (const summary of batch) visited.add(summary.id)
+
+    await Promise.all(batch.map(summary => getMap(summary.id).catch(() => undefined)))
+
+    for (const id of pending) if (cachedLine(id)) pending.delete(id)
+
+    return scanLines(pending, visited)
 }

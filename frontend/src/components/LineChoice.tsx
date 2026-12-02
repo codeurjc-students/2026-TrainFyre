@@ -35,7 +35,7 @@ export function LineChoice({ lines, label, isSelected, onToggle, onToggleAll }: 
                 </Button>
             )}
 
-            <div className={styles.options} role="group" aria-label={label}>
+            <fieldset className={styles.options} aria-label={label}>
                 {lines.map(line => (
                     <label className={styles.option} key={line.id}>
                         <input type="checkbox" checked={isSelected(line)} onChange={() => onToggle(line)} />
@@ -43,7 +43,7 @@ export function LineChoice({ lines, label, isSelected, onToggle, onToggleAll }: 
                         {routeName(line.longName)}
                     </label>
                 ))}
-            </div>
+            </fieldset>
         </div>
     )
 }

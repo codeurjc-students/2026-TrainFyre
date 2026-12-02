@@ -116,6 +116,15 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
+  nav-tab-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    padding: "0 16px"
+  combobox-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    height: "44px"
+    padding: "8px 12px"
   field-input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -138,6 +147,9 @@ Rules:
 - The Mark And Word Rule. Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
 - The Code Is Overpass Rule. Line codes, plates and the wordmark are always Overpass 800, never the text face.
 - The Flat Rule. Never add a shadow.
+- The Plate Is Never Trusted Rule. API line colours must reach 4.5:1 or the plate turns ink on white with a 3px line-colour border.
+- The Note Is Not A Box Rule. A notice inside a card is a muted small note; the bordered notice is for outside cards.
+- The Combobox Rule. A search field is a combobox with a visible chevron; the list opens on click, typing or ArrowDown, not on focus.
 Don't:
 - Don't use shadows.
 - Don't use orange, or colour alone, for status.
@@ -152,5 +164,6 @@ Do:
 - Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
 - Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
 - Do put line codes in Overpass 800 on a bordered plate.
+- Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
 - Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
 Full: .impeccable/design-full.md (read a section when you need its detail)

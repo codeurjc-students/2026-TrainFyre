@@ -116,6 +116,15 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
+  nav-tab-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    padding: "0 16px"
+  combobox-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    height: "44px"
+    padding: "8px 12px"
   field-input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -151,16 +160,16 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 ### Primary
 - **Signal Blue** (#004b8d): the sign colour. Primary buttons, links, informational severity, the OK panel's border, the notice border, checkbox accent, the "Fyre" half of the wordmark.
 - **Signal Deep** (#003a70): primary button hover.
-- **Ink** (#12263a): all text, the header's 3px rule, the secondary button border, selected states, the focus ring.
+- **Ink** (#12263a): all text, the header's 3px rule, the secondary button border, selected states, the focus ring, the active nav tab block, the active combobox row.
 
 ### Secondary
 - **Flame Orange** (#f26b21): the brand flame in the logo. Never used for severity, status, links or buttons.
-- **Warning Yellow** (#ffd400): moderate severity, the skip link, text selection.
+- **Warning Yellow** (#ffd400): moderate severity, the skip link, text selection (inside the map search it is ink on white).
 
 ### Neutral
 - **Cool Paper** (#f4f6f8): the page field. A deliberate choice recorded here: the direction contract said white paper, but the shipped ground is this cool grey so that white cards, white sign-panel borders and the white diagram frame read as objects set on it.
 - **Surface White** (#ffffff): cards, inputs, diagram frame, header, panel borders.
-- **Quiet Surface** (#eef1f4): disabled fields, badge default, selected option, active bottom-nav tab.
+- **Quiet Surface** (#eef1f4): disabled fields, badge default, checked line option, chosen map-search row, nav tab hover.
 - **Hairline** (#d5dce4): card borders. **Strong Hairline** (#98a6b5): hover underline, scrollbar.
 - **Control Border** (#66788a): form-control and picker-option borders, at least 3:1 on white.
 - **Muted Slate** (#46586a): secondary text, hints, inactive nav.
@@ -171,6 +180,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 ### Named Rules
 **The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
 **The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
+**The Plate Is Never Trusted Rule.** Line colours come from the API and are never used blindly: if the pair does not reach 4.5:1, the plate is ink text on white with a 3px border in the line colour.
 
 ## Typography
 
@@ -191,7 +201,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 
 ## Layout
 
-Single column on phones; at 1000px and up the home page is a two-column grid, diagram on the left (fluid) and a 26rem rail of sign panels on the right, the diagram sticky and capped to the viewport height. On phones panels come first and the diagram below. The header container is 1240px max with 24px gutters (16px on phones). Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and a 4px ink indicator on the current tab; under 420px the header sheds its avatar and shrinks the logo.
+Single column on phones; at 1000px and up the home page is a two-column grid, diagram on the left (fluid) and a 26rem rail of sign panels on the right, the diagram sticky and capped to the viewport height. On phones panels come first and the diagram below. The header container is 1240px max with 24px gutters (16px on phones). The incidence filters put map and lines in a full-width block above the results. The map search list sits in the flow under the field on phones and drops over the content at 720px and up. Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and the same solid ink block on the current tab; under 420px the header sheds its avatar and shrinks the logo.
 
 ## Elevation & Depth
 
@@ -210,7 +220,7 @@ Rounded-rectangle geometry from a road sign: 14px on panels, cards and the diagr
 The signature component. A grid of line plate, verdict (severity word, route, end time) and severity mark, with a full-width action link beneath that stretches to cover the whole panel. Tones: OK (white, blue border), informational (blue), low (pale yellow, ink outline), moderate (yellow), high (red), critical (dark red, double outline). A compact variant drops the link row and tightens padding for lists.
 
 ### Line plate
-A bold Overpass 800 code in a 3px white-bordered block (8px radius in pickers, 10px in panels, 24px minimum height), coloured by the line's status.
+A bold Overpass 800 code in a 3px white-bordered block (8px radius in pickers, 10px in panels, 24px minimum height), coloured by the line's status. In pickers and chosen-line tags the plate takes the line's API colours only if they reach 4.5:1; otherwise it is ink on white with a 3px border in the line colour.
 
 ### Severity badge
 Pill with a 2px border, 13px bold text, filled in the severity colours; low keeps an ink border for contrast.
@@ -222,10 +232,18 @@ Pill with a 2px border, 13px bold text, filled in the severity colours; low keep
 White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
 
 ### Notice
-Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border.
+Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border. Used outside cards only. Inside a card a message is a note: muted slate, small text, no box (for example the account alert form's "Horas de tu zona horaria (zone). La franja no puede cruzar la medianoche." under the time fields).
+**The Note Is Not A Box Rule.** A notice inside a card is a note, not a box.
 
 ### Field and line picker
 Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text.
+
+### Map search (combobox)
+A text field with a results list under it. A chevron (3px ink stroke) sits at the right of the field and rotates when the list is open. The list opens on click, on typing or on ArrowDown, never on focus; focusing selects the text, and selected text is ink on white, not yellow. The list is a 2px ink-bordered box with 44px rows separated by hairlines: the active row is solid ink with white text, the chosen row is quiet surface with a check and a screen-reader "(elegido)". At most 8 results show, with "Sigue escribiendo para acotar (n más)" beneath; empty and "Cargando más mapas…" states are muted lines. Escape cancels; leaving the field confirms an exact or unique match. On phones the list is in the flow; from 720px it drops over the content.
+**The Combobox Rule.** A search field is a combobox with a visible chevron, never a bare text box.
+
+### Line choice
+Lines of a map as bordered checkbox chips (2px 3:1 border, 10px radius, 44px high) holding the line plate and the route name; a checked chip gets an ink border and quiet fill. A "Marcar todas las líneas / Quitar todas las líneas" button sits above when there is more than one line. Chosen lines show as tags: quiet fill, 2px ink outline, plate and route, and a 44px-wide × button separated by a 2px ink rule. In the incidence filters no marked line means all lines, several can be marked, and the results card states which network is filtering.
 
 ### Disclosure
 A details summary in Overpass 18px 700 with a 44px target and a chevron that rotates 180 degrees when open.
@@ -234,7 +252,7 @@ A details summary in Overpass 18px 700 with a 44px target and a chevron that rot
 Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
 
 ### Header and navigation
-White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs with a 4px underline that is ink when current, and the account at the right. At 720px and below the tabs move to a fixed bottom bar.
+White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs and the account at the right. The current tab is a solid ink block with white text that merges with the 3px ink rule; hover is a quiet-surface block. The focus ring is drawn inside the tab (offset -6px, white on the current tab). At 720px and below the tabs move to a fixed bottom bar using the same solid block.
 
 ## Do's and Don'ts
 
@@ -243,7 +261,9 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Do** keep orange to the brand flame.
 - **Do** keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
 - **Do** separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
-- **Do** put line codes in Overpass 800 on a bordered plate.
+- **Do** put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.
+- **Do** mark the current tab as a solid ink block that merges with the header rule.
+- **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
 - **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
 
 ### Don't:
@@ -254,3 +274,5 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Don't** make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
 - **Don't** draw crossing lanes or invent stops in the diagram.
 - **Don't** use the text face for line codes or headings.
+- **Don't** use a bare text box for choosing from a list; use the combobox with its chevron.
+- **Don't** underline the current tab.

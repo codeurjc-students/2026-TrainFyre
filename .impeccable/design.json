@@ -1,35 +1,183 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T00:00:00Z",
+  "generatedAt": "2026-12-02T00:00:00Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#12263a", "tonalRamp": ["#0a1622", "#12263a", "#243f58", "#46586a", "#66788a", "#98a6b5", "#d5dce4", "#eef1f4"] },
-      "signal": { "role": "primary", "displayName": "Signal Blue", "canonical": "#004b8d", "tonalRamp": ["#00203d", "#003a70", "#004b8d", "#2a6aa6", "#5a8fc0", "#94b6d6", "#c8dbec", "#e9f1fa"] },
-      "signal-deep": { "role": "primary", "displayName": "Signal Deep", "canonical": "#003a70", "tonalRamp": ["#001a33", "#002a50", "#003a70", "#004b8d", "#2a6aa6", "#5a8fc0", "#94b6d6", "#e9f1fa"] },
-      "flame": { "role": "secondary", "displayName": "Flame Orange", "canonical": "#f26b21", "tonalRamp": ["#5a2208", "#8f3a10", "#c4521a", "#f26b21", "#f58d52", "#f8ae82", "#fccfb4", "#fdebe0"] },
-      "warning": { "role": "secondary", "displayName": "Warning Yellow", "canonical": "#ffd400", "tonalRamp": ["#4d3f00", "#806a00", "#b39500", "#e6bf00", "#ffd400", "#ffe14d", "#fff0a0", "#fff4b8"] },
-      "paper": { "role": "neutral", "displayName": "Cool Paper", "canonical": "#f4f6f8", "tonalRamp": ["#98a6b5", "#b9c3ce", "#d5dce4", "#e3e8ed", "#eef1f4", "#f4f6f8", "#f9fafb", "#ffffff"] },
-      "sev-high": { "role": "tertiary", "displayName": "Signal Red", "canonical": "#c8102e", "tonalRamp": ["#3d0510", "#7a0a1e", "#a30d26", "#c8102e", "#de4a60", "#ec8896", "#f6c3cb", "#fdecef"] },
-      "sev-critical": { "role": "tertiary", "displayName": "Deep Alarm Red", "canonical": "#7a0a1e", "tonalRamp": ["#2a030a", "#4d0612", "#7a0a1e", "#a30d26", "#c8102e", "#de4a60", "#ec8896", "#fdecef"] }
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#12263a",
+        "tonalRamp": [
+          "#0a1622",
+          "#12263a",
+          "#243f58",
+          "#46586a",
+          "#66788a",
+          "#98a6b5",
+          "#d5dce4",
+          "#eef1f4"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#004b8d",
+        "tonalRamp": [
+          "#00203d",
+          "#003a70",
+          "#004b8d",
+          "#2a6aa6",
+          "#5a8fc0",
+          "#94b6d6",
+          "#c8dbec",
+          "#e9f1fa"
+        ]
+      },
+      "signal-deep": {
+        "role": "primary",
+        "displayName": "Signal Deep",
+        "canonical": "#003a70",
+        "tonalRamp": [
+          "#001a33",
+          "#002a50",
+          "#003a70",
+          "#004b8d",
+          "#2a6aa6",
+          "#5a8fc0",
+          "#94b6d6",
+          "#e9f1fa"
+        ]
+      },
+      "flame": {
+        "role": "secondary",
+        "displayName": "Flame Orange",
+        "canonical": "#f26b21",
+        "tonalRamp": [
+          "#5a2208",
+          "#8f3a10",
+          "#c4521a",
+          "#f26b21",
+          "#f58d52",
+          "#f8ae82",
+          "#fccfb4",
+          "#fdebe0"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Warning Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": [
+          "#4d3f00",
+          "#806a00",
+          "#b39500",
+          "#e6bf00",
+          "#ffd400",
+          "#ffe14d",
+          "#fff0a0",
+          "#fff4b8"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#f4f6f8",
+        "tonalRamp": [
+          "#98a6b5",
+          "#b9c3ce",
+          "#d5dce4",
+          "#e3e8ed",
+          "#eef1f4",
+          "#f4f6f8",
+          "#f9fafb",
+          "#ffffff"
+        ]
+      },
+      "sev-high": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "canonical": "#c8102e",
+        "tonalRamp": [
+          "#3d0510",
+          "#7a0a1e",
+          "#a30d26",
+          "#c8102e",
+          "#de4a60",
+          "#ec8896",
+          "#f6c3cb",
+          "#fdecef"
+        ]
+      },
+      "sev-critical": {
+        "role": "tertiary",
+        "displayName": "Deep Alarm Red",
+        "canonical": "#7a0a1e",
+        "tonalRamp": [
+          "#2a030a",
+          "#4d0612",
+          "#7a0a1e",
+          "#a30d26",
+          "#c8102e",
+          "#de4a60",
+          "#ec8896",
+          "#fdecef"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Page h1 in Overpass 800." },
-      "headline": { "displayName": "Headline", "purpose": "h2 and sign-panel verdicts." },
-      "title": { "displayName": "Title", "purpose": "h3, disclosure summaries, plates." },
-      "body": { "displayName": "Body", "purpose": "Running text in Atkinson Hyperlegible Next, 70ch max." },
-      "label": { "displayName": "Label", "purpose": "Buttons, field labels." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page h1 in Overpass 800."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h2 and sign-panel verdicts."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3, disclosure summaries, plates."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text in Atkinson Hyperlegible Next, 70ch max."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, field labels."
+      }
     },
     "shadows": [],
     "motion": [
-      { "name": "diagram-draw", "value": "650ms cubic-bezier(0.2, 0.8, 0.2, 1), 45ms stagger per lane", "purpose": "Lanes draw in left to right; the single authored moment." },
-      { "name": "mark-pop", "value": "320ms cubic-bezier(0.2, 0.8, 0.2, 1) after 900ms", "purpose": "Incident marks appear once lanes finish." },
-      { "name": "state-change", "value": "120ms ease-out", "purpose": "Button background and disclosure chevron." }
+      {
+        "name": "diagram-draw",
+        "value": "650ms cubic-bezier(0.2, 0.8, 0.2, 1), 45ms stagger per lane",
+        "purpose": "Lanes draw in left to right; the single authored moment."
+      },
+      {
+        "name": "mark-pop",
+        "value": "320ms cubic-bezier(0.2, 0.8, 0.2, 1) after 900ms",
+        "purpose": "Incident marks appear once lanes finish."
+      },
+      {
+        "name": "state-change",
+        "value": "120ms ease-out",
+        "purpose": "Button background and disclosure chevron."
+      }
     ],
     "breakpoints": [
-      { "name": "narrow", "value": "420px" },
-      { "name": "mobile-nav", "value": "720px" },
-      { "name": "two-column", "value": "1000px" }
+      {
+        "name": "narrow",
+        "value": "420px"
+      },
+      {
+        "name": "mobile-nav",
+        "value": "720px"
+      },
+      {
+        "name": "two-column",
+        "value": "1000px"
+      }
     ]
   },
   "components": [
@@ -109,9 +257,25 @@
       "name": "Header Navigation",
       "kind": "nav",
       "refersTo": "card",
-      "description": "Wordmark, text tabs with 4px underline on current; bottom bar on mobile.",
+      "description": "Wordmark and text tabs; the current tab is a solid ink block merging with the header rule; bottom bar on mobile.",
       "html": "<header class=\"ds-header\"><span class=\"ds-brand\">Train<b>Fyre</b></span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Mi red</a><a href=\"#\">Incidencias</a><a href=\"#\">Cuenta</a></nav></header>",
-      "css": ".ds-header{display:flex;align-items:center;gap:32px;min-height:76px;padding:0 24px;background:#fff;border-bottom:3px solid #12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-brand{font:800 1.5625rem/1 'Overpass Variable',sans-serif;letter-spacing:-.02em;color:#12263a}.ds-brand b{color:#004b8d}.ds-nav{display:flex;align-self:stretch;gap:24px}.ds-nav a{display:inline-flex;align-items:center;padding:0 4px;color:#46586a;font-weight:700;text-decoration:none;border-bottom:4px solid transparent;margin-bottom:-3px}.ds-nav a:hover{color:#12263a;border-bottom-color:#98a6b5}.ds-nav a[aria-current=page]{color:#12263a;border-bottom-color:#12263a}.ds-nav a:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+      "css": ".ds-header{display:flex;align-items:center;gap:32px;min-height:76px;padding:0 24px;background:#fff;border-bottom:3px solid #12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-brand{font:800 1.5625rem/1 'Overpass Variable',sans-serif;letter-spacing:-.02em;color:#12263a}.ds-brand b{color:#004b8d}.ds-nav{display:flex;align-self:stretch;gap:4px}.ds-nav a{display:inline-flex;align-items:center;padding:0 16px;color:#46586a;font-weight:700;text-decoration:none}.ds-nav a:hover{color:#12263a;background:#eef1f4}.ds-nav a[aria-current=page]{color:#fff;background:#12263a}.ds-nav a:focus-visible{outline:3px solid #12263a;outline-offset:-6px}.ds-nav a[aria-current=page]:focus-visible{outline-color:#fff}"
+    },
+    {
+      "name": "Map Search",
+      "kind": "input",
+      "refersTo": "combobox-option-active",
+      "description": "Combobox: field with chevron and a result list; active row ink, chosen row quiet with a check.",
+      "html": "<div class=\"ds-ms\"><label class=\"ds-ms-l\">Mapa</label><div class=\"ds-ms-a\"><input class=\"ds-ms-i\" type=\"text\" value=\"Metro\" aria-expanded=\"true\"><ul class=\"ds-ms-list\"><li class=\"ds-ms-o ds-ms-act\"><b>Metro Norte</b><span>ES</span></li><li class=\"ds-ms-o ds-ms-sel\"><b>Metro Sur &#10003;</b><span>ES</span></li></ul></div></div>",
+      "css": ".ds-ms{display:flex;flex-direction:column;gap:8px;width:300px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:#12263a}.ds-ms-l{font-size:.9375rem;font-weight:700}.ds-ms-a{position:relative}.ds-ms-a::after{content:'';position:absolute;top:12px;right:16px;width:.6rem;height:.6rem;border-right:3px solid #12263a;border-bottom:3px solid #12263a;transform:rotate(-135deg)}.ds-ms-i{width:100%;min-height:44px;padding:8px 48px 8px 12px;background:#fff;color:#12263a;border:2px solid #66788a;border-radius:10px;font:inherit;box-sizing:border-box}.ds-ms-i::selection{background:#12263a;color:#fff}.ds-ms-list{margin:4px 0 0;padding:0;list-style:none;background:#fff;border:2px solid #12263a;border-radius:10px;overflow:hidden}.ds-ms-o{display:flex;justify-content:space-between;align-items:baseline;min-height:44px;padding:8px 12px;box-sizing:border-box}.ds-ms-o+.ds-ms-o{border-top:1px solid #d5dce4}.ds-ms-o span{font-size:.9375rem;color:#46586a}.ds-ms-sel{background:#eef1f4}.ds-ms-act{background:#12263a;color:#fff}.ds-ms-act span{color:#fff}"
+    },
+    {
+      "name": "Line Choice",
+      "kind": "chip",
+      "refersTo": "line-plate",
+      "description": "Checkbox chip with line plate and route; checked is ink-bordered and quiet; contrast-guaranteed plate; chosen-line tag with 44px remove button.",
+      "html": "<div class=\"ds-lc\"><label class=\"ds-lc-o ds-lc-on\"><input type=\"checkbox\" checked><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</label><label class=\"ds-lc-o\"><input type=\"checkbox\"><span class=\"ds-lc-p\" style=\"background:#fff;color:#12263a;border:3px solid #ffd400\">L5</span>Este - Oeste</label><span class=\"ds-lc-t\"><span class=\"ds-lc-tt\"><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</span><button class=\"ds-lc-x\" aria-label=\"Quitar la línea L3\">&times;</button></span></div>",
+      "css": ".ds-lc{display:flex;flex-wrap:wrap;gap:8px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-size:.9375rem;color:#12263a}.ds-lc-o{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;background:#fff;border:2px solid #66788a;border-radius:10px;cursor:pointer}.ds-lc-on{border-color:#12263a;background:#eef1f4;font-weight:700}.ds-lc-o:has(input:focus-visible){outline:3px solid #12263a;outline-offset:3px}.ds-lc-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border-radius:8px;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-lc-t{display:inline-flex;align-items:stretch;min-height:44px;background:#eef1f4;border-radius:10px;outline:2px solid #12263a;outline-offset:-2px;overflow:hidden;font-weight:700}.ds-lc-tt{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}.ds-lc-x{display:inline-grid;place-items:center;min-width:44px;background:none;border:0;border-left:2px solid #12263a;color:#12263a;font-size:1.5625rem;line-height:1}.ds-lc-x:hover{background:#12263a;color:#fff}"
     }
   ],
   "narrative": {
@@ -126,17 +290,50 @@
       "Mobile first: panels first, diagram below, bottom navigation."
     ],
     "rules": [
-      { "name": "The Flame Is Brand Rule", "body": "Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.", "section": "colors" },
-      { "name": "The Mark And Word Rule", "body": "Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.", "section": "colors" },
-      { "name": "The Code Is Overpass Rule", "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face.", "section": "typography" },
-      { "name": "The Flat Rule", "body": "Never add a shadow. Separate with a border, a rule or a surface change.", "section": "elevation" }
+      {
+        "name": "The Flame Is Brand Rule",
+        "body": "Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mark And Word Rule",
+        "body": "Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.",
+        "section": "colors"
+      },
+      {
+        "name": "The Code Is Overpass Rule",
+        "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Never add a shadow. Separate with a border, a rule or a surface change.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Plate Is Never Trusted Rule",
+        "body": "Line colours come from the API and are never used blindly: if the pair does not reach 4.5:1, the plate is ink text on white with a 3px border in the line colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Note Is Not A Box Rule",
+        "body": "A notice inside a card is a note, not a box.",
+        "section": "components"
+      },
+      {
+        "name": "The Combobox Rule",
+        "body": "A search field is a combobox with a visible chevron, never a bare text box.",
+        "section": "components"
+      }
     ],
     "dos": [
       "Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.",
       "Do keep orange to the brand flame.",
       "Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).",
       "Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.",
-      "Do put line codes in Overpass 800 on a bordered plate.",
+      "Do put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.",
+      "Do mark the current tab as a solid ink block that merges with the header rule.",
+      "Do write messages inside cards as muted small notes; keep the bordered notice for outside cards.",
       "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion."
     ],
     "donts": [
@@ -146,7 +343,9 @@
       "Don't make a generic operator portal: no list of cards with coloured pills over a stock map.",
       "Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.",
       "Don't draw crossing lanes or invent stops in the diagram.",
-      "Don't use the text face for line codes or headings."
+      "Don't use the text face for line codes or headings.",
+      "Don't use a bare text box for choosing from a list; use the combobox with its chevron.",
+      "Don't underline the current tab."
     ]
   }
 }

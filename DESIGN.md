@@ -150,6 +150,7 @@ Rules:
 - The Plate Is Never Trusted Rule. API line colours must reach 4.5:1 or the plate turns ink on white with a 3px line-colour border.
 - The Note Is Not A Box Rule. A notice inside a card is a muted small note; the bordered notice is for outside cards.
 - The Combobox Rule. A search field is a combobox with a visible chevron; the list opens on click, typing or ArrowDown, not on focus.
+- The Typed Name Rule. Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.
 Don't:
 - Don't use shadows.
 - Don't use orange, or colour alone, for status.
@@ -158,12 +159,15 @@ Don't:
 - Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
 - Don't draw crossing lanes or invent stops in the diagram.
 - Don't use the text face for line codes or headings.
+- Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 Do:
 - Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
 - Do keep orange to the brand flame.
 - Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
 - Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
 - Do put line codes in Overpass 800 on a bordered plate.
+- Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
+- Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
 - Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
 - Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
 Full: .impeccable/design-full.md (read a section when you need its detail)

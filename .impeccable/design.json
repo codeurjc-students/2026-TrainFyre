@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T00:00:00Z",
+  "generatedAt": "2026-12-02T15:42:00.359Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -276,6 +276,22 @@
       "description": "Checkbox chip with line plate and route; checked is ink-bordered and quiet; contrast-guaranteed plate; chosen-line tag with 44px remove button.",
       "html": "<div class=\"ds-lc\"><label class=\"ds-lc-o ds-lc-on\"><input type=\"checkbox\" checked><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</label><label class=\"ds-lc-o\"><input type=\"checkbox\"><span class=\"ds-lc-p\" style=\"background:#fff;color:#12263a;border:3px solid #ffd400\">L5</span>Este - Oeste</label><span class=\"ds-lc-t\"><span class=\"ds-lc-tt\"><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</span><button class=\"ds-lc-x\" aria-label=\"Quitar la línea L3\">&times;</button></span></div>",
       "css": ".ds-lc{display:flex;flex-wrap:wrap;gap:8px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-size:.9375rem;color:#12263a}.ds-lc-o{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;background:#fff;border:2px solid #66788a;border-radius:10px;cursor:pointer}.ds-lc-on{border-color:#12263a;background:#eef1f4;font-weight:700}.ds-lc-o:has(input:focus-visible){outline:3px solid #12263a;outline-offset:3px}.ds-lc-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border-radius:8px;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-lc-t{display:inline-flex;align-items:stretch;min-height:44px;background:#eef1f4;border-radius:10px;outline:2px solid #12263a;outline-offset:-2px;overflow:hidden;font-weight:700}.ds-lc-tt{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}.ds-lc-x{display:inline-grid;place-items:center;min-width:44px;background:none;border:0;border-left:2px solid #12263a;color:#12263a;font-size:1.5625rem;line-height:1}.ds-lc-x:hover{background:#12263a;color:#fff}"
+    },
+    {
+      "name": "Confirm Dialog",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Deletion confirmation: alertdialog with a 3px ink border; the danger button waits for the typed name when something else goes with it.",
+      "html": "<div class=\"ds-cd\"><h2>Borrar el mapa</h2><p>Se borrarán el mapa «Metro» y sus 3 líneas.</p><label>Para confirmar, escribe <strong>Metro</strong><input value=\"Met\"></label><div class=\"ds-cd-a\"><button class=\"ds-cd-c\">Cancelar</button><button class=\"ds-cd-d\" disabled>Borrar mapa</button></div></div>",
+      "css": ".ds-cd{background:#fff;border:3px solid #12263a;border-radius:14px;padding:24px;max-width:28rem;color:#12263a;font-family:inherit}.ds-cd h2{font-family:\"Overpass Variable\",sans-serif;font-weight:800;font-size:22px;margin:0 0 12px}.ds-cd p{margin:0 0 12px}.ds-cd label{display:grid;gap:4px;font-weight:700}.ds-cd input{min-height:44px;border:2px solid #66788a;border-radius:10px;padding:8px 12px;font:inherit}.ds-cd-a{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.ds-cd button{min-height:44px;padding:8px 16px;border-radius:10px;font:inherit;font-weight:700;border:2px solid #12263a;background:#fff;color:#12263a}.ds-cd-d{border-color:#c8102e!important;color:#c8102e!important}.ds-cd-d:disabled{opacity:.45}.ds-cd button:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Colour Preset",
+      "kind": "chip",
+      "refersTo": "line-plate",
+      "description": "44px swatch with Overpass \"Aa\" on the colour pair; the chosen one carries a 3px ink outline.",
+      "html": "<div class=\"ds-cp\"><button style=\"background:#004B8D;color:#fff\" aria-pressed=\"true\">Aa</button><button style=\"background:#C8102E;color:#fff\" aria-pressed=\"false\">Aa</button><button style=\"background:#FFD400;color:#121212\" aria-pressed=\"false\">Aa</button></div>",
+      "css": ".ds-cp{display:flex;gap:8px}.ds-cp button{min-width:44px;min-height:44px;font-family:\"Overpass Variable\",sans-serif;font-weight:800;border:1px solid #d5dce4;border-radius:10px;cursor:pointer}.ds-cp button[aria-pressed=\"true\"]{outline:3px solid #12263a;outline-offset:2px}.ds-cp button:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     }
   ],
   "narrative": {
@@ -324,6 +340,11 @@
         "name": "The Combobox Rule",
         "body": "A search field is a combobox with a visible chevron, never a bare text box.",
         "section": "components"
+      },
+      {
+        "name": "The Typed Name Rule",
+        "body": "Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -334,7 +355,9 @@
       "Do put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.",
       "Do mark the current tab as a solid ink block that merges with the header rule.",
       "Do write messages inside cards as muted small notes; keep the bordered notice for outside cards.",
-      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both."
+      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.",
+      "Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.",
+      "Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer \"Crear y añadir otra\" that keeps type and colours, and ask before discarding typed changes."
     ],
     "donts": [
       "Don't use shadows.",
@@ -345,7 +368,8 @@
       "Don't draw crossing lanes or invent stops in the diagram.",
       "Don't use the text face for line codes or headings.",
       "Don't use a bare text box for choosing from a list; use the combobox with its chevron.",
-      "Don't underline the current tab."
+      "Don't underline the current tab.",
+      "Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule."
     ]
   }
 }

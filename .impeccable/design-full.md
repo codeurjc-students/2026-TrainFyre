@@ -248,6 +248,13 @@ Lines of a map as bordered checkbox chips (2px 3:1 border, 10px radius, 44px hig
 ### Disclosure
 A details summary in Overpass 18px 700 with a 44px target and a chevron that rotates 180 degrees when open.
 
+### Administration (maps and lines)
+Operate screens under Administración, with a two-tab submenu (Usuarios, Mapas) in the same solid ink block as the main tabs. The map list is a combobox plus a paged table; the map page is a facts card (definition list, Editar datos, Borrar mapa), a lines table (plate, name with its external id, type, an empty Logo column hidden at 720px and below) with a text filter, and a reserved "Imagen y logos" block that is only a rule and a muted line saying images are coming. Forms are guided: country and time zone are native autocomplete fields (the browser's zone is suggested and the chosen country's zones come first), the origin (provider and identifier) is read-only on edit behind "Cambiar origen (avanzado)" with a muted warning, and line colours are a hex field plus a 44px native picker plus eight preset swatches (44px, Overpass "Aa" on the colour pair, the chosen one with a 3px ink outline); the plate preview and the contrast note update live, and the note informs, never blocks.
+
+The line editor is a panel beside the table at 1000px and up (sticky, scrolling inside itself, the title, the plate preview and the save row pinned, the open line's row marked with a 4px ink bar) and a full-screen modal dialog below it (role dialog, focus trapped, Escape closes). Closing a panel with typed changes asks "¿Descartar los cambios?".
+
+Deletion uses a confirmation dialog: alertdialog, white panel with a 3px ink border and a flat tinted backdrop, focus on Cancelar (or on the typed field when a name is required), Tab trapped, Escape cancels, the danger button is disabled until the name matches. **The Typed Name Rule.** Deleting something that takes other data with it asks for its name; a single line only asks to confirm.
+
 ### Network diagram
 Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
 
@@ -266,8 +273,11 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
 - **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6 over 1.2s, ease-in-out), shown only after 200ms; honour prefers-reduced-motion for both.
 - **Do** load each part of a screen on its own and give it a skeleton with the shape of its final content (flat tinted grey, final radii, no shadow); never claim a state that is not known yet: the diagram draws in neutral grey until the incidences arrive.
+- **Do** say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
+- **Do** keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
 
 ### Don't:
+- **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 - **Don't** use shadows.
 - **Don't** use orange, or colour alone, for status.
 - **Don't** put an eyebrow, kicker or small label above a heading.

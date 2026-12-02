@@ -126,131 +126,31 @@ components:
 
 # Design System: TrainFyre
 
-## Overview
-
-**Creative North Star: "The Signal Board"**
-
-TrainFyre reads like transport signage, not like software. Two borrowed languages meet. Kinneir/Calvert road and rail signs supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines drawn heavy and the rest receding. The network diagram beside a rail of sign panels is the product; everything else is quiet furniture around it.
-
-The page is a cool grey field with white cards, white panel borders and a white diagram frame. Orange (the flame) is the brand and nothing else; it never signals severity. Severity speaks in blue, yellow and red, in a fixed mark and always with a word, so no state depends on colour alone. The voice is plain and civic: confident, dense enough to scan, never decorative.
-
-The system rejects, and the user confirmed, three things: a generic operator portal (list of cards with coloured pills over a stock map), anything childish or toy-like, and anything that could belong to any other transit brand. It carries no eyebrows or kickers above headings.
-
-**Key Characteristics:**
-- Sign panels and a schematic diagram are the two signature objects.
-- Flat: hairlines and borders instead of shadows.
-- Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
-- 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored motion moment, off under reduced motion.
-- Mobile first: panels first, diagram below, bottom navigation.
-
-## Colors
-
-A cool, ink-blue palette with one hot brand accent and a strict severity scale.
-
-### Primary
-- **Signal Blue** (#004b8d): the sign colour. Primary buttons, links, informational severity, the OK panel's border, the notice border, checkbox accent, the "Fyre" half of the wordmark.
-- **Signal Deep** (#003a70): primary button hover.
-- **Ink** (#12263a): all text, the header's 3px rule, the secondary button border, selected states, the focus ring.
-
-### Secondary
-- **Flame Orange** (#f26b21): the brand flame in the logo. Never used for severity, status, links or buttons.
-- **Warning Yellow** (#ffd400): moderate severity, the skip link, text selection.
-
-### Neutral
-- **Cool Paper** (#f4f6f8): the page field. A deliberate choice recorded here: the direction contract said white paper, but the shipped ground is this cool grey so that white cards, white sign-panel borders and the white diagram frame read as objects set on it.
-- **Surface White** (#ffffff): cards, inputs, diagram frame, header, panel borders.
-- **Quiet Surface** (#eef1f4): disabled fields, badge default, selected option, active bottom-nav tab.
-- **Hairline** (#d5dce4): card borders. **Strong Hairline** (#98a6b5): hover underline, scrollbar.
-- **Control Border** (#66788a): form-control and picker-option borders, at least 3:1 on white.
-- **Muted Slate** (#46586a): secondary text, hints, inactive nav.
-
-### Severity (background / text)
-- **Informational** (#004b8d / white), **Low** (#fff4b8 / ink, ink outline), **Moderate** (#ffd400 / ink), **High** (#c8102e / white), **Critical** (#7a0a1e / white). OK is a white panel with a blue border.
-
-### Named Rules
-**The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
-**The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
-
-## Typography
-
-**Display Font:** Overpass Variable (with Arial Narrow, system-ui)
-**Body Font:** Atkinson Hyperlegible Next Variable (with system-ui)
-
-**Character:** Overpass is the highway-sign voice, used for headings, line codes and the wordmark. Atkinson Hyperlegible Next is built for low-vision legibility and carries all running text and controls; its slashed zero is the font's deliberate glyph, kept so 0 and O never confuse in codes and times.
-
-### Hierarchy
-- **Display** (800, clamp(2rem, 4vw, 2.75rem), 1.08, -0.02em): page h1.
-- **Headline** (700, 1.5625rem, 1.15): h2, panel verdicts (800 weight there).
-- **Title** (700, 1.25rem): h3, disclosure summaries, line plates in panels.
-- **Body** (400, 1.0625rem, 1.5): paragraphs capped at 70ch, line-height 1.6.
-- **Label** (700, 0.9375rem): buttons, field labels, hints at 400. Badges use 0.8125rem 700.
-
-### Named Rules
-**The Code Is Overpass Rule.** Line codes, plates and the wordmark are always Overpass 800, never the text face.
-
-## Layout
-
-Single column on phones; at 1000px and up the home page is a two-column grid, diagram on the left (fluid) and a 26rem rail of sign panels on the right, the diagram sticky and capped to the viewport height. On phones panels come first and the diagram below. The header container is 1240px max with 24px gutters (16px on phones). Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and a 4px ink indicator on the current tab; under 420px the header sheds its avatar and shrinks the logo.
-
-## Elevation & Depth
-
-Flat. No box-shadow exists in the stylesheets. Depth is made with borders and layering: 2px hairline on cards, a 3px ink rule under the header and around the diagram frame, and a 4px white border plus a 2px coloured outer outline on sign panels (the critical panel uses a 4px double outline). Form controls use a stronger 2px 3:1 border.
-
-### Named Rules
-**The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
-
-## Shapes
-
-Rounded-rectangle geometry from a road sign: 14px on panels, cards and the diagram frame; 10px on controls, buttons, notices and plates in panels; 8px on small line plates; full pill only on badges. Severity marks are the fixed vocabulary of shape: circle with i (informational), empty triangle (low), filled triangle (moderate), triangle within a triangle (high, a double border), octagon with cross (critical), circle with check for OK. Diagram strokes are 14px for the rider's lines and 6px for the rest, on a 34px casing, with square butt caps.
-
-## Components
-
-### Sign panel (LinePanel)
-The signature component. A grid of line plate, verdict (severity word, route, end time) and severity mark, with a full-width action link beneath that stretches to cover the whole panel. Tones: OK (white, blue border), informational (blue), low (pale yellow, ink outline), moderate (yellow), high (red), critical (dark red, double outline). A compact variant drops the link row and tightens padding for lists.
-
-### Line plate
-A bold Overpass 800 code in a 3px white-bordered block (8px radius in pickers, 10px in panels, 24px minimum height), coloured by the line's status.
-
-### Severity badge
-Pill with a 2px border, 13px bold text, filled in the severity colours; low keeps an ink border for contrast.
-
-### Buttons
-44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px.
-
-### Card
-White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
-
-### Notice
-Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border.
-
-### Field and line picker
-Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text.
-
-### Disclosure
-A details summary in Overpass 18px 700 with a 44px target and a chevron that rotates 180 degrees when open.
-
-### Network diagram
-Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
-
-### Header and navigation
-White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs with a 4px underline that is ink when current, and the account at the right. At 720px and below the tabs move to a fixed bottom bar.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
-- **Do** keep orange to the brand flame.
-- **Do** keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
-- **Do** separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
-- **Do** put line codes in Overpass 800 on a bordered plate.
-- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
-
-### Don't:
-- **Don't** use shadows.
-- **Don't** use orange, or colour alone, for status.
-- **Don't** put an eyebrow, kicker or small label above a heading.
-- **Don't** make a generic operator portal: no list of cards with coloured pills over a stock map.
-- **Don't** make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
-- **Don't** draw crossing lanes or invent stops in the diagram.
-- **Don't** use the text face for line codes or headings.
+<!-- impeccable:design-map -->
+Name: TrainFyre
+Colors: primary: signal #004b8d; secondary: flame #f26b21; tertiary: sev-high #c8102e; neutral: ink #12263a; primary: signal-deep #003a70; secondary: warning #ffd400; tertiary: sev-critical #7a0a1e (+1 more in the sidecar)
+Fonts: Overpass Variable (display, headline, title); Atkinson Hyperlegible Next Variable (body, label)
+Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 5 24px, 6 32px, 7 48px, 8 64px, target 44px
+Radius: control 10px, panel 14px, plate 8px, pill 999px
+North Star: "The Signal Board"
+Rules:
+- The Flame Is Brand Rule. Orange appears only as the logo flame.
+- The Mark And Word Rule. Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
+- The Code Is Overpass Rule. Line codes, plates and the wordmark are always Overpass 800, never the text face.
+- The Flat Rule. Never add a shadow.
+Don't:
+- Don't use shadows.
+- Don't use orange, or colour alone, for status.
+- Don't put an eyebrow, kicker or small label above a heading.
+- Don't make a generic operator portal: no list of cards with coloured pills over a stock map.
+- Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
+- Don't draw crossing lanes or invent stops in the diagram.
+- Don't use the text face for line codes or headings.
+Do:
+- Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
+- Do keep orange to the brand flame.
+- Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
+- Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
+- Do put line codes in Overpass 800 on a bordered plate.
+- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
+Full: .impeccable/design-full.md (read a section when you need its detail)

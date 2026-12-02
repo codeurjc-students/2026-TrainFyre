@@ -10,7 +10,7 @@ import {
     subscriptionKey,
     validateNewCredentials,
 } from '../../src/model'
-import { localOffset, normalizeClock } from '../../src/model/datetime'
+import { localOffset, localZone, normalizeClock } from '../../src/model/datetime'
 
 import type { Subscription } from '../../src/model'
 
@@ -112,6 +112,10 @@ describe('validateNewCredentials', () => {
             expect(created.lines).toEqual([1, 2])
             expect(created.daysOfTheWeek).toEqual(['MONDAY'])
             expect(created.startTime).toContain('T07:00:00')
+            // La hora de una alerta nueva lleva la zona horaria de quien la crea.
+            expect(created.startTime).toMatch(/T07:00:00[+-]\d{2}:\d{2}\[.+\]$/)
+            expect(created.startTime.endsWith(`[${localZone()}]`)).toBe(true)
+            expect(created.endTime.endsWith(`[${localZone()}]`)).toBe(true)
 
             const edited = makeSubscription(data, {
                 ...created,
@@ -121,6 +125,8 @@ describe('validateNewCredentials', () => {
             })
 
             expect(edited.startTime).toContain('T07:00:00')
+            // Al editar se conserva la zona con la que se creó.
+            expect(edited.startTime).toBe('2099-11-03T07:00:00+01:00[Europe/Madrid]')
             expect(edited.expiration).toBe(expiration)
         })
 

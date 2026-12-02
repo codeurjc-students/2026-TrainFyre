@@ -1,7 +1,6 @@
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { LinePicker } from '../../components/LinePicker'
-import { Notice } from '../../components/Notice'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
     clock,
@@ -41,6 +40,9 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
                     <input name="endTime" type="time" step="1" required defaultValue={initial ? clock(initial.endTime) : '09:00:00'} />
                 </Field>
             </div>
+            <p className={`${shared.muted} ${shared.small} ${styles.note}`}>
+                Horas de tu zona horaria ({LOCAL_ZONE}). La franja no puede cruzar la medianoche.
+            </p>
 
             <fieldset className={styles.days}>
                 <legend>Días de la semana</legend>
@@ -68,12 +70,6 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
                     defaultValue={initial ? localInput(initial.expiration) : ''}
                 />
             </Field>
-
-            <Notice>
-                El backend compara las horas literales, sin convertir zonas horarias.
-                Utiliza la misma referencia horaria con la que se generan las incidencias.
-                Las franjas no pueden cruzar medianoche.
-            </Notice>
         </Form>
     )
 }

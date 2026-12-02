@@ -1,6 +1,5 @@
 import { api, updateCurrentUser } from '../../api'
 import { Heading } from '../../components/Heading'
-import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
 import { StatusBlock } from '../../components/StatusBlock'
 import { Badge } from '../../components/ui/Badge'
@@ -75,10 +74,6 @@ export function UserPage({ id = 'me' }: UserPageProps) {
                         El envío de correo y avisos al móvil todavía no está implementado.
                         Guardar una alerta no significa que vayas a recibir notificaciones.
                     </p>
-                    <Notice>
-                        La API aún no incluye el mapa en las alertas. Si dos mapas usan el
-                        mismo ID de línea, la regla no puede distinguirlos.
-                    </Notice>
                     <p className={`${shared.muted} ${shared.small}`}>Los roles se muestran únicamente para consulta: la API no permite modificarlos.</p>
                 </Card>
             </div>

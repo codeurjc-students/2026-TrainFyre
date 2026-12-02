@@ -3,6 +3,7 @@ import {
     defaultExpiration,
     localInput,
     localOffset,
+    localZone,
     localToIso,
     normalizeClock,
     stripZone,
@@ -21,7 +22,8 @@ function recurringTime(value: string, original?: string): string {
     if (!original) {
         const now = new Date()
 
-        return `${localInput(now.toISOString()).slice(0, DATE_LENGTH)}T${time}${localOffset(now)}`
+        // La hora lleva el desplazamiento y la zona de quien la crea: sigue a su zona horaria, también con el cambio de hora.
+        return `${localInput(now.toISOString()).slice(0, DATE_LENGTH)}T${time}${localOffset(now)}[${localZone()}]`
     }
 
     // Mantener el valor original evita perder precisión o información de zona.

@@ -167,6 +167,11 @@ export function localOffset(now = new Date()): string {
     )
 }
 
+/** Identificador de la zona horaria del navegador, p. ej. `Europe/Madrid`. */
+export function localZone(): string {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
 /** Hora local en formato 24 h, p. ej. `10:30`. */
 export function timeLabel(value: Date | string): string {
     const date = typeof value === 'string' ? new Date(stripZone(value)) : value

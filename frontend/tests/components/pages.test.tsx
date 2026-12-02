@@ -113,6 +113,8 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
         expect(screen.getByText('Línea 1')).toBeInTheDocument()
         expect(screen.getByText('Línea 2')).toBeInTheDocument()
+        expect(screen.getAllByText(/Horas de tu zona horaria \(.+\)\. La franja no puede cruzar la medianoche\./)).toHaveLength(2)
+        expect(screen.queryByText(/backend compara las horas/)).not.toBeInTheDocument()
     })
 
     it('valida y envía la creación de usuarios desde administración', async () => {
@@ -145,6 +147,8 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage />)
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
         const username = screen.getAllByRole('textbox')[0]
         await userEventApi.clear(username)
         await userEventApi.type(username, 'pablo-nuevo')

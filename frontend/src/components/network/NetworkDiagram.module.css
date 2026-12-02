@@ -40,6 +40,9 @@
     from { opacity: 0; }
     to { opacity: 0.95; }
 }
+/* El estado llegó después del trazo: las marcas salen enseguida. */
+.late .mark, .late .casing { animation-delay: 0ms; }
+
 .plate { stroke: var(--surface); stroke-width: 3px; }
 .disc { stroke: var(--surface); stroke-width: 3px; }
 

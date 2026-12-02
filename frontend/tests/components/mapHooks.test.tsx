@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { clearMapCache } from '../../src/api'
+import { clearMapCache, getMap, getMapBySource, loadFirstSummaries } from '../../src/api'
 import { loadMap, loadMapBySource, loadMapSummaryPage } from '../../src/api/client'
 import { LinePicker } from '../../src/components/LinePicker'
 import { useLineLabels, useMap, useMapSummaries, useNetworksOf } from '../../src/hooks/useMapCatalog'
@@ -187,5 +187,58 @@ describe('etiquetas de líneas en las pantallas', () => {
         expect(screen.getByText('Línea 7')).toBeInTheDocument()
         await waitFor(() => expect(screen.getAllByText('L7').length).toBeGreaterThan(0))
         expect(screen.queryByText('Línea 7')).not.toBeInTheDocument()
+    })
+})
+
+describe('caché caliente: sin estado de carga', () => {
+    it('un mapa que ya está en memoria se entrega en el primer render', async () => {
+        vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
+        await getMap('a')
+        vi.mocked(loadMap).mockClear()
+
+        const { result } = renderHook(() => useMap('a'))
+
+        expect(result.current.loading).toBe(false)
+        expect(result.current.data?.id).toBe('a')
+
+        await waitFor(() => expect(result.current.data?.id).toBe('a'))
+        expect(loadMap).not.toHaveBeenCalled()
+    })
+
+    it('el listado de mapas ya descargado se entrega al instante', async () => {
+        vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
+        await loadFirstSummaries()
+
+        const { result } = renderHook(() => useMapSummaries())
+
+        expect(result.current.loading).toBe(false)
+        expect(result.current.data?.map(map => map.id)).toEqual(['a'])
+        expect(result.current.loadingMore).toBe(false)
+    })
+
+    it('los mapas de unas incidencias que ya se conocen dan sus nombres en el primer render', async () => {
+        vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
+        await getMapBySource('seed', 'ext-a')
+        vi.mocked(loadMapBySource).mockClear()
+
+        const { result } = renderHook(() => useNetworksOf([{ provider: 'seed', mapExternalId: 'ext-a', lineExternalIds: [] }]))
+
+        expect(result.current.loading).toBe(false)
+        expect(result.current.data?.map(map => map.id)).toEqual(['a'])
+        expect(loadMapBySource).not.toHaveBeenCalled()
+    })
+
+    it('si falta alguno de los mapas, sigue en carga hasta resolverlos', async () => {
+        vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
+        await getMapBySource('seed', 'ext-a')
+        vi.mocked(loadMapBySource).mockImplementation(async (_provider, externalId) => full(`id-${externalId}`, [], externalId))
+
+        const { result } = renderHook(() => useNetworksOf([
+            { provider: 'seed', mapExternalId: 'ext-a', lineExternalIds: [] },
+            { provider: 'seed', mapExternalId: 'ext-b', lineExternalIds: [] },
+        ]))
+
+        expect(result.current.loading).toBe(true)
+        await waitFor(() => expect(result.current.data).toHaveLength(2))
     })
 })

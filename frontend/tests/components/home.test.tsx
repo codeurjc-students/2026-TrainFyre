@@ -8,15 +8,18 @@ import { publishSession } from '../../src/api/session'
 import { LinePanel } from '../../src/components/network/LinePanel'
 import { NetworkDiagram } from '../../src/components/network/NetworkDiagram'
 import { SeverityMark } from '../../src/components/network/SeverityMark'
+import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
 import { Home } from '../../src/pages/Home'
 import { lineStatuses, severityOrder } from '../../src/model'
 import { render } from './render'
+import { incidenceStream } from './resources'
 
 import type { MarkKind } from '../../src/components/network/SeverityMark'
 import type { Incidence, NetworkLine, Severity, Subscription, TransportMap } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
+vi.mock('../../src/hooks/useIncidences', () => ({ useIncidences: vi.fn() }))
 
 const NOW = new Date('2026-12-01T10:00:00Z')
 const resource = vi.mocked(useResource)
@@ -273,7 +276,8 @@ describe('pantalla de estado de la red', () => {
 
         render(<Home />)
 
-        expect(screen.getByText('Cargando la red…')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
+        expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
@@ -318,32 +322,108 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledTimes(3)
     })
 
-    it('muestra el estado de carga', () => {
+    it('mantiene la cabecera y avisa de la carga en cada zona mientras no llega nada', () => {
         resource.mockReturnValue({ data: undefined, error: '', loading: true, reload })
 
         render(<Home />)
 
-        expect(screen.getByText('Cargando la red…')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Actualizar' })).toBeInTheDocument()
+        expect(screen.getByText('Cargando los mapas…')).toBeInTheDocument()
+        expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
+        expect(screen.getByText('Cargando el esquema…')).toBeInTheDocument()
+        expect(screen.queryByText(/líneas de la red tienen/)).not.toBeInTheDocument()
+        // Mientras no se sabe el estado, el resumen dice qué se espera.
+        expect(screen.getByText('Comprobando el estado de las líneas…')).toBeInTheDocument()
     })
 
-    it('muestra el error y permite reintentar', async () => {
+    it('si falla el listado de mapas, solo falla esa zona y se puede reintentar', async () => {
         const events = userEvent.setup()
         loaded(undefined, [], 'No se pudo cargar')
 
         render(<Home />)
 
         expect(screen.getByText('No se pudo cargar')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
 
         await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
 
-        expect(reload).toHaveBeenCalledTimes(3)
+        expect(reload).toHaveBeenCalledOnce()
     })
 
-    it.each([
-        ['sin mapas', [] as TransportMap[], [] as Incidence[]],
-        ['sin listado de incidencias', [metro], undefined],
-    ])('muestra el estado vacío %s', (_name, maps, incidences) => {
-        loaded(maps, incidences)
+    it('si falla el mapa elegido, muestra el error de esa zona con la cabecera y el selector', async () => {
+        const events = userEvent.setup()
+        loaded([metro, buses], [], '', { detail: { error: 'Sin conexión' } })
+
+        render(<Home />)
+        await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(screen.getByText('Sin conexión')).toBeInTheDocument()
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toBeInTheDocument()
+    })
+
+    it('con el mapa pero sin incidencias dibuja el esquema en gris y no afirma nada del estado', () => {
+        resource.mockImplementation(((key: string) => {
+            if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
+            if (key === 'incidences') return { data: undefined, error: '', loading: true, reload }
+
+            return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
+        }) as typeof useResource)
+
+        const { container } = render(<Home />)
+
+        expect(screen.getByRole('img', { name: /Todavía se está cargando el estado de las líneas/ })).toBeInTheDocument()
+        expect(screen.getByText('Cargando el estado de las líneas…')).toBeInTheDocument()
+        expect(screen.queryByRole('article')).not.toBeInTheDocument()
+        expect(screen.queryByText(/Ninguna incidencia vigente/)).not.toBeInTheDocument()
+        expect(container.querySelectorAll('[class*="casing"]')).toHaveLength(0)
+        expect(container.querySelector('[class*="mark"]')).toBeNull()
+    })
+
+    it('si falla el estado de las líneas, ofrece reintentar en los paneles y conserva el esquema', async () => {
+        const events = userEvent.setup()
+
+        resource.mockImplementation(((key: string) => {
+            if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
+            if (key === 'incidences') return { data: undefined, error: 'Sin respuesta', loading: false, reload }
+
+            return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
+        }) as typeof useResource)
+
+        render(<Home />)
+
+        expect(screen.getByText('Sin respuesta')).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: /Todavía se está cargando/ })).toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('cuando llegan las incidencias, el esquema se colorea y las marcas salen sin esperar al trazo', () => {
+        let incidences: Incidence[] | undefined
+
+        resource.mockImplementation(((key: string) => {
+            if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
+            if (key === 'incidences') return { data: incidences, error: '', loading: !incidences, reload }
+
+            return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
+        }) as typeof useResource)
+
+        const { container, rerender } = render(<Home />)
+
+        expect(container.querySelector('svg[role="img"]')?.getAttribute('class')).not.toMatch(/late/)
+
+        incidences = [delay]
+        rerender(<Home />)
+
+        expect(screen.getByRole('img', { name: /Con incidencia: L6/ })).toBeInTheDocument()
+        expect(container.querySelector('svg[role="img"]')?.getAttribute('class')).toMatch(/late/)
+        expect(screen.getByRole('article', { name: 'Línea L6' })).toBeInTheDocument()
+    })
+
+    it('muestra el estado vacío cuando no hay mapas', () => {
+        loaded([], [])
 
         render(<Home />)
 
@@ -464,8 +544,8 @@ describe('lista de incidencias vigentes', () => {
             network: [metro],
             'map-summaries': [withoutLines(metro)],
             [`map:${metro.id}`]: metro,
-            incidences: [active, old],
         })
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [active, old] }))
 
         return IncidenceList
     }

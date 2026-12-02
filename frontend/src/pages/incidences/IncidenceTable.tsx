@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Badge, SeverityBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import shared from '../../styles/shared.module.css'
 import { causeLabels, describeNetwork, displayDate, durationLabel } from '../../model'
 import styles from './Incidences.module.css'
@@ -19,6 +20,12 @@ interface IncidenceTableProps {
     readonly page: number
     readonly lastPage: number
     readonly onPageChange: (page: number) => void
+    /** Siguen llegando páginas del listado: el contador y una nota lo dicen. */
+    readonly loadingMore?: boolean
+    /** Cuántas incidencias se han descargado hasta ahora. */
+    readonly loaded?: number
+    /** Se llama al abrir una fila: quien mira el listado ya está leyendo. */
+    readonly onOpen?: () => void
     /** Catálogo para mostrar nombres; sin él se muestran los identificadores. */
     readonly maps?: TransportMap[]
 }
@@ -32,23 +39,40 @@ export function IncidenceTable({
     page,
     lastPage,
     onPageChange,
+    loadingMore = false,
+    loaded = 0,
+    onOpen,
     maps = [],
 }: IncidenceTableProps) {
     return (
         <Card flush>
             <div className={`${shared.split} ${styles.heading}`}>
                 <h2>{title}</h2>
-                <Badge>{filteredCount} de {total} incidencias</Badge>
+                <Badge>{filteredCount} de {total} incidencias{loadingMore ? ' (cargando)' : ''}</Badge>
             </div>
 
             {filterNote && <p className={styles.note}>Solo se muestran las incidencias de {filterNote}.</p>}
 
-            {filteredCount === 0 ? (
+            {loadingMore && (
+                <p className={styles.note} role="status">
+                    Cargando el resto de incidencias… ({loaded} hasta ahora)
+                </p>
+            )}
+
+            {filteredCount === 0 && loadingMore && (
+                <Loading label="Buscando incidencias…">
+                    <TableRowsSkeleton />
+                </Loading>
+            )}
+
+            {filteredCount === 0 && !loadingMore && (
                 <div className={styles.empty}>
                     <h3>No hay incidencias para esta consulta</h3>
                     <p>Prueba otros filtros o actualiza el listado.</p>
                 </div>
-            ) : (
+            )}
+
+            {filteredCount > 0 && (
                 <>
                     <div className={styles.scroll}>
                         <table className={styles.table}>
@@ -68,7 +92,7 @@ export function IncidenceTable({
                                     return (
                                     <tr key={row.id}>
                                         <td data-label="Incidencia">
-                                            <Link className={styles.name} to={`/incidencias/${row.id}`}>
+                                            <Link className={styles.name} to={`/incidencias/${row.id}`} onClick={onOpen}>
                                                 {row.description.name}
                                             </Link>
                                             <small>{causeLabels[row.classification.cause]}</small>
@@ -100,6 +124,21 @@ export function IncidenceTable({
                     </nav>
                 </>
             )}
+        </Card>
+    )
+}
+
+/** La tabla mientras llega la primera página: el título ya está y las filas son un esqueleto. */
+export function IncidenceTableSkeleton({ title }: { readonly title: string }) {
+    return (
+        <Card flush>
+            <div className={`${shared.split} ${styles.heading}`}>
+                <h2>{title}</h2>
+            </div>
+
+            <Loading label="Cargando incidencias…">
+                <TableRowsSkeleton />
+            </Loading>
         </Card>
     )
 }

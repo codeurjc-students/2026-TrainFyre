@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 
 import { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes, severityLabels } from '../../model'
 import { SeverityMark } from './SeverityMark'
@@ -12,6 +12,8 @@ interface NetworkDiagramProps {
     readonly statuses: LineStatus[]
     /** Líneas del usuario. Vacío: todas se dibujan con el mismo énfasis. */
     readonly mine: ReadonlySet<number>
+    /** Aún no se conoce el estado de las líneas: carriles y placas en gris, sin afirmar nada. */
+    readonly neutral?: boolean
 }
 
 const STROKE_STRONG = 14
@@ -40,13 +42,22 @@ function toneStyle(severity: Severity): CSSProperties {
     }
 }
 
+/** Lo que dice el esquema de las líneas con incidencia, o que aún no se sabe. */
+function summaryOf(neutral: boolean, affected: LineStatus[]): string {
+    if (neutral) return ' Todavía se está cargando el estado de las líneas.'
+    if (!affected.length) return ' Ninguna línea tiene incidencias vigentes.'
+
+    return ` Con incidencia: ${affected.map(status => `${status.line.shortName} (${severityLabels[status.severity!].toLowerCase()})`).join(', ')}.`
+}
+
 interface PlateProps {
     readonly at: Point
     readonly status: LineStatus
+    readonly neutral: boolean
 }
 
 /** Placa con el código de la línea; se repite en los dos extremos del carril. */
-function Plate({ at, status }: PlateProps) {
+function Plate({ at, status, neutral }: PlateProps) {
     const { line } = status
 
     return (
@@ -58,9 +69,9 @@ function Plate({ at, status }: PlateProps) {
                 width={PLATE_WIDTH}
                 height={PLATE_HEIGHT}
                 rx="11"
-                fill={`#${line.color}`}
+                fill={neutral ? 'var(--line-strong)' : `#${line.color}`}
             />
-            <text className={styles.code} x={at.x} y={at.y + 9} textAnchor="middle" fill={`#${line.textColor}`}>
+            <text className={styles.code} x={at.x} y={at.y + 9} textAnchor="middle" fill={neutral ? 'var(--ink)' : `#${line.textColor}`}>
                 {line.shortName}
             </text>
         </g>
@@ -73,10 +84,12 @@ interface LaneViewProps {
     readonly strong: boolean
     /** Posición de la línea: escalona la animación de entrada. */
     readonly index: number
+    readonly neutral: boolean
 }
 
-function LaneView({ status, lane, strong, index }: LaneViewProps) {
-    const { line, severity } = status
+function LaneView({ status, lane, strong, index, neutral }: LaneViewProps) {
+    const { line } = status
+    const severity = neutral ? undefined : status.severity
     const tone = severity ? TONES[severity] : undefined
 
     return (
@@ -97,13 +110,13 @@ function LaneView({ status, lane, strong, index }: LaneViewProps) {
                 pathLength="1"
                 style={{ ['--i' as string]: index }}
                 className={styles.track}
-                stroke={strong ? `#${line.color}` : 'var(--line-strong)'}
-                strokeWidth={strong ? STROKE_STRONG : STROKE_FAINT}
-                opacity={strong ? 1 : 0.7}
+                stroke={strong && !neutral ? `#${line.color}` : 'var(--line-strong)'}
+                strokeWidth={strong || neutral ? STROKE_STRONG : STROKE_FAINT}
+                opacity={strong || neutral ? 1 : 0.7}
             />
 
-            <Plate at={lane.plate} status={status} />
-            <Plate at={lane.endPlate} status={status} />
+            <Plate at={lane.plate} status={status} neutral={neutral} />
+            <Plate at={lane.endPlate} status={status} neutral={neutral} />
 
             {severity && (
                 <g
@@ -130,19 +143,20 @@ function LaneView({ status, lane, strong, index }: LaneViewProps) {
  * Esquema de líneas: las del usuario en grueso y con su color, el resto atenuado.
  * Es un complemento visual: el veredicto de cada línea está también escrito en su panel.
  */
-export function NetworkDiagram({ name, statuses, mine }: NetworkDiagramProps) {
+export function NetworkDiagram({ name, statuses, mine, neutral = false }: NetworkDiagramProps) {
     const id = useId()
+    // Si el esquema nació en gris y el estado llega después, las marcas aparecen sin esperar al trazo.
+    const [startedNeutral] = useState(neutral)
+    const late = startedNeutral && !neutral
     const layout = layoutLanes(statuses.length)
-    const affected = statuses.filter(status => status.severity)
+    const affected = neutral ? [] : statuses.filter(status => status.severity)
     const emphasizeAll = mine.size === 0
-    const worst = affected.length
-        ? ` Con incidencia: ${affected.map(status => `${status.line.shortName} (${severityLabels[status.severity!].toLowerCase()})`).join(', ')}.`
-        : ' Ninguna línea tiene incidencias vigentes.'
+    const worst = summaryOf(neutral, affected)
 
     return (
         <div className={styles.frame} role="group" aria-label={`Esquema de ${name}`}>
             <svg
-                className={styles.svg}
+                className={`${styles.svg}${late ? ` ${styles.late}` : ''}`}
                 viewBox={`0 0 ${DIAGRAM_WIDTH} ${layout.height}`}
                 role="img"
                 aria-labelledby={`${id}-title`}
@@ -158,6 +172,7 @@ export function NetworkDiagram({ name, statuses, mine }: NetworkDiagramProps) {
                         lane={layout.lanes[index]}
                         strong={emphasizeAll || mine.has(status.line.id)}
                         index={index}
+                        neutral={neutral}
                     />
                 ))}
             </svg>

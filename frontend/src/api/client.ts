@@ -106,6 +106,9 @@ export const api = {
     },
 }
 
+/** Una página del listado de incidencias. */
+export const loadIncidencePage = fetchPage
+
 async function fetchPage(
     page: number,
     signal: AbortSignal,

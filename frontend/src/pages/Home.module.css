@@ -14,6 +14,12 @@
     margin: 0 0 var(--space-2);
     font-size: var(--text-lg);
     font-weight: 700;
+    /* Dos líneas en pantallas estrechas, una en las anchas: así el texto no mueve nada al llegar. */
+    min-height: 4rem;
+}
+
+@media (min-width: 640px) {
+    .summary { min-height: 2rem; }
 }
 
 .meta {

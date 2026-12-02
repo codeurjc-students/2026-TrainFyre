@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LinePicker } from '../../src/components/LinePicker'
-import { StatusBlock } from '../../src/components/StatusBlock'
 import { Badge, SeverityBadge } from '../../src/components/ui/Badge'
 import { Button, ButtonLink } from '../../src/components/ui/Button'
 import { buttonClasses } from '../../src/components/ui/buttonClasses'
 import { Card } from '../../src/components/ui/Card'
+import { Bar, Loading } from '../../src/components/ui/Skeleton'
 import { clearMapCache, getMap } from '../../src/api'
 import { loadMap } from '../../src/api/client'
 import { useResource } from '../../src/hooks/useResource'
@@ -224,10 +224,10 @@ describe('piezas de interfaz', () => {
     })
 
     it('muestra una etiqueta neutra y un estado de carga anunciado', () => {
-        render(<><Badge>MVP</Badge><StatusBlock card>Cargando…</StatusBlock><StatusBlock>Otro</StatusBlock></>)
+        render(<><Badge>MVP</Badge><Loading label="Cargando…"><Bar /></Loading></>)
 
         expect(screen.getByText('MVP')).toBeInTheDocument()
         expect(screen.getByText('Cargando…')).toBeInTheDocument()
-        expect(screen.getByText('Otro')).toBeInTheDocument()
+        expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
     })
 })

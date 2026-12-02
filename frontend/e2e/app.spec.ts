@@ -485,3 +485,102 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     expect(detailOf(ids[0])).toBe(1)
     expect(detailOf(ids[1]) + detailOf(ids[2])).toBe(0)
 })
+
+test.describe('esqueletos de carga', () => {
+    const map = {
+        id: '22222222-2222-4222-8222-222222222201',
+        provider: 'seed',
+        externalId: '1',
+        name: 'Metro',
+        timezone: 'Europe/Madrid',
+        country: 'ES',
+        website: null,
+        lastUpdatedAt: '2026-10-02T00:00:00Z',
+    }
+    const lines = [
+        { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
+        { id: 6, externalId: '106', shortName: 'L6', longName: 'Línea 6: Circular', type: 'METRO', color: '9A9A9A', textColor: 'FFFFFF' },
+    ]
+    const delay = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+    async function slowRoutes(page: import('@playwright/test').Page, { mapMs, incidenceMs }: { mapMs: number, incidenceMs: number }) {
+        await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(reply({ content: [map], page: 0, hasNext: false })))
+        await page.route(`${API_ORIGIN}${API_PATH}/maps/${map.id}`, async route => {
+            await wait(mapMs)
+            await route.fulfill(reply({ ...map, lines })).catch(() => undefined)
+        })
+        await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, async route => {
+            await wait(incidenceMs)
+            await route.fulfill(reply({ content: [delay], page: 0, size: 100, totalElements: 1 })).catch(() => undefined)
+        })
+    }
+
+    test('Inicio muestra su esqueleto sin mover la cabecera y colorea el esquema cuando llegan las incidencias', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 900, incidenceMs: 1800 })
+        await page.goto('/')
+
+        const title = page.getByRole('heading', { name: 'Estado de la red', level: 1 })
+
+        await expect(title).toBeVisible()
+        const before = await title.boundingBox()
+
+        // Pasados 200 ms, el esqueleto de paneles y de esquema es visible y avisa a los lectores de pantalla.
+        await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]').first()).toBeVisible()
+        await expect(page.getByText('Cargando las líneas…')).toBeAttached()
+
+        // Llega el mapa: el esquema se dibuja en gris, sin afirmar nada del estado.
+        await expect(page.getByRole('img', { name: /Todavía se está cargando el estado/ })).toBeVisible()
+        await expect(page.getByRole('article')).toHaveCount(0)
+
+        // Llegan las incidencias: se colorea y aparecen los paneles.
+        await expect(page.getByRole('article', { name: 'Línea L6' })).toBeVisible()
+        await expect(page.getByRole('img', { name: /Con incidencia: L6 \(moderada\)/ })).toBeVisible()
+
+        const after = await title.boundingBox()
+
+        expect(after?.y).toBe(before?.y)
+        expect(after?.x).toBe(before?.x)
+    })
+
+    test('con movimiento reducido el esqueleto queda quieto', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
+        await page.goto('/')
+
+        const shapes = page.locator('[aria-busy="true"] [aria-hidden="true"]').first()
+
+        await expect(shapes).toBeVisible()
+        expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
+    })
+
+    test('con movimiento normal el esqueleto pulsa con opacidad', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
+        await page.goto('/')
+
+        const shapes = page.locator('[aria-busy="true"] [aria-hidden="true"]').first()
+
+        await expect(shapes).toBeVisible()
+        expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toMatch(/pulse/)
+    })
+
+    test('una carga rápida no muestra esqueleto', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 0, incidenceMs: 0 })
+        await page.goto('/')
+
+        await expect(page.getByRole('article', { name: 'Línea L6' })).toBeVisible()
+        await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]')).toHaveCount(0)
+    })
+})

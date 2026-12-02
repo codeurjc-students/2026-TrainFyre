@@ -41,7 +41,15 @@ export {
     subscriptionPatch,
 } from './subscription'
 export { readIdentity, tokenDeadline } from './identity'
-export { describeFilter, filterIncidences, normalizeIncidence } from './incidence'
+export {
+    EMPTY_STREAM,
+    appendIncidencePage,
+    describeFilter,
+    filterIncidences,
+    mergeOrder,
+    normalizeIncidence,
+} from './incidence'
+export type { IncidenceStream } from './incidence'
 export {
     INSTANT_WINDOW_HOURS,
     bySeverity,

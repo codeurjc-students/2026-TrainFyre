@@ -1,11 +1,12 @@
 export { getAvatarVersion, subscribeAvatar } from './avatarSync'
 export { login, validateUser } from './auth'
-export { api, loadIncidence, loadIncidences, loadMap, loadMapBySource, loadMapSummaryPage } from './client'
+export { api, loadIncidence, loadIncidencePage, loadIncidences, loadMap, loadMapBySource, loadMapSummaryPage } from './client'
 export {
     CACHE_TTL_MS,
     cachedLine,
     cachedLineBySource,
     cachedMap,
+    cachedMapBySource,
     catalogComplete,
     catalogSnapshot,
     clearMapCache,

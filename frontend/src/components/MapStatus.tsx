@@ -1,5 +1,5 @@
 import { Notice } from './Notice'
-import { StatusBlock } from './StatusBlock'
+import { Loading, PlatesSkeleton } from './ui/Skeleton'
 import { Button } from './ui/Button'
 
 interface MapStatusProps {
@@ -21,5 +21,5 @@ export function MapStatus({ mapId, resource }: MapStatusProps) {
         )
     }
 
-    return resource.loading ? <StatusBlock>Cargando las líneas…</StatusBlock> : null
+    return resource.loading ? <Loading label="Cargando las líneas…"><PlatesSkeleton /></Loading> : null
 }

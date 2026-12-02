@@ -13,6 +13,7 @@ import { SubscriptionsSection } from '../../src/pages/account/SubscriptionsSecti
 import { IncidenceEditor } from '../../src/pages/incidences/IncidenceEditor'
 import { IncidencePage } from '../../src/pages/incidences/IncidencePage'
 import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
+import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
 import { UserPage } from '../../src/pages/account/UserPage'
 import { Access } from '../../src/pages/Access'
@@ -23,11 +24,12 @@ import { emptyFilters } from '../../src/model'
 
 import type { Incidence, Subscription, UserDetails } from '../../src/model'
 import { render } from './render'
-import { resourceData } from './resources'
+import { incidenceStream, resourceData } from './resources'
 
 vi.mock('../../src/hooks/useResource', () => ({
     useResource: vi.fn(),
 }))
+vi.mock('../../src/hooks/useIncidences', () => ({ useIncidences: vi.fn() }))
 
 const resource = vi.mocked(useResource)
 const id = '00000000-0000-4000-8000-000000000001'
@@ -55,6 +57,7 @@ const incidence: Incidence = {
 }
 
 beforeEach(() => {
+    vi.mocked(useIncidences).mockReturnValue(incidenceStream())
     resource.mockImplementation(((key: string) => ({
         data: resourceData(key, undefined),
         error: '',
@@ -249,6 +252,7 @@ describe('páginas de cuenta y administración', () => {
 describe('páginas de incidencias', () => {
     it('renderiza listado, editor y detalle', () => {
         loaded([incidence])
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
 
         render(
             <>
@@ -269,6 +273,7 @@ describe('páginas de incidencias', () => {
     })
 
     it('muestra el estado de error de las páginas', () => {
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ error: 'No disponible' }))
         resource.mockReturnValue({
             data: undefined,
             error: 'No disponible',
@@ -339,7 +344,7 @@ describe('páginas de incidencias', () => {
             ...incidence,
             id: `00000000-0000-4000-8000-${String(index + 10).padStart(12, '0')}`,
         }))
-        loaded(many)
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: many }))
 
         render(<IncidenceList />)
 

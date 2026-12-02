@@ -118,6 +118,13 @@ export function cachedMap(id: string): TransportMap | undefined {
     return alive(maps.get(id))
 }
 
+/** El mapa completo de ese origen (proveedor e id externo) si está en memoria y no ha caducado. */
+export function cachedMapBySource(provider: string, externalId: string): TransportMap | undefined {
+    const id = alive(sources.get(sourceKey(provider, externalId)))
+
+    return id ? cachedMap(id) : undefined
+}
+
 /** La línea con ese identificador numérico, si alguno de sus mapas está en memoria. */
 export function cachedLine(id: number): NetworkLine | undefined {
     return alive(linesById.get(id))?.line

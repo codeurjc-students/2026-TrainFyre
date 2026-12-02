@@ -6,7 +6,7 @@ import { MapCatalog } from '../../components/MapCatalog'
 import { MapSearch } from '../../components/MapSearch'
 import { MapStatus } from '../../components/MapStatus'
 import { Notice } from '../../components/Notice'
-import { StatusBlock } from '../../components/StatusBlock'
+import { FieldSkeleton, Loading } from '../../components/ui/Skeleton'
 import { useMap, useMapSummaries, useNetworksOf } from '../../hooks/useMapCatalog'
 import shared from '../../styles/shared.module.css'
 
@@ -184,7 +184,7 @@ export function NetworkFields({ initial }: NetworkFieldsProps) {
     const catalog = useMapSummaries()
     const initialMaps = useNetworksOf(initial ? [initial] : [])
 
-    if (initial && initialMaps.loading) return <StatusBlock>Cargando los mapas…</StatusBlock>
+    if (initial && initialMaps.loading) return <Loading label="Cargando los mapas…"><FieldSkeleton /></Loading>
 
     return (
         <MapCatalog

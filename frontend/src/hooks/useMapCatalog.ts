@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 import {
     cachedLine,
+    cachedMap,
+    cachedMapBySource,
     catalogComplete,
     catalogSnapshot,
     getMap,
@@ -30,17 +32,25 @@ export function useMapSummaries() {
 
     return {
         ...resource,
+        // Con el listado ya en memoria no hay estado de carga: se muestra al instante.
+        loading: resource.loading && grown.length === 0,
         data: data as TransportMapSummary[] | undefined,
         loadingMore: Boolean(data) && !complete && !resource.error,
     }
 }
 
-/** Un mapa con sus líneas; sin `id` no hay nada que cargar. Se pide una vez y queda en la caché. */
+/**
+ * Un mapa con sus líneas; sin `id` no hay nada que cargar. Se pide una vez y queda en la caché: si ya
+ * está en memoria se devuelve en el primer render, sin pasar por el estado de carga.
+ */
 export function useMap(id: string | undefined) {
-    return useResource(
+    const resource = useResource(
         id ? `map:${id}` : 'map:none',
         () => (id ? getMap(id) : Promise.resolve(undefined)),
     )
+    const hit = id ? cachedMap(id) : undefined
+
+    return hit && !resource.data ? { ...resource, data: hit, loading: false } : resource
 }
 
 function networkKey(networks: readonly AffectedNetwork[]): string {
@@ -53,8 +63,7 @@ function networkKey(networks: readonly AffectedNetwork[]): string {
  */
 export function useNetworksOf(networks: readonly AffectedNetwork[]) {
     const key = networkKey(networks)
-
-    return useResource(`network:${key}`, async () => {
+    const resource = useResource(`network:${key}`, async () => {
         const unique = new Map(networks.map(network => [`${network.provider}/${network.mapExternalId}`, network]))
         const settled = await Promise.allSettled(
             [...unique.values()].map(network => getMapBySource(network.provider, network.mapExternalId)),
@@ -62,6 +71,11 @@ export function useNetworksOf(networks: readonly AffectedNetwork[]) {
 
         return settled.flatMap(result => (result.status === 'fulfilled' ? [result.value] : [])) as TransportMap[]
     })
+    const hits = [...new Map(networks.map(network => [`${network.provider}/${network.mapExternalId}`, network])).values()]
+        .map(network => cachedMapBySource(network.provider, network.mapExternalId))
+
+    // Si todos los mapas ya están en memoria, los nombres están disponibles en el primer render.
+    return hits.every(Boolean) ? { ...resource, data: hits as TransportMap[], loading: false } : resource
 }
 
 /**

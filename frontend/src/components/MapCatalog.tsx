@@ -1,5 +1,5 @@
 import { Notice } from './Notice'
-import { StatusBlock } from './StatusBlock'
+import { FieldSkeleton, Loading } from './ui/Skeleton'
 import { Button } from './ui/Button'
 
 import type { ReactNode } from 'react'
@@ -22,7 +22,7 @@ interface MapCatalogProps {
 
 /** Resuelve la carga del listado de mapas para quien lo necesite: cargando, error o resultado. */
 export function MapCatalog({ catalog, children, fallback }: MapCatalogProps) {
-    if (catalog.loading) return <StatusBlock>Cargando los mapas…</StatusBlock>
+    if (catalog.loading) return <Loading label="Cargando los mapas…"><FieldSkeleton /></Loading>
 
     if (catalog.error) {
         return (

@@ -1,7 +1,7 @@
 import { api, updateCurrentUser } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
-import { StatusBlock } from '../../components/StatusBlock'
+import { AccountSkeleton, Loading } from '../../components/ui/Skeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { useAuth } from '../../hooks/useAuth'
@@ -43,7 +43,14 @@ export function UserPage({ id = 'me' }: UserPageProps) {
         },
     )
 
-    if (resource.loading) return <StatusBlock>Cargando cuenta…</StatusBlock>
+    if (resource.loading) {
+        return (
+            <Loading label="Cargando cuenta…">
+                <AccountSkeleton />
+            </Loading>
+        )
+    }
+
     if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
     if (!resource.data) return null
 

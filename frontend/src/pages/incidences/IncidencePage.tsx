@@ -4,10 +4,10 @@ import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
-import { StatusBlock } from '../../components/StatusBlock'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { IncidenceDetailSkeleton, InlineSkeleton, Loading } from '../../components/ui/Skeleton'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { useResource } from '../../hooks/useResource'
@@ -35,12 +35,14 @@ interface IncidencePageProps {
 interface IncidenceDetailProps {
     readonly item: Incidence
     readonly maps: TransportMap[]
+    /** Los nombres del mapa y de las líneas aún no han llegado. */
+    readonly namesLoading?: boolean
     /** Solo para administración: acciones y el identificador, que no le sirve a un viajero. */
     readonly actions?: ReactNode
     readonly identifier?: string
 }
 
-function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailProps) {
+function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier }: IncidenceDetailProps) {
     const network = describeNetwork(item.affectedNetwork, maps)
 
     const { severity } = item.classification
@@ -58,7 +60,9 @@ function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailPro
                     {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
                 </div>
                 <div className={styles.lines}>
-                    {network.lines.map(({ externalId, label, line }) => (
+                    {network.lines.map(({ externalId, label, line }) => namesLoading ? (
+                        <InlineSkeleton key={externalId} width="3rem" />
+                    ) : (
                         <span
                             className={styles.lineTag}
                             key={externalId}
@@ -76,7 +80,7 @@ function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailPro
                 <p className={shared.preserve}>{item.description.summary}</p>
                 <dl className={styles.facts}>
                     {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
-                    <dt>Red</dt><dd>{network.mapName}</dd>
+                    <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
                     <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
                     <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
@@ -95,7 +99,14 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     )
     const network = useNetworksOf(resource.data ? [resource.data.affectedNetwork] : [])
 
-    if (resource.loading) return <StatusBlock>Cargando incidencia…</StatusBlock>
+    if (resource.loading) {
+        return (
+            <Loading label="Cargando incidencia…">
+                <IncidenceDetailSkeleton />
+            </Loading>
+        )
+    }
+
     if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
     if (!resource.data) return null
 
@@ -122,6 +133,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
                 <IncidenceDetail
                     item={item}
                     maps={network.data ?? []}
+                    namesLoading={network.loading}
                     identifier={admin ? id : undefined}
                     actions={admin ? (
                         <>

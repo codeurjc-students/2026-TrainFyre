@@ -1,35 +1,72 @@
 import { useState } from 'react'
 
-import { clearMapCache, loadIncidences } from '../../api'
+import { clearMapCache } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
-import { StatusBlock } from '../../components/StatusBlock'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { useIsAdmin } from '../../hooks/useAuth'
+import { useIncidences } from '../../hooks/useIncidences'
 import { useMap, useMapSummaries, useNetworksOf } from '../../hooks/useMapCatalog'
-import { useResource } from '../../hooks/useResource'
 import { LOCAL_ZONE } from '../../lib/browser'
 import shared from '../../styles/shared.module.css'
-import { byRecent, bySeverityThenRecent, describeFilter, emptyFilters, filterIncidences, isActive } from '../../model'
+import {
+    byRecent,
+    bySeverityThenRecent,
+    describeFilter,
+    emptyFilters,
+    filterIncidences,
+    isActive,
+    mergeOrder,
+} from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
-import { IncidenceTable } from './IncidenceTable'
+import { IncidenceTable, IncidenceTableSkeleton } from './IncidenceTable'
 
-import type { Filters } from '../../model'
+import type { Filters, Incidence } from '../../model'
 
 const PAGE_LENGTH = 10
 
+interface Ordered {
+    readonly query: string
+    readonly ids: string[]
+}
+
+/**
+ * Las incidencias que se ven, ordenadas. Mientras llegan más páginas, el orden se recalcula; pero si
+ * alguien ya ha tocado filtros, vista o página, lo que se ve conserva su sitio y lo nuevo va detrás.
+ */
+function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, onlyActive: boolean, interacted: boolean) {
+    const [now] = useState(() => new Date())
+    const [shown, setShown] = useState<Ordered>({ query: '', ids: [] })
+    const matching = filterIncidences([...rows], filters)
+    const candidates = onlyActive ? matching.filter(item => isActive(item, now)) : matching
+    const query = JSON.stringify([filters, onlyActive])
+    const sameQuery = shown.query === query
+    const ordered = mergeOrder(
+        sameQuery ? shown.ids : [],
+        candidates,
+        onlyActive ? bySeverityThenRecent : byRecent,
+        interacted && sameQuery,
+    )
+    const ids = ordered.map(item => item.id)
+
+    if (!sameQuery || ids.length !== shown.ids.length || ids.some((id, index) => id !== shown.ids[index])) {
+        setShown({ query, ids })
+    }
+
+    return ordered
+}
+
 export function IncidenceList() {
     const admin = useIsAdmin()
-    const resource = useResource('incidences', loadIncidences)
+    const stream = useIncidences()
     const [filters, setFilters] = useState<Filters>({ ...emptyFilters })
     const [page, setPage] = useState(0)
     const [onlyActive, setOnlyActive] = useState(true)
-    const [now] = useState(() => new Date())
+    // Cuando alguien ya ha tocado filtros, vista o página, lo que llega después no mueve lo que ve.
+    const [interacted, setInteracted] = useState(false)
+    const filtered = useOrderedIncidences(stream.rows, filters, onlyActive, interacted)
 
-    const matching = filterIncidences(resource.data ?? [], filters)
-    const filtered = [...(onlyActive ? matching.filter(item => isActive(item, now)) : matching)]
-        .sort(onlyActive ? bySeverityThenRecent : byRecent)
     const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_LENGTH) - 1)
     const currentPage = Math.min(page, lastPage)
     const visible = filtered.slice(currentPage * PAGE_LENGTH, (currentPage + 1) * PAGE_LENGTH)
@@ -37,38 +74,54 @@ export function IncidenceList() {
     const network = useNetworksOf(visible.map(row => row.affectedNetwork))
     const summaries = useMapSummaries()
     const filterMap = useMap(summaries.data?.find(map => map.externalId === filters.map)?.id)
+    const title = onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'
 
     function change<K extends keyof Filters>(key: K, value: Filters[K]) {
         setFilters(previous => ({ ...previous, [key]: value }))
         setPage(0)
+        setInteracted(true)
     }
 
     function clear() {
         setFilters({ ...emptyFilters })
         setPage(0)
+        setInteracted(true)
+    }
+
+    function goTo(next: number) {
+        setPage(next)
+        setInteracted(true)
     }
 
     function results() {
-        if (resource.loading) {
-            return <StatusBlock card>Cargando todas las páginas de incidencias…</StatusBlock>
-        }
+        if (stream.loading) return <IncidenceTableSkeleton title={title} />
 
-        if (resource.error) {
-            return <Retry error={resource.error} retry={resource.reload} />
-        }
+        if (stream.error) return <Retry error={stream.error} retry={stream.reload} />
 
         return (
-            <IncidenceTable
-                rows={visible}
-                maps={network.data}
-                total={resource.data?.length ?? 0}
-                title={onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'}
-                filterNote={describeFilter(filters, filterMap.data ? [filterMap.data] : [])}
-                filteredCount={filtered.length}
-                page={currentPage}
-                lastPage={lastPage}
-                onPageChange={setPage}
-            />
+            <>
+                {stream.partialError && (
+                    <>
+                        <Notice error>{stream.partialError}</Notice>
+                        <Button onClick={stream.resume}>Seguir cargando</Button>
+                    </>
+                )}
+
+                <IncidenceTable
+                    rows={visible}
+                    maps={network.data}
+                    total={stream.total}
+                    title={title}
+                    filterNote={describeFilter(filters, filterMap.data ? [filterMap.data] : [])}
+                    filteredCount={filtered.length}
+                    page={currentPage}
+                    lastPage={lastPage}
+                    onPageChange={goTo}
+                    loadingMore={stream.loadingMore}
+                    loaded={stream.rows.length}
+                    onOpen={() => setInteracted(true)}
+                />
+            </>
         )
     }
 
@@ -78,10 +131,10 @@ export function IncidenceList() {
                 title="Incidencias"
                 actions={
                     <>
-                        <Button onClick={() => { setOnlyActive(active => !active); setPage(0) }}>
+                        <Button onClick={() => { setOnlyActive(active => !active); setPage(0); setInteracted(true) }}>
                             {onlyActive ? 'Ver el historial' : 'Ver solo las vigentes'}
                         </Button>
-                        <Button onClick={() => { clearMapCache(); resource.reload() }}>Actualizar</Button>
+                        <Button onClick={() => { clearMapCache(); setInteracted(false); stream.reload() }}>Actualizar</Button>
                         {admin && (
                             <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
                         )}

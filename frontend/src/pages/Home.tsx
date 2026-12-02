@@ -6,7 +6,7 @@ import { MapSearch } from '../components/MapSearch'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkDiagram } from '../components/network/NetworkDiagram'
 import { Notice } from '../components/Notice'
-import { StatusBlock } from '../components/StatusBlock'
+import { DiagramSkeleton, FieldSkeleton, LinePanelsSkeleton, Loading, PendingText } from '../components/ui/Skeleton'
 import { Card } from '../components/ui/Card'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
@@ -19,12 +19,20 @@ import styles from './Home.module.css'
 
 import type { Incidence, LineStatus, Subscription, TransportMap, TransportMapSummary } from '../model'
 
+/** El estado de una carga que llega por su cuenta. */
+interface Zone<T> {
+    readonly data?: T
+    readonly loading: boolean
+    readonly error: string
+    readonly reload: () => void
+}
+
 interface NetworkViewProps {
-    readonly maps: TransportMapSummary[]
-    readonly loadingMore: boolean
-    readonly currentId: string
-    readonly detail: { data?: TransportMap, error: string, reload: () => void }
-    readonly incidences: Incidence[]
+    readonly maps: TransportMapSummary[] | undefined
+    readonly catalog: Zone<TransportMapSummary[]> & { readonly loadingMore: boolean }
+    readonly currentId: string | undefined
+    readonly detail: Zone<TransportMap>
+    readonly incidences: Zone<Incidence[]>
     readonly subscriptions: Subscription[] | undefined
     readonly now: Date
     readonly onChoose: (id: string) => void
@@ -58,15 +66,14 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-interface LinesProps {
-    readonly name: string
+interface PanelListProps {
     readonly statuses: LineStatus[]
     readonly mineIds: ReadonlySet<number>
     readonly signedIn: boolean
 }
 
-/** El estado de las líneas de un mapa: paneles a un lado y esquema al otro. */
-function Lines({ name, statuses, mineIds, signedIn }: LinesProps) {
+/** Las filas de paneles de las líneas, ya conocido su estado. */
+function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
     const affectedOthers = others.filter(status => status.severity)
@@ -74,79 +81,130 @@ function Lines({ name, statuses, mineIds, signedIn }: LinesProps) {
 
     return (
         <>
+            {mine.length > 0 && (
+                <>
+                    <h2>Mis líneas</h2>
+                    <div className={styles.list}>
+                        {mine.map(status => (
+                            <LinePanel key={status.line.id} status={status} compact={!status.severity} />
+                        ))}
+                    </div>
+                </>
+            )}
+
+            {affectedOthers.length > 0 && (
+                <>
+                    <h2>{mine.length > 0 ? 'Otras líneas con incidencias' : 'Líneas con incidencias'}</h2>
+                    <div className={styles.list}>
+                        {affectedOthers.map(status => <LinePanel key={status.line.id} status={status} />)}
+                    </div>
+                </>
+            )}
+
+            {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
+
+            {quiet.length > 0 && (
+                <details className={styles.quiet}>
+                    <summary className={shared.disclosure}>
+                        {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
+                    </summary>
+                    <div className={styles.list}>
+                        {quiet.map(status => <LinePanel key={status.line.id} status={status} compact />)}
+                    </div>
+                </details>
+            )}
+        </>
+    )
+}
+
+interface LinesViewProps {
+    readonly catalog: Zone<TransportMapSummary[]>
+    readonly detail: Zone<TransportMap>
+    readonly incidences: Zone<Incidence[]>
+    readonly statuses: LineStatus[]
+    readonly mineIds: ReadonlySet<number>
+    readonly signedIn: boolean
+}
+
+/**
+ * Paneles a un lado y esquema al otro. Cada zona se pinta en cuanto tiene sus datos: los paneles esperan al
+ * mapa y a las incidencias; el esquema, solo al mapa (en gris hasta conocer el estado). Los esqueletos viven
+ * siempre en el mismo sitio del árbol: al llegar el mapa no se reinician ni se mueve nada.
+ */
+function LinesView({ catalog, detail, incidences, statuses, mineIds, signedIn }: LinesViewProps) {
+    const failure = [catalog, detail].find(zone => zone.error)
+
+    if (failure) return <div className={styles.status}><Retry error={failure.error} retry={failure.reload} /></div>
+
+    const map = detail.data
+    const panelsPending = !map || (!incidences.data && !incidences.error)
+
+    return (
+        <>
             <section className={styles.rail} aria-label="Estado de las líneas">
-                {mine.length > 0 && (
-                    <>
-                        <h2>Mis líneas</h2>
-                        <div className={styles.list}>
-                            {mine.map(status => (
-                                <LinePanel key={status.line.id} status={status} compact={!status.severity} />
-                            ))}
-                        </div>
-                    </>
+                {panelsPending && (
+                    <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
+                        <LinePanelsSkeleton />
+                    </Loading>
                 )}
-
-                {affectedOthers.length > 0 && (
-                    <>
-                        <h2>{mine.length > 0 ? 'Otras líneas con incidencias' : 'Líneas con incidencias'}</h2>
-                        <div className={styles.list}>
-                            {affectedOthers.map(status => <LinePanel key={status.line.id} status={status} />)}
-                        </div>
-                    </>
-                )}
-
-                {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
-
-                {quiet.length > 0 && (
-                    <details className={styles.quiet}>
-                        <summary className={shared.disclosure}>
-                            {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
-                        </summary>
-                        <div className={styles.list}>
-                            {quiet.map(status => <LinePanel key={status.line.id} status={status} compact />)}
-                        </div>
-                    </details>
-                )}
+                {!panelsPending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
+                {!panelsPending && !incidences.error && <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} />}
             </section>
 
             <section className={styles.diagram} aria-label="Esquema de la red">
-                <NetworkDiagram name={name} statuses={bySeverity(statuses)} mine={mineIds} />
+                {map ? (
+                    <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mineIds} neutral={!incidences.data} />
+                ) : (
+                    <Loading label="Cargando el esquema…">
+                        <DiagramSkeleton />
+                    </Loading>
+                )}
             </section>
         </>
     )
 }
 
-function NetworkView({ maps, loadingMore, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
+function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
-
     const map = detail.data
     const mineIds = subscribedLineIds(subscriptions ?? [])
-    const statuses = map ? lineStatuses(map, incidences, now) : []
+    // Hasta que llegan las incidencias no se afirma nada del estado: los estados salen todos sin incidencia
+    // pero el esquema se pinta en gris y los paneles son un esqueleto.
+    const statuses = map ? lineStatuses(map, incidences.data ?? [], now) : []
     const mine = statuses.filter(status => mineIds.has(status.line.id))
-
-    function body() {
-        if (detail.error) return <div className={styles.status}><Retry error={detail.error} retry={detail.reload} /></div>
-        if (!map) return <div className={styles.status}><StatusBlock>Cargando las líneas…</StatusBlock></div>
-
-        return <Lines name={map.name} statuses={statuses} mineIds={mineIds} signedIn={signedIn} />
-    }
+    const failed = catalog.error || detail.error
 
     return (
         <div className={styles.page}>
             <header className={styles.head}>
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
-                {map && <p className={styles.summary}>{summaryOf(mine, statuses, signedIn)}</p>}
+                {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
+                {!failed && (
+                    <p className={styles.summary}>
+                        {map && incidences.data
+                            ? summaryOf(mine, statuses, signedIn)
+                            : <PendingText>Comprobando el estado de las líneas…</PendingText>}
+                    </p>
+                )}
                 <p className={styles.meta}>
                     <span>Actualizado a las {timeLabel(now)}</span>
                     <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
                 </p>
 
-                {maps.length > 1 && (
+                {catalog.loading && (
+                    <div className={styles.chooser}>
+                        <Loading label="Cargando los mapas…">
+                            <FieldSkeleton />
+                        </Loading>
+                    </div>
+                )}
+
+                {maps && maps.length > 1 && (
                     <div className={styles.chooser}>
                         <MapSearch
                             label="Mapa"
                             maps={maps}
-                            loadingMore={loadingMore}
+                            loadingMore={catalog.loadingMore}
                             selectedId={currentId}
                             onSelect={choice => choice && onChoose(choice.id)}
                         />
@@ -154,7 +212,14 @@ function NetworkView({ maps, loadingMore, currentId, detail, incidences, subscri
                 )}
             </header>
 
-            {body()}
+            <LinesView
+                catalog={catalog}
+                detail={detail}
+                incidences={incidences}
+                statuses={statuses}
+                mineIds={mineIds}
+                signedIn={signedIn}
+            />
         </div>
     )
 }
@@ -179,7 +244,7 @@ export function Home() {
     const incidences = useResource('incidences', loadIncidences)
     const [now, setNow] = useState(() => new Date())
     const [chosenId, setChosenId] = useState(rememberedMap)
-    const { catalog, maps, current, waiting } = useChosenMap(chosenId)
+    const { catalog, maps, current } = useChosenMap(chosenId)
     const detail = useMap(current?.id)
 
     function refresh() {
@@ -195,15 +260,7 @@ export function Home() {
         rememberMap(id)
     }
 
-    if (catalog.loading || incidences.loading || (waiting && !current)) {
-        return <StatusBlock>Cargando la red…</StatusBlock>
-    }
-
-    const error = catalog.error || incidences.error
-
-    if (error) return <Retry error={error} retry={refresh} />
-
-    if (!maps?.length || !current || !incidences.data) {
+    if (!catalog.loading && !catalog.error && !maps?.length) {
         return (
             <Card as="section" narrow>
                 <h1>Todavía no hay redes</h1>
@@ -215,10 +272,10 @@ export function Home() {
     return (
         <NetworkView
             maps={maps}
-            loadingMore={catalog.loadingMore}
-            currentId={current.id}
+            catalog={{ ...catalog, loadingMore: catalog.loadingMore }}
+            currentId={current?.id}
             detail={detail}
-            incidences={incidences.data}
+            incidences={incidences}
             subscriptions={session?.user.alertSubscriptions}
             now={now}
             onChoose={choose}

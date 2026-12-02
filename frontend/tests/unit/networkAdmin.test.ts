@@ -87,9 +87,21 @@ describe('países y zonas horarias', () => {
         }
     })
 
+    it('siempre ofrece UTC, aunque el navegador no la liste', () => {
+        const original = Object.getOwnPropertyDescriptor(Intl, 'supportedValuesOf')
+
+        Object.defineProperty(Intl, 'supportedValuesOf', { value: () => ['Europe/Madrid'], configurable: true })
+
+        try {
+            expect(timeZoneOptions()).toEqual(['Europe/Madrid', 'UTC'])
+        } finally {
+            Object.defineProperty(Intl, 'supportedValuesOf', original!)
+        }
+    })
+
     it('ofrece las zonas horarias del navegador y una sugerencia', () => {
         expect(timeZoneOptions()).toContain('Europe/Madrid')
-        expect(suggestedTimeZone()).toMatch(/\//)
+        expect(suggestedTimeZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
     })
 
     it('si el navegador no sabe listar zonas, ofrece unas pocas conocidas', () => {

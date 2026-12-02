@@ -59,7 +59,10 @@ export const FALLBACK_TIME_ZONES = ['Europe/Madrid', 'Europe/London', 'America/N
 export function timeZoneOptions(): string[] {
     const supported = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone')
 
-    return supported?.length ? supported : [...FALLBACK_TIME_ZONES]
+    const zones = supported?.length ? supported : [...FALLBACK_TIME_ZONES]
+
+    // Los navegadores no listan UTC, pero es la zona de mucha gente y el servidor la acepta.
+    return zones.includes('UTC') ? zones : [...zones, 'UTC']
 }
 
 /** La zona horaria del navegador, como sugerencia al crear un mapa. */

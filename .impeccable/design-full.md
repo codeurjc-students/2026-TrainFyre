@@ -150,7 +150,7 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Flat: hairlines and borders instead of shadows.
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored motion moment, off under reduced motion.
+- One authored brand-motion moment, plus the functional loading pulse of skeletons; both off under reduced motion.
 - Mobile first: panels first, diagram below, bottom navigation.
 
 ## Colors
@@ -264,7 +264,8 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Do** put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.
 - **Do** mark the current tab as a solid ink block that merges with the header rule.
 - **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
-- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
+- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6 over 1.2s, ease-in-out), shown only after 200ms; honour prefers-reduced-motion for both.
+- **Do** load each part of a screen on its own and give it a skeleton with the shape of its final content (flat tinted grey, final radii, no shadow); never claim a state that is not known yet: the diagram draws in neutral grey until the incidences arrive.
 
 ### Don't:
 - **Don't** use shadows.

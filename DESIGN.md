@@ -165,5 +165,5 @@ Do:
 - Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
 - Do put line codes in Overpass 800 on a bordered plate.
 - Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
-- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, and nothing else animated; honour prefers-reduced-motion.
+- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
 Full: .impeccable/design-full.md (read a section when you need its detail)

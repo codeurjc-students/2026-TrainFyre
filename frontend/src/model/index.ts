@@ -69,5 +69,20 @@ export type { LineStatus, NetworkDescription } from './network'
 export { contrastRatio, plateColors } from './color'
 export type { PlateColors } from './color'
 export { normalizeText, searchMaps } from './mapSearch'
+export { countryLabel, countryOptions, findCountry, orderZones, suggestedTimeZone, timeZoneOptions, zonesForCountry } from './countries'
+export type { CountryOption } from './countries'
+export { networkErrorMessage } from './networkErrors'
+export type { NetworkOperation } from './networkErrors'
+export {
+    EMPTY_LINE,
+    contrastNote,
+    isHexColor,
+    lineChanges,
+    normalizeHex,
+    readLine,
+    readMap,
+    valuesOf,
+} from './networkForm'
+export type { LineChanges, LineInput, LineValues, MapInput } from './networkForm'
 export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'

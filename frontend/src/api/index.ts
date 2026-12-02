@@ -19,6 +19,7 @@ export {
 } from './mapCache'
 export { API_BASE_URL } from './config'
 export { ApiError, request } from './http'
+export { networkApi } from './networkWrites'
 export {
     checkSession,
     getAuthState,

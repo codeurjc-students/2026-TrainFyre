@@ -1,7 +1,7 @@
 import { localInput } from './datetime'
 import { isUuid } from './validation'
 
-import type { Filters, Incidence } from './types'
+import type { Filters, Incidence, TransportMap } from './types'
 
 export function normalizeIncidence(raw: Incidence): Incidence {
     if (
@@ -37,11 +37,23 @@ export function filterIncidences(rows: Incidence[], filters: Filters): Incidence
         return (
             (!filters.text || description.includes(filters.text.toLocaleLowerCase('es'))) &&
             (!filters.map || row.affectedNetwork.mapExternalId === filters.map.trim()) &&
-            (!filters.line || row.affectedNetwork.lineExternalIds.includes(filters.line.trim())) &&
+            (!filters.line.length || filters.line.some(line => row.affectedNetwork.lineExternalIds.includes(line))) &&
             (!filters.severity || row.classification.severity === filters.severity) &&
             (!filters.cause || row.classification.cause === filters.cause) &&
             (!filters.from || date >= filters.from) &&
             (!filters.to || date <= filters.to)
         )
     })
+}
+
+/** Qué mapa y qué líneas están filtrando el listado, con nombres; `undefined` si no filtran por red. */
+export function describeFilter(filters: Filters, maps: readonly TransportMap[]): string | undefined {
+    const map = maps.find(candidate => candidate.externalId === filters.map)
+    const lines = filters.line.map(id => map?.lines.find(line => line.externalId === id)?.shortName ?? id)
+    const mapName = filters.map ? (map?.name ?? `Mapa ${filters.map}`) : undefined
+    const lineText = lines.length === 1 ? `línea ${lines[0]}` : `líneas ${lines.join(', ')}`
+
+    if (mapName && lines.length) return `${mapName}, ${lineText}`
+
+    return mapName ?? (lines.length ? lineText.replace(/^./, first => first.toUpperCase()) : undefined)
 }

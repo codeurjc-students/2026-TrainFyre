@@ -17,3 +17,22 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
         reader.readAsDataURL(blob)
     })
 }
+
+const MAP_KEY = 'trainfyre.map'
+
+/** Último mapa que eligió el usuario en Inicio, si el navegador deja guardarlo. */
+export function rememberedMap(): string | undefined {
+    try {
+        return localStorage.getItem(MAP_KEY) ?? undefined
+    } catch {
+        return undefined
+    }
+}
+
+export function rememberMap(id: string): void {
+    try {
+        localStorage.setItem(MAP_KEY, id)
+    } catch {
+        // Es solo una comodidad: sin almacenamiento, se vuelve al primer mapa.
+    }
+}

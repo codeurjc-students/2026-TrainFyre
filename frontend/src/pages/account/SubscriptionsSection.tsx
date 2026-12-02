@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 
-import { api, loadNetwork, notify } from '../../api'
+import { api, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { useResource } from '../../hooks/useResource'
+import { useLineLabels } from '../../hooks/useMapCatalog'
 import {
     clock,
     dayLabels,
@@ -17,7 +17,7 @@ import shared from '../../styles/shared.module.css'
 import styles from './Account.module.css'
 import { SubscriptionEditor } from './SubscriptionEditor'
 
-import type { NetworkLine, Subscription, UserDetails } from '../../model'
+import type { Subscription, UserDetails } from '../../model'
 
 interface SubscriptionsSectionProps {
     readonly id: string
@@ -43,10 +43,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     const [editing, setEditing] = useState<Subscription>()
     const editor = useRef<HTMLDivElement>(null)
     const keyed = withKeys(user.alertSubscriptions)
-    const network = useResource('network', loadNetwork)
-    const linesById = new Map<number, NetworkLine>(
-        (network.data ?? []).flatMap(map => map.lines).map(line => [line.id, line]),
-    )
+    const lineOf = useLineLabels(user.alertSubscriptions.flatMap(subscription => subscription.lines))
 
     function edit(subscription: Subscription) {
         setEditing(subscription)
@@ -106,7 +103,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                         <h3 className="sr-only">Alerta de {subscription.lines.length} líneas</h3>
                         <div className={styles.tags}>
                             {subscription.lines.map(lineId => {
-                                const line = linesById.get(lineId)
+                                const line = lineOf(lineId)
 
                                 return line ? (
                                     <span

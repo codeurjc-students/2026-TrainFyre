@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { blobToDataUrl } from '../../src/lib/browser'
+import { blobToDataUrl, rememberMap, rememberedMap } from '../../src/lib/browser'
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -47,5 +47,27 @@ describe('blobToDataUrl', () => {
         vi.stubGlobal('FileReader', FailingReader)
 
         await expect(blobToDataUrl(new Blob(['x']))).rejects.toThrow(message)
+    })
+})
+
+describe('mapa recordado', () => {
+    it('guarda y recupera el último mapa elegido', () => {
+        localStorage.clear()
+
+        expect(rememberedMap()).toBeUndefined()
+
+        rememberMap('abc')
+
+        expect(rememberedMap()).toBe('abc')
+    })
+
+    it('funciona sin almacenamiento: no recuerda nada y no falla', () => {
+        vi.stubGlobal('localStorage', {
+            getItem: () => { throw new Error('bloqueado') },
+            setItem: () => { throw new Error('bloqueado') },
+        })
+
+        expect(rememberedMap()).toBeUndefined()
+        expect(() => rememberMap('abc')).not.toThrow()
     })
 })

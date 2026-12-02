@@ -370,3 +370,118 @@ test('el inicio muestra el estado de las líneas y el esquema de la red', async 
     await l6.getByRole('link', { name: /Ver incidencia/ }).click()
     await expect(page).toHaveURL(new RegExp(`/incidencias/${INCIDENCE_ID}$`))
 })
+
+test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ page }) => {
+    const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
+    const metro = { ...base, id: '22222222-2222-4222-8222-222222222201', externalId: '1', name: 'Metro de Madrid' }
+    const buses = { ...base, id: '22222222-2222-4222-8222-222222222202', externalId: '2', name: 'Autobuses urbanos' }
+    const detail = (map: typeof metro, code: string) => ({
+        ...map,
+        lines: [{ id: 1, externalId: '101', shortName: code, longName: `Línea ${code}: Norte - Sur`, type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' }],
+    })
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(
+        reply({ content: [metro, buses], page: 0, hasNext: false }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${metro.id}`, route => route.fulfill(reply(detail(metro, 'L1'))))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${buses.id}`, route => route.fulfill(reply(detail(buses, '27'))))
+    const delayOn = (mapExternalId: string, id: string) => ({
+        id,
+        affectedNetwork: { provider: 'seed', mapExternalId, lineExternalIds: ['101'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({
+            content: [delayOn('1', '00000000-0000-4000-8000-0000000000a1'), delayOn('2', '00000000-0000-4000-8000-0000000000a2')],
+            page: 0,
+            size: 100,
+            totalElements: 2,
+        }),
+    ))
+
+    await page.goto('/')
+    await expect(page.getByRole('article', { name: 'Línea L1' })).toBeVisible()
+
+    const search = page.getByRole('combobox', { name: 'Mapa' })
+
+    await search.fill('autobus')
+    await page.getByRole('option', { name: /Autobuses urbanos/ }).click()
+
+    await expect(search).toHaveValue('Autobuses urbanos')
+    await expect(page.getByRole('article', { name: 'Línea 27' })).toBeVisible()
+
+    await page.reload()
+    await expect(search).toHaveValue('Autobuses urbanos')
+})
+
+test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', async ({ page }) => {
+    const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
+    const ids = ['22222222-2222-4222-8222-222222222201', '22222222-2222-4222-8222-222222222202', '22222222-2222-4222-8222-222222222203']
+    const maps = ids.map((id, index) => ({ ...base, id, externalId: String(index + 1), name: `Mapa ${index + 1}` }))
+    const detail = (map: (typeof maps)[number]) => ({
+        ...map,
+        lines: [{ id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '004B8D', textColor: 'FFFFFF' }],
+    })
+    const reply = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: CORS_HEADERS, body: JSON.stringify(body) })
+    const incidence = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 1', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const requests: string[] = []
+
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname
+
+        if (request.method() === 'GET' && path.startsWith(`${API_PATH}/maps`)) requests.push(path)
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(reply({ content: maps, page: 0, hasNext: false })))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/*`, route => {
+        const id = new URL(route.request().url()).pathname.split('/').at(-1)
+        const map = maps.find(item => item.id === id)
+
+        return map ? route.fulfill(reply(detail(map))) : route.fulfill({ status: 404, headers: CORS_HEADERS, body: '{}' })
+    })
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/sources/seed/1`, route => route.fulfill(reply(detail(maps[0]))))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({ content: [incidence], page: 0, size: 100, totalElements: 1 }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences/${INCIDENCE_ID}`, route => route.fulfill(reply(incidence)))
+
+    // Listado: se resuelve solo el mapa de la incidencia visible, por su origen.
+    await page.goto('/incidencias')
+    await expect(page.getByRole('cell', { name: /Mapa 1/ })).toBeVisible()
+
+    const detailOf = (id: string) => requests.filter(path => path === `${API_PATH}/maps/${id}`).length
+    const bySource = () => requests.filter(path => path === `${API_PATH}/maps/sources/seed/1`).length
+
+    expect(bySource()).toBe(1)
+    expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
+
+    // Detalle: el mapa ya está en la caché, no se pide otra vez.
+    await page.getByRole('link', { name: 'Retrasos en la línea 1' }).click()
+    await expect(page.getByRole('heading', { name: /Retrasos en la línea 1/ })).toBeVisible()
+    await expect(page.getByText('Mapa 1', { exact: true })).toBeVisible()
+
+    expect(bySource()).toBe(1)
+    expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
+
+    // Inicio: solo se pide el detalle del mapa que se muestra.
+    await page.goto('/')
+    await expect(page.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Mapa 1')
+
+    expect(detailOf(ids[0])).toBe(1)
+    expect(detailOf(ids[1]) + detailOf(ids[2])).toBe(0)
+})

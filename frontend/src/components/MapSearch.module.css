@@ -1,0 +1,80 @@
+.box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-bottom: var(--space-4);
+}
+
+.anchor { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
+/* La flecha dice que el campo despliega una lista; gira al abrirse. */
+.anchor::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--target) / 2 - 0.45rem);
+    right: var(--space-4);
+    width: 0.6rem;
+    height: 0.6rem;
+    border-right: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.anchor:has([aria-expanded="true"])::after { top: calc(var(--target) / 2 - 0.1rem); transform: rotate(-135deg); }
+
+.anchor input[role="combobox"].input { padding-right: var(--space-7); }
+
+/* El texto elegido al enfocar se resalta en tinta, no en el amarillo de la gravedad. */
+.anchor input[role="combobox"]::selection { background: var(--ink); color: var(--surface); }
+
+.label { font-size: var(--text-sm); font-weight: 700; }
+.hint { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+
+/* En móvil la lista va en el flujo, bajo el campo: no tapa el teclado ni se corta. */
+.dropdown {
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+}
+
+/* En escritorio se despliega sobre el contenido, con el ancho del campo. */
+@media (min-width: 720px) {
+    .dropdown {
+        position: absolute;
+        top: calc(100% + var(--space-1));
+        left: 0;
+        right: 0;
+        z-index: 5;
+    }
+}
+
+.list { margin: 0; padding: 0; list-style: none; max-height: 24rem; overflow-y: auto; }
+
+.option {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--target);
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+}
+
+.option + .option { border-top: 1px solid var(--line); }
+.option[aria-selected="true"] { background: var(--surface-quiet); }
+.option[data-active] { background: var(--ink); color: var(--surface); }
+
+.name { font-weight: 700; overflow-wrap: anywhere; }
+.meta { flex: none; font-size: var(--text-sm); color: var(--muted); }
+.option[data-active] .meta { color: var(--surface); }
+
+.empty, .more {
+    margin: 0;
+    padding: var(--space-3);
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.more { border-top: 1px solid var(--line); }

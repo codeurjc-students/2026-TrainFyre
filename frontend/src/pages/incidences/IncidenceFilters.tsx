@@ -1,4 +1,5 @@
 import { Field } from '../../components/Field'
+import { NetworkFilter } from './NetworkFilter'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { causeLabels, severityLabels } from '../../model'
@@ -9,13 +10,11 @@ import type { Filters } from '../../model'
 
 interface IncidenceFiltersProps {
     readonly filters: Filters
-    readonly onChange: (key: keyof Filters, value: string) => void
+    readonly onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void
     readonly onClear: () => void
-    /** Los identificadores externos son jerga de administración: solo se ofrecen a los admins. */
-    readonly admin?: boolean
 }
 
-export function IncidenceFilters({ filters, onChange, onClear, admin = false }: IncidenceFiltersProps) {
+export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFiltersProps) {
     return (
         <Card>
             <details>
@@ -29,16 +28,9 @@ export function IncidenceFilters({ filters, onChange, onClear, admin = false }: 
                         onChange={event => onChange('text', event.target.value)}
                     />
                 </Field>
-                {admin && (
-                    <>
-                        <Field label="ID externo del mapa">
-                            <input value={filters.map} onChange={event => onChange('map', event.target.value)} />
-                        </Field>
-                        <Field label="ID externo de línea">
-                            <input value={filters.line} onChange={event => onChange('line', event.target.value)} />
-                        </Field>
-                    </>
-                )}
+                <div className={styles.wide}>
+                    <NetworkFilter filters={filters} onChange={onChange} />
+                </div>
                 <Field label="Gravedad">
                     <select value={filters.severity} onChange={event => onChange('severity', event.target.value)}>
                         <option value="">Todas</option>

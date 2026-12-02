@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAuthState, publishSession, logout } from '../../src/api/session'
 import { api } from '../../src/api'
@@ -23,6 +23,7 @@ import { emptyFilters } from '../../src/model'
 
 import type { Incidence, Subscription, UserDetails } from '../../src/model'
 import { render } from './render'
+import { resourceData } from './resources'
 
 vi.mock('../../src/hooks/useResource', () => ({
     useResource: vi.fn(),
@@ -53,6 +54,15 @@ const incidence: Incidence = {
     classification: { severity: 'LOW', cause: 'MAINTENANCE' },
 }
 
+beforeEach(() => {
+    resource.mockImplementation(((key: string) => ({
+        data: resourceData(key, undefined),
+        error: '',
+        loading: false,
+        reload: vi.fn(),
+    })) as typeof useResource)
+})
+
 afterEach(() => {
     cleanup()
     resource.mockReset()
@@ -63,7 +73,7 @@ afterEach(() => {
 /** Todos los recursos devuelven `data`, salvo el catálogo de la red, que llega vacío. */
 function loaded<T>(data: T) {
     resource.mockImplementation(((key: string) => ({
-        data: key === 'network' ? [] : data,
+        data: resourceData(key, data),
         error: '',
         loading: false,
         reload: vi.fn(),
@@ -269,7 +279,8 @@ describe('páginas de incidencias', () => {
             </>,
         )
 
-        expect(screen.getAllByRole('alert')).toHaveLength(2)
+        // La lista de incidencias lleva además el aviso del catálogo de mapas de sus filtros.
+        expect(screen.getAllByRole('alert')).toHaveLength(3)
         expect(screen.getAllByRole('button', { name: 'Volver a cargar' })).toHaveLength(2)
     })
 
@@ -391,6 +402,8 @@ describe('acceso y componentes de filtros', () => {
         const onChange = vi.fn()
         const onClear = vi.fn()
         const user = userEvent.setup()
+
+        loaded([])
 
         render(
             <>

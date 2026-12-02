@@ -183,42 +183,39 @@ export async function loadIncidences(
     }
 }
 
-/** Descarga todas las páginas del listado público de mapas. */
-async function loadMapSummaries(signal: AbortSignal): Promise<TransportMapSummary[]> {
-    const maps: TransportMapSummary[] = []
+/** Una página del listado público de mapas (solo metadatos, sin líneas). */
+export async function loadMapSummaryPage(page: number, signal: AbortSignal): Promise<Slice<TransportMapSummary>> {
+    const slice = await request<Slice<TransportMapSummary>>(
+        `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
+        { signal, public: true },
+    )
 
-    for (let page = 0; ; page++) {
-        const slice = await request<Slice<TransportMapSummary>>(
-            `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
-            { signal, public: true },
-        )
-
-        if (!slice || !Array.isArray(slice.content)) {
-            throw new Error('La API devolvió un listado de mapas no válido.')
-        }
-
-        maps.push(...slice.content)
-
-        if (!slice.hasNext || !slice.content.length) return maps
+    if (!slice || !Array.isArray(slice.content)) {
+        throw new Error('La API devolvió un listado de mapas no válido.')
     }
+
+    return slice
 }
 
-/** Mapas con sus líneas: el catálogo de la red. Lecturas públicas. */
-export async function loadNetwork(signal: AbortSignal): Promise<TransportMap[]> {
-    const summaries = await loadMapSummaries(signal)
+function validMap(map: TransportMap | undefined): TransportMap {
+    if (!map || !Array.isArray(map.lines)) {
+        throw new Error('La API devolvió un mapa sin líneas válidas.')
+    }
 
-    return Promise.all(summaries.map(async summary => {
-        const map = await request<TransportMap>(
-            `${MAPS_PATH}/${encode(summary.id)}`,
-            { signal, public: true },
-        )
+    return map
+}
 
-        if (!map || !Array.isArray(map.lines)) {
-            throw new Error('La API devolvió un mapa sin líneas válidas.')
-        }
+/** Un mapa con sus líneas. Lectura pública. */
+export async function loadMap(id: string, signal: AbortSignal): Promise<TransportMap> {
+    return validMap(await request<TransportMap>(`${MAPS_PATH}/${encode(id)}`, { signal, public: true }))
+}
 
-        return map
-    }))
+/** Un mapa con sus líneas a partir de su origen (proveedor e id externo). Lectura pública. */
+export async function loadMapBySource(provider: string, externalId: string, signal: AbortSignal): Promise<TransportMap> {
+    return validMap(await request<TransportMap>(
+        `${MAPS_PATH}/sources/${encode(provider)}/${encode(externalId)}`,
+        { signal, public: true },
+    ))
 }
 
 export async function loadIncidence(

@@ -175,9 +175,17 @@ describe('Filtros', () => {
             filterIncidences([item, other], {
                 ...emptyFilters,
                 map: 'map-1',
-                line: 'C4',
+                line: ['C4'],
             }),
         ).toEqual([item])
+    })
+
+    it('filtra por cualquiera de las líneas elegidas y no filtra sin líneas', () => {
+        const other = { ...item, id: '00000000-0000-4000-8000-000000000003', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C7'] } }
+        const third = { ...item, id: '00000000-0000-4000-8000-000000000004', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C9'] } }
+
+        expect(filterIncidences([item, other, third], { ...emptyFilters, line: ['C4', 'C7'] })).toEqual([item, other])
+        expect(filterIncidences([item, other, third], { ...emptyFilters, line: [] })).toEqual([item, other, third])
     })
 
     it('busca por descripción y gravedad', () => {

@@ -9,6 +9,8 @@ import { Badge, SeverityBadge } from '../../src/components/ui/Badge'
 import { Button, ButtonLink } from '../../src/components/ui/Button'
 import { buttonClasses } from '../../src/components/ui/buttonClasses'
 import { Card } from '../../src/components/ui/Card'
+import { clearMapCache, getMap } from '../../src/api'
+import { loadMap } from '../../src/api/client'
 import { useResource } from '../../src/hooks/useResource'
 import { severityOrder } from '../../src/model'
 import { render } from './render'
@@ -16,6 +18,10 @@ import { render } from './render'
 import type { TransportMap } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
+vi.mock('../../src/api/client', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api/client')>(),
+    loadMap: vi.fn(),
+}))
 
 const resource = vi.mocked(useResource)
 
@@ -34,14 +40,23 @@ const metro: TransportMap = {
     ],
 }
 
-function catalog(data: TransportMap[] | undefined, options: { loading?: boolean, error?: string } = {}) {
-    resource.mockReturnValue({
-        data,
-        error: options.error ?? '',
-        loading: options.loading ?? false,
-        reload: vi.fn(),
-    })
+interface Settings {
+    readonly loading?: string[]
+    readonly errors?: Record<string, string>
 }
+
+/** Responde a cada recurso por su clave; `settings` simula cargas lentas o errores concretos. */
+function provide(table: Record<string, unknown>, { loading = [], errors = {} }: Settings = {}) {
+    resource.mockImplementation(((key: string) => ({
+        data: table[key],
+        error: errors[key] ?? '',
+        loading: loading.includes(key),
+        reload: vi.fn(),
+    })) as typeof useResource)
+}
+
+const { lines: _lines, ...metroSummary } = metro
+const openMetro = { 'map-summaries': [metroSummary], [`map:${metro.id}`]: metro }
 
 /** Valores que enviaría el formulario con ese nombre. */
 function submitted(container: HTMLElement, name: string): string[] {
@@ -53,56 +68,118 @@ function submitted(container: HTMLElement, name: string): string[] {
 afterEach(() => {
     cleanup()
     resource.mockReset()
+    clearMapCache()
 })
 
+/** Deja el mapa en la caché, como si ya se hubiera cargado en otra pantalla. */
+async function cacheMap(map: TransportMap) {
+    vi.mocked(loadMap).mockResolvedValueOnce(map)
+    await getMap(map.id)
+}
+
 describe('selector de líneas', () => {
-    it('ofrece las líneas por nombre, agrupadas por red, con las suscritas marcadas', () => {
-        catalog([metro])
+    async function chooseMetro(events: ReturnType<typeof userEvent.setup>) {
+        await events.click(screen.getByRole('combobox', { name: 'Mapa' }))
+        await events.click(screen.getByRole('option', { name: /Metro/ }))
+    }
+
+    it('muestra como etiquetas las líneas ya elegidas, con su nombre', async () => {
+        await cacheMap(metro)
+        provide(openMetro)
 
         render(<LinePicker selected={[6]} />)
 
         expect(screen.getByRole('group', { name: 'Líneas que quieres seguir' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Metro' })).toBeInTheDocument()
-        expect(screen.getByRole('checkbox', { name: /L1.*Norte - Sur/ })).not.toBeChecked()
-        expect(screen.getByRole('checkbox', { name: /L6.*Circular/ })).toBeChecked()
+        expect(screen.getByRole('heading', { name: 'Tus líneas (1)' })).toBeInTheDocument()
+        expect(screen.getByText('L6')).toBeInTheDocument()
+        expect(screen.getByText('Circular')).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Quitar la línea L6' })).toBeInTheDocument()
     })
 
-    it('envía los identificadores de las líneas marcadas', async () => {
-        const events = userEvent.setup()
-        catalog([metro])
-
-        const { container } = render(<form><LinePicker selected={[6]} /></form>)
-
-        await events.click(screen.getByRole('checkbox', { name: /L1.*Norte - Sur/ }))
-
-        expect(submitted(container, 'lines')).toEqual(['1', '6'])
-    })
-
-    it('conserva las líneas suscritas que ya no están en el catálogo', () => {
-        catalog([metro])
-
-        const { container } = render(<form><LinePicker selected={[6, 99]} /></form>)
-
-        expect(submitted(container, 'lines')).toEqual(['6', '99'])
-    })
-
-    it('indica la carga del catálogo', () => {
-        catalog(undefined, { loading: true })
+    it('dice que todavía no hay líneas y no pide las de ningún mapa hasta buscarlo', () => {
+        provide(openMetro)
 
         render(<LinePicker selected={[]} />)
 
-        expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
+        expect(screen.getByText('Todavía no has elegido ninguna línea.')).toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: 'Líneas de Metro' })).not.toBeInTheDocument()
+    })
+
+    it('al buscar un mapa ofrece sus líneas y envía los identificadores de todas las elegidas', async () => {
+        const events = userEvent.setup()
+        await cacheMap(metro)
+        provide(openMetro)
+
+        const { container } = render(<form><LinePicker selected={[6]} /></form>)
+
+        await chooseMetro(events)
+
+        expect(screen.getByRole('checkbox', { name: /L6.*Circular/ })).toBeChecked()
+        expect(screen.getByRole('checkbox', { name: /L1.*Norte - Sur/ })).not.toBeChecked()
+
+        await events.click(screen.getByRole('checkbox', { name: /L1.*Norte - Sur/ }))
+
+        expect(submitted(container, 'lines')).toEqual(['6', '1'])
+
+        await events.click(screen.getByRole('button', { name: 'Quitar la línea L6' }))
+
+        expect(submitted(container, 'lines')).toEqual(['1'])
+        expect(screen.getByRole('checkbox', { name: /L6.*Circular/ })).not.toBeChecked()
+    })
+
+    it('marca o quita de una vez todas las líneas del mapa y conserva las de otros mapas', async () => {
+        const events = userEvent.setup()
+        provide(openMetro)
+
+        const { container } = render(<form><LinePicker selected={[99, 6]} /></form>)
+
+        await chooseMetro(events)
+        await events.click(screen.getByRole('button', { name: 'Marcar todas las líneas' }))
+
+        expect(submitted(container, 'lines')).toEqual(['99', '1', '6'])
+
+        await events.click(screen.getByRole('button', { name: 'Quitar todas las líneas' }))
+
+        expect(submitted(container, 'lines')).toEqual(['99'])
+    })
+
+    it('conserva las líneas suscritas que ya no están en el catálogo', async () => {
+        await cacheMap(metro)
+        provide(openMetro)
+
+        const { container } = render(<form><LinePicker selected={[6, 99]} /></form>)
+
+        expect(screen.getByText('#99')).toBeInTheDocument()
+        expect(submitted(container, 'lines')).toEqual(['6', '99'])
+    })
+
+    it('indica la carga del catálogo de mapas', () => {
+        provide({}, { loading: ['map-summaries'] })
+
+        render(<LinePicker selected={[]} />)
+
+        expect(screen.getByText('Cargando los mapas…')).toBeInTheDocument()
+    })
+
+    it('avisa si no se pueden cargar las líneas de un mapa', async () => {
+        const events = userEvent.setup()
+        provide(openMetro, { errors: { [`map:${metro.id}`]: 'Sin conexión' } })
+
+        render(<LinePicker selected={[]} />)
+        await chooseMetro(events)
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Sin conexión')
     })
 
     it.each([
         ['falla la carga', undefined, 'Sin conexión'],
-        ['el catálogo está vacío', [] as TransportMap[], ''],
-    ])('permite escribir los identificadores a mano cuando %s', (_name, data, error) => {
-        catalog(data, { error })
+        ['el catálogo está vacío', [], ''],
+    ])('permite escribir los identificadores a mano cuando %s', (_name, maps, error) => {
+        provide({ 'map-summaries': maps }, { errors: error ? { 'map-summaries': error } : {} })
 
         const { container } = render(<form><LinePicker selected={[3, 4]} /></form>)
 
-        expect(screen.getByRole('alert')).toHaveTextContent(error || 'No hay líneas disponibles.')
+        expect(screen.getByRole('alert')).toHaveTextContent(error || 'No hay mapas disponibles.')
         expect(screen.getByRole('textbox', { name: /IDs de líneas/ })).toHaveValue('3, 4')
         expect(submitted(container, 'lines')).toEqual(['3, 4'])
     })

@@ -71,7 +71,8 @@ export interface Page<T> {
 export interface Filters {
     text: string
     map: string
-    line: string
+    /** Identificadores externos de las líneas elegidas; vacío significa todas. */
+    line: string[]
     severity: string
     cause: string
     from: string
@@ -81,7 +82,7 @@ export interface Filters {
 export const emptyFilters: Filters = {
     text: '',
     map: '',
-    line: '',
+    line: [],
     severity: '',
     cause: '',
     from: '',

@@ -13,6 +13,8 @@ interface IncidenceTableProps {
     readonly rows: Incidence[]
     readonly total: number
     readonly title: string
+    /** Qué red filtra el listado, para que un resultado vacío no parezca un fallo. */
+    readonly filterNote?: string
     readonly filteredCount: number
     readonly page: number
     readonly lastPage: number
@@ -25,6 +27,7 @@ export function IncidenceTable({
     rows,
     total,
     title,
+    filterNote,
     filteredCount,
     page,
     lastPage,
@@ -37,6 +40,8 @@ export function IncidenceTable({
                 <h2>{title}</h2>
                 <Badge>{filteredCount} de {total} incidencias</Badge>
             </div>
+
+            {filterNote && <p className={styles.note}>Solo se muestran las incidencias de {filterNote}.</p>}
 
             {filteredCount === 0 ? (
                 <div className={styles.empty}>

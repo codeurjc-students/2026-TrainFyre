@@ -15,6 +15,7 @@ import {
     severityLabels,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
+import { NetworkFields } from './NetworkFields'
 import { buildIncidencePayload } from './payload'
 
 import type { Incidence, Severity } from '../../model'
@@ -23,17 +24,8 @@ interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
-function networkDefaultsOf(initial?: Incidence) {
-    return {
-        provider: initial?.affectedNetwork.provider ?? '',
-        mapExternalId: initial?.affectedNetwork.mapExternalId ?? '',
-        lineExternalIds: initial?.affectedNetwork.lineExternalIds.join(', ') ?? '',
-    }
-}
-
 function defaultsOf(initial?: Incidence) {
     return {
-        ...networkDefaultsOf(initial),
         name: initial?.description.name ?? '',
         summary: initial?.description.summary ?? '',
         cause: initial?.classification.cause ?? 'OTHER',
@@ -81,16 +73,9 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <textarea name="summary" required rows={5} defaultValue={defaults.summary} />
                 </Field>
 
+                <NetworkFields initial={initial?.affectedNetwork} />
+
                 <div className={shared.formGrid}>
-                    <Field label="Proveedor">
-                        <input name="provider" required defaultValue={defaults.provider} />
-                    </Field>
-                    <Field label="ID externo del mapa">
-                        <input name="mapExternalId" required defaultValue={defaults.mapExternalId} />
-                    </Field>
-                    <Field label="IDs externos de líneas" hint="Separados por comas. Ejemplo: C1, C2, C10.">
-                        <input name="lineExternalIds" required defaultValue={defaults.lineExternalIds} />
-                    </Field>
                     <Field label="Gravedad">
                         <select
                             value={severity}

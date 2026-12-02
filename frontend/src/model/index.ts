@@ -41,7 +41,7 @@ export {
     subscriptionPatch,
 } from './subscription'
 export { readIdentity, tokenDeadline } from './identity'
-export { filterIncidences, normalizeIncidence } from './incidence'
+export { describeFilter, filterIncidences, normalizeIncidence } from './incidence'
 export {
     INSTANT_WINDOW_HOURS,
     bySeverity,
@@ -58,5 +58,8 @@ export {
     terminals,
 } from './network'
 export type { LineStatus, NetworkDescription } from './network'
+export { contrastRatio, plateColors } from './color'
+export type { PlateColors } from './color'
+export { normalizeText, searchMaps } from './mapSearch'
 export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'

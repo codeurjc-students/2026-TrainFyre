@@ -16,6 +16,7 @@ import { DeleteAccount } from '../../src/pages/account/DeleteAccount'
 import { IncidenceEditor } from '../../src/pages/incidences/IncidenceEditor'
 import { IncidencePage } from '../../src/pages/incidences/IncidencePage'
 import { render } from './render'
+import { resourceData } from './resources'
 
 import type { Incidence, UserDetails } from '../../src/model'
 
@@ -47,6 +48,12 @@ function signIn() {
 beforeEach(() => {
     vi.spyOn(api, 'avatar').mockResolvedValue(null)
     vi.stubGlobal('confirm', vi.fn(() => true))
+    vi.mocked(useResource).mockImplementation(((key: string) => ({
+        data: resourceData(key, undefined),
+        error: '',
+        loading: false,
+        reload: vi.fn(),
+    })) as typeof useResource)
 })
 
 afterEach(() => {
@@ -137,7 +144,7 @@ describe('navegación tras las acciones', () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'deleteIncidence').mockResolvedValue(undefined)
         vi.mocked(useResource).mockImplementation(((key: string) => ({
-            data: key === 'network' ? [] : incidence,
+            data: resourceData(key, incidence),
             error: '',
             loading: false,
             reload: vi.fn(),

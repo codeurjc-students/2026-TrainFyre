@@ -76,10 +76,32 @@ const subscription: Subscription = {
     expiration: '2099-12-03T10:00:00Z',
 }
 
-function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | undefined, error = '') {
+function withoutLines({ lines: _lines, ...summary }: TransportMap) {
+    return summary
+}
+
+interface Overrides {
+    /** Estado del detalle del mapa abierto, en lugar de los datos. */
+    readonly detail?: { loading?: boolean, error?: string }
+}
+
+function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | undefined, error = '', { detail }: Overrides = {}) {
+    resource.mockImplementation(((key: string) => {
+        if (key === 'map-summaries') return { data: maps?.map(item => withoutLines(item)), error, loading: false, reload }
+        if (key === 'incidences') return { data: incidences, error: '', loading: false, reload }
+        if (key.startsWith('map:') && detail) {
+            return { data: undefined, error: detail.error ?? '', loading: detail.loading ?? false, reload }
+        }
+
+        return { data: maps?.find(item => key === `map:${item.id}`), error: '', loading: false, reload }
+    }) as typeof useResource)
+}
+
+/** Responde a cada recurso por su clave, con un valor fijo. */
+function provide(table: Record<string, unknown>) {
     resource.mockImplementation(((key: string) => ({
-        data: key === 'network' ? maps : incidences,
-        error: key === 'network' ? error : '',
+        data: table[key],
+        error: '',
         loading: false,
         reload,
     })) as typeof useResource)
@@ -101,6 +123,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup()
+    localStorage.clear()
     logout('')
     resource.mockReset()
     reload.mockReset()
@@ -182,29 +205,107 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()
     })
 
-    it('abre por defecto la red con líneas del usuario y permite cambiar de red', async () => {
+    it('abre el primer mapa, permite buscar otro y recuerda la elección', async () => {
         const events = userEvent.setup()
-        signIn([{ ...subscription, lines: [9] }])
         loaded([metro, buses], [])
 
         render(<Home />)
 
-        expect(screen.getByRole('button', { name: 'Autobuses' })).toHaveAttribute('aria-pressed', 'true')
-        expect(screen.getByRole('article', { name: 'Línea 27' })).toBeInTheDocument()
+        const search = screen.getByRole('combobox', { name: 'Mapa' })
 
-        await events.click(screen.getByRole('button', { name: 'Metro' }))
-
-        expect(screen.getByRole('button', { name: 'Metro' })).toHaveAttribute('aria-pressed', 'true')
+        expect(search).toHaveValue('Metro')
         expect(screen.getByRole('article', { name: 'Línea L1' })).toBeInTheDocument()
-        expect(screen.queryByRole('article', { name: 'Línea 27' })).not.toBeInTheDocument()
+
+        await events.clear(search)
+        await events.type(search, 'autobus')
+        await events.click(screen.getByRole('option', { name: /Autobuses/ }))
+
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Autobuses')
+        expect(screen.getByRole('article', { name: 'Línea 27' })).toBeInTheDocument()
+        expect(screen.queryByRole('article', { name: 'Línea L1' })).not.toBeInTheDocument()
+        expect(localStorage.getItem('trainfyre.map')).toBe(buses.id)
     })
 
-    it('no ofrece cambiar de red cuando solo hay una', () => {
+    it('abre el último mapa elegido y vuelve al primero si ya no existe', () => {
+        loaded([metro, buses], [])
+        localStorage.setItem('trainfyre.map', buses.id)
+
+        const { unmount } = render(<Home />)
+
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Autobuses')
+        unmount()
+
+        localStorage.setItem('trainfyre.map', 'desaparecido')
+        render(<Home />)
+
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Metro')
+    })
+
+    it('abre el mapa recordado aunque no esté entre las primeras páginas del listado', () => {
+        localStorage.setItem('trainfyre.map', buses.id)
+        resource.mockImplementation(((key: string) => ({
+            data: {
+                'map-summaries': [withoutLines(metro)],
+                incidences: [],
+                [`map:${buses.id}`]: buses,
+            }[key],
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        render(<Home />)
+
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Autobuses')
+        expect(screen.getByRole('article', { name: 'Línea 27' })).toBeInTheDocument()
+    })
+
+    it('espera al mapa recordado antes de elegir otro', () => {
+        localStorage.setItem('trainfyre.map', buses.id)
+        const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], incidences: [] }
+
+        resource.mockImplementation(((key: string) => ({
+            data: table[key],
+            error: '',
+            loading: key === `map:${buses.id}`,
+            reload,
+        })) as typeof useResource)
+
+        render(<Home />)
+
+        expect(screen.getByText('Cargando la red…')).toBeInTheDocument()
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    })
+
+    it('no ofrece buscar red cuando solo hay una', () => {
         loaded([metro], [])
 
         render(<Home />)
 
-        expect(screen.queryByRole('group', { name: 'Red' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    })
+
+    it('mantiene la cabecera mientras cargan las líneas del mapa', () => {
+        loaded([metro, buses], [], '', { detail: { loading: true } })
+
+        render(<Home />)
+
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
+        expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
+    })
+
+    it('muestra el error del mapa y permite reintentar sin perder la cabecera', async () => {
+        const events = userEvent.setup()
+        loaded([metro, buses], [], '', { detail: { error: 'Sin conexión' } })
+
+        render(<Home />)
+
+        expect(screen.getByText('Sin conexión')).toBeInTheDocument()
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(reload).toHaveBeenCalledOnce()
     })
 
     it('recarga los datos al actualizar', async () => {
@@ -214,7 +315,7 @@ describe('pantalla de estado de la red', () => {
         render(<Home />)
         await events.click(screen.getByRole('button', { name: 'Actualizar' }))
 
-        expect(reload).toHaveBeenCalledTimes(2)
+        expect(reload).toHaveBeenCalledTimes(3)
     })
 
     it('muestra el estado de carga', () => {
@@ -235,7 +336,7 @@ describe('pantalla de estado de la red', () => {
 
         await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
 
-        expect(reload).toHaveBeenCalledTimes(2)
+        expect(reload).toHaveBeenCalledTimes(3)
     })
 
     it.each([
@@ -336,7 +437,7 @@ describe('detalle de incidencia con catálogo', () => {
         const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
 
         resource.mockImplementation(((key: string) => ({
-            data: key === 'network' ? [metro] : delay,
+            data: key.startsWith('network') ? [metro] : delay,
             error: '',
             loading: false,
             reload,
@@ -359,12 +460,12 @@ describe('lista de incidencias vigentes', () => {
     async function listPage() {
         const { IncidenceList } = await import('../../src/pages/incidences/IncidenceList')
 
-        resource.mockImplementation(((key: string) => ({
-            data: key === 'network' ? [metro] : [active, old],
-            error: '',
-            loading: false,
-            reload,
-        })) as typeof useResource)
+        provide({
+            network: [metro],
+            'map-summaries': [withoutLines(metro)],
+            [`map:${metro.id}`]: metro,
+            incidences: [active, old],
+        })
 
         return IncidenceList
     }
@@ -385,25 +486,50 @@ describe('lista de incidencias vigentes', () => {
         expect(screen.getByRole('button', { name: 'Ver solo las vigentes' })).toBeInTheDocument()
     })
 
-    it('muestra los filtros por identificador externo solo a los administradores', async () => {
+    it('dice qué red filtra el listado, con nombres, para que un resultado vacío no parezca un fallo', async () => {
+        const events = userEvent.setup()
         const IncidenceList = await listPage()
 
         render(<IncidenceList />)
 
+        expect(screen.queryByText(/Solo se muestran las incidencias de/)).not.toBeInTheDocument()
+
+        await events.click(screen.getByText('Filtros'))
+        await events.click(screen.getByRole('combobox', { name: 'Mapa' }))
+        await events.click(screen.getByRole('option', { name: /Metro/ }))
+        await events.click(screen.getByLabelText(/L1/))
+        await events.click(screen.getByLabelText(/L6/))
+
+        expect(screen.getByText('Solo se muestran las incidencias de Metro, líneas L1, L6.')).toBeInTheDocument()
+    })
+
+    it('filtra por mapa y por línea con nombres, sin identificadores externos', async () => {
+        const events = userEvent.setup()
+        const IncidenceList = await listPage()
+
+        render(<IncidenceList />)
+        await events.click(screen.getByText('Filtros'))
+
         expect(screen.queryByLabelText('ID externo del mapa')).not.toBeInTheDocument()
 
-        cleanup()
-        signIn([])
-        publishSession({
-            id: '00000000-0000-4000-8000-000000000001',
-            token: 'token',
-            deadline: Date.now() + 60_000,
-            user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
-        })
-        render(<IncidenceList />)
+        await events.click(screen.getByRole('combobox', { name: 'Mapa' }))
+        await events.click(screen.getByRole('option', { name: /Metro/ }))
 
-        expect(screen.getByLabelText('ID externo del mapa')).toBeInTheDocument()
-        expect(screen.getByLabelText('ID externo de línea')).toBeInTheDocument()
+        expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Metro')
+
+        await events.click(within(screen.getByRole('group', { name: 'Líneas de Metro' })).getByLabelText(/L1/))
+
+        expect(screen.getByLabelText(/L1/)).toBeChecked()
+        expect(screen.getByText('0 de 2 incidencias')).toBeInTheDocument()
+
+        await events.click(screen.getByLabelText(/L1/))
+
+        expect(screen.getByLabelText(/L1/)).not.toBeChecked()
+        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+
+        await events.clear(screen.getByRole('combobox', { name: 'Mapa' }))
+
+        expect(screen.queryByRole('group', { name: 'Líneas de Metro' })).not.toBeInTheDocument()
     })
 })
 
@@ -412,7 +538,7 @@ describe('veredicto del detalle', () => {
         const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
 
         resource.mockImplementation(((key: string) => ({
-            data: key === 'network' ? [metro] : item,
+            data: key.startsWith('network') ? [metro] : item,
             error: '',
             loading: false,
             reload,
@@ -450,7 +576,7 @@ describe('detalle para administración', () => {
             user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
         })
         resource.mockImplementation(((key: string) => ({
-            data: key === 'network' ? [metro] : delay,
+            data: key.startsWith('network') ? [metro] : delay,
             error: '',
             loading: false,
             reload,

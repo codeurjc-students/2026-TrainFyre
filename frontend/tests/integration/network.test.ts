@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { loadNetwork } from '../../src/api'
+import { loadMap, loadMapBySource, loadMapSummaryPage } from '../../src/api'
 
 const summary = (id: string) => ({
     id,
@@ -14,55 +14,54 @@ const summary = (id: string) => ({
 })
 
 const json = (body: unknown) => new Response(JSON.stringify(body))
+const signal = () => new AbortController().signal
 
 afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
 })
 
-describe('carga de la red (lecturas públicas)', () => {
-    it('lee todas las páginas de mapas y las líneas de cada uno sin credenciales', async () => {
-        const fetchMock = vi.fn()
-            .mockResolvedValueOnce(json({ content: [summary('a')], page: 0, hasNext: true }))
-            .mockResolvedValueOnce(json({ content: [summary('b')], page: 1, hasNext: false }))
-            .mockResolvedValueOnce(json({ ...summary('a'), lines: [{ id: 1 }] }))
-            .mockResolvedValueOnce(json({ ...summary('b'), lines: [] }))
+describe('lecturas públicas de mapas', () => {
+    it('lee una página de metadatos sin credenciales', async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(json({ content: [summary('a')], page: 1, hasNext: true }))
         vi.stubGlobal('fetch', fetchMock)
 
-        const maps = await loadNetwork(new AbortController().signal)
+        const page = await loadMapSummaryPage(1, signal())
 
-        expect(maps.map(map => map.id)).toEqual(['a', 'b'])
-        expect(fetchMock.mock.calls.map(call => call[0])).toEqual([
-            'https://api.test/api/v2/maps?page=0&size=2',
-            'https://api.test/api/v2/maps?page=1&size=2',
-            'https://api.test/api/v2/maps/a',
-            'https://api.test/api/v2/maps/b',
-        ])
-        expect(fetchMock.mock.calls.every(call => !('Authorization' in (call[1].headers as object)))).toBe(true)
+        expect(page.content.map(map => map.id)).toEqual(['a'])
+        expect(page.hasNext).toBe(true)
+        expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/v2/maps?page=1&size=2')
+        expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
     })
 
-    it('se detiene si una página llega vacía aunque diga que hay más', async () => {
-        const fetchMock = vi.fn().mockResolvedValueOnce(json({ content: [], page: 0, hasNext: true }))
+    it('lee un mapa con sus líneas por id', async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(json({ ...summary('a'), lines: [{ id: 1 }] }))
         vi.stubGlobal('fetch', fetchMock)
 
-        await expect(loadNetwork(new AbortController().signal)).resolves.toEqual([])
-        expect(fetchMock).toHaveBeenCalledOnce()
+        const map = await loadMap('a/b', signal())
+
+        expect(map.lines).toHaveLength(1)
+        expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/v2/maps/a%2Fb')
+        expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
+    })
+
+    it('lee un mapa con sus líneas por proveedor e identificador externo', async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(json({ ...summary('a'), lines: [] }))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await loadMapBySource('seed one', 'ext/1', signal())
+
+        expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/v2/maps/sources/seed%20one/ext%2F1')
+        expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
     })
 
     it.each([
-        ['un listado sin contenido', [json({ page: 0, hasNext: false })], 'listado de mapas no válido'],
-        [
-            'un mapa sin líneas',
-            [json({ content: [summary('a')], page: 0, hasNext: false }), json(summary('a'))],
-            'mapa sin líneas válidas',
-        ],
-    ])('rechaza %s', async (_name, responses, message) => {
-        const fetchMock = vi.fn()
+        ['un listado sin contenido', () => loadMapSummaryPage(0, signal()), json({ page: 0, hasNext: false }), 'listado de mapas no válido'],
+        ['un mapa sin líneas', () => loadMap('a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
+        ['un mapa de origen sin líneas', () => loadMapBySource('seed', 'a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
+    ])('rechaza %s', async (_name, call, response, message) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response))
 
-        for (const response of responses) fetchMock.mockResolvedValueOnce(response)
-
-        vi.stubGlobal('fetch', fetchMock)
-
-        await expect(loadNetwork(new AbortController().signal)).rejects.toThrow(message)
+        await expect(call()).rejects.toThrow(message)
     })
 })

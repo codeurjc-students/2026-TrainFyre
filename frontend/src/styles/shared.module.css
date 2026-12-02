@@ -33,6 +33,11 @@
 
 .stack { display: grid; gap: var(--space-5); }
 
+/* Un bloque de formulario con su título, separado del anterior. */
+.block { margin-bottom: var(--space-4); }
+.block h2, .block h3 { margin-bottom: var(--space-2); font-size: var(--text-base); }
+.block > p { margin: 0 0 var(--space-3); }
+
 /* Resumen de un <details>: un chevron que gira al abrirse, para que se vea que se despliega. */
 .disclosure {
     display: flex;

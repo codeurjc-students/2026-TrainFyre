@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 
-import { api, loadIncidence, loadNetwork, notify } from '../../api'
+import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
@@ -9,6 +9,7 @@ import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useIsAdmin } from '../../hooks/useAuth'
+import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
@@ -88,11 +89,11 @@ function IncidenceDetail({ item, maps, actions, identifier }: IncidenceDetailPro
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     const navigate = useNavigate()
     const admin = useIsAdmin()
-    const network = useResource('network', loadNetwork)
     const resource = useResource(
         `incidence:${id}:${admin}`,
         signal => loadIncidence(id, admin, signal),
     )
+    const network = useNetworksOf(resource.data ? [resource.data.affectedNetwork] : [])
 
     if (resource.loading) return <StatusBlock>Cargando incidencia…</StatusBlock>
     if (resource.error) return <Retry error={resource.error} retry={resource.reload} />

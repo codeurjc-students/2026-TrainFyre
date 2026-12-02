@@ -1,62 +1,113 @@
+import { Link, useNavigate } from 'react-router'
+
 import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
+import { SeverityMark } from '../../components/network/SeverityMark'
+import { ButtonLink } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { IncidenceDetailSkeleton, InlineSkeleton, Loading } from '../../components/ui/Skeleton'
 import { useIsAdmin } from '../../hooks/useAuth'
+import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { useResource } from '../../hooks/useResource'
-import { go } from '../../lib/browser'
 import {
     causeLabels,
+    describeNetwork,
     displayDate,
     durationLabel,
+    incidenceEnd,
     severityLabels,
+    timeLabel,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
+import { classNames } from '../../styles/classNames'
+import styles from './Incidences.module.css'
 
-import type { Incidence } from '../../model'
+import type { ReactNode } from 'react'
+import type { Incidence, TransportMap } from '../../model'
 
 interface IncidencePageProps {
     readonly id: string
     readonly edit?: boolean
 }
 
-function IncidenceDetail({ item }: { readonly item: Incidence }) {
+interface IncidenceDetailProps {
+    readonly item: Incidence
+    readonly maps: TransportMap[]
+    /** Los nombres del mapa y de las líneas aún no han llegado. */
+    readonly namesLoading?: boolean
+    /** Solo para administración: acciones y el identificador, que no le sirve a un viajero. */
+    readonly actions?: ReactNode
+    readonly identifier?: string
+}
+
+function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier }: IncidenceDetailProps) {
+    const network = describeNetwork(item.affectedNetwork, maps)
+
+    const { severity } = item.classification
+    const instant = item.occurrence.duration === 'PT0S'
+
     return (
-        <div className="detail-grid">
-            <article className="card">
-                <span className={`badge severity-${item.classification.severity}`}>
-                    {severityLabels[item.classification.severity]}
-                </span>
+        <div className={shared.stack}>
+            <section className={classNames(styles.verdict, styles[`tone-${severity}`])} aria-label="Veredicto">
+                <SeverityMark kind={severity} size={44} />
+                <div className={styles.verdictText}>
+                    <h1>
+                        <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
+                        {item.description.name}
+                    </h1>
+                    {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
+                </div>
+                <div className={styles.lines}>
+                    {network.lines.map(({ externalId, label, line }) => namesLoading ? (
+                        <InlineSkeleton key={externalId} width="3rem" />
+                    ) : (
+                        <span
+                            className={styles.lineTag}
+                            key={externalId}
+                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}` } : undefined}
+                        >
+                            {line ? label : `Línea ${label}`}
+                        </span>
+                    ))}
+                </div>
+                {actions && <div className={styles.actions}>{actions}</div>}
+            </section>
+
+            <Card as="article">
                 <h2>Qué está ocurriendo</h2>
-                <p className="preserve">{item.description.summary}</p>
-                <dl>
+                <p className={shared.preserve}>{item.description.summary}</p>
+                <dl className={styles.facts}>
+                    {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
+                    <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
                     <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
                     <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
                 </dl>
-            </article>
-            <aside className="card">
-                <h2>Red afectada</h2>
-                <p className="map-title">Mapa {item.affectedNetwork.mapExternalId}</p>
-                <div className="actions">
-                    {item.affectedNetwork.lineExternalIds.map(line => (
-                        <span className="line-badge" key={line}>Línea {line}</span>
-                    ))}
-                </div>
-                <p className="muted small">Los nombres de mapas y líneas estarán disponibles cuando exista su catálogo.</p>
-            </aside>
+            </Card>
         </div>
     )
 }
 
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
+    const navigate = useNavigate()
     const admin = useIsAdmin()
     const resource = useResource(
         `incidence:${id}:${admin}`,
         signal => loadIncidence(id, admin, signal),
     )
+    const network = useNetworksOf(resource.data ? [resource.data.affectedNetwork] : [])
 
-    if (resource.loading) return <output className="status-block">Cargando incidencia…</output>
+    if (resource.loading) {
+        return (
+            <Loading label="Cargando incidencia…">
+                <IncidenceDetailSkeleton />
+            </Loading>
+        )
+    }
+
     if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
     if (!resource.data) return null
 
@@ -67,26 +118,32 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
 
         await api.deleteIncidence(id)
         notify('Incidencia eliminada.')
-        go('/incidencias')
+        navigate('/incidencias')
     }
 
     return (
         <>
-            <a className="back-link" href="#/incidencias">← Volver a incidencias</a>
+            <Link className={styles.back} to="/incidencias">← Volver a incidencias</Link>
 
-            <Heading
-                title={edit ? 'Editar incidencia' : item.description.name}
-                actions={!edit && admin ? (
-                    <>
-                        <a className="button primary" href={`#/incidencias/${id}/editar`}>Editar</a>
-                        <Action danger onClick={remove}>Eliminar</Action>
-                    </>
-                ) : undefined}
-            >
-                {edit ? 'Actualiza los datos publicados.' : `Identificador: ${id}`}
-            </Heading>
-
-            {edit ? <IncidenceEditor initial={item} /> : <IncidenceDetail item={item} />}
+            {edit ? (
+                <>
+                    <Heading title="Editar incidencia">Actualiza los datos publicados.</Heading>
+                    <IncidenceEditor initial={item} />
+                </>
+            ) : (
+                <IncidenceDetail
+                    item={item}
+                    maps={network.data ?? []}
+                    namesLoading={network.loading}
+                    identifier={admin ? id : undefined}
+                    actions={admin ? (
+                        <>
+                            <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
+                            <Action danger onClick={remove}>Eliminar</Action>
+                        </>
+                    ) : undefined}
+                />
+            )}
         </>
     )
 }

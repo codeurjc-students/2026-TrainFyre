@@ -1,21 +1,19 @@
-import { Require } from './components/Require'
+import { Route, Routes, useParams } from 'react-router'
+
 import { Heading } from './components/Heading'
+import { Require } from './components/Require'
 import { isUuid } from './model'
 import { Access } from './pages/Access'
 import { AdminUsers } from './pages/AdminUsers'
+import { MapCreate } from './pages/admin/MapCreate'
+import { MapDetail } from './pages/admin/MapDetail'
+import { MapsAdmin } from './pages/admin/MapsAdmin'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { UserPage } from './pages/account/UserPage'
 import { IncidenceEditor } from './pages/incidences/IncidenceEditor'
 import { IncidenceList } from './pages/incidences/IncidenceList'
 import { IncidencePage } from './pages/incidences/IncidencePage'
-
-const ADMIN_USER_ROUTE = /^\/admin\/usuarios\/([^/]+)$/
-const INCIDENCE_ROUTE = /^\/incidencias\/([^/]+)(\/editar)?$/
-
-interface RoutesProps {
-    readonly path: string
-}
 
 function NewIncidence() {
     return (
@@ -26,34 +24,42 @@ function NewIncidence() {
     )
 }
 
-function dynamicRoute(path: string) {
-    const userId = ADMIN_USER_ROUTE.exec(path)?.[1]
+/** Ruta con un `:id` que debe ser un UUID; cualquier otro valor es una dirección inexistente. */
+function WithUuid({ render }: { readonly render: (id: string) => React.ReactNode }) {
+    const { id } = useParams()
 
-    if (userId && isUuid(userId)) {
-        return <Require admin><UserPage id={userId} /></Require>
-    }
-
-    const incidence = INCIDENCE_ROUTE.exec(path)
-
-    if (incidence && isUuid(incidence[1])) {
-        const editing = !!incidence[2]
-        const page = <IncidencePage id={incidence[1]} edit={editing} />
-
-        return editing ? <Require admin>{page}</Require> : page
-    }
-
-    return <NotFound />
+    return id && isUuid(id) ? render(id) : <NotFound />
 }
 
-export function Routes({ path }: RoutesProps) {
-    switch (path) {
-        case '/': return <Home />
-        case '/acceso': return <Access />
-        case '/registro': return <Access register />
-        case '/incidencias': return <IncidenceList />
-        case '/cuenta': return <Require><UserPage /></Require>
-        case '/incidencias/nueva': return <NewIncidence />
-        case '/admin/usuarios': return <Require admin><AdminUsers /></Require>
-        default: return dynamicRoute(path)
-    }
+export function AppRoutes() {
+    return (
+        <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/acceso" element={<Access />} />
+            <Route path="/registro" element={<Access register />} />
+            <Route path="/incidencias" element={<IncidenceList />} />
+            <Route path="/incidencias/nueva" element={<NewIncidence />} />
+            <Route
+                path="/incidencias/:id"
+                element={<WithUuid render={id => <IncidencePage id={id} edit={false} />} />}
+            />
+            <Route
+                path="/incidencias/:id/editar"
+                element={<WithUuid render={id => <Require admin><IncidencePage id={id} edit /></Require>} />}
+            />
+            <Route path="/cuenta" element={<Require><UserPage /></Require>} />
+            <Route path="/admin/usuarios" element={<Require admin><AdminUsers /></Require>} />
+            <Route
+                path="/admin/usuarios/:id"
+                element={<WithUuid render={id => <Require admin><UserPage id={id} /></Require>} />}
+            />
+            <Route path="/admin/mapas" element={<Require admin><MapsAdmin /></Require>} />
+            <Route path="/admin/mapas/nuevo" element={<Require admin><MapCreate /></Require>} />
+            <Route
+                path="/admin/mapas/:id"
+                element={<WithUuid render={id => <Require admin><MapDetail id={id} /></Require>} />}
+            />
+            <Route path="*" element={<NotFound />} />
+        </Routes>
+    )
 }

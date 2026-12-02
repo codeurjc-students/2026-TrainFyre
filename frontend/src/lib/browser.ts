@@ -2,16 +2,6 @@ export const LOCAL_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const UNREADABLE_IMAGE = 'No se pudo leer la imagen.'
 
-/** Navega a una ruta interna de la aplicación (enrutado por hash). */
-export function go(path: string) {
-    globalThis.location.hash = path
-}
-
-/** Ruta actual del hash, sin la almohadilla. */
-export function currentPath(): string {
-    return globalThis.location.hash.slice(1) || globalThis.location.pathname || '/'
-}
-
 /** Lee un `Blob` como data URI (`data:<tipo>;base64,...`). */
 export function blobToDataUrl(blob: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -26,4 +16,23 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
         reader.onerror = () => reject(reader.error ?? new Error(UNREADABLE_IMAGE))
         reader.readAsDataURL(blob)
     })
+}
+
+const MAP_KEY = 'trainfyre.map'
+
+/** Último mapa que eligió el usuario en Inicio, si el navegador deja guardarlo. */
+export function rememberedMap(): string | undefined {
+    try {
+        return localStorage.getItem(MAP_KEY) ?? undefined
+    } catch {
+        return undefined
+    }
+}
+
+export function rememberMap(id: string): void {
+    try {
+        localStorage.setItem(MAP_KEY, id)
+    } catch {
+        // Es solo una comodidad: sin almacenamiento, se vuelve al primer mapa.
+    }
 }

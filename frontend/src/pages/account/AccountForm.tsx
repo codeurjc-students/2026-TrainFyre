@@ -1,7 +1,8 @@
+import { useNavigate } from 'react-router'
+
 import { api, logout, notify } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
-import { go } from '../../lib/browser'
 import {
     text,
     validatePassword,
@@ -18,6 +19,8 @@ interface AccountFormProps {
 }
 
 export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
+    const navigate = useNavigate()
+
     async function submit(data: FormData) {
         const username = validateUsername(text(data, 'username'))
         const password = text(data, 'password')
@@ -34,7 +37,7 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
 
         if (own && password) {
             logout('Contraseña actualizada. Vuelve a iniciar sesión.')
-            go('/acceso')
+            navigate('/acceso')
             return
         }
 

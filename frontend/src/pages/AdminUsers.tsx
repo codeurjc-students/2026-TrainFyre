@@ -1,14 +1,22 @@
+import { useNavigate } from 'react-router'
+
 import { api, notify } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Heading } from '../components/Heading'
 import { Notice } from '../components/Notice'
-import { go } from '../lib/browser'
+import { Card } from '../components/ui/Card'
 import { isUuid, text, validateNewCredentials } from '../model'
+import shared from '../styles/shared.module.css'
+import { AdminNav } from './admin/AdminNav'
 
 export function AdminUsers() {
+    const navigate = useNavigate()
+
     return (
         <>
+            <AdminNav />
+
             <Heading title="Administrar usuarios">
                 Busca una cuenta por UUID o crea una nueva.
             </Heading>
@@ -18,24 +26,24 @@ export function AdminUsers() {
                 La gestión de otras cuentas requiere habilitar también el rol ADMIN en esa política.
             </Notice>
 
-            <div className="detail-grid">
-                <section className="card">
+            <div className={shared.detailGrid}>
+                <Card as="section">
                     <h2>Buscar por UUID</h2>
                     <Form label="Abrir cuenta" onSubmit={async data => {
                         const id = text(data, 'id').trim()
 
                         if (!isUuid(id)) throw new Error('Introduce un UUID válido.')
 
-                        go(`/admin/usuarios/${id}`)
+                        navigate(`/admin/usuarios/${id}`)
                     }}>
                         <Field label="UUID del usuario">
                             <input name="id" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
                         </Field>
                     </Form>
-                    <p className="muted small">No existe un endpoint para listar todos los usuarios.</p>
-                </section>
+                    <p className={`${shared.muted} ${shared.small}`}>No existe un endpoint para listar todos los usuarios.</p>
+                </Card>
 
-                <section className="card">
+                <Card as="section">
                     <h2>Crear usuario</h2>
                     <Form label="Crear usuario" onSubmit={async data => {
                         const { username, password } = validateNewCredentials(data)
@@ -45,7 +53,7 @@ export function AdminUsers() {
 
                         notify(`Usuario creado${suffix}. Se mantiene tu sesión de administrador.`)
 
-                        if (isUuid(id)) go(`/admin/usuarios/${id}`)
+                        if (isUuid(id)) navigate(`/admin/usuarios/${id}`)
                     }}>
                         <Field label="Usuario">
                             <input name="username" required minLength={3} maxLength={32} autoComplete="off" />
@@ -57,8 +65,8 @@ export function AdminUsers() {
                             <input name="confirmation" required type="password" minLength={12} maxLength={128} autoComplete="new-password" />
                         </Field>
                     </Form>
-                    <p className="muted small">El backend asigna USER a las cuentas nuevas.</p>
-                </section>
+                    <p className={`${shared.muted} ${shared.small}`}>El backend asigna USER a las cuentas nuevas.</p>
+                </Card>
             </div>
         </>
     )

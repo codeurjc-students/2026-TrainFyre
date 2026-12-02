@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAuthState, publishSession, logout } from '../../src/api/session'
 import { api } from '../../src/api'
@@ -13,19 +13,23 @@ import { SubscriptionsSection } from '../../src/pages/account/SubscriptionsSecti
 import { IncidenceEditor } from '../../src/pages/incidences/IncidenceEditor'
 import { IncidencePage } from '../../src/pages/incidences/IncidencePage'
 import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
+import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
 import { UserPage } from '../../src/pages/account/UserPage'
 import { Access } from '../../src/pages/Access'
-import { Routes } from '../../src/Routes'
+import { AppRoutes } from '../../src/Routes'
 import { IncidenceFilters } from '../../src/pages/incidences/IncidenceFilters'
 import { IncidenceTable } from '../../src/pages/incidences/IncidenceTable'
 import { emptyFilters } from '../../src/model'
 
 import type { Incidence, Subscription, UserDetails } from '../../src/model'
+import { render } from './render'
+import { incidenceStream, resourceData } from './resources'
 
 vi.mock('../../src/hooks/useResource', () => ({
     useResource: vi.fn(),
 }))
+vi.mock('../../src/hooks/useIncidences', () => ({ useIncidences: vi.fn() }))
 
 const resource = vi.mocked(useResource)
 const id = '00000000-0000-4000-8000-000000000001'
@@ -52,6 +56,16 @@ const incidence: Incidence = {
     classification: { severity: 'LOW', cause: 'MAINTENANCE' },
 }
 
+beforeEach(() => {
+    vi.mocked(useIncidences).mockReturnValue(incidenceStream())
+    resource.mockImplementation(((key: string) => ({
+        data: resourceData(key, undefined),
+        error: '',
+        loading: false,
+        reload: vi.fn(),
+    })) as typeof useResource)
+})
+
 afterEach(() => {
     cleanup()
     resource.mockReset()
@@ -59,13 +73,14 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
+/** Todos los recursos devuelven `data`, salvo el catálogo de la red, que llega vacío. */
 function loaded<T>(data: T) {
-    resource.mockReturnValue({
-        data,
+    resource.mockImplementation(((key: string) => ({
+        data: resourceData(key, data),
         error: '',
         loading: false,
         reload: vi.fn(),
-    })
+    })) as typeof useResource)
 }
 
 describe('páginas de cuenta y administración', () => {
@@ -99,7 +114,10 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo')
         expect(screen.getByRole('button', { name: 'Guardar alerta' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
-        expect(screen.getByText('Líneas 1, 2')).toBeInTheDocument()
+        expect(screen.getByText('Línea 1')).toBeInTheDocument()
+        expect(screen.getByText('Línea 2')).toBeInTheDocument()
+        expect(screen.getAllByText(/Horas de tu zona horaria \(.+\)\. La franja no puede cruzar la medianoche\./)).toHaveLength(2)
+        expect(screen.queryByText(/backend compara las horas/)).not.toBeInTheDocument()
     })
 
     it('valida y envía la creación de usuarios desde administración', async () => {
@@ -132,6 +150,8 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage />)
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
         const username = screen.getAllByRole('textbox')[0]
         await userEventApi.clear(username)
         await userEventApi.type(username, 'pablo-nuevo')
@@ -164,6 +184,7 @@ describe('páginas de cuenta y administración', () => {
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         vi.stubGlobal('confirm', vi.fn(() => true))
         Element.prototype.scrollIntoView = vi.fn()
+        loaded(user)
         render(<SubscriptionsSection id={id} user={user} onChanged={() => {}} />)
 
         await userEventApi.click(screen.getByRole('button', { name: 'Editar' }))
@@ -231,6 +252,7 @@ describe('páginas de cuenta y administración', () => {
 describe('páginas de incidencias', () => {
     it('renderiza listado, editor y detalle', () => {
         loaded([incidence])
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
 
         render(
             <>
@@ -251,6 +273,7 @@ describe('páginas de incidencias', () => {
     })
 
     it('muestra el estado de error de las páginas', () => {
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ error: 'No disponible' }))
         resource.mockReturnValue({
             data: undefined,
             error: 'No disponible',
@@ -265,7 +288,8 @@ describe('páginas de incidencias', () => {
             </>,
         )
 
-        expect(screen.getAllByRole('alert')).toHaveLength(2)
+        // La lista de incidencias lleva además el aviso del catálogo de mapas de sus filtros.
+        expect(screen.getAllByRole('alert')).toHaveLength(3)
         expect(screen.getAllByRole('button', { name: 'Volver a cargar' })).toHaveLength(2)
     })
 
@@ -320,10 +344,11 @@ describe('páginas de incidencias', () => {
             ...incidence,
             id: `00000000-0000-4000-8000-${String(index + 10).padStart(12, '0')}`,
         }))
-        loaded(many)
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: many }))
 
         render(<IncidenceList />)
 
+        await userEventApi.click(screen.getByRole('button', { name: 'Ver el historial' }))
         await userEventApi.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'Mantenimiento')
         await userEventApi.click(screen.getByRole('button', { name: 'Siguiente' }))
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
@@ -337,7 +362,7 @@ describe('acceso y componentes de filtros', () => {
         render(<Access register />)
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '#/acceso')
+        expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
     })
 
     it('completa un registro y muestra el error de login posterior', async () => {
@@ -387,6 +412,8 @@ describe('acceso y componentes de filtros', () => {
         const onClear = vi.fn()
         const user = userEvent.setup()
 
+        loaded([])
+
         render(
             <>
                 <IncidenceFilters filters={emptyFilters} onChange={onChange} onClear={onClear} />
@@ -416,14 +443,15 @@ describe('acceso y componentes de filtros', () => {
             user,
         })
         loaded(incidence)
-        render(<><Routes path={`/incidencias/${id}`} /><Routes path={`/incidencias/${id}/editar`} /></>)
+        render(<AppRoutes />, { route: `/incidencias/${id}` })
+        render(<AppRoutes />, { route: `/incidencias/${id}/editar` })
 
         expect(screen.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Guardar incidencia' })).toBeInTheDocument()
 
         cleanup()
         loaded(user)
-        render(<Routes path={`/admin/usuarios/${id}`} />)
+        render(<AppRoutes />, { route: `/admin/usuarios/${id}` })
         expect(screen.getByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
     })
 })

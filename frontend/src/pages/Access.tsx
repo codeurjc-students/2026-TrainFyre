@@ -1,21 +1,27 @@
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+
+import type { NavigateFunction } from 'react-router'
 
 import { api, login } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Notice } from '../components/Notice'
+import { ButtonLink } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
-import { go } from '../lib/browser'
 import { messageOf, text, validateNewCredentials } from '../model'
+import shared from '../styles/shared.module.css'
+import styles from './Access.module.css'
 
 interface AccessProps {
     readonly register?: boolean
 }
 
-async function signIn(data: FormData, justCreated: boolean) {
+async function signIn(data: FormData, justCreated: boolean, navigate: NavigateFunction) {
     try {
         await login(text(data, 'username'), text(data, 'password'))
-        go('/cuenta')
+        navigate('/cuenta')
     } catch (error) {
         throw justCreated
             ? new Error(
@@ -81,11 +87,11 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
 
 function AlreadySignedIn({ username }: { readonly username: string }) {
     return (
-        <div className="card narrow">
+        <Card narrow>
             <h1>Ya has iniciado sesión</h1>
             <p>Estás conectado como {username}.</p>
-            <a className="button primary" href="#/cuenta">Ir a mi cuenta</a>
-        </div>
+            <ButtonLink variant="primary" to="/cuenta">Ir a mi cuenta</ButtonLink>
+        </Card>
     )
 }
 
@@ -93,6 +99,7 @@ export function Access({ register = false }: AccessProps) {
     const { session } = useAuth()
     const [created, setCreated] = useState(false)
     const creating = register && !created
+    const navigate = useNavigate()
 
     if (session) return <AlreadySignedIn username={session.user.username} />
 
@@ -107,22 +114,21 @@ export function Access({ register = false }: AccessProps) {
             justCreated = true
         }
 
-        await signIn(data, justCreated)
+        await signIn(data, justCreated, navigate)
     }
 
     return (
-        <section className="auth-layout">
-            <div className="auth-intro">
-                <span className="eyebrow">BIENVENIDO A TRAINFYRE</span>
+        <section className={styles.layout}>
+            <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
                 <p>Gestiona tu cuenta y configura tus preferencias de incidencias.</p>
-                <p className="muted">
+                <p className={shared.muted}>
                     La sesión se mantiene únicamente mientras esta página permanezca abierta.
                     Al recargar o caducar tendrás que identificarte nuevamente.
                 </p>
             </div>
 
-            <div className="card">
+            <Card>
                 <h2>{register ? 'Crear una cuenta' : 'Iniciar sesión'}</h2>
 
                 {created && (
@@ -139,13 +145,13 @@ export function Access({ register = false }: AccessProps) {
                     <AccessFields register={register} creating={creating} />
                 </Form>
 
-                <p className="muted">
+                <p className={shared.muted}>
                     {register ? '¿Ya tienes una cuenta? ' : '¿Todavía no tienes cuenta? '}
-                    <a href={register ? '#/acceso' : '#/registro'}>
+                    <Link to={register ? '/acceso' : '/registro'}>
                         {register ? 'Inicia sesión' : 'Regístrate'}
-                    </a>
+                    </Link>
                 </p>
-            </div>
+            </Card>
         </section>
     )
 }

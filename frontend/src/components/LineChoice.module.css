@@ -1,0 +1,68 @@
+.choice { display: grid; gap: var(--space-3); justify-items: start; }
+.options { border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target);
+    padding: 0.625rem var(--space-3);
+    background: var(--surface);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.option:has(input:checked) { border-color: var(--ink); background: var(--surface-quiet); font-weight: 700; }
+.option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.code {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.25rem;
+    padding: var(--space-1) var(--space-2);
+    border-radius: 8px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+/*
+ * Las líneas ya elegidas: una etiqueta con su código y un botón para quitarla. El borde es un contorno
+ * interior para que el botón ocupe los 44 px completos, y el texto tiene su propio margen vertical
+ * por si el recorrido ocupa dos líneas en pantallas estrechas.
+ */
+.tag {
+    display: inline-flex;
+    align-items: stretch;
+    min-height: var(--target);
+    background: var(--surface-quiet);
+    border-radius: var(--radius-control);
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 700;
+}
+
+.tagText {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+}
+
+.remove {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--target);
+    background: none;
+    border: 0;
+    border-left: 2px solid var(--ink);
+    color: var(--ink);
+    font-size: var(--text-lg);
+    line-height: 1;
+}
+
+.remove:hover { background: var(--ink); color: var(--surface); }

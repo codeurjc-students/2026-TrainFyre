@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 
 import { api, notify } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
-import { go, LOCAL_ZONE } from '../../lib/browser'
+import { Card } from '../../components/ui/Card'
+import { LOCAL_ZONE } from '../../lib/browser'
 import {
     causeLabels,
     durationSeconds,
@@ -12,6 +14,8 @@ import {
     localInput,
     severityLabels,
 } from '../../model'
+import shared from '../../styles/shared.module.css'
+import { NetworkFields } from './NetworkFields'
 import { buildIncidencePayload } from './payload'
 
 import type { Incidence, Severity } from '../../model'
@@ -20,17 +24,8 @@ interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
-function networkDefaultsOf(initial?: Incidence) {
-    return {
-        provider: initial?.affectedNetwork.provider ?? '',
-        mapExternalId: initial?.affectedNetwork.mapExternalId ?? '',
-        lineExternalIds: initial?.affectedNetwork.lineExternalIds.join(', ') ?? '',
-    }
-}
-
 function defaultsOf(initial?: Incidence) {
     return {
-        ...networkDefaultsOf(initial),
         name: initial?.description.name ?? '',
         summary: initial?.description.summary ?? '',
         cause: initial?.classification.cause ?? 'OTHER',
@@ -40,6 +35,7 @@ function defaultsOf(initial?: Incidence) {
 }
 
 export function IncidenceEditor({ initial }: IncidenceEditorProps) {
+    const navigate = useNavigate()
     // Se calculan una sola vez: un renderizado posterior no debe alterar el formulario.
     const [defaults] = useState(() => defaultsOf(initial))
     const [severity, setSeverity] = useState<Severity>(
@@ -56,18 +52,18 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
         if (initial) {
             await api.updateIncidence(initial.id, payload)
             notify('Incidencia actualizada.')
-            go(`/incidencias/${initial.id}`)
+            navigate(`/incidencias/${initial.id}`)
             return
         }
 
         const id = await api.createIncidence(payload)
 
         notify('Incidencia creada.')
-        go(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
+        navigate(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
     }
 
     return (
-        <div className="card">
+        <Card>
             <Form label={initial ? 'Guardar incidencia' : 'Crear incidencia'} onSubmit={submit}>
                 <Field label="Nombre">
                     <input name="name" required defaultValue={defaults.name} />
@@ -77,16 +73,9 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <textarea name="summary" required rows={5} defaultValue={defaults.summary} />
                 </Field>
 
-                <div className="form-grid">
-                    <Field label="Proveedor">
-                        <input name="provider" required defaultValue={defaults.provider} />
-                    </Field>
-                    <Field label="ID externo del mapa">
-                        <input name="mapExternalId" required defaultValue={defaults.mapExternalId} />
-                    </Field>
-                    <Field label="IDs externos de líneas" hint="Separados por comas. Ejemplo: C1, C2, C10.">
-                        <input name="lineExternalIds" required defaultValue={defaults.lineExternalIds} />
-                    </Field>
+                <NetworkFields initial={initial?.affectedNetwork} />
+
+                <div className={shared.formGrid}>
                     <Field label="Gravedad">
                         <select
                             value={severity}
@@ -142,10 +131,10 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <Notice>Las incidencias informativas se guardan con duración PT0S.</Notice>
                 )}
 
-                <p className="muted small">
+                <p className={`${shared.muted} ${shared.small}`}>
                     Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.
                 </p>
             </Form>
-        </div>
+        </Card>
     )
 }

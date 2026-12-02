@@ -1,3 +1,5 @@
+import styles from './Field.module.css'
+
 import type { ReactNode } from 'react'
 
 interface FieldProps {
@@ -8,10 +10,10 @@ interface FieldProps {
 
 export function Field({ label, hint, children }: FieldProps) {
     return (
-        <label className="field">
-            <span>{label}</span>
+        <label className={styles.field}>
+            <span className={styles.label}>{label}</span>
             {children}
-            {hint && <small>{hint}</small>}
+            {hint && <small className={styles.hint}>{hint}</small>}
         </label>
     )
 }

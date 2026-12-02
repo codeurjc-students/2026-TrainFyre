@@ -50,7 +50,14 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
         }),
     }))
 
-    await page.goto('/#/incidencias')
+    await page.goto('/incidencias')
+
+    // Por defecto solo se listan las vigentes; esta incidencia ya terminó.
+    await expect(
+        page.getByRole('heading', { name: 'Incidencias vigentes' }),
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: 'Ver el historial' }).click()
 
     await expect(
         page.getByRole('link', { name: INCIDENCE_NAME }),
@@ -131,7 +138,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
         })
     })
 
-    await page.goto('/#/registro')
+    await page.goto('/registro')
 
     // Seleccionamos por name para que los textos de ayuda
     // incluidos en los labels no alteren los selectores.
@@ -181,7 +188,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
 })
 
 test('las rutas administrativas no son accesibles sin sesión', async ({ page }) => {
-    await page.goto('/#/admin/usuarios')
+    await page.goto('/admin/usuarios')
 
     await expect(
         page.getByRole('heading', {
@@ -244,7 +251,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
         })
     })
 
-    await page.goto('/#/acceso')
+    await page.goto('/acceso')
     await page.locator('input[name="username"]').fill('admin')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
@@ -252,7 +259,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Administración' })).toBeVisible()
 
-    await page.goto('/#/incidencias/nueva')
+    await page.goto('/incidencias/nueva')
     await page.locator('input[name="name"]').fill(INCIDENCE_NAME)
     await page.locator('textarea[name="summary"]').fill('Mantenimiento programado.')
     await page.locator('input[name="provider"]').fill('renfe')
@@ -304,8 +311,415 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
         })
     })
 
-    await page.goto('/#/incidencias')
+    await page.goto('/incidencias')
     await expect(page.getByRole('button', { name: 'Volver a cargar' })).toBeVisible()
     await page.getByRole('button', { name: 'Volver a cargar' }).click()
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
+})
+
+test('el inicio muestra el estado de las líneas y el esquema de la red', async ({ page }) => {
+    const now = Date.now()
+    const map = {
+        id: '22222222-2222-4222-8222-222222222201',
+        provider: 'seed',
+        externalId: '1',
+        name: 'Metro',
+        timezone: 'Europe/Madrid',
+        country: 'ES',
+        website: null,
+        lastUpdatedAt: '2026-10-02T00:00:00Z',
+    }
+    const lines = [
+        { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
+        { id: 6, externalId: '106', shortName: 'L6', longName: 'Línea 6: Circular', type: 'METRO', color: '9A9A9A', textColor: 'FFFFFF' },
+    ]
+    const delay = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+        occurrence: { timestamp: new Date(now - 30 * 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(
+        reply({ content: [map], page: 0, hasNext: false }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${map.id}`, route => route.fulfill(
+        reply({ ...map, lines }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({ content: [delay], page: 0, size: 100, totalElements: 1 }),
+    ))
+
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeVisible()
+    await expect(page.getByText('1 línea de la red tiene una incidencia vigente.')).toBeVisible()
+
+    const l6 = page.getByRole('article', { name: 'Línea L6' })
+
+    await expect(l6).toContainText('Retrasos en la línea 6')
+    await expect(page.getByRole('img', { name: /Con incidencia: L6 \(moderada\)/ })).toBeVisible()
+
+    await l6.getByRole('link', { name: /Ver incidencia/ }).click()
+    await expect(page).toHaveURL(new RegExp(`/incidencias/${INCIDENCE_ID}$`))
+})
+
+test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ page }) => {
+    const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
+    const metro = { ...base, id: '22222222-2222-4222-8222-222222222201', externalId: '1', name: 'Metro de Madrid' }
+    const buses = { ...base, id: '22222222-2222-4222-8222-222222222202', externalId: '2', name: 'Autobuses urbanos' }
+    const detail = (map: typeof metro, code: string) => ({
+        ...map,
+        lines: [{ id: 1, externalId: '101', shortName: code, longName: `Línea ${code}: Norte - Sur`, type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' }],
+    })
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(
+        reply({ content: [metro, buses], page: 0, hasNext: false }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${metro.id}`, route => route.fulfill(reply(detail(metro, 'L1'))))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/${buses.id}`, route => route.fulfill(reply(detail(buses, '27'))))
+    const delayOn = (mapExternalId: string, id: string) => ({
+        id,
+        affectedNetwork: { provider: 'seed', mapExternalId, lineExternalIds: ['101'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({
+            content: [delayOn('1', '00000000-0000-4000-8000-0000000000a1'), delayOn('2', '00000000-0000-4000-8000-0000000000a2')],
+            page: 0,
+            size: 100,
+            totalElements: 2,
+        }),
+    ))
+
+    await page.goto('/')
+    await expect(page.getByRole('article', { name: 'Línea L1' })).toBeVisible()
+
+    const search = page.getByRole('combobox', { name: 'Mapa' })
+
+    await search.fill('autobus')
+    await page.getByRole('option', { name: /Autobuses urbanos/ }).click()
+
+    await expect(search).toHaveValue('Autobuses urbanos')
+    await expect(page.getByRole('article', { name: 'Línea 27' })).toBeVisible()
+
+    await page.reload()
+    await expect(search).toHaveValue('Autobuses urbanos')
+})
+
+test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', async ({ page }) => {
+    const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
+    const ids = ['22222222-2222-4222-8222-222222222201', '22222222-2222-4222-8222-222222222202', '22222222-2222-4222-8222-222222222203']
+    const maps = ids.map((id, index) => ({ ...base, id, externalId: String(index + 1), name: `Mapa ${index + 1}` }))
+    const detail = (map: (typeof maps)[number]) => ({
+        ...map,
+        lines: [{ id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '004B8D', textColor: 'FFFFFF' }],
+    })
+    const reply = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: CORS_HEADERS, body: JSON.stringify(body) })
+    const incidence = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 1', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const requests: string[] = []
+
+    page.on('request', request => {
+        const path = new URL(request.url()).pathname
+
+        if (request.method() === 'GET' && path.startsWith(`${API_PATH}/maps`)) requests.push(path)
+    })
+
+    await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(reply({ content: maps, page: 0, hasNext: false })))
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/*`, route => {
+        const id = new URL(route.request().url()).pathname.split('/').at(-1)
+        const map = maps.find(item => item.id === id)
+
+        return map ? route.fulfill(reply(detail(map))) : route.fulfill({ status: 404, headers: CORS_HEADERS, body: '{}' })
+    })
+    await page.route(`${API_ORIGIN}${API_PATH}/maps/sources/seed/1`, route => route.fulfill(reply(detail(maps[0]))))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, route => route.fulfill(
+        reply({ content: [incidence], page: 0, size: 100, totalElements: 1 }),
+    ))
+    await page.route(`${API_ORIGIN}${API_PATH}/incidences/${INCIDENCE_ID}`, route => route.fulfill(reply(incidence)))
+
+    // Listado: se resuelve solo el mapa de la incidencia visible, por su origen.
+    await page.goto('/incidencias')
+    await expect(page.getByRole('cell', { name: /Mapa 1/ })).toBeVisible()
+
+    const detailOf = (id: string) => requests.filter(path => path === `${API_PATH}/maps/${id}`).length
+    const bySource = () => requests.filter(path => path === `${API_PATH}/maps/sources/seed/1`).length
+
+    expect(bySource()).toBe(1)
+    expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
+
+    // Detalle: el mapa ya está en la caché, no se pide otra vez.
+    await page.getByRole('link', { name: 'Retrasos en la línea 1' }).click()
+    await expect(page.getByRole('heading', { name: /Retrasos en la línea 1/ })).toBeVisible()
+    await expect(page.getByText('Mapa 1', { exact: true })).toBeVisible()
+
+    expect(bySource()).toBe(1)
+    expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
+
+    // Inicio: solo se pide el detalle del mapa que se muestra.
+    await page.goto('/')
+    await expect(page.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Mapa 1')
+
+    expect(detailOf(ids[0])).toBe(1)
+    expect(detailOf(ids[1]) + detailOf(ids[2])).toBe(0)
+})
+
+test.describe('esqueletos de carga', () => {
+    const map = {
+        id: '22222222-2222-4222-8222-222222222201',
+        provider: 'seed',
+        externalId: '1',
+        name: 'Metro',
+        timezone: 'Europe/Madrid',
+        country: 'ES',
+        website: null,
+        lastUpdatedAt: '2026-10-02T00:00:00Z',
+    }
+    const lines = [
+        { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Norte - Sur', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
+        { id: 6, externalId: '106', shortName: 'L6', longName: 'Línea 6: Circular', type: 'METRO', color: '9A9A9A', textColor: 'FFFFFF' },
+    ]
+    const delay = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+        occurrence: { timestamp: new Date(Date.now() - 60_000).toISOString(), duration: 'PT2H' },
+        description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
+        classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+    }
+    const reply = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: JSON.stringify(body),
+    })
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
+    async function slowRoutes(page: import('@playwright/test').Page, { mapMs, incidenceMs }: { mapMs: number, incidenceMs: number }) {
+        await page.route(`${API_ORIGIN}${API_PATH}/maps?**`, route => route.fulfill(reply({ content: [map], page: 0, hasNext: false })))
+        await page.route(`${API_ORIGIN}${API_PATH}/maps/${map.id}`, async route => {
+            await wait(mapMs)
+            await route.fulfill(reply({ ...map, lines })).catch(() => undefined)
+        })
+        await page.route(`${API_ORIGIN}${API_PATH}/incidences?**`, async route => {
+            await wait(incidenceMs)
+            await route.fulfill(reply({ content: [delay], page: 0, size: 100, totalElements: 1 })).catch(() => undefined)
+        })
+    }
+
+    test('Inicio muestra su esqueleto sin mover la cabecera y colorea el esquema cuando llegan las incidencias', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 900, incidenceMs: 1800 })
+        await page.goto('/')
+
+        const title = page.getByRole('heading', { name: 'Estado de la red', level: 1 })
+
+        await expect(title).toBeVisible()
+        const before = await title.boundingBox()
+
+        // Pasados 200 ms, el esqueleto de paneles y de esquema es visible y avisa a los lectores de pantalla.
+        await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]').first()).toBeVisible()
+        await expect(page.getByText('Cargando las líneas…')).toBeAttached()
+
+        // Llega el mapa: el esquema se dibuja en gris, sin afirmar nada del estado.
+        await expect(page.getByRole('img', { name: /Todavía se está cargando el estado/ })).toBeVisible()
+        await expect(page.getByRole('article')).toHaveCount(0)
+
+        // Llegan las incidencias: se colorea y aparecen los paneles.
+        await expect(page.getByRole('article', { name: 'Línea L6' })).toBeVisible()
+        await expect(page.getByRole('img', { name: /Con incidencia: L6 \(moderada\)/ })).toBeVisible()
+
+        const after = await title.boundingBox()
+
+        expect(after?.y).toBe(before?.y)
+        expect(after?.x).toBe(before?.x)
+    })
+
+    test('con movimiento reducido el esqueleto queda quieto', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
+        await page.goto('/')
+
+        const shapes = page.locator('[aria-busy="true"] [aria-hidden="true"]').first()
+
+        await expect(shapes).toBeVisible()
+        expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
+    })
+
+    test('con movimiento normal el esqueleto pulsa con opacidad', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
+        await page.goto('/')
+
+        const shapes = page.locator('[aria-busy="true"] [aria-hidden="true"]').first()
+
+        await expect(shapes).toBeVisible()
+        expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toMatch(/pulse/)
+    })
+
+    test('una carga rápida no muestra esqueleto', async ({ page }) => {
+        await slowRoutes(page, { mapMs: 0, incidenceMs: 0 })
+        await page.goto('/')
+
+        await expect(page.getByRole('article', { name: 'Línea L6' })).toBeVisible()
+        await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]')).toHaveCount(0)
+    })
+})
+
+
+// El servidor simulado hace de maqueta con estado: es largo a propósito, no es código de producción.
+// eslint-disable-next-line complexity
+test('un administrador crea, edita y borra un mapa con sus líneas', async ({ page }) => {
+    const payload = Buffer.from(JSON.stringify({ sub: USER_ID, roles: ['ADMIN'], exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url')
+    const jwt = `header.${payload}.signature`
+    const MAP_ID = '33333333-3333-4333-8333-333333333301'
+    const store: { map?: Record<string, unknown>, lines: Record<string, unknown>[] } = { lines: [] }
+    const calls: string[] = []
+    let nextLine = 1
+
+    const reply = (status: number, body?: unknown) => ({
+        status,
+        contentType: 'application/json',
+        headers: CORS_HEADERS,
+        body: body === undefined ? '' : JSON.stringify(body),
+    })
+
+    // eslint-disable-next-line complexity
+    await page.route(`${API_ORIGIN}${API_PATH}/**`, async route => {
+        const request = route.request()
+        const path = new URL(request.url()).pathname.replace(API_PATH, '')
+        const method = request.method()
+        const body = request.postData() ? JSON.parse(request.postData()!) : undefined
+
+        calls.push(`${method} ${path}`)
+
+        if (path === '/auth/login') return route.fulfill(reply(200, { accessToken: jwt, tokenType: 'Bearer', expiresIn: 900 }))
+        if (path === '/users/me') return route.fulfill(reply(200, { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] }))
+        if (path === '/incidences') return route.fulfill(reply(200, { content: [], page: 0, size: 100, totalElements: 0 }))
+
+        if (path === '/maps' && method === 'POST') {
+            store.map = { id: MAP_ID, ...body.metadata, lastUpdatedAt: new Date().toISOString() }
+            store.lines = (body.lines as Record<string, unknown>[]).map(item => ({ id: nextLine++, ...(item.name as object), externalId: item.externalId, type: item.type, ...(item.colors as object) }))
+
+            return route.fulfill(reply(201, MAP_ID))
+        }
+
+        if (path === '/maps' && method === 'GET') {
+            return route.fulfill(reply(200, { content: store.map ? [store.map] : [], page: 0, hasNext: false }))
+        }
+
+        if (path === `/maps/${MAP_ID}`) {
+            if (method === 'GET') return route.fulfill(reply(200, { ...store.map, lines: store.lines }))
+            if (method === 'PUT') { store.map = { ...store.map, ...body }; return route.fulfill(reply(204)) }
+            if (method === 'DELETE') { store.map = undefined; return route.fulfill(reply(204)) }
+        }
+
+        if (path === `/maps/${MAP_ID}/lines` && method === 'POST') {
+            if (store.lines.some(item => item.externalId === body.externalId)) {
+                return route.fulfill(reply(409, { detail: 'a line with external id already exists' }))
+            }
+
+            store.lines.push({ id: nextLine++, ...body.name, externalId: body.externalId, type: body.type, ...body.colors })
+
+            return route.fulfill(reply(201))
+        }
+
+        const lineMatch = /^\/maps\/[^/]+\/lines\/(\d+)$/.exec(path)
+
+        if (lineMatch) {
+            const index = store.lines.findIndex(item => item.id === Number(lineMatch[1]))
+
+            if (method === 'PATCH') {
+                store.lines[index] = { ...store.lines[index], ...body.name, ...(body.type && { type: body.type }), ...body.colors }
+            } else if (method === 'DELETE') {
+                store.lines.splice(index, 1)
+            }
+
+            return route.fulfill(reply(204))
+        }
+
+        return route.fulfill(reply(404, {}))
+    })
+
+    await page.goto('/acceso')
+    await page.locator('input[name="username"]').fill('admin')
+    await page.locator('input[name="password"]').fill('contraseña-segura')
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click()
+    await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
+
+    // Lista vacía y creación con una línea inicial
+    await page.getByRole('link', { name: 'Administración' }).click()
+    await page.getByRole('link', { name: 'Mapas', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
+    await page.getByRole('link', { name: 'Crear el primero' }).click()
+
+    await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Metro de prueba')
+    await page.getByRole('combobox', { name: /^País/ }).fill('España (ES)')
+    await page.getByRole('textbox', { name: 'Proveedor' }).fill('seed')
+    await page.getByRole('textbox', { name: 'Identificador del mapa' }).fill('1')
+    await page.getByRole('button', { name: 'Añadir una línea' }).click()
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
+    await page.getByRole('textbox', { name: /^Nombre corto/ }).fill('L1')
+    await page.getByRole('button', { name: 'Crear mapa' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Metro de prueba', level: 1 })).toBeVisible()
+    await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('L1')
+
+    // Añadir una línea y detectar el duplicado
+    await page.getByRole('button', { name: 'Nueva línea' }).first().click()
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
+    await page.getByRole('textbox', { name: /^Nombre corto/ }).fill('Otra')
+    await page.getByRole('button', { name: 'Crear línea' }).click()
+    await expect(page.getByText('Ya existe una línea con ese identificador en este mapa.')).toBeVisible()
+
+    await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L2')
+    await page.getByRole('button', { name: 'Crear línea' }).click()
+    await expect(page.getByRole('heading', { name: 'Líneas (2)' })).toBeVisible()
+
+    // Editar una línea (solo cambia el tipo) y los datos del mapa
+    await page.getByRole('button', { name: /Editar la línea Otra/ }).click()
+    await page.getByRole('combobox', { name: 'Tipo' }).selectOption('BUS')
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('Autobús')
+    expect(calls).toContain(`PATCH /maps/${MAP_ID}/lines/2`)
+
+    await page.getByRole('button', { name: 'Editar datos' }).click()
+    await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Metro renombrado')
+    await page.getByRole('button', { name: 'Guardar datos' }).click()
+    await expect(page.getByRole('heading', { name: 'Metro renombrado', level: 1 })).toBeVisible()
+
+    // Borrar una línea y después el mapa, escribiendo su nombre
+    await page.getByRole('button', { name: /Borrar la línea Otra/ }).click()
+    await page.getByRole('button', { name: 'Borrar línea' }).click()
+    await expect(page.getByRole('heading', { name: 'Líneas (1)' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Borrar mapa' }).click()
+
+    const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Borrar mapa' })
+
+    await expect(confirm).toBeDisabled()
+    await page.getByRole('alertdialog').getByRole('textbox').fill('Metro renombrado')
+    await confirm.click()
+
+    await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
+    expect(calls).toContain(`DELETE /maps/${MAP_ID}`)
 })

@@ -26,3 +26,12 @@ export const dayLabels = {
     SATURDAY: 'Sábado',
     SUNDAY: 'Domingo',
 } as const
+
+export const lineTypeLabels = {
+    TRAM: 'Tranvía',
+    METRO: 'Metro',
+    RAIL: 'Tren',
+    BUS: 'Autobús',
+    FERRY: 'Ferri',
+    OTHER: 'Otro',
+} as const

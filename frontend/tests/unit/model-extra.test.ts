@@ -10,7 +10,7 @@ import {
     subscriptionKey,
     validateNewCredentials,
 } from '../../src/model'
-import { localOffset, normalizeClock } from '../../src/model/datetime'
+import { localOffset, localZone, normalizeClock } from '../../src/model/datetime'
 
 import type { Subscription } from '../../src/model'
 
@@ -112,6 +112,10 @@ describe('validateNewCredentials', () => {
             expect(created.lines).toEqual([1, 2])
             expect(created.daysOfTheWeek).toEqual(['MONDAY'])
             expect(created.startTime).toContain('T07:00:00')
+            // La hora de una alerta nueva lleva la zona horaria de quien la crea.
+            expect(created.startTime).toMatch(/T07:00:00[+-]\d{2}:\d{2}\[.+\]$/)
+            expect(created.startTime.endsWith(`[${localZone()}]`)).toBe(true)
+            expect(created.endTime.endsWith(`[${localZone()}]`)).toBe(true)
 
             const edited = makeSubscription(data, {
                 ...created,
@@ -121,6 +125,8 @@ describe('validateNewCredentials', () => {
             })
 
             expect(edited.startTime).toContain('T07:00:00')
+            // Al editar se conserva la zona con la que se creó.
+            expect(edited.startTime).toBe('2099-11-03T07:00:00+01:00[Europe/Madrid]')
             expect(edited.expiration).toBe(expiration)
         })
 
@@ -156,5 +162,28 @@ describe('validateNewCredentials', () => {
     it('rechaza usuarios y contraseñas inválidos', () => {
         expect(() => validateNewCredentials(form({ ...valid, username: 'a b' }))).toThrow()
         expect(() => validateNewCredentials(form({ ...valid, password: 'corta', confirmation: 'corta' }))).toThrow()
+    })
+})
+
+describe('líneas de una suscripción desde el selector', () => {
+    function form(lines: string[]): FormData {
+        const data = new FormData()
+
+        for (const line of lines) data.append('lines', line)
+
+        data.set('startTime', '07:00')
+        data.set('endTime', '09:00')
+        data.set('days', 'MONDAY')
+        data.set('expiration', '2099-11-03T10:20:30')
+
+        return data
+    }
+
+    it('lee varias líneas marcadas del formulario', () => {
+        expect(makeSubscription(form(['3', '9'])).lines).toEqual([3, 9])
+    })
+
+    it('exige al menos una línea marcada', () => {
+        expect(() => makeSubscription(form([]))).toThrow(/al menos una línea/)
     })
 })

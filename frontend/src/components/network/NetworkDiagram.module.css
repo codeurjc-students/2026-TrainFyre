@@ -1,0 +1,59 @@
+.frame {
+    margin: 0;
+    background: var(--surface);
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-panel);
+}
+
+/* El esquema escala a cualquier ancho: sin rótulos que recortar ni desplazamiento lateral. */
+.svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* En escritorio el esquema es fijo junto a los paneles: nunca más alto que la ventana. */
+@media (min-width: 1000px) {
+    .svg { max-height: calc(100vh - 6rem); }
+}
+
+.track, .casing { fill: none; }
+
+/*
+ * El único momento de movimiento: las líneas se trazan de izquierda a derecha y, al terminar,
+ * las marcas de incidencia aparecen. Con movimiento reducido se muestra el resultado final.
+ */
+.track { animation: draw 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.mark { transform-box: fill-box; transform-origin: center; animation: pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: 900ms; }
+
+@keyframes draw {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+}
+.casing { opacity: 0.95; stroke-linecap: butt; animation: fade 300ms ease-out both; animation-delay: 700ms; }
+
+@keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 0.95; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .track, .mark, .casing { animation: none; }
+}
+
+/* El estado llegó después del trazo: las marcas salen enseguida. */
+.late .mark, .late .casing { animation-delay: 0ms; }
+
+.plate { stroke: var(--surface); stroke-width: 3px; }
+.disc { stroke: var(--surface); stroke-width: 3px; }
+
+.code {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 800;
+}
+

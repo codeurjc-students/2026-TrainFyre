@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Action } from '../../src/components/Action'
 import { Form } from '../../src/components/Form'
 import { useResource } from '../../src/hooks/useResource'
+import { render } from './render'
 
 afterEach(cleanup)
 

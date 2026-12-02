@@ -9,6 +9,9 @@ import type {
     Incidence,
     IncidenceDetails,
     Page,
+    Slice,
+    TransportMap,
+    TransportMapSummary,
     UpdateUser,
     UserDetails,
 } from '../model'
@@ -17,6 +20,7 @@ const encode = encodeURIComponent
 const INCIDENCE_PATH = '/incidences'
 const USERS_PATH = '/users'
 const AVATARS_PATH = '/avatars'
+const MAPS_PATH = '/maps'
 const HTTP_NOT_FOUND = 404
 
 export const api = {
@@ -102,6 +106,9 @@ export const api = {
     },
 }
 
+/** Una página del listado de incidencias. */
+export const loadIncidencePage = fetchPage
+
 async function fetchPage(
     page: number,
     signal: AbortSignal,
@@ -177,6 +184,41 @@ export async function loadIncidences(
             )
         }
     }
+}
+
+/** Una página del listado público de mapas (solo metadatos, sin líneas). */
+export async function loadMapSummaryPage(page: number, signal: AbortSignal): Promise<Slice<TransportMapSummary>> {
+    const slice = await request<Slice<TransportMapSummary>>(
+        `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
+        { signal, public: true },
+    )
+
+    if (!slice || !Array.isArray(slice.content)) {
+        throw new Error('La API devolvió un listado de mapas no válido.')
+    }
+
+    return slice
+}
+
+function validMap(map: TransportMap | undefined): TransportMap {
+    if (!map || !Array.isArray(map.lines)) {
+        throw new Error('La API devolvió un mapa sin líneas válidas.')
+    }
+
+    return map
+}
+
+/** Un mapa con sus líneas. Lectura pública. */
+export async function loadMap(id: string, signal: AbortSignal): Promise<TransportMap> {
+    return validMap(await request<TransportMap>(`${MAPS_PATH}/${encode(id)}`, { signal, public: true }))
+}
+
+/** Un mapa con sus líneas a partir de su origen (proveedor e id externo). Lectura pública. */
+export async function loadMapBySource(provider: string, externalId: string, signal: AbortSignal): Promise<TransportMap> {
+    return validMap(await request<TransportMap>(
+        `${MAPS_PATH}/sources/${encode(provider)}/${encode(externalId)}`,
+        { signal, public: true },
+    ))
 }
 
 export async function loadIncidence(

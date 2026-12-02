@@ -18,11 +18,14 @@ const HTTP_MESSAGES = new Map<number, string>([
 
 export class ApiError extends Error {
     readonly status: number
+    /** El texto técnico que envía el servidor, si lo hay: sirve para explicar el error, no para mostrarlo. */
+    readonly detail?: string
 
-    constructor(status: number, message: string) {
+    constructor(status: number, message: string, detail?: string) {
         super(message)
         this.name = 'ApiError'
         this.status = status
+        this.detail = detail
     }
 }
 
@@ -104,7 +107,13 @@ async function readBody(response: Response, responseType: RequestOptions['respon
     }
 }
 
-function failure(status: number, token: string | undefined): ApiError {
+function detailOf(data: unknown): string | undefined {
+    if (typeof data !== 'object' || data === null || !('detail' in data)) return undefined
+
+    return typeof data.detail === 'string' ? data.detail : undefined
+}
+
+function failure(status: number, token: string | undefined, data: unknown): ApiError {
     if (
         status === HTTP_UNAUTHORIZED &&
         token &&
@@ -113,7 +122,7 @@ function failure(status: number, token: string | undefined): ApiError {
         logout('Tu sesión ya no es válida. Vuelve a iniciar sesión.')
     }
 
-    return new ApiError(status, httpMessage(status))
+    return new ApiError(status, httpMessage(status), detailOf(data))
 }
 
 function networkFailure(timedOut: boolean): ApiError {
@@ -153,7 +162,7 @@ export async function request<T>(
 
         const data = await readBody(response, options.responseType)
 
-        if (!response.ok) throw failure(response.status, token)
+        if (!response.ok) throw failure(response.status, token, data)
 
         return data as T
     } catch (error) {

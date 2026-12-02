@@ -1,3 +1,6 @@
+import { classNames } from '../styles/classNames'
+import styles from './Notice.module.css'
+
 import type { ReactNode } from 'react'
 
 interface NoticeProps {
@@ -9,7 +12,7 @@ export function Notice({ children, error = false }: NoticeProps) {
     if (!children) return null
 
     return (
-        <div className={`notice ${error ? 'error' : ''}`} role={error ? 'alert' : 'status'}>
+        <div className={classNames(styles.notice, error && styles.error)} role={error ? 'alert' : 'status'}>
             {children}
         </div>
     )

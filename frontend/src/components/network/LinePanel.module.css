@@ -1,0 +1,89 @@
+/* Panel de señal: el veredicto de la línea, su marca y su código. El color de fondo es la gravedad. */
+.panel {
+    --panel-bg: var(--signal);
+    --panel-fg: #ffffff;
+    --mark-ink: var(--panel-bg);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        "plate body mark"
+        "link link link";
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4);
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border: var(--border-panel) solid var(--surface);
+    outline: 2px solid var(--panel-bg);
+    border-radius: var(--radius-panel);
+}
+
+.tone-OK { --panel-bg: var(--surface); --panel-fg: var(--ink); border-color: var(--signal); outline: 0; }
+.tone-OK .plate { border-color: var(--line); }
+.tone-INFORMATIONAL { --panel-bg: var(--sev-informational-bg); --panel-fg: var(--sev-informational-fg); }
+.tone-LOW { --panel-bg: var(--sev-low-bg); --panel-fg: var(--sev-low-fg); outline-color: var(--ink); }
+.tone-MODERATE { --panel-bg: var(--sev-moderate-bg); --panel-fg: var(--sev-moderate-fg); }
+.tone-HIGH { --panel-bg: var(--sev-high-bg); --panel-fg: var(--sev-high-fg); }
+.tone-CRITICAL { --panel-bg: var(--sev-critical-bg); --panel-fg: var(--sev-critical-fg); outline-style: double; outline-width: 4px; }
+
+.plate {
+    grid-area: plate;
+    display: grid;
+    place-items: center;
+    min-width: 3.75rem;
+    min-height: 3.5rem;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    border: 3px solid var(--surface);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.body { grid-area: body; min-width: 0; }
+
+.verdict {
+    margin: 0;
+    font-size: var(--text-xl);
+    line-height: 1.15;
+}
+
+.severity { font-weight: 800; }
+.route { margin: var(--space-1) 0 0; font-size: var(--text-sm); opacity: 0.92; }
+.until { margin: var(--space-1) 0 0; font-size: var(--text-base); font-weight: 800; }
+.panel > svg { grid-area: mark; color: var(--panel-fg); }
+
+/* Todo el panel es el enlace: abrir la incidencia es la acción principal. */
+.link {
+    grid-area: link;
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--target);
+    margin-top: var(--space-1);
+    padding: 0 var(--space-4);
+    background: var(--panel-fg);
+    color: var(--panel-bg);
+    border-radius: var(--radius-control);
+    font-weight: 800;
+    text-decoration: none;
+    --focus: var(--panel-fg);
+}
+
+.link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-panel); }
+.link:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 3px; }
+
+.compact {
+    grid-template-areas: "plate body mark";
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-3);
+}
+
+.compact .plate { min-height: 2.5rem; min-width: 3rem; font-size: var(--text-base); }
+.compact .verdict { font-size: var(--text-base); }
+.compact .route { margin-top: 0; }

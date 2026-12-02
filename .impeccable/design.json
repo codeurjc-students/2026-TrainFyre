@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T15:42:00.359Z",
+  "title": "Design System: TrainFyre",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#12263a",
+        "tonalRamp": [
+          "#0a1622",
+          "#12263a",
+          "#243f58",
+          "#46586a",
+          "#66788a",
+          "#98a6b5",
+          "#d5dce4",
+          "#eef1f4"
+        ]
+      },
+      "signal": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#004b8d",
+        "tonalRamp": [
+          "#00203d",
+          "#003a70",
+          "#004b8d",
+          "#2a6aa6",
+          "#5a8fc0",
+          "#94b6d6",
+          "#c8dbec",
+          "#e9f1fa"
+        ]
+      },
+      "signal-deep": {
+        "role": "primary",
+        "displayName": "Signal Deep",
+        "canonical": "#003a70",
+        "tonalRamp": [
+          "#001a33",
+          "#002a50",
+          "#003a70",
+          "#004b8d",
+          "#2a6aa6",
+          "#5a8fc0",
+          "#94b6d6",
+          "#e9f1fa"
+        ]
+      },
+      "flame": {
+        "role": "secondary",
+        "displayName": "Flame Orange",
+        "canonical": "#f26b21",
+        "tonalRamp": [
+          "#5a2208",
+          "#8f3a10",
+          "#c4521a",
+          "#f26b21",
+          "#f58d52",
+          "#f8ae82",
+          "#fccfb4",
+          "#fdebe0"
+        ]
+      },
+      "warning": {
+        "role": "secondary",
+        "displayName": "Warning Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": [
+          "#4d3f00",
+          "#806a00",
+          "#b39500",
+          "#e6bf00",
+          "#ffd400",
+          "#ffe14d",
+          "#fff0a0",
+          "#fff4b8"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#f4f6f8",
+        "tonalRamp": [
+          "#98a6b5",
+          "#b9c3ce",
+          "#d5dce4",
+          "#e3e8ed",
+          "#eef1f4",
+          "#f4f6f8",
+          "#f9fafb",
+          "#ffffff"
+        ]
+      },
+      "sev-high": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "canonical": "#c8102e",
+        "tonalRamp": [
+          "#3d0510",
+          "#7a0a1e",
+          "#a30d26",
+          "#c8102e",
+          "#de4a60",
+          "#ec8896",
+          "#f6c3cb",
+          "#fdecef"
+        ]
+      },
+      "sev-critical": {
+        "role": "tertiary",
+        "displayName": "Deep Alarm Red",
+        "canonical": "#7a0a1e",
+        "tonalRamp": [
+          "#2a030a",
+          "#4d0612",
+          "#7a0a1e",
+          "#a30d26",
+          "#c8102e",
+          "#de4a60",
+          "#ec8896",
+          "#fdecef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page h1 in Overpass 800."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h2 and sign-panel verdicts."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3, disclosure summaries, plates."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text in Atkinson Hyperlegible Next, 70ch max."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, field labels."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "diagram-draw",
+        "value": "650ms cubic-bezier(0.2, 0.8, 0.2, 1), 45ms stagger per lane",
+        "purpose": "Lanes draw in left to right; the single authored moment."
+      },
+      {
+        "name": "mark-pop",
+        "value": "320ms cubic-bezier(0.2, 0.8, 0.2, 1) after 900ms",
+        "purpose": "Incident marks appear once lanes finish."
+      },
+      {
+        "name": "state-change",
+        "value": "120ms ease-out",
+        "purpose": "Button background and disclosure chevron."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "420px"
+      },
+      {
+        "name": "mobile-nav",
+        "value": "720px"
+      },
+      {
+        "name": "two-column",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sign Panel (high)",
+      "kind": "custom",
+      "refersTo": "sign-panel-high",
+      "description": "Per-line verdict: plate, severity word, route, end time and mark.",
+      "html": "<div class=\"ds-panel\"><span class=\"ds-plate\">L3</span><div><p class=\"ds-verdict\"><b>Grave</b> L3</p><p class=\"ds-until\">Hasta las 18:30</p></div><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5 22.5 21H1.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M12 7.2 18.7 19H5.3Z\" fill=\"currentColor\"/><path d=\"M12 10.6v3.6M12 16.4v.2\" stroke=\"#c8102e\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg><a class=\"ds-link\" href=\"#\">Ver incidencia</a></div>",
+      "css": ".ds-panel{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:'plate body mark' 'link link link';align-items:center;gap:8px 16px;padding:16px;background:#c8102e;color:#fff;border:4px solid #fff;outline:2px solid #c8102e;border-radius:14px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:340px}.ds-plate{grid-area:plate;display:grid;place-items:center;min-width:60px;min-height:56px;border:3px solid #fff;border-radius:10px;font:800 1.5625rem/1 'Overpass Variable',sans-serif}.ds-panel>div{grid-area:body}.ds-panel>svg{grid-area:mark}.ds-verdict{margin:0;font:700 1.25rem/1.15 'Overpass Variable',sans-serif}.ds-until{margin:4px 0 0;font-weight:800}.ds-link{grid-area:link;display:flex;align-items:center;justify-content:center;min-height:44px;background:#fff;color:#c8102e;border-radius:10px;font-weight:800;text-decoration:none}.ds-link:focus-visible{outline:3px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Sign Panel (OK)",
+      "kind": "custom",
+      "refersTo": "sign-panel-ok",
+      "description": "A line with no incidence: white panel, blue border, check mark.",
+      "html": "<div class=\"ds-ok\"><span class=\"ds-okplate\">L1</span><p class=\"ds-okv\"><b>Sin incidencias</b></p></div>",
+      "css": ".ds-ok{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;color:#12263a;border:4px solid #004b8d;border-radius:14px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-okplate{display:grid;place-items:center;min-width:60px;min-height:56px;border:3px solid #d5dce4;border-radius:10px;font:800 1.5625rem/1 'Overpass Variable',sans-serif;background:#f4f6f8}.ds-okv{margin:0;font:700 1.25rem/1.15 'Overpass Variable',sans-serif}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Main action; signal blue, 44px.",
+      "html": "<button class=\"ds-btn-primary\">Guardar cambios</button>",
+      "css": ".ds-btn-primary{min-height:44px;padding:8px 16px;background:#004b8d;color:#fff;border:2px solid transparent;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-primary:hover{background:#003a70}.ds-btn-primary:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "custom",
+      "refersTo": "button-secondary",
+      "description": "Secondary action; white with ink border.",
+      "html": "<button class=\"ds-btn-secondary\">Cancelar</button>",
+      "css": ".ds-btn-secondary{min-height:44px;padding:8px 16px;background:#fff;color:#12263a;border:2px solid #12263a;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-secondary:hover{background:#eef1f4}.ds-btn-secondary:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "custom",
+      "refersTo": "button-danger",
+      "description": "Destructive action; white with red border.",
+      "html": "<button class=\"ds-btn-danger\">Eliminar</button>",
+      "css": ".ds-btn-danger{min-height:44px;padding:8px 16px;background:#fff;color:#c8102e;border:2px solid #c8102e;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-danger:hover{background:#fdecef}.ds-btn-danger:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Label above, 44px control with 3:1 border.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Correo</span><input class=\"ds-input\" type=\"email\" value=\"ana@example.com\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:280px}.ds-label{font-size:.9375rem;font-weight:700;color:#12263a}.ds-input{width:100%;min-height:44px;padding:8px 12px;background:#fff;color:#12263a;border:2px solid #66788a;border-radius:10px;font:inherit}.ds-input:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Severity Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill carrying the severity word in its colour.",
+      "html": "<span class=\"ds-badge\">Moderada</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:#ffd400;color:#12263a;border:2px solid #ffd400;font:700 .8125rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White container with a hairline border; flat.",
+      "html": "<div class=\"ds-card\"><h2>Mi cuenta</h2><p>Datos y alertas.</p></div>",
+      "css": ".ds-card{padding:24px;background:#fff;border:2px solid #d5dce4;border-radius:14px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:320px}.ds-card h2{margin:0 0 16px;font:700 1.5625rem/1.15 'Overpass Variable',sans-serif;letter-spacing:-.01em}.ds-card p{margin:0}"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "Inline message with signal border.",
+      "html": "<div class=\"ds-notice\">Tus alertas se han guardado.</div>",
+      "css": ".ds-notice{padding:12px 16px;background:#e9f1fa;color:#12263a;border:2px solid #004b8d;border-radius:10px;font:.9375rem/1.55 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:320px}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "card",
+      "description": "Wordmark and text tabs; the current tab is a solid ink block merging with the header rule; bottom bar on mobile.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\">Train<b>Fyre</b></span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Mi red</a><a href=\"#\">Incidencias</a><a href=\"#\">Cuenta</a></nav></header>",
+      "css": ".ds-header{display:flex;align-items:center;gap:32px;min-height:76px;padding:0 24px;background:#fff;border-bottom:3px solid #12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-brand{font:800 1.5625rem/1 'Overpass Variable',sans-serif;letter-spacing:-.02em;color:#12263a}.ds-brand b{color:#004b8d}.ds-nav{display:flex;align-self:stretch;gap:4px}.ds-nav a{display:inline-flex;align-items:center;padding:0 16px;color:#46586a;font-weight:700;text-decoration:none}.ds-nav a:hover{color:#12263a;background:#eef1f4}.ds-nav a[aria-current=page]{color:#fff;background:#12263a}.ds-nav a:focus-visible{outline:3px solid #12263a;outline-offset:-6px}.ds-nav a[aria-current=page]:focus-visible{outline-color:#fff}"
+    },
+    {
+      "name": "Map Search",
+      "kind": "input",
+      "refersTo": "combobox-option-active",
+      "description": "Combobox: field with chevron and a result list; active row ink, chosen row quiet with a check.",
+      "html": "<div class=\"ds-ms\"><label class=\"ds-ms-l\">Mapa</label><div class=\"ds-ms-a\"><input class=\"ds-ms-i\" type=\"text\" value=\"Metro\" aria-expanded=\"true\"><ul class=\"ds-ms-list\"><li class=\"ds-ms-o ds-ms-act\"><b>Metro Norte</b><span>ES</span></li><li class=\"ds-ms-o ds-ms-sel\"><b>Metro Sur &#10003;</b><span>ES</span></li></ul></div></div>",
+      "css": ".ds-ms{display:flex;flex-direction:column;gap:8px;width:300px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:#12263a}.ds-ms-l{font-size:.9375rem;font-weight:700}.ds-ms-a{position:relative}.ds-ms-a::after{content:'';position:absolute;top:12px;right:16px;width:.6rem;height:.6rem;border-right:3px solid #12263a;border-bottom:3px solid #12263a;transform:rotate(-135deg)}.ds-ms-i{width:100%;min-height:44px;padding:8px 48px 8px 12px;background:#fff;color:#12263a;border:2px solid #66788a;border-radius:10px;font:inherit;box-sizing:border-box}.ds-ms-i::selection{background:#12263a;color:#fff}.ds-ms-list{margin:4px 0 0;padding:0;list-style:none;background:#fff;border:2px solid #12263a;border-radius:10px;overflow:hidden}.ds-ms-o{display:flex;justify-content:space-between;align-items:baseline;min-height:44px;padding:8px 12px;box-sizing:border-box}.ds-ms-o+.ds-ms-o{border-top:1px solid #d5dce4}.ds-ms-o span{font-size:.9375rem;color:#46586a}.ds-ms-sel{background:#eef1f4}.ds-ms-act{background:#12263a;color:#fff}.ds-ms-act span{color:#fff}"
+    },
+    {
+      "name": "Line Choice",
+      "kind": "chip",
+      "refersTo": "line-plate",
+      "description": "Checkbox chip with line plate and route; checked is ink-bordered and quiet; contrast-guaranteed plate; chosen-line tag with 44px remove button.",
+      "html": "<div class=\"ds-lc\"><label class=\"ds-lc-o ds-lc-on\"><input type=\"checkbox\" checked><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</label><label class=\"ds-lc-o\"><input type=\"checkbox\"><span class=\"ds-lc-p\" style=\"background:#fff;color:#12263a;border:3px solid #ffd400\">L5</span>Este - Oeste</label><span class=\"ds-lc-t\"><span class=\"ds-lc-tt\"><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</span><button class=\"ds-lc-x\" aria-label=\"Quitar la línea L3\">&times;</button></span></div>",
+      "css": ".ds-lc{display:flex;flex-wrap:wrap;gap:8px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-size:.9375rem;color:#12263a}.ds-lc-o{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;background:#fff;border:2px solid #66788a;border-radius:10px;cursor:pointer}.ds-lc-on{border-color:#12263a;background:#eef1f4;font-weight:700}.ds-lc-o:has(input:focus-visible){outline:3px solid #12263a;outline-offset:3px}.ds-lc-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border-radius:8px;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-lc-t{display:inline-flex;align-items:stretch;min-height:44px;background:#eef1f4;border-radius:10px;outline:2px solid #12263a;outline-offset:-2px;overflow:hidden;font-weight:700}.ds-lc-tt{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}.ds-lc-x{display:inline-grid;place-items:center;min-width:44px;background:none;border:0;border-left:2px solid #12263a;color:#12263a;font-size:1.5625rem;line-height:1}.ds-lc-x:hover{background:#12263a;color:#fff}"
+    },
+    {
+      "name": "Confirm Dialog",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Deletion confirmation: alertdialog with a 3px ink border; the danger button waits for the typed name when something else goes with it.",
+      "html": "<div class=\"ds-cd\"><h2>Borrar el mapa</h2><p>Se borrarán el mapa «Metro» y sus 3 líneas.</p><label>Para confirmar, escribe <strong>Metro</strong><input value=\"Met\"></label><div class=\"ds-cd-a\"><button class=\"ds-cd-c\">Cancelar</button><button class=\"ds-cd-d\" disabled>Borrar mapa</button></div></div>",
+      "css": ".ds-cd{background:#fff;border:3px solid #12263a;border-radius:14px;padding:24px;max-width:28rem;color:#12263a;font-family:inherit}.ds-cd h2{font-family:\"Overpass Variable\",sans-serif;font-weight:800;font-size:22px;margin:0 0 12px}.ds-cd p{margin:0 0 12px}.ds-cd label{display:grid;gap:4px;font-weight:700}.ds-cd input{min-height:44px;border:2px solid #66788a;border-radius:10px;padding:8px 12px;font:inherit}.ds-cd-a{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.ds-cd button{min-height:44px;padding:8px 16px;border-radius:10px;font:inherit;font-weight:700;border:2px solid #12263a;background:#fff;color:#12263a}.ds-cd-d{border-color:#c8102e!important;color:#c8102e!important}.ds-cd-d:disabled{opacity:.45}.ds-cd button:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Colour Preset",
+      "kind": "chip",
+      "refersTo": "line-plate",
+      "description": "44px swatch with Overpass \"Aa\" on the colour pair; the chosen one carries a 3px ink outline.",
+      "html": "<div class=\"ds-cp\"><button style=\"background:#004B8D;color:#fff\" aria-pressed=\"true\">Aa</button><button style=\"background:#C8102E;color:#fff\" aria-pressed=\"false\">Aa</button><button style=\"background:#FFD400;color:#121212\" aria-pressed=\"false\">Aa</button></div>",
+      "css": ".ds-cp{display:flex;gap:8px}.ds-cp button{min-width:44px;min-height:44px;font-family:\"Overpass Variable\",sans-serif;font-weight:800;border:1px solid #d5dce4;border-radius:10px;cursor:pointer}.ds-cp button[aria-pressed=\"true\"]{outline:3px solid #12263a;outline-offset:2px}.ds-cp button:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Board",
+    "overview": "TrainFyre reads like transport signage, not like software. Kinneir/Calvert sign panels supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines heavy and the rest receding. The page is a cool grey field with white cards and a white diagram frame. Orange is the brand flame only; severity speaks in blue, yellow and red, in a fixed mark and always with a word.",
+    "keyCharacteristics": [
+      "Sign panels and a schematic diagram are the two signature objects.",
+      "Flat: hairlines and borders instead of shadows.",
+      "Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.",
+      "44px minimum targets, 3:1 control borders, visible 3px focus ring.",
+      "One authored motion moment, off under reduced motion.",
+      "Mobile first: panels first, diagram below, bottom navigation."
+    ],
+    "rules": [
+      {
+        "name": "The Flame Is Brand Rule",
+        "body": "Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mark And Word Rule",
+        "body": "Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.",
+        "section": "colors"
+      },
+      {
+        "name": "The Code Is Overpass Rule",
+        "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "Never add a shadow. Separate with a border, a rule or a surface change.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Plate Is Never Trusted Rule",
+        "body": "Line colours come from the API and are never used blindly: if the pair does not reach 4.5:1, the plate is ink text on white with a 3px border in the line colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Note Is Not A Box Rule",
+        "body": "A notice inside a card is a note, not a box.",
+        "section": "components"
+      },
+      {
+        "name": "The Combobox Rule",
+        "body": "A search field is a combobox with a visible chevron, never a bare text box.",
+        "section": "components"
+      },
+      {
+        "name": "The Typed Name Rule",
+        "body": "Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.",
+      "Do keep orange to the brand flame.",
+      "Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).",
+      "Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.",
+      "Do put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.",
+      "Do mark the current tab as a solid ink block that merges with the header rule.",
+      "Do write messages inside cards as muted small notes; keep the bordered notice for outside cards.",
+      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.",
+      "Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.",
+      "Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer \"Crear y añadir otra\" that keeps type and colours, and ask before discarding typed changes."
+    ],
+    "donts": [
+      "Don't use shadows.",
+      "Don't use orange, or colour alone, for status.",
+      "Don't put an eyebrow, kicker or small label above a heading.",
+      "Don't make a generic operator portal: no list of cards with coloured pills over a stock map.",
+      "Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.",
+      "Don't draw crossing lanes or invent stops in the diagram.",
+      "Don't use the text face for line codes or headings.",
+      "Don't use a bare text box for choosing from a list; use the combobox with its chevron.",
+      "Don't underline the current tab.",
+      "Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule."
+    ]
+  }
+}

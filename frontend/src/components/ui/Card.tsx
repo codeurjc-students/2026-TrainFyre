@@ -1,0 +1,24 @@
+import styles from './Card.module.css'
+
+import type { ReactNode } from 'react'
+
+interface CardProps {
+    readonly as?: 'div' | 'section' | 'article' | 'aside'
+    readonly narrow?: boolean
+    readonly flush?: boolean
+    readonly danger?: boolean
+    readonly role?: 'alert'
+    readonly children: ReactNode
+}
+
+/** Contenedor plano: separa con un borde fino, nunca con sombra. */
+export function Card({ as: Tag = 'div', narrow, flush, danger, children, ...rest }: CardProps) {
+    const className = [
+        styles.card,
+        narrow && styles.narrow,
+        flush && styles.flush,
+        danger && styles.danger,
+    ].filter(Boolean).join(' ')
+
+    return <Tag className={className} {...rest}>{children}</Tag>
+}

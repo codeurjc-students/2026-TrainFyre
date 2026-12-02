@@ -1,0 +1,12 @@
+.card {
+    min-width: 0;
+    padding: var(--space-5);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-panel);
+}
+
+.flush { padding: 0; overflow: hidden; }
+.narrow { max-width: 38rem; margin: var(--space-6) auto; }
+.danger { border-color: var(--sev-high-bg); }
+.danger h2 { color: var(--sev-high-bg); }

@@ -9,6 +9,7 @@ spring:
       data-locations:
         - classpath:/seed/network-postgresql.sql
         - classpath:/seed/incidences-postgresql.sql
+        - classpath:/seed/incidences-live-postgresql.sql
         - classpath:/seed/users-postgresql.sql
 
 server:

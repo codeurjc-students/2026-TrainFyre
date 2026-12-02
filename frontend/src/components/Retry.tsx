@@ -1,4 +1,6 @@
 import { Notice } from './Notice'
+import { Button } from './ui/Button'
+import { Card } from './ui/Card'
 
 interface RetryProps {
     readonly error: string
@@ -7,11 +9,9 @@ interface RetryProps {
 
 export function Retry({ error, retry }: RetryProps) {
     return (
-        <div className="card">
+        <Card>
             <Notice error>{error}</Notice>
-            <button className="button secondary" type="button" onClick={retry}>
-                Volver a cargar
-            </button>
-        </div>
+            <Button onClick={retry}>Volver a cargar</Button>
+        </Card>
     )
 }

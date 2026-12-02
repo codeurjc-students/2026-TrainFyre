@@ -1,0 +1,12 @@
+.heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-5);
+    margin-bottom: var(--space-5);
+}
+
+.text { min-width: 0; }
+.heading h1 { margin: 0; }
+.lead { margin: var(--space-2) 0 0; color: var(--muted); }

@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { api, login, logout } from '../../src/api'
+import { publishSession } from '../../src/api/session'
+import { SiteHeader } from '../../src/components/SiteHeader'
+import { useResource } from '../../src/hooks/useResource'
+import { AppRoutes } from '../../src/Routes'
+import { Access } from '../../src/pages/Access'
+import { AdminUsers } from '../../src/pages/AdminUsers'
+import { AccountForm } from '../../src/pages/account/AccountForm'
+import { DeleteAccount } from '../../src/pages/account/DeleteAccount'
+import { IncidenceEditor } from '../../src/pages/incidences/IncidenceEditor'
+import { IncidencePage } from '../../src/pages/incidences/IncidencePage'
+import { render } from './render'
+import { resourceData } from './resources'
+
+import type { Incidence, UserDetails } from '../../src/model'
+
+vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
+vi.mock('../../src/api', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api')>(),
+    login: vi.fn(),
+}))
+
+const id = '00000000-0000-4000-8000-000000000001'
+const user: UserDetails = { username: 'pablo', roles: ['ADMIN'], alertSubscriptions: [] }
+const incidence: Incidence = {
+    id,
+    affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101'] },
+    occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
+    description: { name: 'Mantenimiento', summary: 'Trabajos programados' },
+    classification: { severity: 'LOW', cause: 'MAINTENANCE' },
+}
+
+/** Muestra la ruta actual para comprobar a dónde navega cada acción. */
+function Where() {
+    return <output data-testid="where">{useLocation().pathname}</output>
+}
+
+function signIn() {
+    publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+}
+
+beforeEach(() => {
+    vi.spyOn(api, 'avatar').mockResolvedValue(null)
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    vi.mocked(useResource).mockImplementation(((key: string) => ({
+        data: resourceData(key, undefined),
+        error: '',
+        loading: false,
+        reload: vi.fn(),
+    })) as typeof useResource)
+})
+
+afterEach(() => {
+    cleanup()
+    logout('')
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+})
+
+describe('navegación tras las acciones', () => {
+    it('abre una cuenta por UUID y navega tras crear un usuario desde administración', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'register').mockResolvedValue(id)
+
+        render(<><AdminUsers /><Where /></>, { route: '/admin/usuarios' })
+        await events.type(screen.getByLabelText('UUID del usuario'), id)
+        await events.click(screen.getByRole('button', { name: 'Abrir cuenta' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/admin/usuarios/${id}`))
+
+        cleanup()
+        render(<><AdminUsers /><Where /></>, { route: '/admin/usuarios' })
+        await events.type(screen.getAllByRole('textbox')[1], 'nuevo')
+        await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
+        await events.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
+        await events.click(screen.getByRole('button', { name: 'Crear usuario' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/admin/usuarios/${id}`))
+    })
+
+    it('vuelve al acceso al cambiar la contraseña propia', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        signIn()
+
+        render(<><AccountForm id={id} own user={user} onSaved={() => {}} /><Where /></>, { route: '/cuenta' })
+        await events.type(document.querySelector('input[name="password"]')!, 'otra-contraseña-segura')
+        await events.click(screen.getByRole('button', { name: /Guardar/ }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/acceso'))
+    })
+
+    it.each([
+        ['propia', true, '/'],
+        ['ajena', false, '/admin/usuarios'],
+    ])('navega tras eliminar una cuenta %s', async (_name, own, expected) => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
+
+        render(
+            <><DeleteAccount username="pablo" targetId={id} own={own} /><Where /></>,
+            { route: '/cuenta' },
+        )
+        await events.click(screen.getByRole('button', { name: /Eliminar/ }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))
+    })
+
+    it.each([
+        ['crea y abre el detalle', id, `/incidencias/${id}`],
+        ['crea y vuelve al listado si el identificador no es válido', 'no-uuid', '/incidencias'],
+    ])('%s', async (_name, createdId, expected) => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'createIncidence').mockResolvedValue(createdId)
+
+        render(<><IncidenceEditor /><Where /></>, { route: '/incidencias/nueva' })
+        await events.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Nueva')
+        await events.type(screen.getByRole('textbox', { name: 'Descripción' }), 'Descripción')
+        await events.type(screen.getByRole('textbox', { name: 'Proveedor' }), 'seed')
+        await events.type(screen.getByRole('textbox', { name: 'ID externo del mapa' }), '1')
+        await events.type(screen.getByRole('textbox', { name: /IDs externos de líneas/ }), '101')
+        await events.click(screen.getByRole('button', { name: 'Crear incidencia' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))
+    })
+
+    it('vuelve al detalle tras actualizar una incidencia', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'updateIncidence').mockResolvedValue(undefined)
+
+        render(<><IncidenceEditor initial={incidence} /><Where /></>, { route: `/incidencias/${id}/editar` })
+        await events.click(screen.getByRole('button', { name: 'Guardar incidencia' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/incidencias/${id}`))
+    })
+
+    it('vuelve al listado tras eliminar una incidencia', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'deleteIncidence').mockResolvedValue(undefined)
+        vi.mocked(useResource).mockImplementation(((key: string) => ({
+            data: resourceData(key, incidence),
+            error: '',
+            loading: false,
+            reload: vi.fn(),
+        })) as typeof useResource)
+        signIn()
+
+        render(<><IncidencePage id={id} /><Where /></>, { route: `/incidencias/${id}` })
+        await events.click(screen.getByRole('button', { name: 'Eliminar' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/incidencias$/))
+    })
+
+    it('entra en la cuenta tras iniciar sesión', async () => {
+        const events = userEvent.setup()
+        vi.mocked(login).mockResolvedValue(undefined)
+
+        render(<><Access /><Where /></>, { route: '/acceso' })
+        await events.type(screen.getByLabelText('Usuario'), 'pablo')
+        await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
+        await events.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/cuenta'))
+    })
+
+    it('vuelve al inicio al cerrar sesión desde la cabecera', async () => {
+        const events = userEvent.setup()
+        signIn()
+
+        render(<><SiteHeader /><Where /></>, { route: '/cuenta' })
+        await events.click(screen.getByRole('button', { name: 'Salir' }))
+
+        expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
+    })
+})
+
+describe('rutas protegidas', () => {
+    it('ofrece iniciar sesión a un visitante en una ruta que la exige', () => {
+        render(<AppRoutes />, { route: '/cuenta' })
+
+        expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
+    })
+
+    it('niega a un usuario sin rol de administrador la creación de incidencias', () => {
+        publishSession({
+            id,
+            token: 'token',
+            deadline: Date.now() + 60_000,
+            user: { ...user, roles: ['USER'] },
+        })
+
+        render(<AppRoutes />, { route: '/incidencias/nueva' })
+
+        expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/')
+    })
+
+    it('muestra el formulario de nueva incidencia a un administrador', () => {
+        signIn()
+
+        render(<AppRoutes />, { route: '/incidencias/nueva' })
+
+        expect(screen.getByRole('heading', { name: 'Nueva incidencia' })).toBeInTheDocument()
+    })
+})

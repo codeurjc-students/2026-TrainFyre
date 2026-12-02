@@ -1,0 +1,173 @@
+---
+name: TrainFyre
+description: Live status of metro, bus and rail networks as signal-blue sign panels beside a schematic line diagram, readable in five seconds on a phone.
+colors:
+  ink: "#12263a"
+  signal: "#004b8d"
+  signal-deep: "#003a70"
+  flame: "#f26b21"
+  warning: "#ffd400"
+  paper: "#f4f6f8"
+  surface: "#ffffff"
+  surface-quiet: "#eef1f4"
+  line: "#d5dce4"
+  line-strong: "#98a6b5"
+  control-border: "#66788a"
+  muted: "#46586a"
+  sev-informational: "#004b8d"
+  sev-low: "#fff4b8"
+  sev-moderate: "#ffd400"
+  sev-high: "#c8102e"
+  sev-critical: "#7a0a1e"
+typography:
+  display:
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(2rem, 4vw, 2.75rem)"
+    fontWeight: 800
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "1.5625rem"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    lineHeight: 1.2
+  body:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 700
+    lineHeight: 1.2
+rounded:
+  control: "10px"
+  panel: "14px"
+  plate: "8px"
+  pill: "999px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "24px"
+  "6": "32px"
+  "7": "48px"
+  "8": "64px"
+  target: "44px"
+components:
+  button-primary:
+    backgroundColor: "{colors.signal}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  button-primary-hover:
+    backgroundColor: "{colors.signal-deep}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  button-danger:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.sev-high}"
+    rounded: "{rounded.control}"
+    padding: "8px 16px"
+    height: "44px"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "24px"
+  sign-panel-ok:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  sign-panel-high:
+    backgroundColor: "{colors.sev-high}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  sign-panel-moderate:
+    backgroundColor: "{colors.sev-moderate}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.panel}"
+    padding: "16px"
+  line-plate:
+    rounded: "{rounded.plate}"
+    padding: "4px 8px"
+  badge:
+    backgroundColor: "{colors.surface-quiet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+  notice:
+    backgroundColor: "#e9f1fa"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "12px 16px"
+  nav-tab-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    padding: "0 16px"
+  combobox-option-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    height: "44px"
+    padding: "8px 12px"
+  field-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "8px 12px"
+---
+
+# Design System: TrainFyre
+
+<!-- impeccable:design-map -->
+Name: TrainFyre
+Colors: primary: signal #004b8d; secondary: flame #f26b21; tertiary: sev-high #c8102e; neutral: ink #12263a; primary: signal-deep #003a70; secondary: warning #ffd400; tertiary: sev-critical #7a0a1e (+1 more in the sidecar)
+Fonts: Overpass Variable (display, headline, title); Atkinson Hyperlegible Next Variable (body, label)
+Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 5 24px, 6 32px, 7 48px, 8 64px, target 44px
+Radius: control 10px, panel 14px, plate 8px, pill 999px
+North Star: "The Signal Board"
+Rules:
+- The Flame Is Brand Rule. Orange appears only as the logo flame.
+- The Mark And Word Rule. Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
+- The Code Is Overpass Rule. Line codes, plates and the wordmark are always Overpass 800, never the text face.
+- The Flat Rule. Never add a shadow.
+- The Plate Is Never Trusted Rule. API line colours must reach 4.5:1 or the plate turns ink on white with a 3px line-colour border.
+- The Note Is Not A Box Rule. A notice inside a card is a muted small note; the bordered notice is for outside cards.
+- The Combobox Rule. A search field is a combobox with a visible chevron; the list opens on click, typing or ArrowDown, not on focus.
+- The Typed Name Rule. Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.
+Don't:
+- Don't use shadows.
+- Don't use orange, or colour alone, for status.
+- Don't put an eyebrow, kicker or small label above a heading.
+- Don't make a generic operator portal: no list of cards with coloured pills over a stock map.
+- Don't make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
+- Don't draw crossing lanes or invent stops in the diagram.
+- Don't use the text face for line codes or headings.
+- Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.
+Do:
+- Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
+- Do keep orange to the brand flame.
+- Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
+- Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
+- Do put line codes in Overpass 800 on a bordered plate.
+- Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
+- Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
+- Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
+- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
+Full: .impeccable/design-full.md (read a section when you need its detail)

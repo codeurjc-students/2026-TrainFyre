@@ -1,12 +1,12 @@
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+
 import { logout } from '../api'
 import { useAuth, useIsAdmin } from '../hooks/useAuth'
 import { useAvatar } from '../hooks/useAvatar'
-import { go } from '../lib/browser'
 import { Avatar } from './Avatar'
-
-interface SiteHeaderProps {
-    readonly path: string
-}
+import { LogoMark } from './Logo'
+import { Button, ButtonLink } from './ui/Button'
+import styles from './SiteHeader.module.css'
 
 function HeaderAvatar() {
     const { url } = useAvatar('me')
@@ -14,45 +14,41 @@ function HeaderAvatar() {
     return <Avatar url={url} />
 }
 
-export function SiteHeader({ path }: SiteHeaderProps) {
+export function SiteHeader() {
+    const navigate = useNavigate()
     const { session } = useAuth()
     const admin = useIsAdmin()
+    const inAdmin = useLocation().pathname.startsWith('/admin')
 
     return (
-        <header className="site-header">
-            <div className="header-inner">
-                <a className="brand" href="#/" aria-label="TrainFyre, inicio">
-                    <img src="/logo.jpg" alt="" />
-                    <span>Train<span>Fyre</span></span>
-                </a>
+        <header className={styles.header}>
+            <div className={styles.inner}>
+                <Link className={styles.brand} to="/" aria-label="TrainFyre, inicio">
+                    <LogoMark />
+                    <span>Train<b>Fyre</b></span>
+                </Link>
 
-                <nav aria-label="Navegación principal">
-                    <a href="#/" aria-current={path === '/' ? 'page' : undefined}>Inicio</a>
-                    <a href="#/incidencias" aria-current={path.startsWith('/incidencias') ? 'page' : undefined}>
-                        Incidencias
-                    </a>
-                    {admin && (
-                        <a href="#/admin/usuarios" aria-current={path.startsWith('/admin') ? 'page' : undefined}>
-                            Administración
-                        </a>
-                    )}
+                <nav className={styles.nav} aria-label="Navegación principal">
+                    <NavLink to="/" end>Mi red</NavLink>
+                    <NavLink to="/incidencias">Incidencias</NavLink>
+                    {admin && <Link to="/admin/usuarios" aria-current={inAdmin ? 'page' : undefined}>Administración</Link>}
                 </nav>
 
-                <div className="account-nav">
+                <div className={styles.account}>
                     {session ? (
                         <>
                             {/* La clave reinicia la carga del avatar al cambiar de usuario. */}
                             <HeaderAvatar key={session.id} />
-                            <a className="user-link" href="#/cuenta">{session.user.username}</a>
-                            <button className="button secondary compact" onClick={() => {
+                            <Link className={styles.user} to="/cuenta">{session.user.username}</Link>
+                            <Button onClick={() => {
                                 logout()
-                                go('/')
+                                navigate('/')
                             }}>
                                 Salir
-                            </button>
+                            </Button>
                         </>
                     ) : (
-                        <a className="button primary compact" href="#/acceso">Acceder</a>
+                        <ButtonLink variant="primary" to="/acceso">Acceder</ButtonLink>
                     )}
                 </div>
             </div>

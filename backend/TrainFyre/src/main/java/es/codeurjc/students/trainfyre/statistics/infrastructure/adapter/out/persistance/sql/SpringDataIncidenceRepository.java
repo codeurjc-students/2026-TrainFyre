@@ -5,6 +5,7 @@ import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SpringDataIncidenceRepository extends JpaRepository<IncidenceEntity, UUID> {
@@ -15,4 +16,6 @@ public interface SpringDataIncidenceRepository extends JpaRepository<IncidenceEn
         ORDER BY i.id ASC
     """)
     Slice<IncidenceEntity> findAllSlice(Pageable pageable);
+
+    Optional<IncidenceEntity> findByMapProviderAndExternalId(String mapProvider, String externalId);
 }

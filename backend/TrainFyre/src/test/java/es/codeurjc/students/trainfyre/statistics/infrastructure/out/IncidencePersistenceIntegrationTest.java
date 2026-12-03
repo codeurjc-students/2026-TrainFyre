@@ -17,6 +17,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 @DataJpaTest
@@ -60,6 +61,18 @@ class IncidencePersistenceIntegrationTest {
         entityManager.clear();
 
         assertEquals("ext-1", adapter.findById(original.getId(), Incidence.class).getExternalId());
+    }
+
+    @Test
+    void shouldFindAnIncidenceByTheExternalIdOfItsProvider() {
+        Incidence original = anIncidence().withExternalId("ext-1").build();
+        adapter.save(original);
+        adapter.save(anIncidence().withExternalId("ext-2").build());
+        entityManager.clear();
+
+        assertEquals(original.getId(), adapter.findByExternalId("renfe", "ext-1").orElseThrow().getId());
+        assertTrue(adapter.findByExternalId("adif", "ext-1").isEmpty());
+        assertTrue(adapter.findByExternalId("renfe", "ext-3").isEmpty());
     }
 
     @Test

@@ -106,6 +106,37 @@ class IncidenceJPARepositoryIntegrationTest {
     }
 
     @Test
+    void shouldFindIncidenceByProviderAndExternalId() {
+        Incidence original = anIncidence().withExternalId("ext-5").build();
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        when(repository.findByMapProviderAndExternalId("renfe", "ext-5"))
+                .thenReturn(Optional.of(new IncidenceEntity(original)));
+
+        Optional<Incidence> result = adapter.findByExternalId("renfe", "ext-5");
+
+        assertTrue(result.isPresent());
+        assertEquals(original.getIncidenceDetails(), result.get().getIncidenceDetails());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoIncidenceHasTheExternalId() {
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        when(repository.findByMapProviderAndExternalId("renfe", "missing")).thenReturn(Optional.empty());
+
+        assertTrue(adapter.findByExternalId("renfe", "missing").isEmpty());
+    }
+
+    @Test
+    void shouldRejectNullProviderOrExternalIdWhenFindingByExternalId() {
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        assertThrows(NullPointerException.class, () -> adapter.findByExternalId(null, "ext-5"));
+        assertThrows(NullPointerException.class, () -> adapter.findByExternalId("renfe", null));
+    }
+
+    @Test
     void shouldFindIncidenceById() {
         Incidence original = anIncidence().build();
         UUID id = original.getId();

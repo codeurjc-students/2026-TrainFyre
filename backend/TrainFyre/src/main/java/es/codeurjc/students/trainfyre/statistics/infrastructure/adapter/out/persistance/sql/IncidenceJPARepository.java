@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -67,6 +68,14 @@ public class IncidenceJPARepository implements IncidencePort {
                 .map(IncidenceEntity::toDomain)
                 .orElseThrow(() ->
                         new NoSuchElementException("Incidence not found: " + id));
+    }
+
+    @Override
+    public Optional<Incidence> findByExternalId(String provider, String externalId) {
+        Objects.requireNonNull(provider, "provider should not be null");
+        Objects.requireNonNull(externalId, "external id should not be null");
+
+        return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
     }
 
     @Override

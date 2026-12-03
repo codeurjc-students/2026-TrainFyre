@@ -6,6 +6,8 @@ import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
+
 @Service
 @AllArgsConstructor
 public class ReportIncidenceService implements ReportIncidenceUseCase {
@@ -14,6 +16,11 @@ public class ReportIncidenceService implements ReportIncidenceUseCase {
 
     @Override
     public Void execute(IncidenceReported input) {
+
+        Objects.requireNonNull(input);
+
+        publisher.publishIncidence(input);
+
         return null;
     }
 }

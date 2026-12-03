@@ -16,10 +16,9 @@ public class SpringIncidenceReportPublisher implements IncidenceReportPublisherP
 
     private final ApplicationEventPublisher eventPublisher;
 
-
     @Override
     public void publish(IncidenceReported report) {
-        Objects.requireNonNull(report, "report should not be null");
+        Objects.requireNonNull(report, "incidence report should not be null");
         eventPublisher.publishEvent(report);
     }
 }

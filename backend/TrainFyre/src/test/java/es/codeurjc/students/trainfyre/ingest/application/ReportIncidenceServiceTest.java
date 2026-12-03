@@ -37,7 +37,7 @@ class ReportIncidenceServiceTest {
         reportIncidenceUseCase.execute(report);
 
         ArgumentCaptor<IncidenceReported> captor = ArgumentCaptor.forClass(IncidenceReported.class);
-        verify(publisher).publishIncidence(captor.capture());
+        verify(publisher).publish(captor.capture());
         assertThat(captor.getValue()).isSameAs(report);
     }
 
@@ -53,7 +53,7 @@ class ReportIncidenceServiceTest {
     void shouldLetPublisherFailuresReachTheCaller() {
         IncidenceReported report = anIncidenceReported().build();
         IllegalStateException failure = new IllegalStateException("a listener failed");
-        doThrow(failure).when(publisher).publishIncidence(report);
+        doThrow(failure).when(publisher).publish(report);
 
         assertThatThrownBy(() -> reportIncidenceUseCase.execute(report)).isSameAs(failure);
     }

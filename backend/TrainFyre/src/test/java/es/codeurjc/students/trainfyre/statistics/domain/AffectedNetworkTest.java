@@ -65,6 +65,24 @@ class AffectedNetworkTest {
     }
 
     @Test
+    void shouldNotChangeWhenTheGivenListIsModifiedAfterwards() {
+        List<String> given = new ArrayList<>(LINE_EXTERNAL_IDS);
+        AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, given);
+
+        given.add("C3");
+        given.set(0, " ");
+
+        assertThat(network.lineExternalIds()).containsExactlyElementsOf(LINE_EXTERNAL_IDS);
+    }
+
+    @Test
+    void shouldNotAllowModifyingTheLineExternalIds() {
+        AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, new ArrayList<>(LINE_EXTERNAL_IDS));
+
+        assertThrows(UnsupportedOperationException.class, () -> network.lineExternalIds().add("C3"));
+    }
+
+    @Test
     void shouldRejectDuplicatedLineExternalIds() {
         assertThrows(IllegalArgumentException.class,
                 () -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2", "C1")));

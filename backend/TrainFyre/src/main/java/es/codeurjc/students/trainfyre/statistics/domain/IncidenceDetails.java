@@ -5,7 +5,7 @@ import org.jmolecules.ddd.annotation.ValueObject;
 import java.util.Objects;
 
 @ValueObject
-public record IncidenceDetails(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+public record IncidenceDetails(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification, String externalId) {
 
     public IncidenceDetails{
         Objects.requireNonNull(affectedNetwork, "affected network should not be null");

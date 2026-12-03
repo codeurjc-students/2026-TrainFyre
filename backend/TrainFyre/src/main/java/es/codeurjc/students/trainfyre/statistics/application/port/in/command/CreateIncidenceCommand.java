@@ -9,7 +9,11 @@ import org.jmolecules.architecture.cqrs.Command;
 import java.util.Objects;
 
 @Command
-public record CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification){
+public record CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification, String externalId){
+
+    public CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+        this(affectedNetwork, occurrence, description, classification, null);
+    }
 
     public CreateIncidenceCommand {
         Objects.requireNonNull(affectedNetwork, "cannot create a CreateIncidenceCommand with null AffectedNetwork");

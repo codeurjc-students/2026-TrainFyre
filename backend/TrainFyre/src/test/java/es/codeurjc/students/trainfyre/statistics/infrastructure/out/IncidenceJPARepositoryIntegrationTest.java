@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceEntity;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
@@ -12,9 +13,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -52,10 +55,11 @@ class IncidenceJPARepositoryIntegrationTest {
 
         ArgumentCaptor<IncidenceEntity> captor =
                 ArgumentCaptor.forClass(IncidenceEntity.class);
-        verify(repository).save(captor.capture());
+        verify(repository).saveAndFlush(captor.capture());
 
         IncidenceEntity saved = captor.getValue();
         assertEquals(incidence.getId(), saved.getId());
+        assertEquals(incidence.getExternalId(), saved.getExternalId());
         assertEquals(incidence.getAffectedNetwork().provider(), saved.getMapProvider());
         assertEquals(incidence.getAffectedNetwork().mapExternalId(), saved.getMapExternalId());
         assertEquals(incidence.getAffectedNetwork().lineExternalIds(), saved.getLineExternalIds());
@@ -67,6 +71,39 @@ class IncidenceJPARepositoryIntegrationTest {
         assertEquals(incidence.getClassification().cause(), saved.getCause());
     }
 
+
+    @Test
+    void shouldKeepTheExternalIdWhenSavingAndRebuilding() {
+        Incidence incidence = anIncidence().withExternalId("ext-5").build();
+
+        IncidenceEntity entity = new IncidenceEntity(incidence);
+
+        assertEquals("ext-5", entity.getExternalId());
+        assertEquals("ext-5", entity.toDomain().getExternalId());
+    }
+
+    @Test
+    void shouldReportDuplicatedExternalIdWhenTheUniqueConstraintIsViolated() {
+        Incidence incidence = anIncidence().withExternalId("ext-5").build();
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        when(repository.saveAndFlush(any(IncidenceEntity.class))).thenThrow(new DataIntegrityViolationException(
+                "could not execute statement", new SQLException("duplicate key value violates unique constraint \"uk_incidence_external_id\"")));
+
+        assertThrows(IncidenceAlreadyExistsException.class, () -> adapter.save(incidence));
+        verifyNoInteractions(countCache);
+    }
+
+    @Test
+    void shouldRethrowOtherIntegrityViolationsWhenSaving() {
+        Incidence incidence = anIncidence().build();
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        when(repository.saveAndFlush(any(IncidenceEntity.class))).thenThrow(new DataIntegrityViolationException(
+                "could not execute statement", new SQLException("null value in column \"name\"")));
+
+        assertThrows(DataIntegrityViolationException.class, () -> adapter.save(incidence));
+    }
 
     @Test
     void shouldFindIncidenceById() {

@@ -14,14 +14,26 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "incidence")
+@Table(
+        name = "incidence",
+        uniqueConstraints = @UniqueConstraint(
+                name = IncidenceEntity.EXTERNAL_ID_CONSTRAINT,
+                columnNames = {"map_provider", "external_id"}
+        )
+)
 @Getter
 @NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @AllArgsConstructor
 public class IncidenceEntity {
 
+    /** Name of the unique constraint on {@code (map_provider, external_id)}, so adapters can recognise its violation. */
+    static final String EXTERNAL_ID_CONSTRAINT = "uk_incidence_external_id";
+
     @Id
     private UUID id;
+
+    @Column(name = "external_id")
+    private String externalId;
 
     @Column(name = "map_provider", nullable = false)
     private String mapProvider;
@@ -52,6 +64,7 @@ public class IncidenceEntity {
         Classification classification = incidence.getClassification();
         this(
                 incidence.getId(),
+                incidence.getExternalId(),
                 affectedNetwork.provider(),
                 affectedNetwork.mapExternalId(),
                 List.copyOf(affectedNetwork.lineExternalIds()),
@@ -67,6 +80,7 @@ public class IncidenceEntity {
     public Incidence toDomain() {
         return Incidence.reconstitute(
                 id,
+                externalId,
                 new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
                 new Occurrence(timestamp, duration),
                 new Description(name, summary),

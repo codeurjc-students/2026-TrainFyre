@@ -55,6 +55,20 @@ class CreateIncidenceServiceTest {
         assertThat(savedIncidence.getOccurrence()).isEqualTo(occurrence);
         assertThat(savedIncidence.getDescription()).isEqualTo(description);
         assertThat(savedIncidence.getClassification()).isEqualTo(classification);
+        assertThat(savedIncidence.getExternalId()).isNull();
+
+    }
+
+    @Test
+    void shouldSaveTheExternalIdOfTheCommand() {
+
+        createIncidenceUseCase.execute(new CreateIncidenceCommand(affectedNetwork, occurrence, description, classification, "ext-9"));
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+
+        verify(incidencePort).save(captor.capture());
+
+        assertThat(captor.getValue().getExternalId()).isEqualTo("ext-9");
 
     }
 

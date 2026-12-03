@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
 import jakarta.persistence.EntityManager;
@@ -10,7 +12,11 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 
 @DataJpaTest
@@ -44,5 +50,38 @@ class IncidencePersistenceIntegrationTest {
                 original.getAffectedNetwork().lineExternalIds(),
                 reloaded.getAffectedNetwork().lineExternalIds()
         );
+    }
+
+    @Test
+    void shouldPersistAndReloadTheExternalId() {
+        Incidence original = anIncidence().withExternalId("ext-1").build();
+
+        adapter.save(original);
+        entityManager.clear();
+
+        assertEquals("ext-1", adapter.findById(original.getId(), Incidence.class).getExternalId());
+    }
+
+    @Test
+    void shouldRejectTheSameExternalIdOfTheSameProvider() {
+        adapter.save(anIncidence().withExternalId("ext-1").build());
+
+        assertThrows(IncidenceAlreadyExistsException.class,
+                () -> adapter.save(anIncidence().withExternalId("ext-1").build()));
+    }
+
+    @Test
+    void shouldAcceptTheSameExternalIdOfAnotherProvider() {
+        adapter.save(anIncidence().withExternalId("ext-1").build());
+        AffectedNetwork other = new AffectedNetwork("adif", "map-1", List.of("line-1"));
+
+        assertDoesNotThrow(() -> adapter.save(anIncidence().withAffectedNetwork(other).withExternalId("ext-1").build()));
+    }
+
+    @Test
+    void shouldAcceptSeveralIncidencesWithoutExternalId() {
+        adapter.save(anIncidence().build());
+
+        assertDoesNotThrow(() -> adapter.save(anIncidence().build()));
     }
 }

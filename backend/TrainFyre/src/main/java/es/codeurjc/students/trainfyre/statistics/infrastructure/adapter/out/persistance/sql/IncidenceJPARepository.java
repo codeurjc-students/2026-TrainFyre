@@ -4,15 +4,16 @@ import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
@@ -33,11 +34,29 @@ public class IncidenceJPARepository implements IncidencePort {
         return null;
     }
 
+    /**
+     * Flushes so a violation of the unique external id surfaces here, not at commit.
+     *
+     * @throws IncidenceAlreadyExistsException if another incidence of the provider has the same external id
+     */
     @Override
     public void save(Incidence incidence) {
         Objects.requireNonNull(incidence, "incidence should not be null");
-        repository.save(new IncidenceEntity(incidence));
+        try {
+            repository.saveAndFlush(new IncidenceEntity(incidence));
+        } catch (DataIntegrityViolationException e) {
+            if (!violatesExternalIdConstraint(e)) {
+                throw e;
+            }
+            throw new IncidenceAlreadyExistsException("an incidence with external id " + incidence.getExternalId()
+                    + " already exists for provider " + incidence.getAffectedNetwork().provider());
+        }
         countCache.invalidate();
+    }
+
+    private static boolean violatesExternalIdConstraint(DataIntegrityViolationException exception) {
+        String cause = exception.getMostSpecificCause().getMessage();
+        return cause != null && cause.toLowerCase(Locale.ROOT).contains(IncidenceEntity.EXTERNAL_ID_CONSTRAINT);
     }
 
     @Override

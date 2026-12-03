@@ -22,6 +22,8 @@ public class IncidenceTestBuilder {
                     "The train's engine has broken down and won't start."
             );
 
+    private String externalId;
+
     private Classification classification =
             new Classification(
                     Severity.MODERATE,
@@ -56,8 +58,14 @@ public class IncidenceTestBuilder {
         return this;
     }
 
+    public IncidenceTestBuilder withExternalId(String externalId) {
+        this.externalId = externalId;
+        return this;
+    }
+
     public Incidence build() {
         return Incidence.createIncidence(
+                externalId,
                 affectedNetwork,
                 occurrence,
                 description,

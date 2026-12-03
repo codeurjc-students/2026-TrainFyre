@@ -17,9 +17,12 @@ public class Incidence {
     private Occurrence occurrence;
     private Description description;
     private Classification classification;
+    /** The id the data provider gives the incidence; {@code null} when it was not created from a provider. */
+    private final String externalId;
 
-    private Incidence(UUID id, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+    private Incidence(UUID id, String externalId, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
         this.id = id;
+        this.externalId = externalId;
         this.affectedNetwork = affectedNetwork;
         this.occurrence = occurrence;
         this.description = description;
@@ -27,7 +30,16 @@ public class Incidence {
     }
 
     public static Incidence createIncidence(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification){
+        return createIncidence(null, affectedNetwork, occurrence, description, classification);
+    }
 
+    /**
+     * @param externalId the id of the incidence in the data provider of the affected network, or {@code null}
+     * @throws IllegalArgumentException if {@code externalId} is blank or any other value is not valid
+     */
+    public static Incidence createIncidence(String externalId, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification){
+
+        requireTextIfPresent(externalId);
         if (affectedNetwork == null) throw new IllegalArgumentException("affected network should not be null");
         if (occurrence == null) throw new IllegalArgumentException("occurrence should not be null");
         if (description == null) throw new IllegalArgumentException("description should not be null");
@@ -36,25 +48,27 @@ public class Incidence {
 
         UUID id = UUID.randomUUID();
 
-        return new Incidence(id, affectedNetwork, occurrence, description, classification);
+        return new Incidence(id, externalId, affectedNetwork, occurrence, description, classification);
 
     }
 
     public static Incidence reconstitute(
             UUID id,
+            String externalId,
             AffectedNetwork affectedNetwork,
             Occurrence occurrence,
             Description description,
             Classification classification
     ) {
         Objects.requireNonNull(id, "id should not be null");
+        requireTextIfPresent(externalId);
         Objects.requireNonNull(affectedNetwork, "affected network should not be null");
         Objects.requireNonNull(occurrence, "occurrence should not be null");
         Objects.requireNonNull(description, "description should not be null");
         Objects.requireNonNull(classification, "classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(classification, occurrence);
 
-        return new Incidence(id, affectedNetwork, occurrence, description, classification);
+        return new Incidence(id, externalId, affectedNetwork, occurrence, description, classification);
     }
 
 
@@ -81,7 +95,11 @@ public class Incidence {
     }
 
     public IncidenceDetails getIncidenceDetails(){
-        return new IncidenceDetails(affectedNetwork, occurrence, description, classification);
+        return new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId);
+    }
+
+    private static void requireTextIfPresent(String externalId) {
+        if (externalId != null && externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
     }
 
     private static void ensureInformationalIncidenceIsInstantaneous(Classification classification, Occurrence occurrence){

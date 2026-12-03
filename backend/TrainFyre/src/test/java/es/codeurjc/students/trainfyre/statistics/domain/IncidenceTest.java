@@ -14,6 +14,7 @@ import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -35,6 +36,38 @@ class IncidenceTest {
     @MethodSource("invalidNullArguments")
     void shouldRejectNullArguments(Executable creation) {
         assertThrows(IllegalArgumentException.class, creation);
+    }
+
+    @Test
+    void shouldKeepTheExternalIdWhenItIsGiven() {
+        Incidence incidence = anIncidence().withExternalId("ext-42").build();
+
+        assertThat(incidence.getExternalId()).isEqualTo("ext-42");
+        assertThat(incidence.getIncidenceDetails().externalId()).isEqualTo("ext-42");
+    }
+
+    @Test
+    void shouldCreateWithoutExternalIdWhenItIsNotGiven() {
+        assertThat(anIncidence().build().getExternalId()).isNull();
+    }
+
+    @ParameterizedTest(name = "[{index}] external id \"{0}\"")
+    @ValueSource(strings = {"", " ", "\t"})
+    void shouldRejectBlankExternalId(String blank) {
+        assertThrows(IllegalArgumentException.class, () -> anIncidence().withExternalId(blank).build());
+    }
+
+    @Test
+    void shouldReconstituteWithItsExternalId() {
+        Incidence original = anIncidence().withExternalId("ext-7").build();
+
+        Incidence reconstituted = Incidence.reconstitute(original.getId(), "ext-7", original.getAffectedNetwork(),
+                original.getOccurrence(), original.getDescription(), original.getClassification());
+
+        assertThat(reconstituted.getExternalId()).isEqualTo("ext-7");
+        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(original.getId(), " ",
+                original.getAffectedNetwork(), original.getOccurrence(), original.getDescription(),
+                original.getClassification()));
     }
 
     @Test

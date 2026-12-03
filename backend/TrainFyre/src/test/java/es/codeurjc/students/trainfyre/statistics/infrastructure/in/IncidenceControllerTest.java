@@ -107,6 +107,41 @@ class IncidenceControllerTest {
     }
 
     @Test
+    void shouldAnswerConflictWhenTheExternalIdAlreadyExists() throws Exception {
+        when(createIncidenceUseCase.execute(any(CreateIncidenceCommand.class)))
+                .thenThrow(new IncidenceAlreadyExistsException("an incidence with external id ext-1 already exists for provider renfe"));
+
+        String json = """
+                {
+                  "affectedNetwork": {"provider": "renfe", "mapExternalId": "map-1", "lineExternalIds": ["line-2"]},
+                  "occurrence": {"timestamp": "2026-09-30T10:00:00Z", "duration": "PT5M"},
+                  "description": {"name": "Avería", "summary": "Interrupción del servicio"},
+                  "classification": {"severity": "MODERATE", "cause": "WEATHER"},
+                  "externalId": "ext-1"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v2/incidences")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("an incidence with external id ext-1 already exists for provider renfe"));
+    }
+
+    @Test
+    void shouldExposeTheExternalIdOfAnIncidence() throws Exception {
+        UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        GetIncidenceByIdQuery query = new GetIncidenceByIdQuery(id);
+
+        when(getIncidenceByIdUseCase.execute(query))
+                .thenReturn(anIncidence().withExternalId("ext-3").build().getIncidenceDetails());
+
+        mockMvc.perform(get("/api/v2/incidences/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.externalId").value("ext-3"));
+    }
+
+    @Test
     void shouldGetIncidencesPaginated() throws Exception {
 
         GetAllIncidencesPaginatedQuery getAllIncidencesPaginatedQuery = new GetAllIncidencesPaginatedQuery(new Pageable(0, 10));

@@ -6,9 +6,10 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * The lines of a map that an incidence affects, identified by the external ids of the data provider so the
- * incidence does not depend on the ids of this system. The map is the pair {@code provider} and
- * {@code mapExternalId}; each line is identified by its external id inside that map.
+ * The lines of a map that a reported incidence affects, identified by the external ids of the data provider so
+ * the report does not depend on the ids of this system. Each line is identified by its external id inside the
+ * map; the provider is the one of the report. The list is copied, so changing the one given afterwards
+ * does not change the report.
  */
 @ValueObject
 public record AffectedNetwork(String mapExternalId, List<String> lineExternalIds) {
@@ -21,6 +22,7 @@ public record AffectedNetwork(String mapExternalId, List<String> lineExternalIds
         if (new HashSet<>(lineExternalIds).size() != lineExternalIds.size()) {
             throw new IllegalArgumentException("line external ids should not be duplicated");
         }
+        lineExternalIds = List.copyOf(lineExternalIds);
     }
 
     private static void requireText(String value, String name) {

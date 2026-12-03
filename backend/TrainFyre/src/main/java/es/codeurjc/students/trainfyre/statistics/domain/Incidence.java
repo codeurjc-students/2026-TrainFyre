@@ -7,6 +7,12 @@ import org.jmolecules.ddd.annotation.Identity;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * An event that disturbs the service of some lines of a map. It has its own id and, when it comes from a
+ * data provider, also the {@code externalId} that provider gives it. The lines it affects are referenced
+ * by external ids, not by entities of the network module. An {@code INFORMATIONAL} incidence is
+ * instantaneous: its duration must be zero.
+ */
 @AggregateRoot
 @Getter
 public class Incidence {
@@ -52,6 +58,12 @@ public class Incidence {
 
     }
 
+    /**
+     * Rebuilds an incidence from its stored state, keeping its id instead of generating one.
+     *
+     * @throws NullPointerException if any value but {@code externalId} is {@code null}
+     * @throws IllegalArgumentException if {@code externalId} is blank or an informational incidence has a duration
+     */
     public static Incidence reconstitute(
             UUID id,
             String externalId,
@@ -77,6 +89,9 @@ public class Incidence {
         this.affectedNetwork = newAffectedNetwork;
     }
 
+    /**
+     * @throws IllegalArgumentException if the occurrence is {@code null} or gives a duration to an informational incidence
+     */
     public void changeOccurrence(Occurrence newOccurrence) {
         if (newOccurrence == null) throw new IllegalArgumentException("occurrence should not be null");
         ensureInformationalIncidenceIsInstantaneous(classification, newOccurrence);
@@ -88,6 +103,9 @@ public class Incidence {
         this.description = newDescription;
     }
 
+    /**
+     * @throws IllegalArgumentException if the classification is {@code null} or makes informational an incidence that has a duration
+     */
     public void changeClassification(Classification newClassification) {
         if (newClassification == null) throw new IllegalArgumentException("classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(newClassification, this.occurrence);

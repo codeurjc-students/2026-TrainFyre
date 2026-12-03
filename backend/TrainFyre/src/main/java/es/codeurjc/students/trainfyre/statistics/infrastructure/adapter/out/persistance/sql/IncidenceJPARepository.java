@@ -27,6 +27,9 @@ public class IncidenceJPARepository implements IncidencePort {
     private final SpringDataIncidenceRepository repository;
     private final IncidenceCountCache countCache;
 
+    /**
+     * Deleting an id that no incidence has does nothing.
+     */
     @Override
     public Void delete(UUID id) {
         Objects.requireNonNull(id, "id should not be null");
@@ -60,6 +63,9 @@ public class IncidenceJPARepository implements IncidencePort {
         return cause != null && cause.toLowerCase(Locale.ROOT).contains(IncidenceEntity.EXTERNAL_ID_CONSTRAINT);
     }
 
+    /**
+     * @throws NoSuchElementException if no incidence has the id
+     */
     @Override
     public Incidence findById(UUID id, Class<Incidence> incidenceClass) {
         Objects.requireNonNull(id, "id should not be null");
@@ -78,6 +84,10 @@ public class IncidenceJPARepository implements IncidencePort {
         return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
     }
 
+    /**
+     * Pages are sorted by id, which is random, so they are stable but not chronological. The total comes from
+     * a cache that every write invalidates.
+     */
     @Override
     public PagedResponse<Incidence> findAll(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");

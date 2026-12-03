@@ -4,6 +4,9 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.util.Objects;
 
+/**
+ * What an incidence says about itself without its id, as the lookup by id returns it.
+ */
 @ValueObject
 public record IncidenceDetails(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification, String externalId) {
 

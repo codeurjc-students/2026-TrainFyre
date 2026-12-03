@@ -76,6 +76,11 @@ class IncidencePersistenceIntegrationTest {
     }
 
     @Test
+    void shouldDoNothingWhenDeletingAnIdThatDoesNotExist() {
+        assertDoesNotThrow(() -> adapter.delete(java.util.UUID.randomUUID()));
+    }
+
+    @Test
     void shouldRejectTheSameExternalIdOfTheSameProvider() {
         adapter.save(anIncidence().withExternalId("ext-1").build());
 

@@ -6,7 +6,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
@@ -40,18 +39,28 @@ class IncidenceReportedTest {
         assertThat(report.classification()).isEqualTo(classification);
     }
 
+    @Test
+    void shouldRejectNullProvider() {
+        assertThatThrownBy(() -> anIncidenceReported().withProvider(null).build())
+                .isInstanceOf(NullPointerException.class);
+    }
+
     @ParameterizedTest(name = "[{index}] provider=''{0}''")
-    @NullAndEmptySource
-    @ValueSource(strings = {" ", "\t"})
-    void shouldRejectNullEmptyOrBlankProvider(String provider) {
+    @ValueSource(strings = {"", " ", "\t"})
+    void shouldRejectEmptyOrBlankProvider(String provider) {
         assertThatThrownBy(() -> anIncidenceReported().withProvider(provider).build())
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void shouldRejectNullExternalId() {
+        assertThatThrownBy(() -> anIncidenceReported().withExternalId(null).build())
+                .isInstanceOf(NullPointerException.class);
+    }
+
     @ParameterizedTest(name = "[{index}] externalId=''{0}''")
-    @NullAndEmptySource
-    @ValueSource(strings = {" ", "\t"})
-    void shouldRejectNullEmptyOrBlankExternalId(String externalId) {
+    @ValueSource(strings = {"", " ", "\t"})
+    void shouldRejectEmptyOrBlankExternalId(String externalId) {
         assertThatThrownBy(() -> anIncidenceReported().withExternalId(externalId).build())
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -68,7 +77,7 @@ class IncidenceReportedTest {
     @ParameterizedTest(name = "[{index}] a group is null")
     @MethodSource("missingGroups")
     void shouldRejectNullGroups(Executable creation) {
-        assertThatThrownBy(creation::execute).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(creation::execute).isInstanceOf(NullPointerException.class);
     }
 
     @Test

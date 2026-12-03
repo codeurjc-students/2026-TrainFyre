@@ -7,6 +7,8 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 @Component
 @SecondaryAdapter
 @AllArgsConstructor
@@ -17,6 +19,7 @@ public class SpringIncidenceReportPublisher implements IncidenceReportPublisherP
 
     @Override
     public void publish(IncidenceReported report) {
-
+        Objects.requireNonNull(report, "report should not be null");
+        eventPublisher.publishEvent(report);
     }
 }

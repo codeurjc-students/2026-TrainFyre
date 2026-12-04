@@ -238,6 +238,15 @@ public class TransportMap {
         remove(findLine(externalId), now);
     }
 
+    /**
+     * Makes the map match a report from its provider.
+     *
+     * @return whether anything changed
+     */
+    public boolean synchronizeWith(MapMetadata mapMetadata, Collection<Line> reportedLines, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");

@@ -162,6 +162,24 @@ class RenfeAlertMappingTest {
                         "Obras en la estación: el ascensor permanecerá cerrado.", Severity.LOW, Cause.MAINTENANCE),
                 Arguments.of("temporarily closed is not a weather problem",
                         "Debido a las obras, los aseos permanecerán temporalmente cerrados.", Severity.LOW, Cause.MAINTENANCE),
+                Arguments.of("a lift out of service is a minor problem",
+                        "Ascensor de la estación de Majadahonda fuera de servicio por avería.", Severity.LOW, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a bus plan replacing the trains",
+                        "Plan alternativo de transporte por carretera por obras de Adif.", Severity.HIGH, Cause.MAINTENANCE),
+                Arguments.of("no rail service because of works",
+                        "Sin servicio ferroviario por obras en el entorno de Montcada.", Severity.HIGH, Cause.MAINTENANCE),
+                Arguments.of("a long delay caused by a technical failure",
+                        "Tren con salida a las 15:03h circula con una demora de 17 minutos por avería.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a short delay of a train",
+                        "Tren con salida a las 15:32h con 10 minutos de retraso. Incidencia causada por el tren precedente.", Severity.LOW, Cause.OTHER),
+                Arguments.of("a delay with no minutes given",
+                        "Tren con salida a las 15:30h efectuará su salida con unos minutos de demora.", Severity.LOW, Cause.OTHER),
+                Arguments.of("a section served by another line",
+                        "Circulación ferroviaria entre Lleida y Manresa. El tramo entre Manresa y Terrassa se realiza mediante los servicios de la línea R4.", Severity.MODERATE, Cause.OTHER),
+                Arguments.of("a modified service because of works",
+                        "Por obras de Adif, se modifica temporalmente el servicio de la línea R2.", Severity.MODERATE, Cause.MAINTENANCE),
+                Arguments.of("new timetables are only a notice",
+                        "Entran en vigor nuevos horarios a partir del 30 de noviembre.", Severity.INFORMATIONAL, Cause.OTHER),
                 Arguments.of("a notice with no known cause",
                         "Los aseos públicos de la estación permanecerán cerrados.", Severity.INFORMATIONAL, Cause.OTHER)
         );
@@ -231,5 +249,98 @@ class RenfeAlertMappingTest {
 
         assertThat(report.description().name()).hasSizeLessThanOrEqualTo(100).endsWith("…");
         assertThat(report.description().summary()).hasSizeLessThanOrEqualTo(255).endsWith("…");
+    }
+
+    private static final String C3_TEXT = "#MadC3 Por obras de mejora en la infraestructura, del 5 al 8 de diciembre desde inicio de servicio hasta las 08:00h, "
+            + "los trenes no prestarán servicio entre las estaciones de Villaverde Bajo y Chamartín.";
+    private static final Instant C3_PUBLISHED = Instant.parse("2026-12-01T11:11:00Z");
+
+    private List<IncidenceReported> translateAt(Instant now, String text, Instant published, String... routeIds) {
+        Alert.Builder alert = alertWith(text, published.getEpochSecond());
+        Arrays.stream(routeIds).forEach(routeId -> alert.addInformedEntity(EntitySelector.newBuilder().setRouteId(routeId)));
+
+        return mappingAt(now).toReports("AVISO_1", alert.build());
+    }
+
+    private IncidenceReported c3At(String now) {
+        return translateAt(Instant.parse(now), C3_TEXT, C3_PUBLISHED, "10T0007C3").getFirst();
+    }
+
+    @Test
+    void shouldStartAnAnnouncedWorkWhenTheTextSaysAndNotWhenTheAlertWasPublished() {
+        IncidenceReported report = c3At("2026-12-04T11:25:00Z");
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-05T04:00:00Z"));
+        assertThat(report.occurrence().duration()).isEqualTo(Duration.ofHours(3));
+    }
+
+    @Test
+    void shouldReportTheWindowThatIsHappeningWhileItLasts() {
+        IncidenceReported report = c3At("2026-12-06T05:30:00Z");
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-06T04:00:00Z"));
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-06T07:00:00Z"));
+    }
+
+    @Test
+    void shouldMoveToTheNextWindowWhenTheCurrentOneHasEnded() {
+        IncidenceReported report = c3At("2026-12-05T09:00:00Z");
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-06T04:00:00Z"));
+    }
+
+    @Test
+    void shouldKeepTheLastWindowWhenAllOfThemHaveEnded() {
+        IncidenceReported report = c3At("2026-12-20T09:00:00Z");
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-08T04:00:00Z"));
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-08T07:00:00Z"));
+    }
+
+    @Test
+    void shouldLastAllTheDaysWhenTheTextLimitsNoHours() {
+        String text = "#MadC5 Por obras, los días 5, 6, 7 y 8 de diciembre, los trenes no prestarán servicio entre las estaciones de Villaverde Alto y Atocha.";
+
+        IncidenceReported report = translateAt(NOW, text, C3_PUBLISHED, "10T0017C5").getFirst();
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-04T23:00:00Z"));
+        assertThat(report.occurrence().duration()).isEqualTo(Duration.ofDays(4));
+    }
+
+    @Test
+    void shouldStartAnInformationalNoticeOnItsDayWithNoDuration() {
+        String text = "Entran en vigor nuevos horarios a partir del 30 de noviembre.";
+
+        IncidenceReported report = translateAt(NOW, text, Instant.parse("2026-11-25T10:00:00Z"), "10T0017C5").getFirst();
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-11-29T23:00:00Z"));
+        assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void shouldIgnoreTheHourOfADepartureWhenTheTextHasNoDates() {
+        String text = "Línea C1. Tren con salida a las 15:30h con destino Cádiz efectuará su salida con 30 minutos de retraso.";
+
+        IncidenceReported report = single(alert(text, "10T0017C5"));
+
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(STARTED);
+    }
+
+    @Test
+    void shouldNameAnInterruptionWithItsSectionAndSummarizeWithTheCleanText() {
+        IncidenceReported report = c3At("2026-12-04T11:25:00Z");
+
+        assertThat(report.description().name()).isEqualTo("Sin servicio entre Villaverde Bajo y Chamartín");
+        assertThat(report.description().summary()).startsWith("Por obras de mejora").doesNotContain("#MadC3");
+    }
+
+    @Test
+    void shouldPreferTheSpanishTranslation() {
+        Alert.Builder alert = alert("Text en català", "10T0017C5");
+        alert.getDescriptionTextBuilder().clearTranslation()
+                .addTranslation(Translation.newBuilder().setText("Text in English").setLanguage("en"))
+                .addTranslation(Translation.newBuilder().setText("Servicio suspendido por huelga.").setLanguage("es"));
+
+        assertThat(single(alert).description().summary()).isEqualTo("Servicio suspendido por huelga.");
     }
 }

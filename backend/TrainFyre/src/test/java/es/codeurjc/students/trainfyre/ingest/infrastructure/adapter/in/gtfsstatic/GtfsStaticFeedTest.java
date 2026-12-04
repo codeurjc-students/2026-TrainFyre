@@ -2,14 +2,12 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstat
 
 import org.junit.jupiter.api.Test;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.GtfsStaticFixtures.zip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -17,18 +15,6 @@ import static org.assertj.core.api.Assertions.tuple;
 class GtfsStaticFeedTest {
 
     private static final String HEADER = "route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color";
-
-    static byte[] zip(Map<String, String> files) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            for (Map.Entry<String, String> file : files.entrySet()) {
-                zip.putNextEntry(new ZipEntry(file.getKey()));
-                zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
-    }
 
     private static GtfsStaticFeed readRoutes(String... rows) throws IOException {
         return GtfsStaticFeed.read(zip(Map.of("routes.txt", HEADER + "\n" + String.join("\n", rows) + "\n")));

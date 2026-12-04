@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.GtfsStaticFeedTest.zip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.GtfsStaticFixtures.routesZip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.atLeast;
@@ -56,15 +56,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     private static final GtfsStaticMapMapping FIRST = mappingOf("first", FIRST_URI);
     private static final GtfsStaticMapMapping SECOND = mappingOf("second", SECOND_URI);
-    private static final byte[] TWO_ROUTES = routes(ROUTES);
-
-    private static byte[] routes(String routes) {
-        try {
-            return zip(Map.of("routes.txt", routes));
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
+    private static final byte[] TWO_ROUTES = routesZip(ROUTES);
 
     @Override
     protected NetworkMapPoller newPoller(ReportNetworkMapUseCase reportNetworkMapUseCase) {

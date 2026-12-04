@@ -8,10 +8,14 @@ import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
 import es.codeurjc.students.trainfyre.network.application.service.UpsertTransportMapService;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineType;
+import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql.TransportMapJPARepository;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -21,7 +25,6 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.jdbc.Sql;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
@@ -35,8 +38,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Publishes a reported map with a real Spring event mechanism and a real database that has the development seed,
- * and checks what the network module stores: the whole flow from the event to the tables.
+ * Publishes a reported map with a real Spring event mechanism and a real database that already holds the map it
+ * reports on, created by the test itself and not by the development seed, and checks what the network module stores: the whole flow from the event to the tables.
  */
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -46,7 +49,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         NetworkMapReportedListener.class,
         NetworkMapReportedListenerIntegrationTest.DatabaseConfiguration.class
 })
-@Sql("/seed/network-postgresql.sql")
 class NetworkMapReportedListenerIntegrationTest {
 
     private static final Instant NOW = Instant.parse("2026-12-10T10:00:00Z");
@@ -59,6 +61,20 @@ class NetworkMapReportedListenerIntegrationTest {
     private TransportMapJPARepository repository;
     @Autowired
     private EntityManager entityManager;
+
+    @BeforeEach
+    void storeTheMapThatTheReportsUpdate() {
+        repository.save(TransportMap.createTransportMap(
+                new MapMetadata(EMT, "EMT Madrid", ZoneId.of("Europe/Madrid"), "ES", URI.create("https://www.emtmadrid.es")),
+                List.of(storedLine("005", "Central - Airport"), storedLine("027", "Embajadores"), storedLine("501", "Night")),
+                NOW.minusSeconds(3600)));
+    }
+
+    private static Line storedLine(String externalId, String longName) {
+        return Line.createLine(externalId,
+                new es.codeurjc.students.trainfyre.network.domain.LineName(externalId, longName), LineType.BUS,
+                new es.codeurjc.students.trainfyre.network.domain.LineColors(new HexColor("0178BC"), new HexColor("FFFFFF")));
+    }
 
     private TransportMap stored(DataSource source) {
         entityManager.flush();
@@ -76,7 +92,7 @@ class NetworkMapReportedListenerIntegrationTest {
     }
 
     @Test
-    void shouldUpdateTheSeedMapKeepingTheIdsOfItsLinesAndAddingTheNewOnesWithoutDeletingTheRest() {
+    void shouldUpdateTheExistingMapKeepingTheIdsOfItsLinesAndAddingTheNewOnesWithoutDeletingTheRest() {
         TransportMap before = stored(EMT);
         Long idOf027 = before.findLine("027").getId().value();
         int linesBefore = before.linesByExternalId().size();

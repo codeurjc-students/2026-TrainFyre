@@ -52,7 +52,7 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
 
         Set<String> reported = new HashSet<>();
         reports.stream()
-                .filter(report -> reported.add(report.externalId()))
+                .filter(report -> reported.add(report.provider() + "/" + report.externalId()))
                 .forEach(report -> report(mapping, report));
     }
 

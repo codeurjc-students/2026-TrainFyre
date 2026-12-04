@@ -129,6 +129,19 @@ class IncidenceControllerTest {
     }
 
     @Test
+    void shouldAnswerConflictWhenAnotherTransactionChangedTheIncidenceBeingUpdated() throws Exception {
+        UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        when(updateIncidenceUseCase.execute(any(UpdateIncidenceCommand.class)))
+                .thenThrow(new ConcurrentIncidenceUpdateException("the incidence was changed by another transaction"));
+
+        mockMvc.perform(put("/api/v2/incidences/{id}", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\": {\"name\": \"Avería\", \"summary\": \"Servicio restablecido\"}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("the incidence was changed by another transaction"));
+    }
+
+    @Test
     void shouldExposeTheExternalIdOfAnIncidence() throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         GetIncidenceByIdQuery query = new GetIncidenceByIdQuery(id);

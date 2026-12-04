@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -19,6 +21,22 @@ class IncidenceExceptionHandlerTest {
         ProblemDetail problem = handler.handleNotFound(new NoSuchElementException(MESSAGE));
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
+        assertThat(problem.getDetail()).isEqualTo(MESSAGE);
+    }
+
+    @Test
+    void shouldAnswerConflictWithTheMessageWhenTheExternalIdAlreadyExists() {
+        ProblemDetail problem = handler.handleConflict(new IncidenceAlreadyExistsException(MESSAGE));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getDetail()).isEqualTo(MESSAGE);
+    }
+
+    @Test
+    void shouldAnswerConflictWithTheMessageWhenAnotherTransactionChangedTheIncidence() {
+        ProblemDetail problem = handler.handleConcurrentUpdate(new ConcurrentIncidenceUpdateException(MESSAGE));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(problem.getDetail()).isEqualTo(MESSAGE);
     }
 

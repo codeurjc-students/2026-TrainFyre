@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -23,6 +24,10 @@ public class IncidenceExceptionHandler {
     @ExceptionHandler(IncidenceAlreadyExistsException.class)
     public ProblemDetail handleConflict(IncidenceAlreadyExistsException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    public ProblemDetail handleConcurrentUpdate(ConcurrentIncidenceUpdateException exception) {
+        throw new UnsupportedOperationException();
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

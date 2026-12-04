@@ -3,7 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.application.service;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
-import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.*;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
@@ -22,10 +22,12 @@ public class UpdateIncidenceService implements UpdateIncidenceUseCase  {
 
         Incidence incidence = incidencePort.findById(input.uuid(), Incidence.class);
 
-        Optional.ofNullable(input.changeAffectedNetwork()).ifPresent(incidence::changeAffectedNetwork);
-        Optional.ofNullable(input.changeOccurrence()).ifPresent(incidence::changeOccurrence);
-        Optional.ofNullable(input.changeDescription()).ifPresent(incidence::changeDescription);
-        Optional.ofNullable(input.changeClassification()).ifPresent(incidence::changeClassification);
+        AffectedNetwork affectedNetwork = input.changeAffectedNetwork() != null ? input.changeAffectedNetwork() : incidence.getAffectedNetwork();
+        Occurrence occurrence = input.changeOccurrence() != null ? input.changeOccurrence() : incidence.getOccurrence();
+        Description description = input.changeDescription() != null ? input.changeDescription() : incidence.getDescription();
+        Classification classification = input.changeClassification() != null ? input.changeClassification() : incidence.getClassification();
+
+        incidence.changeDetails(affectedNetwork, occurrence, description, classification);
 
         incidencePort.save(incidence);
 

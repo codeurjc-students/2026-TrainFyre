@@ -12,6 +12,7 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.Incidence
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,11 +27,13 @@ import java.util.List;
  * Reports a few fictional incidences on the maps of the development seed, to see the ingestion working
  * without a real data source. Their external ids never change, so each poll updates them instead of creating
  * new ones. Each poll restarts them at the current time for ten minutes (the informational one is instantaneous),
- * so they are always active and always change.
+ * so they are always active and always change. Set {@code trainfyre.ingest.simulated.enabled=false} to switch
+ * it off, for instance when the seed has no maps.
  */
 @Slf4j
 @Component
 @Profile("dev")
+@ConditionalOnProperty(name = "trainfyre.ingest.simulated.enabled", havingValue = "true", matchIfMissing = true)
 @PrimaryAdapter
 @AllArgsConstructor
 public class SimulatedIncidencePoller implements IncidencePoller {

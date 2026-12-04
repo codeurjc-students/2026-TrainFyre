@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.renfe.RenfeRouteId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -26,9 +27,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The Renfe strategy for GTFS-Realtime alerts: turns an alert of its feed into the incidences it reports, one for
@@ -55,8 +55,6 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
     public static final String DEFAULT_FEED_URL = "https://gtfsrt.renfe.com/alerts.pb";
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
-    private static final Pattern ROUTE = Pattern.compile("^(\\d+)T\\d+(.+)$");
-    private static final Pattern LINE_VARIANT = Pattern.compile("^(.*\\d)[a-z]$");
     private static final String SPANISH = "es";
     private static final int NAME_MAX_LENGTH = 100;
     private static final int SUMMARY_MAX_LENGTH = 255;
@@ -154,18 +152,10 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
         Map<String, Set<String>> lines = new LinkedHashMap<>();
 
         for (EntitySelector informed : alert.getInformedEntityList()) {
-            Matcher route = informed.hasRouteId() ? ROUTE.matcher(informed.getRouteId()) : null;
-            if (route != null && route.matches()) {
-                lines.computeIfAbsent(route.group(1), nucleus -> new LinkedHashSet<>()).add(lineOf(route.group(2)));
-            }
+            Optional<RenfeRouteId> route = informed.hasRouteId() ? RenfeRouteId.parse(informed.getRouteId()) : Optional.empty();
+            route.ifPresent(found -> lines.computeIfAbsent(found.nucleus(), nucleus -> new LinkedHashSet<>()).add(found.line()));
         }
 
         return lines;
-    }
-
-    private static String lineOf(String routeLine) {
-        Matcher variant = LINE_VARIANT.matcher(routeLine);
-
-        return variant.matches() ? variant.group(1) : routeLine;
     }
 }

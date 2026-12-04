@@ -76,7 +76,7 @@ class IncidenceJPARepositoryIntegrationTest {
 
     @Test
     void shouldKeepTheExternalIdWhenSavingAndRebuilding() {
-        Incidence incidence = anIncidence().withExternalId("ext-5").build();
+        Incidence incidence = anIncidence().withExternalId("ext-5").withVersion(0L).build();
 
         IncidenceEntity entity = new IncidenceEntity(incidence);
 
@@ -109,7 +109,7 @@ class IncidenceJPARepositoryIntegrationTest {
 
     @Test
     void shouldFindIncidenceByProviderAndExternalId() {
-        Incidence original = anIncidence().withExternalId("ext-5").build();
+        Incidence original = anIncidence().withExternalId("ext-5").withVersion(0L).build();
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
 
         when(repository.findByMapProviderAndExternalId("renfe", "ext-5"))
@@ -161,7 +161,7 @@ class IncidenceJPARepositoryIntegrationTest {
 
     @Test
     void shouldFindIncidenceById() {
-        Incidence original = anIncidence().build();
+        Incidence original = anIncidence().withVersion(0L).build();
         UUID id = original.getId();
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
 
@@ -179,8 +179,8 @@ class IncidenceJPARepositoryIntegrationTest {
 
     @Test
     void shouldFindIncidencesPaginated() {
-        Incidence first = anIncidence().build();
-        Incidence second = anIncidence().build();
+        Incidence first = anIncidence().withVersion(0L).build();
+        Incidence second = anIncidence().withVersion(0L).build();
         Pageable pageable = new Pageable(1, 2);
         PageRequest pageRequest = PageRequest.of(1, 2);
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -56,7 +57,10 @@ public class IncidenceEntity {
     @Enumerated(EnumType.STRING)
     private Cause cause;
 
-    @Transient
+    /** Optimistic locking token. Rows that already exist when the column is added, and the seed, start at 0. */
+    @Version
+    @Column(nullable = false)
+    @ColumnDefault("0")
     private Long version;
 
 
@@ -77,18 +81,21 @@ public class IncidenceEntity {
                 description.summary(),
                 classification.severity(),
                 classification.cause(),
-                null
+                incidence.getVersion()
         );
     }
 
     public Incidence toDomain() {
         return Incidence.reconstitute(
                 id,
-                externalId,
-                new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
-                new Occurrence(timestamp, duration),
-                new Description(name, summary),
-                new Classification(severity, cause)
+                version,
+                new IncidenceDetails(
+                        new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
+                        new Occurrence(timestamp, duration),
+                        new Description(name, summary),
+                        new Classification(severity, cause),
+                        externalId
+                )
         );
     }
 

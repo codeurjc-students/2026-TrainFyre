@@ -62,32 +62,20 @@ public class Incidence {
     }
 
     /**
-     * Rebuilds an incidence from its stored state, keeping its id instead of generating one.
+     * Rebuilds an incidence from its stored state, keeping its id and version instead of generating them.
      *
-     * @throws NullPointerException if any value but {@code externalId} is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is blank or an informational incidence has a duration
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if the external id of the details is blank or an informational incidence has a duration
      */
-    public static Incidence reconstitute(
-            UUID id,
-            String externalId,
-            AffectedNetwork affectedNetwork,
-            Occurrence occurrence,
-            Description description,
-            Classification classification
-    ) {
-        Objects.requireNonNull(id, "id should not be null");
-        requireTextIfPresent(externalId);
-        Objects.requireNonNull(affectedNetwork, "affected network should not be null");
-        Objects.requireNonNull(occurrence, "occurrence should not be null");
-        Objects.requireNonNull(description, "description should not be null");
-        Objects.requireNonNull(classification, "classification should not be null");
-        ensureInformationalIncidenceIsInstantaneous(classification, occurrence);
-
-        return new Incidence(id, null, externalId, affectedNetwork, occurrence, description, classification);
-    }
-
     public static Incidence reconstitute(UUID id, Long version, IncidenceDetails details) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(id, "id should not be null");
+        Objects.requireNonNull(version, "version should not be null");
+        Objects.requireNonNull(details, "details should not be null");
+        requireTextIfPresent(details.externalId());
+        ensureInformationalIncidenceIsInstantaneous(details.classification(), details.occurrence());
+
+        return new Incidence(id, version, details.externalId(), details.affectedNetwork(), details.occurrence(),
+                details.description(), details.classification());
     }
 
     public void changeAffectedNetwork(AffectedNetwork newAffectedNetwork) {

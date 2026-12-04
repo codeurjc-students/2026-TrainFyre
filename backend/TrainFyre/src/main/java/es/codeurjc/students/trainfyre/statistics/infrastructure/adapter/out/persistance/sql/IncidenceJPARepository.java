@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.per
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import lombok.AllArgsConstructor;
@@ -10,6 +11,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -42,12 +44,15 @@ public class IncidenceJPARepository implements IncidencePort {
      * Flushes so a violation of the unique external id surfaces here, not at commit.
      *
      * @throws IncidenceAlreadyExistsException if another incidence of the provider has the same external id
+     * @throws ConcurrentIncidenceUpdateException if the incidence was saved by another transaction since it was loaded
      */
     @Override
     public void save(Incidence incidence) {
         Objects.requireNonNull(incidence, "incidence should not be null");
         try {
             repository.saveAndFlush(new IncidenceEntity(incidence));
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentIncidenceUpdateException("the incidence " + incidence.getId() + " was changed by another transaction");
         } catch (DataIntegrityViolationException e) {
             if (!violatesExternalIdConstraint(e)) {
                 throw e;

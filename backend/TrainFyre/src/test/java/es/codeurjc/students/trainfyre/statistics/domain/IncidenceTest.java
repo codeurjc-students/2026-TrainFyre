@@ -241,7 +241,7 @@ class IncidenceTest {
     @ParameterizedTest(name = "should reject null {0} when changing details")
     @MethodSource("detailsWithANullPart")
     void shouldRejectNullPartsWhenChangingDetails(String part, Executable change) {
-        assertThrows(IllegalArgumentException.class, change);
+        assertThrows(NullPointerException.class, change);
     }
 
     @Test

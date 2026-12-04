@@ -11,7 +11,8 @@ import java.util.Set;
  * The lines of a map that an incidence affects, identified by the external ids of the data provider so the
  * incidence does not depend on the ids of this system. The map is the pair {@code provider} and
  * {@code mapExternalId}; each line is identified by its external id inside that map. The list is copied, so
- * changing the one given afterwards does not change the value.
+ * changing the one given afterwards does not change the value. The order of the lines is kept as given but does
+ * not matter when comparing: {@code C2, C3} and {@code C3, C2} are the same network.
  */
 @ValueObject
 public record AffectedNetwork(String provider, String mapExternalId, List<String> lineExternalIds) {
@@ -28,7 +29,6 @@ public record AffectedNetwork(String provider, String mapExternalId, List<String
         lineExternalIds = List.copyOf(lineExternalIds);
     }
 
-    /** Two networks are equal when they have the same provider, map and set of lines, in any order. */
     @Override
     public boolean equals(Object other) {
         return other instanceof AffectedNetwork that

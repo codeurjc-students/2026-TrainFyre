@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -11,7 +11,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 /**
- * Reads a GTFS-Realtime feed over HTTP, for the providers that publish it without authentication.
+ * Reads a GTFS feed, realtime or static, over HTTP, for the providers that publish it without authentication.
  */
 @Component
 @Profile("dev")

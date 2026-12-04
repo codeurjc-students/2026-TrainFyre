@@ -3,7 +3,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstat
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;

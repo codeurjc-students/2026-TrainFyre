@@ -26,8 +26,9 @@ public class IncidenceExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    @ExceptionHandler(ConcurrentIncidenceUpdateException.class)
     public ProblemDetail handleConcurrentUpdate(ConcurrentIncidenceUpdateException exception) {
-        throw new UnsupportedOperationException();
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

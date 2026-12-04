@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.emtmadrid;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.emtmadrid;
 
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.EntitySelector;
@@ -11,7 +11,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsAlertMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;

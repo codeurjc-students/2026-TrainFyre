@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
 import java.io.BufferedReader;
 import java.io.IOException;

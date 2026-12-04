@@ -1,12 +1,13 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.emtmadrid;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.emtmadrid;
 
 import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.GtfsRoute;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic.GtfsStaticFeed;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.emtmadrid.EmtMadridMapMapping;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Profile;
 

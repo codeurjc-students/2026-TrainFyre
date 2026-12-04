@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.renfe;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;

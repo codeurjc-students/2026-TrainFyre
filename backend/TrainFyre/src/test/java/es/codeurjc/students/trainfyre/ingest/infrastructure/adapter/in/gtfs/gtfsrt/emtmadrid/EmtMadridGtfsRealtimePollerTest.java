@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.emtmadrid;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.emtmadrid;
 
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.EntitySelector;
@@ -8,7 +8,8 @@ import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidence
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsRealtimeAlertsPoller;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsRealtimeAlertsPoller;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.emtmadrid.EmtMadridAlertMapping;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -18,10 +19,10 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.entity;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.feed;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.translated;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.entity;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.feed;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.translated;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;

@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;

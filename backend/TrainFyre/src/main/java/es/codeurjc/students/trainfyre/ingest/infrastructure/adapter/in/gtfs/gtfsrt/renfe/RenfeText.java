@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.renfe;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe;
 
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import org.springframework.web.util.HtmlUtils;

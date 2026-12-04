@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
@@ -12,6 +12,8 @@ import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsRealtimeAlertsPoller;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -29,10 +31,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.alert;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.entity;
-import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt.GtfsFeedFixtures.feed;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.alert;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.entity;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.feed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.atLeast;

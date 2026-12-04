@@ -1,9 +1,10 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsstatic;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
 import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

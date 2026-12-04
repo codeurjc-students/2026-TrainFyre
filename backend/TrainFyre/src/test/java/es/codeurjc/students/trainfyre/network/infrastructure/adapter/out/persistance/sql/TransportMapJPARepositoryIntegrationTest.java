@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persis
 
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
+import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
@@ -349,7 +350,7 @@ class TransportMapJPARepositoryIntegrationTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void shouldThrowOptimisticLockingFailureExceptionWhenTheMapWasSavedByAnotherTransaction() {
+    void shouldThrowConcurrentMapUpdateExceptionWhenTheMapWasSavedByAnotherTransaction() {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         transaction.executeWithoutResult(status -> adapter.save(newMapWithTwoLines()));
 
@@ -361,7 +362,7 @@ class TransportMapJPARepositoryIntegrationTest {
             transaction.executeWithoutResult(status -> adapter.save(first));
 
             assertThatThrownBy(() -> transaction.executeWithoutResult(status -> adapter.save(second)))
-                    .isInstanceOf(OptimisticLockingFailureException.class);
+                    .isInstanceOf(ConcurrentMapUpdateException.class);
         } finally {
             repository.deleteAll();
         }

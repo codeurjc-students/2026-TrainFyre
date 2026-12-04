@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.LineNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
@@ -73,6 +74,7 @@ class NetworkExceptionHandlerTest {
                 Arguments.of("line not found", new LineNotFoundException(MESSAGE), 404),
                 Arguments.of("map already exists", new MapAlreadyExistsException(MESSAGE), 409),
                 Arguments.of("duplicate line", new DuplicateLineException(MESSAGE), 409),
+                Arguments.of("map changed by another transaction", new ConcurrentMapUpdateException(MESSAGE), 409),
                 Arguments.of("update before the last update", new OutdatedUpdateException(MESSAGE), 409),
                 Arguments.of("value rejected by the domain", new IllegalArgumentException(MESSAGE), 400),
                 Arguments.of("unknown timezone", new DateTimeException(MESSAGE), 400)

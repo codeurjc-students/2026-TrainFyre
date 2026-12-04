@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
@@ -14,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
@@ -134,6 +136,27 @@ class IncidenceJPARepositoryIntegrationTest {
 
         assertThrows(NullPointerException.class, () -> adapter.findByExternalId(null, "ext-5"));
         assertThrows(NullPointerException.class, () -> adapter.findByExternalId("renfe", null));
+    }
+
+    @Test
+    void shouldKeepTheVersionWhenConvertingBetweenTheIncidenceAndItsEntity() {
+        Incidence persisted = anIncidence().withExternalId("ext-5").withVersion(4L).build();
+
+        IncidenceEntity entity = new IncidenceEntity(persisted);
+
+        assertEquals(4L, entity.getVersion());
+        assertEquals(4L, entity.toDomain().getVersion());
+    }
+
+    @Test
+    void shouldReportAConcurrentUpdateWhenTheVersionIsStale() {
+        Incidence stale = anIncidence().withVersion(1L).build();
+        IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
+
+        when(repository.saveAndFlush(any(IncidenceEntity.class))).thenThrow(new OptimisticLockingFailureException("stale"));
+
+        assertThrows(ConcurrentIncidenceUpdateException.class, () -> adapter.save(stale));
+        verifyNoInteractions(countCache);
     }
 
     @Test

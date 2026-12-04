@@ -19,6 +19,8 @@ public class Incidence {
 
     @Identity
     private final UUID id;
+    /** The optimistic locking token of the persistence: {@code null} until the incidence has been saved. */
+    private final Long version;
     private AffectedNetwork affectedNetwork;
     private Occurrence occurrence;
     private Description description;
@@ -26,8 +28,9 @@ public class Incidence {
     /** The id the data provider gives the incidence; {@code null} when it was not created from a provider. */
     private final String externalId;
 
-    private Incidence(UUID id, String externalId, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+    private Incidence(UUID id, Long version, String externalId, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
         this.id = id;
+        this.version = version;
         this.externalId = externalId;
         this.affectedNetwork = affectedNetwork;
         this.occurrence = occurrence;
@@ -54,7 +57,7 @@ public class Incidence {
 
         UUID id = UUID.randomUUID();
 
-        return new Incidence(id, externalId, affectedNetwork, occurrence, description, classification);
+        return new Incidence(id, null, externalId, affectedNetwork, occurrence, description, classification);
 
     }
 
@@ -80,7 +83,11 @@ public class Incidence {
         Objects.requireNonNull(classification, "classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(classification, occurrence);
 
-        return new Incidence(id, externalId, affectedNetwork, occurrence, description, classification);
+        return new Incidence(id, null, externalId, affectedNetwork, occurrence, description, classification);
+    }
+
+    public static Incidence reconstitute(UUID id, Long version, IncidenceDetails details) {
+        throw new UnsupportedOperationException();
     }
 
     public void changeAffectedNetwork(AffectedNetwork newAffectedNetwork) {

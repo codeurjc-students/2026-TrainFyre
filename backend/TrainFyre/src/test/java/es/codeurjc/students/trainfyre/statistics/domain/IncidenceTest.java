@@ -6,6 +6,10 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultAffectedNetwork;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultClassification;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultDescription;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultOccurrence;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -59,16 +63,54 @@ class IncidenceTest {
     }
 
     @Test
-    void shouldReconstituteWithItsExternalId() {
+    void shouldHaveNoVersionUntilItHasBeenPersisted() {
+        assertThat(anIncidence().build().getVersion()).isNull();
+    }
+
+    @Test
+    void shouldReconstituteWithItsIdVersionAndDetails() {
         Incidence original = anIncidence().withExternalId("ext-7").build();
+        IncidenceDetails details = original.getIncidenceDetails();
 
-        Incidence reconstituted = Incidence.reconstitute(original.getId(), "ext-7", original.getAffectedNetwork(),
-                original.getOccurrence(), original.getDescription(), original.getClassification());
+        Incidence reconstituted = Incidence.reconstitute(original.getId(), 3L, details);
 
-        assertThat(reconstituted.getExternalId()).isEqualTo("ext-7");
-        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(original.getId(), " ",
-                original.getAffectedNetwork(), original.getOccurrence(), original.getDescription(),
-                original.getClassification()));
+        assertThat(reconstituted.getId()).isEqualTo(original.getId());
+        assertThat(reconstituted.getVersion()).isEqualTo(3L);
+        assertThat(reconstituted.getIncidenceDetails()).isEqualTo(details);
+    }
+
+    static Stream<Executable> reconstitutionsWithANullArgument() {
+        IncidenceDetails details = anIncidence().build().getIncidenceDetails();
+
+        return Stream.of(
+                () -> Incidence.reconstitute(null, 1L, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), null, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, null)
+        );
+    }
+
+    @ParameterizedTest(name = "[{index}] an argument is null")
+    @MethodSource("reconstitutionsWithANullArgument")
+    void shouldRejectNullArgumentsWhenReconstituting(Executable reconstitution) {
+        assertThrows(NullPointerException.class, reconstitution);
+    }
+
+    @Test
+    void shouldRejectBlankExternalIdWhenReconstituting() {
+        IncidenceDetails blank = new IncidenceDetails(generateDefaultAffectedNetwork(), generateDefaultOccurrence(),
+                generateDefaultDescription(), generateDefaultClassification(), " ");
+
+        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, blank));
+    }
+
+    @Test
+    void shouldRejectInformationalDetailsWithDurationWhenReconstituting() {
+        IncidenceDetails informationalWithDuration = new IncidenceDetails(generateDefaultAffectedNetwork(),
+                generateDefaultOccurrence(), generateDefaultDescription(),
+                new Classification(Severity.INFORMATIONAL, Cause.OTHER), null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, informationalWithDuration));
     }
 
     @Test

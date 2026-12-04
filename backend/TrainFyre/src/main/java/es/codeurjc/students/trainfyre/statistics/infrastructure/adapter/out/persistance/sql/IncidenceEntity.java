@@ -56,6 +56,9 @@ public class IncidenceEntity {
     @Enumerated(EnumType.STRING)
     private Cause cause;
 
+    @Transient
+    private Long version;
+
 
     public IncidenceEntity(Incidence incidence){
         AffectedNetwork affectedNetwork = incidence.getAffectedNetwork();
@@ -73,7 +76,8 @@ public class IncidenceEntity {
                 description.name(),
                 description.summary(),
                 classification.severity(),
-                classification.cause()
+                classification.cause(),
+                null
         );
     }
 

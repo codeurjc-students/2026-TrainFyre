@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
+import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
@@ -73,6 +75,38 @@ class IncidencePersistenceIntegrationTest {
         assertEquals(original.getId(), adapter.findByExternalId("renfe", "ext-1").orElseThrow().getId());
         assertTrue(adapter.findByExternalId("adif", "ext-1").isEmpty());
         assertTrue(adapter.findByExternalId("renfe", "ext-3").isEmpty());
+    }
+
+    @Test
+    void shouldStartAtVersionZeroAndIncreaseItWithEachUpdate() {
+        Incidence original = anIncidence().build();
+        adapter.save(original);
+        entityManager.clear();
+
+        Incidence loaded = adapter.findById(original.getId(), Incidence.class);
+        assertEquals(0L, loaded.getVersion());
+
+        loaded.changeDescription(new Description("New name", "New summary"));
+        adapter.save(loaded);
+        entityManager.clear();
+
+        assertEquals(1L, adapter.findById(original.getId(), Incidence.class).getVersion());
+    }
+
+    @Test
+    void shouldRejectSavingAnIncidenceThatAnotherSaveChangedAfterItWasLoaded() {
+        Incidence original = anIncidence().build();
+        adapter.save(original);
+        entityManager.clear();
+        Incidence first = adapter.findById(original.getId(), Incidence.class);
+        Incidence second = adapter.findById(original.getId(), Incidence.class);
+
+        first.changeDescription(new Description("First name", "First summary"));
+        adapter.save(first);
+        entityManager.clear();
+        second.changeDescription(new Description("Second name", "Second summary"));
+
+        assertThrows(ConcurrentIncidenceUpdateException.class, () -> adapter.save(second));
     }
 
     @Test

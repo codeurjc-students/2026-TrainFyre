@@ -11,7 +11,8 @@ import java.util.UUID;
  * An event that disturbs the service of some lines of a map. It has its own id and, when it comes from a
  * data provider, also the {@code externalId} that provider gives it. The lines it affects are referenced
  * by external ids, not by entities of the network module. An {@code INFORMATIONAL} incidence is
- * instantaneous: its duration must be zero.
+ * instantaneous: its duration must be zero. The {@code version} lets the persistence detect that two
+ * transactions changed the same incidence: it is {@code null} until the incidence has been saved.
  */
 @AggregateRoot
 @Getter

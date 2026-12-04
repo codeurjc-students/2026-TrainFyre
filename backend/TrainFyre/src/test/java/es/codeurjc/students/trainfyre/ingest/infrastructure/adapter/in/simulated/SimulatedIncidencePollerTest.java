@@ -3,13 +3,11 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.simulate
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -21,17 +19,11 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-@ExtendWith(MockitoExtension.class)
-class SimulatedIncidencePollerTest {
+class SimulatedIncidencePollerTest extends IncidencePollerContractTest {
 
     private static final String SEED_PROVIDER = "seed";
     /** The maps of the development seed and the external ids of their lines. */
@@ -42,8 +34,15 @@ class SimulatedIncidencePollerTest {
     private static final Instant NOW = Instant.parse("2026-12-03T10:00:00Z");
     private static final Instant LATER = NOW.plusSeconds(600);
 
-    @Mock
-    private ReportIncidenceUseCase reportIncidenceUseCase;
+    @Override
+    protected IncidencePoller newPoller(ReportIncidenceUseCase reportIncidenceUseCase) {
+        return new SimulatedIncidencePoller(reportIncidenceUseCase, clockAt(NOW));
+    }
+
+    @Override
+    protected Class<? extends IncidencePoller> pollerType() {
+        return SimulatedIncidencePoller.class;
+    }
 
     private static Clock clockAt(Instant instant) {
         return Clock.fixed(instant, ZoneOffset.UTC);
@@ -60,11 +59,6 @@ class SimulatedIncidencePollerTest {
     }
 
     @Test
-    void shouldReportSeveralIncidencesWhenPolling() {
-        assertThat(pollAt(NOW)).hasSizeGreaterThanOrEqualTo(2);
-    }
-
-    @Test
     void shouldReportOnlyIncidencesOfTheSeedProviderOnItsMapsAndLines() {
         List<IncidenceReported> reports = pollAt(NOW);
 
@@ -74,13 +68,6 @@ class SimulatedIncidencePollerTest {
             assertThat(SEED_LINES.get(report.affectedNetwork().mapExternalId()))
                     .containsAll(report.affectedNetwork().lineExternalIds());
         });
-    }
-
-    @Test
-    void shouldGiveEveryIncidenceOfAPollADifferentExternalId() {
-        List<String> ids = pollAt(NOW).stream().map(IncidenceReported::externalId).toList();
-
-        assertThat(ids).doesNotHaveDuplicates();
     }
 
     @Test
@@ -115,33 +102,10 @@ class SimulatedIncidencePollerTest {
     }
 
     @Test
-    void shouldKeepReportingTheOtherIncidencesWhenOneFails() {
-        int total = pollAt(NOW).size();
-        assertThat(total).isGreaterThanOrEqualTo(2);
-        doThrow(new IllegalStateException("a listener failed")).doNothing()
-                .when(reportIncidenceUseCase).execute(any(IncidenceReported.class));
-        SimulatedIncidencePoller poller = new SimulatedIncidencePoller(reportIncidenceUseCase, clockAt(NOW));
-
-        assertThatCode(poller::poll).doesNotThrowAnyException();
-
-        verify(reportIncidenceUseCase, times(total)).execute(any(IncidenceReported.class));
-    }
-
-    @Test
     void shouldExistOnlyInTheDevProfile() {
         Profile profile = SimulatedIncidencePoller.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
         assertThat(profile.value()).containsExactly("dev");
-    }
-
-    @Test
-    void shouldPollWithAFixedDelayAfterEachRunSoPollsNeverOverlap() throws NoSuchMethodException {
-        Scheduled scheduled = SimulatedIncidencePoller.class.getMethod("poll").getAnnotation(Scheduled.class);
-
-        assertThat(scheduled).isNotNull();
-        assertThat(scheduled.fixedDelayString()).isNotBlank();
-        assertThat(scheduled.fixedRateString()).isEmpty();
-        assertThat(scheduled.fixedRate()).isEqualTo(-1L);
     }
 }

@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -32,7 +33,7 @@ import java.util.List;
 @Profile("dev")
 @PrimaryAdapter
 @AllArgsConstructor
-public class SimulatedIncidencePoller {
+public class SimulatedIncidencePoller implements IncidencePoller {
 
     private static final String PROVIDER = "seed";
     private static final Duration ACTIVE_FOR = Duration.ofMinutes(10);
@@ -59,6 +60,7 @@ public class SimulatedIncidencePoller {
     @Scheduled(
             fixedDelayString = "${trainfyre.ingest.simulated.interval:PT1M}",
             initialDelayString = "${trainfyre.ingest.simulated.initial-delay:PT30S}")
+    @Override
     public void poll() {
         ZonedDateTime now = clock.instant().atZone(clock.getZone()).truncatedTo(ChronoUnit.SECONDS);
 

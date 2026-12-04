@@ -40,7 +40,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class NetworkSeedIntegrationTest {
 
-    private static final String PROVIDER = "seed";
+    /** The provider of each map of the seed: the fictional ones and the commuter rail one, which follows Renfe's codes. */
+    private static final Map<String, String> PROVIDERS = Map.of("1", "seed", "2", "seed", "10", "renfe");
 
     @Autowired
     private TransportMapJPARepository repository;
@@ -50,11 +51,11 @@ class NetworkSeedIntegrationTest {
 
     @Test
     void shouldLoadMetroBusAndCommuterRailMapsWithTheirLines() {
-        Map<String, Integer> lineCounts = Map.of("1", 8, "2", 10, "3", 8);
-        Map<String, LineType> types = Map.of("1", LineType.METRO, "2", LineType.BUS, "3", LineType.RAIL);
+        Map<String, Integer> lineCounts = Map.of("1", 8, "2", 10, "10", 9);
+        Map<String, LineType> types = Map.of("1", LineType.METRO, "2", LineType.BUS, "10", LineType.RAIL);
 
         lineCounts.forEach((externalId, expectedLines) -> {
-            TransportMap map = repository.findBySource(new DataSource(PROVIDER, externalId)).orElseThrow();
+            TransportMap map = repository.findBySource(new DataSource(PROVIDERS.get(externalId), externalId)).orElseThrow();
 
             assertThat(map.linesByExternalId()).hasSize(expectedLines)
                     .extracting(Line::getType).containsOnly(types.get(externalId));
@@ -64,10 +65,10 @@ class NetworkSeedIntegrationTest {
     @Test
     void shouldLoadLinesWhoseExternalIdsFollowTheNumberingOfTheIncidences() {
         Map<String, List<String>> externalIds = Map.of("1", List.of("101", "108"), "2", List.of("201", "210"),
-                "3", List.of("301", "308"));
+                "10", List.of("C1", "C9"));
 
         externalIds.forEach((mapId, bounds) -> {
-            TransportMap map = repository.findBySource(new DataSource(PROVIDER, mapId)).orElseThrow();
+            TransportMap map = repository.findBySource(new DataSource(PROVIDERS.get(mapId), mapId)).orElseThrow();
             List<String> lines = map.linesByExternalId().stream().map(Line::getExternalId)
                     .sorted().collect(Collectors.toList());
 

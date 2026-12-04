@@ -83,7 +83,6 @@ public class Incidence {
         return new Incidence(id, externalId, affectedNetwork, occurrence, description, classification);
     }
 
-
     public void changeAffectedNetwork(AffectedNetwork newAffectedNetwork) {
         if (newAffectedNetwork == null) throw new IllegalArgumentException("affected network should not be null");
         this.affectedNetwork = newAffectedNetwork;
@@ -112,20 +111,25 @@ public class Incidence {
         this.classification = newClassification;
     }
 
+    /**
+     * Changes the four parts at once and checks the informational rule against the new occurrence and
+     * classification together, so it can switch an incidence between informational and lasting, which the
+     * separate change methods cannot do. If it throws, the incidence is left as it was.
+     *
+     * @throws NullPointerException if any part is {@code null}
+     * @throws IllegalArgumentException if the classification is informational and the occurrence has a duration
+     */
     public void changeDetails(AffectedNetwork newAffectedNetwork, Occurrence newOccurrence, Description newDescription, Classification newClassification) {
-
-        Objects.requireNonNull(newAffectedNetwork, "new affected network should not be null");
-        Objects.requireNonNull(newOccurrence, "new occurrence should not be null");
-        Objects.requireNonNull(newDescription, "new description should not be null");
-        Objects.requireNonNull(newClassification, "new classification should not be null");
-
+        Objects.requireNonNull(newAffectedNetwork, "affected network should not be null");
+        Objects.requireNonNull(newOccurrence, "occurrence should not be null");
+        Objects.requireNonNull(newDescription, "description should not be null");
+        Objects.requireNonNull(newClassification, "classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(newClassification, newOccurrence);
 
         this.affectedNetwork = newAffectedNetwork;
         this.occurrence = newOccurrence;
         this.description = newDescription;
         this.classification = newClassification;
-
     }
 
     public IncidenceDetails getIncidenceDetails(){

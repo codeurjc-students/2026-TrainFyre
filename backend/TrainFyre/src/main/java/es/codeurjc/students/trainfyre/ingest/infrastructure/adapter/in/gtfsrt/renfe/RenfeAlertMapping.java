@@ -4,7 +4,6 @@ import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.EntitySelector;
 import com.google.transit.realtime.GtfsRealtime.TranslatedString;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
-import es.codeurjc.students.trainfyre.ingest.domain.Cause;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
@@ -33,15 +32,17 @@ import java.util.regex.Pattern;
 
 /**
  * The Renfe strategy for GTFS-Realtime alerts: turns an alert of its feed into the incidences it reports, one for
- * each nucleus it informs about. Renfe gives no severity, cause, title or end, so they are deduced from the text
- * and the clock:
+ * each nucleus it informs about. Renfe gives no severity, cause, title or end, and its active period only says
+ * when the alert was published, so everything is read from the text:
  * <ul>
  *   <li>A route id is the nucleus, a sequence number and the line ({@code 10T0017C5}: nucleus 10, line C5). A
  *   lowercase letter after the line number is a variant of the same line ({@code C4a} is {@code C4}).</li>
- *   <li>An interruption is {@code HIGH}, a delay {@code MODERATE}, works {@code LOW}; a notice with no known
- *   cause is {@code INFORMATIONAL} and instantaneous.</li>
- *   <li>With no end, an incidence lasts until two hours after the current hour, so it stays active while
- *   the alert remains in the feed and does not change on every poll.</li>
+ *   <li>The severity and the cause come from its words ({@link RenfeClassifier}), the title and the summary from
+ *   the cleaned text ({@link RenfeText}).</li>
+ *   <li>The dates and hours the text announces ({@link SpanishSchedule}) give the start and the end: the window
+ *   that is happening or, if none is, the next one. If the text has no dates, it starts when the alert was
+ *   published and lasts until two hours after the current hour, so it stays active while the alert remains in
+ *   the feed and does not change on every poll.</li>
  * </ul>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without
  * a line there is no network to affect.
@@ -56,15 +57,10 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
     private static final Pattern ROUTE = Pattern.compile("^(\\d+)T\\d+(.+)$");
     private static final Pattern LINE_VARIANT = Pattern.compile("^(.*\\d)[a-z]$");
-    private static final Pattern HASHTAG = Pattern.compile("^#\\S+\\s*");
+    private static final String SPANISH = "es";
     private static final int NAME_MAX_LENGTH = 100;
     private static final int SUMMARY_MAX_LENGTH = 255;
     private static final Duration ACTIVE_UNTIL_AFTER_THE_HOUR = Duration.ofHours(2);
-
-    private static final List<String> INTERRUPTION = List.of(
-            "no prestarán servicio", "no prestan servicio", "suspendid", "interrump", "interrupción", "sin servicio");
-    private static final List<String> DELAY = List.of("retraso", "demora");
-    private static final Map<Cause, Pattern> CAUSE_WORDS = causeWords();
 
     private final Clock clock;
     private final URI feedUri;
@@ -87,15 +83,15 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
     @Override
     public List<IncidenceReported> toReports(String alertId, Alert alert) {
         Map<String, Set<String>> linesByNucleus = linesByNucleus(alert);
-        String text = textOf(alert);
+        String text = RenfeText.clean(textOf(alert));
         Instant start = startOf(alert);
         if (alertId.isBlank() || text.isBlank() || start == null || linesByNucleus.isEmpty()) return List.of();
 
-        String description = HASHTAG.matcher(text).replaceFirst("");
-        Classification classification = classify(text.toLowerCase(Locale.ROOT));
-        Occurrence occurrence = occurrenceOf(start, classification.severity());
-        Description names = new Description(
-                shorten(firstSentence(description), NAME_MAX_LENGTH), shorten(description, SUMMARY_MAX_LENGTH));
+        Classification classification = RenfeClassifier.classify(text.toLowerCase(Locale.ROOT));
+        Occurrence occurrence = occurrenceOf(start, text, classification.severity());
+        Description description = new Description(
+                RenfeText.title(text, classification.severity(), NAME_MAX_LENGTH),
+                RenfeText.shorten(text, SUMMARY_MAX_LENGTH));
         boolean severalNuclei = linesByNucleus.size() > 1;
 
         return linesByNucleus.entrySet().stream()
@@ -104,22 +100,54 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
                         severalNuclei ? alertId + "/" + nucleus.getKey() : alertId,
                         new AffectedNetwork(nucleus.getKey(), List.copyOf(nucleus.getValue())),
                         occurrence,
-                        names,
+                        description,
                         classification))
                 .toList();
     }
 
-    /** The text Renfe puts in the description of the alert, or in its header if one day it has one. */
+    /** The Spanish translation of the description, or the first one; the header if one day Renfe has no description. */
     private static String textOf(Alert alert) {
         TranslatedString text = alert.hasDescriptionText() ? alert.getDescriptionText() : alert.getHeaderText();
 
-        return text.getTranslationCount() == 0 ? "" : text.getTranslation(0).getText().strip();
+        return text.getTranslationList().stream()
+                .filter(translation -> translation.getLanguage().toLowerCase(Locale.ROOT).startsWith(SPANISH))
+                .findFirst()
+                .or(() -> text.getTranslationList().stream().findFirst())
+                .map(translation -> translation.getText().strip())
+                .orElse("");
     }
 
     private static Instant startOf(Alert alert) {
         return alert.getActivePeriodCount() > 0 && alert.getActivePeriod(0).hasStart()
                 ? Instant.ofEpochSecond(alert.getActivePeriod(0).getStart())
                 : null;
+    }
+
+    private Occurrence occurrenceOf(Instant published, String text, Severity severity) {
+        ZonedDateTime publishedAt = published.atZone(ZONE);
+        TimeWindow window = currentOrNext(SpanishSchedule.windowsIn(text, publishedAt, ZONE));
+        ZonedDateTime start = window == null ? publishedAt : window.start();
+        if (severity == Severity.INFORMATIONAL) return new Occurrence(start, Duration.ZERO);
+
+        ZonedDateTime end = window != null && window.end() != null ? window.end() : openEndFrom(start.toInstant()).atZone(ZONE);
+
+        return new Occurrence(start, Duration.between(start, end));
+    }
+
+    /** The window that is happening or the next one; the last one if they have all ended; none if there are none. */
+    private TimeWindow currentOrNext(List<TimeWindow> windows) {
+        Instant now = clock.instant();
+
+        return windows.stream()
+                .filter(window -> window.end() == null || window.end().toInstant().isAfter(now))
+                .findFirst()
+                .orElse(windows.isEmpty() ? null : windows.getLast());
+    }
+
+    private Instant openEndFrom(Instant start) {
+        Instant reference = clock.instant().isAfter(start) ? clock.instant() : start;
+
+        return reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);
     }
 
     private static Map<String, Set<String>> linesByNucleus(Alert alert) {
@@ -139,59 +167,5 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
         Matcher variant = LINE_VARIANT.matcher(routeLine);
 
         return variant.matches() ? variant.group(1) : routeLine;
-    }
-
-    private static Classification classify(String lowerCaseText) {
-        Cause cause = CAUSE_WORDS.entrySet().stream()
-                .filter(words -> words.getValue().matcher(lowerCaseText).find())
-                .map(Map.Entry::getKey)
-                .findFirst()
-                .orElse(Cause.OTHER);
-
-        return new Classification(severityOf(lowerCaseText, cause), cause);
-    }
-
-    private static Severity severityOf(String lowerCaseText, Cause cause) {
-        if (containsAny(lowerCaseText, INTERRUPTION)) return Severity.HIGH;
-        if (containsAny(lowerCaseText, DELAY)) return Severity.MODERATE;
-        if (cause == Cause.MAINTENANCE) return Severity.LOW;
-        return cause == Cause.OTHER ? Severity.INFORMATIONAL : Severity.MODERATE;
-    }
-
-    private Occurrence occurrenceOf(Instant start, Severity severity) {
-        ZonedDateTime startedAt = start.atZone(ZONE);
-        if (severity == Severity.INFORMATIONAL) return new Occurrence(startedAt, Duration.ZERO);
-
-        Instant reference = clock.instant().isAfter(start) ? clock.instant() : start;
-        Instant end = reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);
-
-        return new Occurrence(startedAt, Duration.between(start, end));
-    }
-
-    private static String firstSentence(String text) {
-        int end = text.indexOf(". ");
-        String sentence = end < 0 ? text : text.substring(0, end);
-
-        return sentence.strip().replaceAll("\\.$", "");
-    }
-
-    private static String shorten(String text, int maxLength) {
-        return text.length() <= maxLength ? text : text.substring(0, maxLength - 1).stripTrailing() + "…";
-    }
-
-    private static boolean containsAny(String text, List<String> words) {
-        return words.stream().anyMatch(text::contains);
-    }
-
-    private static Map<Cause, Pattern> causeWords() {
-        Map<Cause, Pattern> words = new LinkedHashMap<>();
-        words.put(Cause.STRIKE, Pattern.compile("huelga"));
-        words.put(Cause.WEATHER, Pattern.compile("\\b(temporal(es)?|nieve|nevada|lluvias?|vientos?|meteorol\\w*|inundaci\\w*)\\b"));
-        words.put(Cause.TECHNICAL_PROBLEM, Pattern.compile("aver[ií]a|incidencia técnica|problema técnico|\\bfallo"));
-        words.put(Cause.MEDICAL_EMERGENCY, Pattern.compile("asistencia sanitaria|enferm"));
-        words.put(Cause.POLICE_ACTION, Pattern.compile("polic[ií]a"));
-        words.put(Cause.MAINTENANCE, Pattern.compile("obras|mantenimiento"));
-
-        return words;
     }
 }

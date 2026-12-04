@@ -279,4 +279,13 @@ class EmtMadridAlertMappingTest {
     void shouldSkipAnAlertWithoutId() {
         assertThat(mapping.toReports(" ", alert("006").build())).isEmpty();
     }
+
+    @Test
+    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+        org.springframework.context.annotation.Profile profile = EmtMadridAlertMapping.class.getAnnotation(org.springframework.context.annotation.Profile.class);
+
+        assertThat(profile).isNotNull();
+        assertThat(profile.value()).containsExactly("dev");
+        assertThat(EmtMadridAlertMapping.class).hasAnnotation(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class);
+    }
 }

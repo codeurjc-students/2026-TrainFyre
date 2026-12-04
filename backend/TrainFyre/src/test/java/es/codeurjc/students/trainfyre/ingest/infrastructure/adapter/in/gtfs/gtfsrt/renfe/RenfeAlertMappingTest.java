@@ -344,4 +344,13 @@ class RenfeAlertMappingTest {
 
         assertThat(single(alert).description().summary()).isEqualTo("Servicio suspendido por huelga.");
     }
+
+    @Test
+    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+        org.springframework.context.annotation.Profile profile = RenfeAlertMapping.class.getAnnotation(org.springframework.context.annotation.Profile.class);
+
+        assertThat(profile).isNotNull();
+        assertThat(profile.value()).containsExactly("dev");
+        assertThat(RenfeAlertMapping.class).hasAnnotation(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class);
+    }
 }

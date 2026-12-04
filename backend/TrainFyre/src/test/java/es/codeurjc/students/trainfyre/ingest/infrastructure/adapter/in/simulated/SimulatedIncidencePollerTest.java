@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -106,7 +106,7 @@ class SimulatedIncidencePollerTest {
     void shouldKeepReportingTheOtherIncidencesWhenOneFails() {
         int total = pollAt(NOW).size();
         assertThat(total).isGreaterThanOrEqualTo(2);
-        doThrow(new IllegalStateException("a listener failed")).doReturn(null)
+        doThrow(new IllegalStateException("a listener failed")).doNothing()
                 .when(reportIncidenceUseCase).execute(any(IncidenceReported.class));
         SimulatedIncidencePoller poller = new SimulatedIncidencePoller(reportIncidenceUseCase, clockAt(NOW));
 

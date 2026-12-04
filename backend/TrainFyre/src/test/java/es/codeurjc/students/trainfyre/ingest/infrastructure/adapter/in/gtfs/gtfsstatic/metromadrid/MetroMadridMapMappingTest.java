@@ -50,13 +50,13 @@ class MetroMadridMapMappingTest {
     }
 
     @Test
-    void shouldReportOnlyOneMapWithAllTheRoutesAsMetroLinesByRouteId() {
+    void shouldReportOnlyOneMapWithAllTheRoutesAsMetroLinesByTheirLineCode() {
         List<NetworkMapReported> reports = mapping.toReports(FEED);
 
         assertThat(reports).hasSize(1);
         assertThat(reports.getFirst().lines()).containsExactly(
-                new ReportedLine("4__1___", new LineName("1", "Pinar de Chamartín-Valdecarros"), TransportMode.METRO, new LineColors("2DBEF0", "FFFFFF")),
-                new ReportedLine("4__R___", new LineName("R", "Opera-Príncipe Pío"), TransportMode.METRO, new LineColors("FFFFFF", "005AA9")));
+                new ReportedLine("L1", new LineName("L1", "Pinar de Chamartín-Valdecarros"), TransportMode.METRO, new LineColors("2DBEF0", "FFFFFF")),
+                new ReportedLine("R", new LineName("R", "Opera-Príncipe Pío"), TransportMode.METRO, new LineColors("FFFFFF", "005AA9")));
     }
 
     @Test
@@ -71,5 +71,24 @@ class MetroMadridMapMappingTest {
         assertThat(profile).isNotNull();
         assertThat(profile.value()).containsExactly("dev");
         assertThat(MetroMadridMapMapping.class).hasAnnotation(PrimaryAdapter.class);
+    }
+
+    @Test
+    void shouldPrefixLToNumericShortNamesKeepTheOtherOnesAndFallBackToTheRouteIdWithNoShortName() {
+        List<ReportedLine> lines = mapping.toReports(new GtfsStaticFeed(List.of(
+                new GtfsRoute("4__12___", "12", "MetroSur", "1", "A49800", "FFFFFF"),
+                new GtfsRoute("4__ML1__", "ML1", "Pinar de Chamartín-Las Tablas", "0", "0178BC", "FFFFFF"),
+                new GtfsRoute("4__X___", null, "Special", "1", null, null)))).getFirst().lines();
+
+        assertThat(lines).extracting(ReportedLine::externalId).containsExactly("L12", "ML1", "4__X___");
+    }
+
+    @Test
+    void shouldReportOneLineWhenTwoRoutesShareTheSameLineCode() {
+        List<ReportedLine> lines = mapping.toReports(new GtfsStaticFeed(List.of(
+                new GtfsRoute("4__1_a_", "1", "Pinar de Chamartín-Valdecarros", "1", "2DBEF0", "FFFFFF"),
+                new GtfsRoute("4__1_b_", "1", "Valdecarros-Pinar de Chamartín", "1", "2DBEF0", "FFFFFF")))).getFirst().lines();
+
+        assertThat(lines).extracting(ReportedLine::externalId).containsExactly("L1");
     }
 }

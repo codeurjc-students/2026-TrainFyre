@@ -54,6 +54,6 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
 
         assertThat(captor.getValue().provider()).isEqualTo("metro-madrid");
         assertThat(captor.getValue().externalId()).isEqualTo("madrid");
-        assertThat(captor.getValue().lines()).extracting(line -> line.externalId()).containsExactly("4__1___", "4__2___");
+        assertThat(captor.getValue().lines()).extracting(line -> line.externalId()).containsExactly("L1", "L2");
     }
 }

@@ -12,8 +12,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class MapBoundsTest {
 
-    private static final Coordinate SOUTH_WEST = new Coordinate(40.0, -4.0);
-    private static final Coordinate NORTH_EAST = new Coordinate(41.0, -3.0);
+    private static final GeoPoint SOUTH_WEST = new GeoPoint(40.0, -4.0);
+    private static final GeoPoint NORTH_EAST = new GeoPoint(41.0, -3.0);
 
     @Test
     void shouldExposeBothCornersWhenSouthWestIsNotPastNorthEast() {
@@ -30,13 +30,13 @@ class MapBoundsTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidNullArguments")
-    void shouldThrowNullPointerExceptionWhenAnyCornerIsNull(String scenario, Coordinate southWest, Coordinate northEast) {
+    void shouldThrowNullPointerExceptionWhenAnyCornerIsNull(String scenario, GeoPoint southWest, GeoPoint northEast) {
         assertThatThrownBy(() -> new MapBounds(southWest, northEast)).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("invertedCorners")
-    void shouldThrowIllegalArgumentExceptionWhenSouthWestIsPastNorthEast(String scenario, Coordinate southWest, Coordinate northEast) {
+    void shouldThrowIllegalArgumentExceptionWhenSouthWestIsPastNorthEast(String scenario, GeoPoint southWest, GeoPoint northEast) {
         assertThatThrownBy(() -> new MapBounds(southWest, northEast)).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -48,7 +48,7 @@ class MapBoundsTest {
 
     static Stream<Arguments> invertedCorners() {
         return Stream.of(
-                Arguments.of("south west is north of north east", new Coordinate(42.0, -4.0), NORTH_EAST),
-                Arguments.of("south west is east of north east", new Coordinate(40.0, -2.0), NORTH_EAST));
+                Arguments.of("south west is north of north east", new GeoPoint(42.0, -4.0), NORTH_EAST),
+                Arguments.of("south west is east of north east", new GeoPoint(40.0, -2.0), NORTH_EAST));
     }
 }

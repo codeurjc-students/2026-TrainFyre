@@ -12,9 +12,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LineGeometryTest {
 
     private static final LinePath OUTWARD = new LinePath(List.of(
-            new Coordinate(40.4169, -3.7035), new Coordinate(40.4065, -3.6892)));
+            new GeoPoint(40.4169, -3.7035), new GeoPoint(40.4065, -3.6892)));
     private static final LinePath BRANCH = new LinePath(List.of(
-            new Coordinate(40.4065, -3.6892), new Coordinate(40.3924, -3.6585)));
+            new GeoPoint(40.4065, -3.6892), new GeoPoint(40.3924, -3.6585)));
 
     @Test
     void shouldExposeThePathsInTheGivenOrderWhenThereIsAtLeastOne() {

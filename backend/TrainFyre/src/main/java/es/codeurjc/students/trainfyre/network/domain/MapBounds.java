@@ -9,7 +9,7 @@ import java.util.Objects;
  * north or east of the north-east one; a rectangle that crosses the antimeridian is not supported.
  */
 @ValueObject
-public record MapBounds(Coordinate southWest, Coordinate northEast) {
+public record MapBounds(GeoPoint southWest, GeoPoint northEast) {
 
     public MapBounds {
         Objects.requireNonNull(southWest, "southWest should not be null");

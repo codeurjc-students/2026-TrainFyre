@@ -8,12 +8,12 @@ import org.jmolecules.ddd.annotation.ValueObject;
  * GeoJSON and of the spatial libraries, so whoever converts to them must swap it.
  */
 @ValueObject
-public record Coordinate(double latitude, double longitude) {
+public record GeoPoint(double latitude, double longitude) {
 
     private static final double MAX_LATITUDE = 90;
     private static final double MAX_LONGITUDE = 180;
 
-    public Coordinate {
+    public GeoPoint {
         requireWithin(latitude, MAX_LATITUDE, "latitude");
         requireWithin(longitude, MAX_LONGITUDE, "longitude");
     }

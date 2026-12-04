@@ -15,9 +15,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LinePathTest {
 
-    private static final Coordinate SOL = new Coordinate(40.4169, -3.7035);
-    private static final Coordinate ATOCHA = new Coordinate(40.4065, -3.6892);
-    private static final Coordinate VALLECAS = new Coordinate(40.3924, -3.6585);
+    private static final GeoPoint SOL = new GeoPoint(40.4169, -3.7035);
+    private static final GeoPoint ATOCHA = new GeoPoint(40.4065, -3.6892);
+    private static final GeoPoint VALLECAS = new GeoPoint(40.3924, -3.6585);
 
     @Test
     void shouldExposeThePointsInTheGivenOrderWhenThereAreAtLeastTwo() {
@@ -31,20 +31,20 @@ class LinePathTest {
 
     @Test
     void shouldThrowNullPointerExceptionWhenAnyPointIsNull() {
-        List<Coordinate> points = Arrays.asList(SOL, null, VALLECAS);
+        List<GeoPoint> points = Arrays.asList(SOL, null, VALLECAS);
 
         assertThatThrownBy(() -> new LinePath(points)).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("tooFewPoints")
-    void shouldThrowIllegalArgumentExceptionWhenThereAreFewerThanTwoPoints(String scenario, List<Coordinate> points) {
+    void shouldThrowIllegalArgumentExceptionWhenThereAreFewerThanTwoPoints(String scenario, List<GeoPoint> points) {
         assertThatThrownBy(() -> new LinePath(points)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void shouldNotChangeWhenTheGivenListIsModifiedAfterwards() {
-        List<Coordinate> points = new ArrayList<>(List.of(SOL, ATOCHA));
+        List<GeoPoint> points = new ArrayList<>(List.of(SOL, ATOCHA));
         LinePath path = new LinePath(points);
 
         points.add(VALLECAS);

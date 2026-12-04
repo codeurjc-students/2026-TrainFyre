@@ -10,7 +10,7 @@ import java.util.Objects;
  * different order are different paths, because they draw a different line.
  */
 @ValueObject
-public record LinePath(List<Coordinate> points) {
+public record LinePath(List<GeoPoint> points) {
 
     private static final int MIN_POINTS = 2;
 

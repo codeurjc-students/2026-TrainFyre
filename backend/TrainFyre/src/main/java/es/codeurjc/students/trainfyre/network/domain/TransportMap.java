@@ -9,9 +9,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Aggregate root of a transport map and the {@link Line}s that belong to it. Two maps are equal when they
@@ -239,12 +241,34 @@ public class TransportMap {
     }
 
     /**
-     * Makes the map match a report from its provider.
+     * Makes the map match what its provider reports: it replaces the metadata if it differs, adds the reported
+     * lines the map does not have and updates the name, type and colors of the ones it has, which are matched
+     * by external id and keep their ids. The ids of the reported lines are ignored. The lines that the report
+     * does not mention are kept, because the provider may omit a line for a while and the subscriptions refer
+     * to lines by id. Only if something changed, {@code now} becomes the last update. The input is checked
+     * before anything changes, so a rejected call leaves the map unchanged.
      *
      * @return whether anything changed
+     * @throws NullPointerException if any argument, or any line, is {@code null}
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     * @throws DuplicateLineException if two reported lines have the same external id
      */
     public boolean synchronizeWith(MapMetadata mapMetadata, Collection<Line> reportedLines, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(mapMetadata, "map metadata should not be null");
+        Objects.requireNonNull(reportedLines, "reported lines should not be null");
+        requireNotBeforeLastUpdate(now);
+        List<Line> reported = List.copyOf(reportedLines);
+        requireDistinctExternalIds(reported);
+
+        boolean changed = !this.mapMetadata.equals(mapMetadata);
+        this.mapMetadata = mapMetadata;
+        for (Line line : reported) {
+            changed |= synchronizeLine(line);
+        }
+        if (changed) {
+            this.lastUpdatedAt = now;
+        }
+        return changed;
     }
 
     private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
@@ -256,6 +280,38 @@ public class TransportMap {
         TransportMap map = new TransportMap(id, version, mapMetadata, lastUpdatedAt);
         lines.forEach(map::index);
         return map;
+    }
+
+    private static void requireDistinctExternalIds(List<Line> lines) {
+        Set<String> externalIds = new HashSet<>();
+        for (Line line : lines) {
+            if (!externalIds.add(line.getExternalId())) {
+                throw new DuplicateLineException("a line with external id " + line.getExternalId() + " is reported twice");
+            }
+        }
+    }
+
+    /** Adds the reported line or updates the one with its external id; returns whether the map changed. */
+    private boolean synchronizeLine(Line reported) {
+        Line stored = linesByExternalId.get(reported.getExternalId());
+        if (stored == null) {
+            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors()));
+            return true;
+        }
+
+        LineName name = differing(stored.getName(), reported.getName());
+        LineType type = differing(stored.getType(), reported.getType());
+        LineColors colors = differing(stored.getColors(), reported.getColors());
+        if (name == null && type == null && colors == null) {
+            return false;
+        }
+
+        stored.update(new LineChanges(name, type, colors));
+        return true;
+    }
+
+    private static <T> T differing(T stored, T reported) {
+        return stored.equals(reported) ? null : reported;
     }
 
     private static void requirePersisted(Line line) {

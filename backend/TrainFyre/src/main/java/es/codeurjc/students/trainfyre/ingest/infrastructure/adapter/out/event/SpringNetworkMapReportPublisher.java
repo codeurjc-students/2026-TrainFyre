@@ -7,6 +7,8 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 @Component
 @SecondaryAdapter
 @AllArgsConstructor
@@ -16,6 +18,7 @@ public class SpringNetworkMapReportPublisher implements NetworkMapReportPublishe
 
     @Override
     public void publish(NetworkMapReported report) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(report, "network map report should not be null");
+        eventPublisher.publishEvent(report);
     }
 }

@@ -35,19 +35,20 @@ import java.util.List;
 @AllArgsConstructor
 public class SimulatedIncidencePoller implements IncidencePoller {
 
-    private static final String PROVIDER = "seed";
+    private static final String SEED_PROVIDER = "seed";
+    private static final String RENFE_PROVIDER = "renfe";
     private static final Duration ACTIVE_FOR = Duration.ofMinutes(10);
 
     private static final List<Scenario> SCENARIOS = List.of(
-            new Scenario("simulated-metro-l6", "1", List.of("106"), "Retrasos en la línea 6",
+            new Scenario("simulated-metro-l6", SEED_PROVIDER, "1", List.of("106"), "Retrasos en la línea 6",
                     "Trenes con retrasos entre Nuevos Ministerios y Príncipe Pío.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
-            new Scenario("simulated-metro-l3", "1", List.of("103"), "Avería de señalización en la línea 3",
+            new Scenario("simulated-metro-l3", SEED_PROVIDER, "1", List.of("103"), "Avería de señalización en la línea 3",
                     "Circulación lenta entre Sol y Legazpi.", Severity.HIGH, Cause.TECHNICAL_PROBLEM),
-            new Scenario("simulated-bus-27", "2", List.of("201"), "Desvío de la línea 27 por obras",
+            new Scenario("simulated-bus-27", SEED_PROVIDER, "2", List.of("201"), "Desvío de la línea 27 por obras",
                     "El autobús no pasa por la calle de Alcalá.", Severity.LOW, Cause.MAINTENANCE),
-            new Scenario("simulated-cercanias-c4", "3", List.of("304"), "Servicio interrumpido en C4",
+            new Scenario("simulated-cercanias-c4", RENFE_PROVIDER, "10", List.of("C4"), "Servicio interrumpido en C4",
                     "Sin trenes entre Alcobendas y Chamartín.", Severity.CRITICAL, Cause.STRIKE),
-            new Scenario("simulated-cercanias-c1-c2", "3", List.of("301", "302"), "Obras nocturnas en C1 y C2",
+            new Scenario("simulated-cercanias-c1-c2", RENFE_PROVIDER, "10", List.of("C1", "C2"), "Obras nocturnas en C1 y C2",
                     "Aviso de obras previstas esta noche.", Severity.INFORMATIONAL, Cause.MAINTENANCE));
 
     private final ReportIncidenceUseCase reportIncidenceUseCase;
@@ -75,14 +76,14 @@ public class SimulatedIncidencePoller implements IncidencePoller {
         }
     }
 
-    private record Scenario(String externalId, String mapExternalId, List<String> lineExternalIds, String name,
+    private record Scenario(String externalId, String provider, String mapExternalId, List<String> lineExternalIds, String name,
                             String summary, Severity severity, Cause cause) {
 
         IncidenceReported toReport(ZonedDateTime startedAt, Duration activeFor) {
             Duration duration = severity == Severity.INFORMATIONAL ? Duration.ZERO : activeFor;
 
             return new IncidenceReported(
-                    PROVIDER,
+                    provider,
                     externalId,
                     new AffectedNetwork(mapExternalId, lineExternalIds),
                     new Occurrence(startedAt, duration),

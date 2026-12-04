@@ -1,7 +1,8 @@
--- TrainFyre: SOLO DESARROLLO. 3 mapas y 26 lineas FICTICIOS, alineados con seed/incidences-postgresql.sql.
--- Proveedor 'seed'. Los external_id coinciden con los de las incidencias:
---   mapa '1' metro (lineas 101-108), mapa '2' autobus (lineas 201-210), mapa '3' Cercanias (lineas 301-308).
--- Nombres y colores inspirados en Madrid, pero inventados: no representan datos reales.
+-- TrainFyre: SOLO DESARROLLO. 3 mapas y 27 lineas, alineados con seed/incidences-postgresql.sql.
+-- Los external_id coinciden con los de las incidencias:
+--   proveedor 'seed': mapa '1' metro (lineas 101-108) y mapa '2' autobus (lineas 201-210), ficticios.
+--   proveedor 'renfe': mapa '10' Cercanias Madrid (lineas C1..C10) con los codigos reales de Renfe, para que
+--   coincida con el feed GTFS-Realtime que lee ingest; sus nombres y colores son inventados.
 -- Requiere esquema vacio generado por Hibernate (ddl-auto=create-drop). version=0.
 -- last_updated_at en UTC. Los ids de linea los genera la base de datos.
 
@@ -9,7 +10,7 @@ INSERT INTO transport_map (id, version, provider, external_id, name, timezone, c
 VALUES
     ('22222222-2222-4222-8222-222222222201', 0, 'seed', '1', 'Metro (datos de desarrollo)', 'Europe/Madrid', 'ES', NULL, '2026-10-02 00:00:00'),
     ('22222222-2222-4222-8222-222222222202', 0, 'seed', '2', 'Autobuses (datos de desarrollo)', 'Europe/Madrid', 'ES', NULL, '2026-10-02 00:00:00'),
-    ('22222222-2222-4222-8222-222222222203', 0, 'seed', '3', 'Cercanías (datos de desarrollo)', 'Europe/Madrid', 'ES', NULL, '2026-10-02 00:00:00');
+    ('22222222-2222-4222-8222-222222222203', 0, 'renfe', '10', 'Cercanías Madrid (datos de desarrollo)', 'Europe/Madrid', 'ES', NULL, '2026-10-02 00:00:00');
 
 INSERT INTO line (map_id, external_id, short_name, long_name, type, color, text_color)
 SELECT m.id, v.external_id, v.short_name, v.long_name, v.type, v.color, v.text_color
@@ -47,13 +48,14 @@ INSERT INTO line (map_id, external_id, short_name, long_name, type, color, text_
 SELECT m.id, v.external_id, v.short_name, v.long_name, v.type, v.color, v.text_color
 FROM transport_map m
 JOIN (VALUES
-    ('301', 'C1', 'Cercanías C1: Príncipe Pío - Aeropuerto', 'RAIL', '5DA9DD', 'FFFFFF'),
-    ('302', 'C2', 'Cercanías C2: Guadalajara - Chamartín', 'RAIL', '00A651', 'FFFFFF'),
-    ('303', 'C3', 'Cercanías C3: Aranjuez - Chamartín', 'RAIL', 'A93DA2', 'FFFFFF'),
-    ('304', 'C4', 'Cercanías C4: Alcobendas - Parla', 'RAIL', '1C4B9C', 'FFFFFF'),
-    ('305', 'C5', 'Cercanías C5: Humanes - Móstoles', 'RAIL', 'FDCC09', '000000'),
-    ('306', 'C7', 'Cercanías C7: Alcalá - Fuente de la Mora', 'RAIL', 'E33A31', 'FFFFFF'),
-    ('307', 'C8', 'Cercanías C8: Guadalajara - Cercedilla', 'RAIL', '87AA3C', '000000'),
-    ('308', 'C10', 'Cercanías C10: Villalba - Atocha', 'RAIL', 'B3D235', '000000')
+    ('C1', 'C1', 'Cercanías C1: Príncipe Pío - Aeropuerto', 'RAIL', '5DA9DD', 'FFFFFF'),
+    ('C2', 'C2', 'Cercanías C2: Guadalajara - Chamartín', 'RAIL', '00A651', 'FFFFFF'),
+    ('C3', 'C3', 'Cercanías C3: Aranjuez - Chamartín', 'RAIL', 'A93DA2', 'FFFFFF'),
+    ('C4', 'C4', 'Cercanías C4: Alcobendas - Parla', 'RAIL', '1C4B9C', 'FFFFFF'),
+    ('C5', 'C5', 'Cercanías C5: Humanes - Móstoles', 'RAIL', 'FDCC09', '000000'),
+    ('C7', 'C7', 'Cercanías C7: Alcalá - Fuente de la Mora', 'RAIL', 'E33A31', 'FFFFFF'),
+    ('C8', 'C8', 'Cercanías C8: Guadalajara - Cercedilla', 'RAIL', '87AA3C', '000000'),
+    ('C9', 'C9', 'Cercanías C9: Cercedilla - Cotos', 'RAIL', 'B5651D', 'FFFFFF'),
+    ('C10', 'C10', 'Cercanías C10: Villalba - Atocha', 'RAIL', 'B3D235', '000000')
 ) AS v(external_id, short_name, long_name, type, color, text_color) ON TRUE
-WHERE m.provider = 'seed' AND m.external_id = '3';
+WHERE m.provider = 'renfe' AND m.external_id = '10';

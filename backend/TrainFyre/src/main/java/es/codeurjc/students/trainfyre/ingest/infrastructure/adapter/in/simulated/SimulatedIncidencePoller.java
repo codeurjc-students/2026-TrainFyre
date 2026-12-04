@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -25,7 +24,8 @@ import java.util.List;
 /**
  * Reports a few fictional incidences on the maps of the development seed, to see the ingestion working
  * without a real data source. Their external ids never change, so each poll updates them instead of creating
- * new ones. Every hour they start again, and while the hour goes by their duration grows with the clock.
+ * new ones. Each poll restarts them at the current time for ten minutes (the informational one is instantaneous),
+ * so they are always active and always change.
  */
 @Slf4j
 @Component
@@ -35,6 +35,7 @@ import java.util.List;
 public class SimulatedIncidencePoller {
 
     private static final String PROVIDER = "seed";
+    private static final Duration ACTIVE_FOR = Duration.ofMinutes(10);
 
     private static final List<Scenario> SCENARIOS = List.of(
             new Scenario("simulated-metro-l6", "1", List.of("106"), "Retrasos en la línea 6",
@@ -52,23 +53,21 @@ public class SimulatedIncidencePoller {
     private final Clock clock;
 
     /**
-     * Reports every scenario with the duration it has reached at the current time. A failure with one of them
-     * is logged and does not stop the rest.
+     * Reports every scenario as starting now and lasting ten minutes, so they are always active and every poll
+     * changes them. A failure with one of them is logged and does not stop the rest.
      */
     @Scheduled(
             fixedDelayString = "${trainfyre.ingest.simulated.interval:PT1M}",
             initialDelayString = "${trainfyre.ingest.simulated.initial-delay:PT30S}")
     public void poll() {
-        Instant now = clock.instant();
-        ZonedDateTime hourStart = now.atZone(clock.getZone()).truncatedTo(ChronoUnit.HOURS);
-        Duration elapsed = Duration.between(hourStart.toInstant(), now);
+        ZonedDateTime now = clock.instant().atZone(clock.getZone()).truncatedTo(ChronoUnit.SECONDS);
 
-        SCENARIOS.forEach(scenario -> report(scenario, hourStart, elapsed));
+        SCENARIOS.forEach(scenario -> report(scenario, now));
     }
 
-    private void report(Scenario scenario, ZonedDateTime startedAt, Duration elapsed) {
+    private void report(Scenario scenario, ZonedDateTime startedAt) {
         try {
-            reportIncidenceUseCase.execute(scenario.toReport(startedAt, elapsed));
+            reportIncidenceUseCase.execute(scenario.toReport(startedAt, ACTIVE_FOR));
         } catch (RuntimeException e) {
             log.warn("The simulated incidence {} could not be reported", scenario.externalId(), e);
         }
@@ -77,8 +76,8 @@ public class SimulatedIncidencePoller {
     private record Scenario(String externalId, String mapExternalId, List<String> lineExternalIds, String name,
                             String summary, Severity severity, Cause cause) {
 
-        IncidenceReported toReport(ZonedDateTime startedAt, Duration elapsed) {
-            Duration duration = severity == Severity.INFORMATIONAL ? Duration.ZERO : elapsed;
+        IncidenceReported toReport(ZonedDateTime startedAt, Duration activeFor) {
+            Duration duration = severity == Severity.INFORMATIONAL ? Duration.ZERO : activeFor;
 
             return new IncidenceReported(
                     PROVIDER,

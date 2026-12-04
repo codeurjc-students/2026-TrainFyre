@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.simulate
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashSet;
@@ -95,6 +97,16 @@ class SimulatedIncidencePollerTest {
         List<IncidenceReported> second = pollAt(LATER);
 
         assertThat(second).isNotEqualTo(first);
+    }
+
+    @Test
+    void shouldStartEveryIncidenceNowAndKeepItActiveForTenMinutesExceptTheInformationalOne() {
+        assertThat(pollAt(NOW)).allSatisfy(report -> {
+            assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(NOW);
+            assertThat(report.occurrence().duration()).isEqualTo(
+                    report.classification().severity() == Severity.INFORMATIONAL
+                            ? Duration.ZERO : Duration.ofMinutes(10));
+        });
     }
 
     @Test

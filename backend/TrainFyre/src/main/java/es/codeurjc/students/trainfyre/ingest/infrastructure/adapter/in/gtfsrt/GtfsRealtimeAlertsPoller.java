@@ -1,18 +1,84 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfsrt;
 
+import com.google.transit.realtime.GtfsRealtime.FeedEntity;
+import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
+import lombok.extern.slf4j.Slf4j;
+import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+/**
+ * Reports the alerts of every GTFS-Realtime provider that has a {@link GtfsAlertMapping}. Each poll reads the
+ * feed of each provider in turn, so a provider that fails does not stop the others; if a feed cannot be read or
+ * is not a valid feed, it is logged and the poll of that provider ends, and the next poll tries again. Some feeds
+ * repeat an alert id with different content; only the first is reported, so two reports do not overwrite each
+ * other on every poll.
+ */
+@Slf4j
+@Component
+@Profile("dev")
+@PrimaryAdapter
 public class GtfsRealtimeAlertsPoller implements IncidencePoller {
+
+    private final ReportIncidenceUseCase reportIncidenceUseCase;
+    private final GtfsFeedReader feedReader;
+    private final List<GtfsAlertMapping> mappings;
 
     public GtfsRealtimeAlertsPoller(
             ReportIncidenceUseCase reportIncidenceUseCase, GtfsFeedReader feedReader, List<GtfsAlertMapping> mappings) {
+        this.reportIncidenceUseCase = reportIncidenceUseCase;
+        this.feedReader = feedReader;
+        this.mappings = List.copyOf(mappings);
     }
 
+    @Scheduled(
+            fixedDelayString = "${trainfyre.ingest.gtfs-rt.interval:PT1M}",
+            initialDelayString = "${trainfyre.ingest.gtfs-rt.initial-delay:PT45S}")
     @Override
     public void poll() {
-        throw new UnsupportedOperationException();
+        mappings.forEach(this::poll);
+    }
+
+    private void poll(GtfsAlertMapping mapping) {
+        FeedMessage feed;
+        try {
+            feed = FeedMessage.parseFrom(feedReader.read(mapping.feedUri()));
+        } catch (IOException e) {
+            log.warn("The {} alerts could not be read from {}", mapping.provider(), mapping.feedUri(), e);
+            return;
+        }
+
+        Set<String> reported = new HashSet<>();
+        feed.getEntityList().stream()
+                .filter(FeedEntity::hasAlert)
+                .flatMap(entity -> reportsOf(mapping, entity).stream())
+                .filter(report -> reported.add(report.externalId()))
+                .forEach(report -> report(mapping, report));
+    }
+
+    private static List<IncidenceReported> reportsOf(GtfsAlertMapping mapping, FeedEntity entity) {
+        try {
+            return mapping.toReports(entity.getId(), entity.getAlert());
+        } catch (RuntimeException e) {
+            log.warn("The {} alert {} could not be translated", mapping.provider(), entity.getId(), e);
+            return List.of();
+        }
+    }
+
+    private void report(GtfsAlertMapping mapping, IncidenceReported report) {
+        try {
+            reportIncidenceUseCase.execute(report);
+        } catch (RuntimeException e) {
+            log.warn("The {} incidence {} could not be reported", mapping.provider(), report.externalId(), e);
+        }
     }
 }

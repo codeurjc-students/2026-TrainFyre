@@ -28,7 +28,7 @@ class SimulatedIncidencePollerTest extends IncidencePollerContractTest {
     /** The maps of the development seed, as provider and map external id, and the external ids of their lines. */
     private static final Map<String, Set<String>> SEED_LINES = Map.of(
             "seed/1", Set.of("101", "102", "103", "104", "105", "106", "107", "108"),
-            "seed/2", Set.of("201", "202", "203", "204", "205", "206", "207", "208", "209", "210"),
+            "emt-madrid/madrid", Set.of("005", "021", "027", "034", "044", "065", "132", "133", "501", "502"),
             "renfe/10", Set.of("C1", "C2", "C3", "C4", "C5", "C7", "C8", "C9", "C10"));
     private static final Instant NOW = Instant.parse("2026-12-03T10:00:00Z");
     private static final Instant LATER = NOW.plusSeconds(600);

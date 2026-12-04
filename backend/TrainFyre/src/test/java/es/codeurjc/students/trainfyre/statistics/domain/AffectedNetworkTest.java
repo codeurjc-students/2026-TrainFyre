@@ -83,6 +83,38 @@ class AffectedNetworkTest {
     }
 
     @Test
+    void shouldBeEqualWhenTheLinesAreTheSameInAnotherOrder() {
+        AffectedNetwork first = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2", "C10"));
+        AffectedNetwork second = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C10", "C1", "C2"));
+
+        assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+    }
+
+    @Test
+    void shouldKeepTheOrderOfTheLinesAsGiven() {
+        AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C10", "C1", "C2"));
+
+        assertThat(network.lineExternalIds()).containsExactly("C10", "C1", "C2");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("networksDifferentFromTheDefault")
+    void shouldNotBeEqualWhenTheProviderTheMapOrTheSetOfLinesDiffers(String difference, AffectedNetwork other) {
+        AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS);
+
+        assertThat(network).isNotEqualTo(other);
+    }
+
+    private static Stream<Arguments> networksDifferentFromTheDefault() {
+        return Stream.of(
+                Arguments.of("another provider", new AffectedNetwork("adif", MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS)),
+                Arguments.of("another map", new AffectedNetwork(PROVIDER, "other-map", LINE_EXTERNAL_IDS)),
+                Arguments.of("fewer lines", new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2"))),
+                Arguments.of("other lines", new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2", "C3")))
+        );
+    }
+
+    @Test
     void shouldRejectDuplicatedLineExternalIds() {
         assertThrows(IllegalArgumentException.class,
                 () -> new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C1", "C2", "C1")));

@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
+
 @Service
 @AllArgsConstructor
 public class ReportNetworkMapService implements ReportNetworkMapUseCase {
@@ -16,6 +18,10 @@ public class ReportNetworkMapService implements ReportNetworkMapUseCase {
     @CommandHandler
     @Override
     public Void execute(NetworkMapReported input) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(input, "network map report should not be null");
+
+        publisher.publish(input);
+
+        return null;
     }
 }

@@ -16,6 +16,11 @@ import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+/**
+ * Turns every incidence reported by the ingest module into an upsert of the statistics module. It runs in the
+ * thread and transaction of whoever publishes the event, so a failure of the upsert reaches the publisher.
+ * Severities and causes are translated by name: both modules must keep the same constants.
+ */
 @Slf4j
 @Component
 @PrimaryAdapter

@@ -95,9 +95,42 @@ class IncidenceReportedListenerTest {
     void shouldUpsertTheIncidenceWithTheDataOfTheReport(String scenario, IncidenceReported report, UpsertIncidenceCommand expected) {
         listener.onIncidenceReported(report);
 
+        assertThat(capturedCommand()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "severity={0}")
+    @EnumSource(es.codeurjc.students.trainfyre.ingest.domain.Severity.class)
+    void shouldTranslateEverySeverityOfTheReportByName(es.codeurjc.students.trainfyre.ingest.domain.Severity severity) {
+        Duration duration = severity == es.codeurjc.students.trainfyre.ingest.domain.Severity.INFORMATIONAL
+                ? Duration.ZERO : Duration.ofMinutes(5);
+        IncidenceReported report = anIncidenceReported()
+                .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, duration))
+                .withClassification(new es.codeurjc.students.trainfyre.ingest.domain.Classification(
+                        severity, es.codeurjc.students.trainfyre.ingest.domain.Cause.OTHER))
+                .build();
+
+        listener.onIncidenceReported(report);
+
+        assertThat(capturedCommand().classification().severity().name()).isEqualTo(severity.name());
+    }
+
+    @ParameterizedTest(name = "cause={0}")
+    @EnumSource(es.codeurjc.students.trainfyre.ingest.domain.Cause.class)
+    void shouldTranslateEveryCauseOfTheReportByName(es.codeurjc.students.trainfyre.ingest.domain.Cause cause) {
+        IncidenceReported report = anIncidenceReported()
+                .withClassification(new es.codeurjc.students.trainfyre.ingest.domain.Classification(
+                        es.codeurjc.students.trainfyre.ingest.domain.Severity.LOW, cause))
+                .build();
+
+        listener.onIncidenceReported(report);
+
+        assertThat(capturedCommand().classification().cause().name()).isEqualTo(cause.name());
+    }
+
+    private UpsertIncidenceCommand capturedCommand() {
         ArgumentCaptor<UpsertIncidenceCommand> captor = ArgumentCaptor.forClass(UpsertIncidenceCommand.class);
         verify(upsertIncidenceUseCase).execute(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(expected);
+        return captor.getValue();
     }
 
     @ParameterizedTest(name = "result={0}")

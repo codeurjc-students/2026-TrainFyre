@@ -1,24 +1,71 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
+import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.HexColor;
+import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineName;
+import es.codeurjc.students.trainfyre.network.domain.LineType;
+import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Objects;
 
+/**
+ * Turns every map reported by the ingest module into an upsert of the network module. It runs in the thread and
+ * transaction of whoever publishes the event, so a failure of the upsert reaches the publisher. Modes are
+ * translated to line types by name: both modules must keep the same constants. A line without colors gets the
+ * default ones of its external id.
+ */
+@Slf4j
 @Component
 @PrimaryAdapter
+@AllArgsConstructor
 public class NetworkMapReportedListener {
 
     private final UpsertTransportMapUseCase upsertTransportMapUseCase;
     private final Clock clock;
 
-    public NetworkMapReportedListener(UpsertTransportMapUseCase upsertTransportMapUseCase, Clock clock) {
-        this.upsertTransportMapUseCase = upsertTransportMapUseCase;
-        this.clock = clock;
+    @EventListener
+    public void onNetworkMapReported(NetworkMapReported event) {
+        Objects.requireNonNull(event, "event should not be null");
+
+        UpsertResult result = upsertTransportMapUseCase.execute(toCommand(event));
+        log.info("Map {}/{} reported: {}", event.provider(), event.externalId(), result);
     }
 
-    public void onNetworkMapReported(NetworkMapReported event) {
+    private UpsertTransportMapCommand toCommand(NetworkMapReported event) {
+        var description = event.description();
+        MapMetadata metadata = new MapMetadata(
+                new DataSource(event.provider(), event.externalId()),
+                description.name(),
+                description.timezone(),
+                description.country(),
+                description.website());
+
+        return new UpsertTransportMapCommand(metadata, event.lines().stream().map(NetworkMapReportedListener::toLine).toList(), Instant.now(clock));
+    }
+
+    private static Line toLine(ReportedLine line) {
+        LineColors colors = line.colors() == null
+                ? null
+                : new LineColors(new HexColor(line.colors().color()), new HexColor(line.colors().textColor()));
+
+        return Line.createLine(
+                line.externalId(),
+                new LineName(line.name().shortName(), line.name().longName()),
+                LineType.valueOf(line.mode().name()),
+                colors);
     }
 }

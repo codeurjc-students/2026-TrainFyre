@@ -1,8 +1,13 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.simulated;
 
-
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
-import es.codeurjc.students.trainfyre.ingest.domain.*;
+import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.ingest.domain.Cause;
+import es.codeurjc.students.trainfyre.ingest.domain.Classification;
+import es.codeurjc.students.trainfyre.ingest.domain.Description;
+import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
+import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -16,7 +21,6 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-
 
 /**
  * Reports a few fictional incidences on the maps of the development seed, to see the ingestion working
@@ -47,8 +51,13 @@ public class SimulatedIncidencePoller {
     private final ReportIncidenceUseCase reportIncidenceUseCase;
     private final Clock clock;
 
-
-    @Scheduled(fixedDelayString = "${trainfyre.ingest.simulated.interval:PT1M}", initialDelayString = "${trainfyre.ingest.simulated.initial-delay:PT30S}")
+    /**
+     * Reports every scenario with the duration it has reached at the current time. A failure with one of them
+     * is logged and does not stop the rest.
+     */
+    @Scheduled(
+            fixedDelayString = "${trainfyre.ingest.simulated.interval:PT1M}",
+            initialDelayString = "${trainfyre.ingest.simulated.initial-delay:PT30S}")
     public void poll() {
         Instant now = clock.instant();
         ZonedDateTime hourStart = now.atZone(clock.getZone()).truncatedTo(ChronoUnit.HOURS);
@@ -57,7 +66,6 @@ public class SimulatedIncidencePoller {
         SCENARIOS.forEach(scenario -> report(scenario, hourStart, elapsed));
     }
 
-
     private void report(Scenario scenario, ZonedDateTime startedAt, Duration elapsed) {
         try {
             reportIncidenceUseCase.execute(scenario.toReport(startedAt, elapsed));
@@ -65,7 +73,6 @@ public class SimulatedIncidencePoller {
             log.warn("The simulated incidence {} could not be reported", scenario.externalId(), e);
         }
     }
-
 
     private record Scenario(String externalId, String mapExternalId, List<String> lineExternalIds, String name,
                             String summary, Severity severity, Cause cause) {

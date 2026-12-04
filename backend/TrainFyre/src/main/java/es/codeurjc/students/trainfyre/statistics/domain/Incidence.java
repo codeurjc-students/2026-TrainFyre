@@ -112,6 +112,22 @@ public class Incidence {
         this.classification = newClassification;
     }
 
+    public void changeDetails(AffectedNetwork newAffectedNetwork, Occurrence newOccurrence, Description newDescription, Classification newClassification) {
+
+        Objects.requireNonNull(newAffectedNetwork, "new affected network should not be null");
+        Objects.requireNonNull(newOccurrence, "new occurrence should not be null");
+        Objects.requireNonNull(newDescription, "new description should not be null");
+        Objects.requireNonNull(newClassification, "new classification should not be null");
+
+        ensureInformationalIncidenceIsInstantaneous(newClassification, newOccurrence);
+
+        this.affectedNetwork = newAffectedNetwork;
+        this.occurrence = newOccurrence;
+        this.description = newDescription;
+        this.classification = newClassification;
+
+    }
+
     public IncidenceDetails getIncidenceDetails(){
         return new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId);
     }

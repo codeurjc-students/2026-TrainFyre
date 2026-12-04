@@ -7,10 +7,18 @@ spring:
     init:
       mode: always
       data-locations:
-        - classpath:/seed/network-postgresql.sql
-        - classpath:/seed/incidences-postgresql.sql
-        - classpath:/seed/incidences-live-postgresql.sql
+        # Maps and incidences come from the real sources (EMT Madrid). To load the fictional ones again,
+        # uncomment these three lines and set trainfyre.ingest.simulated.enabled to true (below).
+        # - classpath:/seed/network-postgresql.sql
+        # - classpath:/seed/incidences-postgresql.sql
+        # - classpath:/seed/incidences-live-postgresql.sql
         - classpath:/seed/users-postgresql.sql
+
+trainfyre:
+  ingest:
+    simulated:
+      # Fictional incidences on the seed maps: they need the seed maps above, so they are off by default.
+      enabled: ${TRAINFYRE_SIMULATED_ENABLED:false}
 
 server:
   port: 443

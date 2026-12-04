@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.Incidence
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 
 import java.time.Clock;
@@ -98,6 +99,16 @@ class SimulatedIncidencePollerTest extends IncidencePollerContractTest {
     @Test
     void shouldReportTheSameIncidencesWhenThePollsHappenAtTheSameInstant() {
         assertThat(pollAt(NOW)).isEqualTo(pollAt(NOW));
+    }
+
+    @Test
+    void shouldBeEnabledByDefaultAndSwitchedOffWithTheSimulatedEnabledProperty() {
+        ConditionalOnProperty condition = SimulatedIncidencePoller.class.getAnnotation(ConditionalOnProperty.class);
+
+        assertThat(condition).isNotNull();
+        assertThat(condition.name()).containsExactly("trainfyre.ingest.simulated.enabled");
+        assertThat(condition.havingValue()).isEqualTo("true");
+        assertThat(condition.matchIfMissing()).isTrue();
     }
 
     @Test

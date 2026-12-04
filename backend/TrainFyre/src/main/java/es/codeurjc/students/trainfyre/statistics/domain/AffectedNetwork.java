@@ -4,6 +4,8 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * The lines of a map that an incidence affects, identified by the external ids of the data provider so the
@@ -24,6 +26,20 @@ public record AffectedNetwork(String provider, String mapExternalId, List<String
             throw new IllegalArgumentException("line external ids should not be duplicated");
         }
         lineExternalIds = List.copyOf(lineExternalIds);
+    }
+
+    /** Two networks are equal when they have the same provider, map and set of lines, in any order. */
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof AffectedNetwork that
+                && provider.equals(that.provider)
+                && mapExternalId.equals(that.mapExternalId)
+                && Set.copyOf(lineExternalIds).equals(Set.copyOf(that.lineExternalIds));
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(provider, mapExternalId, Set.copyOf(lineExternalIds));
     }
 
     private static void requireText(String value, String name) {

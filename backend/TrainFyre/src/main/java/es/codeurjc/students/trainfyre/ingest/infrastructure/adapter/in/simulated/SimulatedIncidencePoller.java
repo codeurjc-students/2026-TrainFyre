@@ -36,6 +36,7 @@ import java.util.List;
 public class SimulatedIncidencePoller implements IncidencePoller {
 
     private static final String SEED_PROVIDER = "seed";
+    private static final String EMT_PROVIDER = "emt-madrid";
     private static final String RENFE_PROVIDER = "renfe";
     private static final Duration ACTIVE_FOR = Duration.ofMinutes(10);
 
@@ -44,7 +45,7 @@ public class SimulatedIncidencePoller implements IncidencePoller {
                     "Trenes con retrasos entre Nuevos Ministerios y Príncipe Pío.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
             new Scenario("simulated-metro-l3", SEED_PROVIDER, "1", List.of("103"), "Avería de señalización en la línea 3",
                     "Circulación lenta entre Sol y Legazpi.", Severity.HIGH, Cause.TECHNICAL_PROBLEM),
-            new Scenario("simulated-bus-27", SEED_PROVIDER, "2", List.of("201"), "Desvío de la línea 27 por obras",
+            new Scenario("simulated-bus-27", EMT_PROVIDER, "madrid", List.of("027"), "Desvío de la línea 27 por obras",
                     "El autobús no pasa por la calle de Alcalá.", Severity.LOW, Cause.MAINTENANCE),
             new Scenario("simulated-cercanias-c4", RENFE_PROVIDER, "10", List.of("C4"), "Servicio interrumpido en C4",
                     "Sin trenes entre Alcobendas y Chamartín.", Severity.CRITICAL, Cause.STRIKE),

@@ -1,7 +1,7 @@
 -- TrainFyre: SOLO DESARROLLO. 6 incidencias FICTICIAS vigentes en el momento de arrancar la aplicacion.
 -- Las 300 incidencias de seed/incidences-postgresql.sql son de 2026-09 y 2026-10 y ya han terminado:
 -- estas se calculan con now() para que la pantalla "Mi red" siempre muestre estados reales.
--- Mismos mapas y lineas que seed/network-postgresql.sql (provider 'seed').
+-- Mismos mapas y lineas que seed/network-postgresql.sql (providers 'seed', 'emt-madrid' y 'renfe').
 -- timestamp en UTC (la columna no guarda zona); duration es un BIGINT en NANOSEGUNDOS.
 -- INFORMATIONAL lleva duration=0. Ids fijos para que el arranque sea repetible.
 
@@ -16,7 +16,7 @@ VALUES
         (now() AT TIME ZONE 'UTC') - interval '20 minutes', 6000000000000,
         'Avería en la línea 3', 'Servicio reducido por una avería en el material móvil.',
         'HIGH', 'TECHNICAL_PROBLEM'),
-    ('99999999-9999-4999-8999-999999999903', 'seed', '2', ARRAY['201']::text[],
+    ('99999999-9999-4999-8999-999999999903', 'emt-madrid', 'madrid', ARRAY['027']::text[],
         (now() AT TIME ZONE 'UTC') - interval '2 hours', 21600000000000,
         'Desvío en la línea 27', 'Desvío por obras entre Embajadores y Atocha.',
         'LOW', 'MAINTENANCE'),
@@ -28,7 +28,7 @@ VALUES
         (now() AT TIME ZONE 'UTC') - interval '1 hour', 0,
         'Aviso: cambio de andén en Atocha', 'Las salidas de C1 y C2 se realizan desde otro andén.',
         'INFORMATIONAL', 'OTHER'),
-    ('99999999-9999-4999-8999-999999999906', 'seed', '2', ARRAY['209', '210']::text[],
+    ('99999999-9999-4999-8999-999999999906', 'emt-madrid', 'madrid', ARRAY['501', '502']::text[],
         (now() AT TIME ZONE 'UTC') - interval '40 minutes', 10800000000000,
         'Lluvia intensa en los búhos', 'Posibles retrasos en los autobuses nocturnos por la lluvia.',
         'MODERATE', 'WEATHER');

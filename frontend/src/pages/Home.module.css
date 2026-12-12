@@ -114,7 +114,8 @@
     .floating .rail {
         top: var(--space-4);
         right: var(--space-4);
-        bottom: var(--space-4);
+        /* Sin alto fijo: crece con el contenido (incidencias y líneas desplegadas) hasta el borde y entonces hace scroll. */
+        max-height: calc(100% - 2 * var(--space-4));
         width: 26rem;
         padding: var(--space-3);
         overflow-y: auto;

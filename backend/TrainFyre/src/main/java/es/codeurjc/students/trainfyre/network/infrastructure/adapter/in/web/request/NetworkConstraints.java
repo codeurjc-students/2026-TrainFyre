@@ -12,6 +12,7 @@ final class NetworkConstraints {
     static final int WEBSITE_MAX_LENGTH = 2048;
     static final String COLOR_PATTERN = "^#?[0-9A-Fa-f]{6}$";
     static final String COUNTRY_PATTERN = "^[A-Za-z]{2}$";
+    static final int MAX_GEOMETRY_POINTS = 20_000;
 
     private NetworkConstraints() {
     }

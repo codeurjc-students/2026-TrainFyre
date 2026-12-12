@@ -11,6 +11,10 @@ import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTranspor
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -109,6 +113,45 @@ class NetworkMapReportedListenerTest {
 
         assertThat(capturedCommand().lines()).singleElement().satisfies(mapped ->
                 assertThat(mapped.getColors()).isEqualTo(es.codeurjc.students.trainfyre.network.domain.LineColors.defaultFor("027")));
+    }
+
+    @Test
+    void shouldUpsertTheBoundsOfTheReportKeepingLatitudeFirst() {
+        var bounds = new es.codeurjc.students.trainfyre.ingest.domain.MapBounds(
+                new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(40.0, -4.0),
+                new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(41.0, -3.0));
+
+        listener.onNetworkMapReported(aNetworkMapReported().withBounds(bounds).build());
+
+        assertThat(capturedCommand().mapBounds()).isEqualTo(new MapBounds(new GeoPoint(40.0, -4.0), new GeoPoint(41.0, -3.0)));
+    }
+
+    @Test
+    void shouldUpsertWithoutBoundsWhenTheReportHasNone() {
+        listener.onNetworkMapReported(aNetworkMapReported().build());
+
+        assertThat(capturedCommand().mapBounds()).isNull();
+    }
+
+    @Test
+    void shouldUpsertTheGeometryOfEveryLineThatHasOneKeepingTheOrderOfPathsAndPoints() {
+        var geometry = new es.codeurjc.students.trainfyre.ingest.domain.LineGeometry(List.of(
+                new es.codeurjc.students.trainfyre.ingest.domain.LinePath(List.of(
+                        new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(40.40, -3.70),
+                        new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(40.45, -3.69))),
+                new es.codeurjc.students.trainfyre.ingest.domain.LinePath(List.of(
+                        new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(40.45, -3.69),
+                        new es.codeurjc.students.trainfyre.ingest.domain.GeoPoint(40.40, -3.70)))));
+        ReportedLine withGeometry = new ReportedLine("L1", new LineName("1", "One"), TransportMode.METRO, null, geometry);
+        ReportedLine withoutGeometry = new ReportedLine("L2", new LineName("2", "Two"), TransportMode.METRO, null);
+
+        listener.onNetworkMapReported(aNetworkMapReported().withLines(List.of(withGeometry, withoutGeometry)).build());
+
+        List<Line> lines = List.copyOf(capturedCommand().lines());
+        assertThat(lines.getFirst().getGeometry()).isEqualTo(new LineGeometry(List.of(
+                new LinePath(List.of(new GeoPoint(40.40, -3.70), new GeoPoint(40.45, -3.69))),
+                new LinePath(List.of(new GeoPoint(40.45, -3.69), new GeoPoint(40.40, -3.70))))));
+        assertThat(lines.getLast().getGeometry()).isNull();
     }
 
     @ParameterizedTest(name = "mode={0}")

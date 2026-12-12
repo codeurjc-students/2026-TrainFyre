@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, declutter, decorate, lineExtent, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+import { anchorOf, declutter, decorate, isCovered, lineExtent, MADRID_COVERAGE, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -161,5 +161,26 @@ describe('declutter', () => {
         const stacked = (anchor: readonly [number, number]) => ({ x: 0, y: anchor[0] * 10 })
 
         expect(declutter([plate(1), plate(2)], stacked, undefined).map(item => item.lineId)).toEqual([1])
+    })
+})
+
+describe('cobertura del mapa base', () => {
+    it('un encuadre dentro de Madrid está cubierto, también si toca el borde', () => {
+        expect(isCovered([[-4, 40], [-3.5, 40.5]])).toBe(true)
+        expect(isCovered(MADRID_COVERAGE)).toBe(true)
+    })
+
+    it.each([
+        ['sale por el oeste', [[-5, 40], [-3.5, 40.5]]],
+        ['sale por el sur', [[-4, 39], [-3.5, 40.5]]],
+        ['sale por el este', [[-4, 40], [-2, 40.5]]],
+        ['sale por el norte', [[-4, 40], [-3.5, 42]]],
+    ] as const)('un encuadre que %s no lo está', (_name, extent) => {
+        expect(isCovered(extent)).toBe(false)
+    })
+
+    it('sin encuadre no hay nada cubierto y se puede dar otra cobertura', () => {
+        expect(isCovered(undefined)).toBe(false)
+        expect(isCovered([[0, 0], [1, 1]], [[-1, -1], [2, 2]])).toBe(true)
     })
 })

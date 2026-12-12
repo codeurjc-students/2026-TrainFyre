@@ -164,3 +164,16 @@ export function declutter(
 
     return placed.map(entry => entry.plate)
 }
+
+/**
+ * Lo que cubre el mapa base de Madrid (el mismo rectángulo que `scripts/basemap.sh`: oeste, sur, este, norte).
+ * Fuera de él solo hay un mundo de baja resolución, que junto al detalle se ve como un corte.
+ */
+export const MADRID_COVERAGE: Extent = [[-4.6, 39.8], [-3, 41]]
+
+/** Si el encuadre cabe entero dentro de lo que cubre el mapa base. */
+export function isCovered(extent: Extent | undefined, coverage: Extent = MADRID_COVERAGE): boolean {
+    return extent !== undefined
+        && extent[0][0] >= coverage[0][0] && extent[0][1] >= coverage[0][1]
+        && extent[1][0] <= coverage[1][0] && extent[1][1] <= coverage[1][1]
+}

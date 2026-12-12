@@ -11,8 +11,9 @@ set -eu
 
 OUT="${BASEMAP_DIR:-$(dirname "$0")/../basemap}"
 WORLD_MAX_ZOOM="${WORLD_MAX_ZOOM:-5}"
-MADRID_MAX_ZOOM="${MADRID_MAX_ZOOM:-14}"
-# west,south,east,north: the community of Madrid with some margin, which covers every nucleus of Renfe
+MADRID_MAX_ZOOM="${MADRID_MAX_ZOOM:-15}"
+# west,south,east,north: the community of Madrid with some margin, which covers every nucleus of Renfe.
+# frontend/src/model/mapView.ts (MADRID_COVERAGE) keeps the map inside this rectangle: change both together.
 MADRID_BBOX="${MADRID_BBOX:--4.6,39.8,-3.0,41.0}"
 
 command -v pmtiles >/dev/null 2>&1 || {

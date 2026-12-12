@@ -20,6 +20,7 @@ const lib = vi.hoisted(() => {
         getSource: vi.fn(() => source),
         setFilter: vi.fn(),
         fitBounds: vi.fn(),
+        setMaxBounds: vi.fn(),
         getCanvas: vi.fn(() => ({ style: { cursor: '' } })),
         project: vi.fn(([lng, lat]: [number, number]) => ({ x: lng * 1000, y: lat * 1000 })),
         remove: vi.fn(),
@@ -288,5 +289,21 @@ describe('placas que se tapan', () => {
         await act(async () => lib.handlers.get('moveend:')?.())
 
         expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
+    })
+})
+
+describe('límites del mapa', () => {
+    it('no deja salir de lo que cubre el mapa base cuando la red cabe dentro', async () => {
+        renderMap({ bounds: { south: 40, west: -4, north: 41, east: -3.5 } })
+        await load()
+
+        expect(lib.map.setMaxBounds).toHaveBeenCalledWith([[-4.6, 39.8], [-3, 41]])
+    })
+
+    it('no pone límites si la red sale de lo que cubre el mapa base', async () => {
+        renderMap({ bounds: { south: 30, west: -10, north: 50, east: 5 } })
+        await load()
+
+        expect(lib.map.setMaxBounds).toHaveBeenCalledWith(null)
     })
 })

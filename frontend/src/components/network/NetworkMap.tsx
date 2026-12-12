@@ -5,7 +5,7 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { declutter, decorate, LINE_LAYERS, LINES_SOURCE, lineExtent, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { declutter, decorate, isCovered, LINE_LAYERS, LINES_SOURCE, lineExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
 
@@ -150,9 +150,15 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (feature) fit(lineExtent(feature))
     }, [loaded, selectedId, geometry])
 
-    // El encuadre del mapa entero, al cambiar de mapa.
+    // El encuadre del mapa entero, al cambiar de mapa. Si cabe en lo que cubre el mapa base, no se deja salir de
+    // ahí: fuera solo hay un mundo borroso y el corte con el detalle se vería.
     useEffect(() => {
-        if (loaded) fit(mapExtent(bounds, geometry))
+        if (!loaded) return
+
+        const extent = mapExtent(bounds, geometry)
+
+        mapRef.current?.setMaxBounds(isCovered(extent) ? MADRID_COVERAGE as never : null)
+        fit(extent)
     }, [loaded, bounds, geometry])
 
     // Las placas que caben sin taparse en este encuadre.

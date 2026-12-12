@@ -125,4 +125,14 @@ class GtfsStaticFeedGeometryTest {
         assertThat(feed.routes()).hasSize(2);
         assertThat(feed.geometryOf("R1")).isNull();
     }
+
+    @Test
+    void shouldFindTheColumnsWhoseNamesAreFollowedBySpacesAsRenfePublishesThem() throws IOException {
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put("routes.txt", ROUTES);
+        files.put("trips.txt", "route_id,service_id,trip_id,shape_id" + " ".repeat(20) + "\nR1,S,T1,SH1" + " ".repeat(20) + "\n");
+        files.put("shapes.txt", SHAPES_HEADER.stripTrailing() + " ".repeat(5) + "\nSH1,40.0,-3.0,1\nSH1,40.1,-3.1,2\n");
+
+        assertThat(GtfsStaticFeed.readWithGeometry(zip(files)).geometryOf("R1")).isEqualTo(geometryOf(A, B));
+    }
 }

@@ -200,6 +200,18 @@ public class TransportMap {
         this.lastUpdatedAt = now;
     }
 
+    public void clearBounds(Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void clearLineGeometry(LineId lineId, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void clearLineGeometry(String externalId, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
     /**
      * Adds a line without changing {@code lastUpdatedAt}. Use {@link #addLine(Line, Instant)} to record the
      * change as an update of the map. A line without a {@link LineId} is only indexed by its external id.

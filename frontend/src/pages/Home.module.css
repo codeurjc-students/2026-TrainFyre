@@ -93,12 +93,13 @@
             "stage head"
             "stage rail";
         gap: 0;
+        align-items: stretch;
         height: calc(100svh - 4.8rem);
         min-height: 34rem;
         overflow: hidden;
     }
 
-    .docked .stage { grid-area: stage; position: relative; min-width: 0; }
+    .docked .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
 
     .docked .head,
     .docked .rail {

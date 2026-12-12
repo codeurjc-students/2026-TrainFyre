@@ -6,9 +6,13 @@ import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
@@ -26,7 +30,8 @@ import java.util.Objects;
  * Turns every map reported by the ingest module into an upsert of the network module. It runs in the thread and
  * transaction of whoever publishes the event, so a failure of the upsert reaches the publisher. Modes are
  * translated to line types by name: both modules must keep the same constants. A line without colors gets the
- * default ones of its external id.
+ * default ones of its external id. The bounds and the geometries are copied as they come, latitude first in
+ * both modules, and absent ones stay absent so the stored ones are kept.
  */
 @Slf4j
 @Component
@@ -54,7 +59,25 @@ public class NetworkMapReportedListener {
                 description.country(),
                 description.website());
 
-        return new UpsertTransportMapCommand(metadata, event.lines().stream().map(NetworkMapReportedListener::toLine).toList(), Instant.now(clock));
+        return new UpsertTransportMapCommand(
+                metadata,
+                toBounds(event.bounds()),
+                event.lines().stream().map(NetworkMapReportedListener::toLine).toList(),
+                Instant.now(clock));
+    }
+
+    private static MapBounds toBounds(es.codeurjc.students.trainfyre.ingest.domain.MapBounds bounds) {
+        return bounds == null ? null : new MapBounds(toPoint(bounds.southWest()), toPoint(bounds.northEast()));
+    }
+
+    private static LineGeometry toGeometry(es.codeurjc.students.trainfyre.ingest.domain.LineGeometry geometry) {
+        return geometry == null ? null : new LineGeometry(geometry.paths().stream()
+                .map(path -> new LinePath(path.points().stream().map(NetworkMapReportedListener::toPoint).toList()))
+                .toList());
+    }
+
+    private static GeoPoint toPoint(es.codeurjc.students.trainfyre.ingest.domain.GeoPoint point) {
+        return new GeoPoint(point.latitude(), point.longitude());
     }
 
     private static Line toLine(ReportedLine line) {
@@ -66,6 +89,7 @@ public class NetworkMapReportedListener {
                 line.externalId(),
                 new LineName(line.name().shortName(), line.name().longName()),
                 LineType.valueOf(line.mode().name()),
-                colors);
+                colors,
+                toGeometry(line.geometry()));
     }
 }

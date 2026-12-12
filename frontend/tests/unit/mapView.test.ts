@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+
+import { anchorOf, decorate, lineExtent, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+
+import type { LineStatus } from '../../src/model/network'
+import type { LineFeature, LineFeatureCollection, NetworkLine, Severity, TransportMap } from '../../src/model'
+
+function networkLine(id: number): NetworkLine {
+    return { id, externalId: `L${id}`, shortName: `L${id}`, longName: 'A - B', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' }
+}
+
+function feature(id: number, coordinates: [number, number][][] = [[[-3.7, 40.4], [-3.65, 40.45], [-3.6, 40.5]]]): LineFeature {
+    return {
+        type: 'Feature',
+        id,
+        properties: { lineId: id, externalId: `L${id}`, shortName: `L${id}`, longName: 'A - B', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
+        geometry: { type: 'MultiLineString', coordinates },
+    }
+}
+
+const collection = (...ids: number[]): LineFeatureCollection => ({ type: 'FeatureCollection', features: ids.map(id => feature(id)) })
+const map = { id: 'm' } as TransportMap
+const status = (id: number, severity?: Severity): LineStatus => ({ line: networkLine(id), map, severity })
+
+describe('decorate', () => {
+    it('destaca las líneas del viajero y las afectadas y retira el resto', () => {
+        const result = decorate(collection(1, 2, 3), [status(1), status(2, 'HIGH'), status(3)], new Set([1]), false)
+
+        expect(result.features.map(item => item.properties.emphasis)).toEqual(['mine', 'affected', 'quiet'])
+        expect(result.features.map(item => item.properties.severity)).toEqual(['', 'HIGH', ''])
+    })
+
+    it('una línea del viajero con incidencia conserva su gravedad', () => {
+        const result = decorate(collection(1), [status(1, 'MODERATE')], new Set([1]), false)
+
+        expect(result.features[0].properties).toMatchObject({ emphasis: 'mine', severity: 'MODERATE' })
+    })
+
+    it('si nada destaca, todas se ven igual y no se retira ninguna', () => {
+        const result = decorate(collection(1, 2), [status(1), status(2)], new Set(), false)
+
+        expect(result.features.map(item => item.properties.emphasis)).toEqual(['neutral', 'neutral'])
+    })
+
+    it('mientras no se conoce el estado, no se afirma nada: todas neutras y sin gravedad', () => {
+        const result = decorate(collection(1, 2), [status(1, 'HIGH')], new Set([1]), true)
+
+        expect(result.features.map(item => item.properties.emphasis)).toEqual(['neutral', 'neutral'])
+        expect(result.features.map(item => item.properties.severity)).toEqual(['', ''])
+    })
+
+    it('una línea sin estado conocido se trata como una línea sin incidencias', () => {
+        const result = decorate(collection(1, 9), [status(1, 'LOW')], new Set(), false)
+
+        expect(result.features.map(item => item.properties.emphasis)).toEqual(['affected', 'quiet'])
+    })
+
+    it('no modifica la colección de entrada', () => {
+        const input = collection(1)
+
+        decorate(input, [status(1, 'HIGH')], new Set(), false)
+
+        expect(input.features[0].properties).not.toHaveProperty('emphasis')
+    })
+})
+
+describe('anchorOf', () => {
+    it('es el punto medio del trazado más largo', () => {
+        const short: [number, number][] = [[0, 0], [1, 1]]
+        const long: [number, number][] = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]]
+
+        expect(anchorOf([short, long])).toEqual([2, 2])
+    })
+
+    it('no hay punto sin trazados', () => {
+        expect(anchorOf([])).toBeUndefined()
+    })
+})
+
+describe('platesOf', () => {
+    it('solo lleva placa lo que destaca, con sus colores legibles y su gravedad', () => {
+        const input = decorate(collection(1, 2, 3), [status(1), status(2, 'HIGH'), status(3)], new Set([1]), false)
+
+        const plates = platesOf(input)
+
+        expect(plates.map(plate => plate.lineId)).toEqual([1, 2])
+        expect(plates[1]).toMatchObject({ shortName: 'L2', severity: 'HIGH', anchor: [-3.65, 40.45] })
+        expect(plates[0].colors).toEqual({ background: '#FFFFFF', color: '#12263A', border: '#2DBEF0' })
+    })
+
+    it('omite la línea cuyo trazado no tiene puntos', () => {
+        const empty: LineFeatureCollection = { type: 'FeatureCollection', features: [feature(1, [])] }
+
+        expect(platesOf(decorate(empty, [status(1)], new Set([1]), false))).toEqual([])
+    })
+})
+
+describe('encuadres', () => {
+    it('el mapa se encuadra por sus límites si los tiene', () => {
+        expect(mapExtent({ south: 40, west: -4, north: 41, east: -3 }, collection(1))).toEqual([[-4, 40], [-3, 41]])
+    })
+
+    it('sin límites, por lo que ocupan sus trazados; sin trazados, no hay encuadre', () => {
+        expect(mapExtent(null, collection(1))).toEqual([[-3.7, 40.4], [-3.6, 40.5]])
+        expect(mapExtent(undefined, collection())).toBeUndefined()
+    })
+
+    it('una línea se encuadra por sus puntos', () => {
+        expect(lineExtent(feature(1, [[[0, 1], [2, 3]], [[-1, 5]]]))).toEqual([[-1, 1], [2, 5]])
+    })
+})
+
+describe('halo de gravedad', () => {
+    it('tiene un color para cada gravedad y ninguno es naranja', () => {
+        expect(Object.keys(SEVERITY_HALO)).toHaveLength(5)
+        expect(Object.values(SEVERITY_HALO)).not.toContain('#f26b21')
+    })
+})

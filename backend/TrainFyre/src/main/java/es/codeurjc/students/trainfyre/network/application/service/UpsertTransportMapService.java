@@ -35,13 +35,13 @@ public class UpsertTransportMapService implements UpsertTransportMapUseCase {
     }
 
     private UpsertResult create(UpsertTransportMapCommand command) {
-        transportMapPort.save(TransportMap.createTransportMap(command.mapMetadata(), command.lines(), command.now()));
+        transportMapPort.save(TransportMap.createTransportMap(command.mapMetadata(), command.mapBounds(), command.lines(), command.now()));
 
         return UpsertResult.CREATED;
     }
 
     private UpsertResult update(TransportMap stored, UpsertTransportMapCommand command) {
-        if (!stored.synchronizeWith(command.mapMetadata(), command.lines(), command.now())) {
+        if (!stored.synchronizeWith(command.mapMetadata(), command.mapBounds(), command.lines(), command.now())) {
             return UpsertResult.UNCHANGED;
         }
 

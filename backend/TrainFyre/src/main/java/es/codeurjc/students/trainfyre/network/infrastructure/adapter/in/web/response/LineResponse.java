@@ -34,7 +34,7 @@ public record LineResponse(
                 line.getType(),
                 line.getColors().color().value(),
                 line.getColors().textColor().value(),
-                false
+                line.getGeometry() != null
         );
     }
 

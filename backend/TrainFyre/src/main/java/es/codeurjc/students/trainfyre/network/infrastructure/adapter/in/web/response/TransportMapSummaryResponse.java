@@ -33,7 +33,7 @@ public record TransportMapSummaryResponse(
                 metadata.timezone().getId(),
                 metadata.country(),
                 metadata.website() != null ? metadata.website().toString() : null,
-                null,
+                MapBoundsResponse.ofNullable(map.getMapBounds()),
                 map.getLastUpdatedAt()
         );
     }

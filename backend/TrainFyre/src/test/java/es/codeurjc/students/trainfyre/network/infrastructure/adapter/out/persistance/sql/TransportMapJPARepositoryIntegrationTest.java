@@ -4,15 +4,19 @@ import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import jakarta.persistence.EntityManager;
@@ -72,6 +76,10 @@ class TransportMapJPARepositoryIntegrationTest {
     private static final DataSource OTHER_SOURCE = new DataSource("metro", "metro-madrid");
     private static final MapMetadata OTHER_METADATA =
             new MapMetadata(OTHER_SOURCE, "Metro Madrid", TIMEZONE, null, null);
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.2, -3.9), new GeoPoint(40.6, -3.5));
+    private static final LineGeometry GEOMETRY = new LineGeometry(List.of(
+            new LinePath(List.of(new GeoPoint(40.41677512345678, -3.70379), new GeoPoint(40.4065, -3.6892), new GeoPoint(40.3924, -3.6585))),
+            new LinePath(List.of(new GeoPoint(40.3924, -3.6585), new GeoPoint(40.38, -3.62)))));
     private static final LineName FIRST_LINE_NAME = new LineName("C1", "Cercanias C1");
     private static final LineName SECOND_LINE_NAME = new LineName("C2", "Cercanias C2");
     private static final LineColors FIRST_LINE_COLORS = new LineColors(new HexColor("FF0000"), new HexColor("FFFFFF"));
@@ -624,6 +632,51 @@ class TransportMapJPARepositoryIntegrationTest {
                 .map(name -> persist(TransportMap.createTransportMap(new MapMetadata(
                         new DataSource(PROVIDER, "id-" + UUID.randomUUID()), name, TIMEZONE, null, null), LAST_UPDATED_AT)))
                 .toList();
+    }
+
+    @Test
+    void shouldReturnTheBoundsOfTheMapWhenItHasThemAndNoneWhenItHasNot() {
+        persist(TransportMap.createTransportMap(METADATA, BOUNDS, List.of(), LAST_UPDATED_AT));
+        persist(TransportMap.createTransportMap(OTHER_METADATA, LAST_UPDATED_AT));
+
+        assertThat(adapter.findBySource(SOURCE).orElseThrow().getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(adapter.findBySource(OTHER_SOURCE).orElseThrow().getMapBounds()).isNull();
+    }
+
+    @Test
+    void shouldReturnTheGeometryOfALineWithItsPathsAndPointsInOrderAndWithoutLosingPrecision() {
+        persist(TransportMap.createTransportMap(METADATA, List.of(
+                Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS, GEOMETRY),
+                Line.createLine("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS)), LAST_UPDATED_AT));
+
+        TransportMap found = adapter.findBySource(SOURCE).orElseThrow();
+
+        assertThat(found.findLine("C1").getGeometry()).isEqualTo(GEOMETRY);
+        assertThat(found.findLine("C2").getGeometry()).isNull();
+    }
+
+    @Test
+    void shouldSaveTheNewBoundsOfAnExistingMap() {
+        TransportMap existing = saveAndReload(TransportMap.createTransportMap(METADATA, LAST_UPDATED_AT));
+        existing.updateBounds(BOUNDS, LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(updated.getLastUpdatedAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void shouldSaveTheNewGeometryOfALineOfAnExistingMapKeepingItsId() {
+        TransportMap existing = saveAndReload(newMapWithTwoLines());
+        LineId firstId = existing.findLine("C1").getId();
+        existing.updateLine("C1", new LineChanges(null, null, null, GEOMETRY), LATER);
+
+        TransportMap updated = saveAndReload(existing);
+
+        assertThat(updated.findLine("C1").getGeometry()).isEqualTo(GEOMETRY);
+        assertThat(updated.findLine("C1").getId()).isEqualTo(firstId);
+        assertThat(updated.findLine("C2").getGeometry()).isNull();
     }
 
     private static Stream<Arguments> modificationsOfAnExistingMap() {

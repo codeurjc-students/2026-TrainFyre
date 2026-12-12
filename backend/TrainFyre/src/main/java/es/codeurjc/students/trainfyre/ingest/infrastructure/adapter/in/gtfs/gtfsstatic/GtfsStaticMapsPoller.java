@@ -58,7 +58,8 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
 
     private List<NetworkMapReported> reportsOf(GtfsStaticMapMapping mapping) {
         try {
-            GtfsStaticFeed feed = GtfsStaticFeed.read(feedReader.read(mapping.feedUri()));
+            byte[] zip = feedReader.read(mapping.feedUri());
+            GtfsStaticFeed feed = mapping.readsGeometry() ? GtfsStaticFeed.readWithGeometry(zip) : GtfsStaticFeed.read(zip);
             return mapping.toReports(feed);
         } catch (IOException e) {
             log.warn("The {} maps could not be read from {}", mapping.provider(), mapping.feedUri(), e);

@@ -1,8 +1,14 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
+import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.ingest.domain.LineName;
+import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
+import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
@@ -10,6 +16,8 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapsPoller;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Profile;
 
@@ -23,6 +31,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.atLeast;
@@ -39,7 +48,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
             + "R1,1,First line,3\nR2,2,Second line,3\n";
 
     /** A strategy that builds its maps from the feed with the given function. */
-    private record StubMapping(String provider, URI feedUri, Function<GtfsStaticFeed, List<NetworkMapReported>> maps)
+    private record StubMapping(String provider, URI feedUri, boolean readsGeometry, Function<GtfsStaticFeed, List<NetworkMapReported>> maps)
             implements GtfsStaticMapMapping {
 
         @Override
@@ -50,7 +59,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     /** One map named like the provider, with a line for each route. */
     private static GtfsStaticMapMapping mappingOf(String provider, URI feedUri) {
-        return new StubMapping(provider, feedUri, feed -> List.of(mapOf(provider, "map", provider, feed)));
+        return new StubMapping(provider, feedUri, false, feed -> List.of(mapOf(provider, "map", provider, feed)));
     }
 
     private static NetworkMapReported mapOf(String provider, String externalId, String name, GtfsStaticFeed feed) {
@@ -69,7 +78,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     @Override
     protected Optional<NetworkMapPoller> newPollerOverAnEmptySource(ReportNetworkMapUseCase reportNetworkMapUseCase) {
-        GtfsStaticMapMapping empty = new StubMapping("empty", FIRST_URI, feed -> List.of());
+        GtfsStaticMapMapping empty = new StubMapping("empty", FIRST_URI, false, feed -> List.of());
 
         return Optional.of(pollerOver(reportNetworkMapUseCase, Map.of(FIRST_URI, TWO_ROUTES), empty));
     }
@@ -131,7 +140,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     @Test
     void shouldKeepTheOtherStrategiesWhenOneCannotBuildItsMaps() {
-        GtfsStaticMapMapping broken = new StubMapping("broken", FIRST_URI, feed -> {
+        GtfsStaticMapMapping broken = new StubMapping("broken", FIRST_URI, false, feed -> {
             throw new IllegalStateException("cannot translate");
         });
 
@@ -142,7 +151,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     @Test
     void shouldReportOnlyTheFirstOfTwoMapsThatShareTheIdentitySoTheyDoNotOverwriteEachOtherOnEveryPoll() {
-        GtfsStaticMapMapping twice = new StubMapping("first", FIRST_URI, feed ->
+        GtfsStaticMapMapping twice = new StubMapping("first", FIRST_URI, false, feed ->
                 List.of(mapOf("first", "map", "First", feed), mapOf("first", "map", "Repeated", feed)));
 
         List<NetworkMapReported> reports = reportedFrom(Map.of(FIRST_URI, TWO_ROUTES), twice);
@@ -165,5 +174,24 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
         assertThat(profile).isNotNull();
         assertThat(profile.value()).containsExactly("dev");
+    }
+
+    @ParameterizedTest(name = "readsGeometry={0}")
+    @ValueSource(booleans = {true, false})
+    void shouldReadTheGeometryOfTheFeedOnlyWhenTheStrategyAsksForIt(boolean readsGeometry) {
+        byte[] zip = zip(Map.of(
+                "routes.txt", ROUTES,
+                "trips.txt", "route_id,service_id,trip_id,shape_id\nR1,S,T1,SH1\n",
+                "shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,40.0,-3.0,1\nSH1,40.1,-3.1,2\n"));
+        GtfsStaticMapMapping mapping = new StubMapping("first", FIRST_URI, readsGeometry, feed -> List.of(new NetworkMapReported(
+                "first", "map", new MapDescription("First", ZONE, null, null),
+                List.of(new ReportedLine("R1", new LineName("1", "One"), TransportMode.BUS, null, feed.geometryOf("R1"))))));
+
+        List<NetworkMapReported> reports = reportedFrom(Map.of(FIRST_URI, zip), mapping);
+
+        LineGeometry expected = readsGeometry
+                ? new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(40.0, -3.0), new GeoPoint(40.1, -3.1)))))
+                : null;
+        assertThat(reports.getFirst().lines().getFirst().geometry()).isEqualTo(expected);
     }
 }

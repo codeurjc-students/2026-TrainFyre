@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.metromadrid;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
+import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
@@ -9,9 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -55,5 +59,22 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
         assertThat(captor.getValue().provider()).isEqualTo("metro-madrid");
         assertThat(captor.getValue().externalId()).isEqualTo("madrid");
         assertThat(captor.getValue().lines()).extracting(line -> line.externalId()).containsExactly("L1", "L2");
+    }
+
+    @Test
+    void shouldReportTheShapesOfTheZipAsTheGeometryOfTheLinesAndTheBoundsOfTheMap() {
+        byte[] zip = zip(Map.of(
+                "routes.txt", ROUTES,
+                "trips.txt", "route_id,service_id,trip_id,shape_id\n4__1___,S,T1,SH1\n",
+                "shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,40.00,-3.10,1\nSH1,40.01,-3.00,2\n"));
+        ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
+        new GtfsStaticMapsPoller(useCase, uri -> zip, List.of(new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL))).poll();
+
+        ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
+        verify(useCase).execute(captor.capture());
+
+        assertThat(captor.getValue().lines().getFirst().geometry()).isNotNull();
+        assertThat(captor.getValue().lines().getLast().geometry()).isNull();
+        assertThat(captor.getValue().bounds()).isEqualTo(new MapBounds(new GeoPoint(40.00, -3.10), new GeoPoint(40.01, -3.00)));
     }
 }

@@ -16,6 +16,11 @@ public interface GtfsStaticMapMapping {
     /** The provider the reports are attributed to, also used to name the source in the logs. */
     String provider();
 
+    /** Whether the maps carry where the lines run, so the shapes of the feed are read too (more costly). */
+    default boolean readsGeometry() {
+        return false;
+    }
+
     /** Where the provider publishes its zip. */
     URI feedUri();
 

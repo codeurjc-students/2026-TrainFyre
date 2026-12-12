@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -24,6 +25,8 @@ class LineTest {
     private static final LineName NEW_NAME = new LineName("L2", "Line 2");
     private static final LineType NEW_TYPE = LineType.BUS;
     private static final LineColors NEW_COLORS = new LineColors(new HexColor("00FF00"), new HexColor("000000"));
+    private static final LineGeometry GEOMETRY = geometryOf(new GeoPoint(40.0, -3.0), new GeoPoint(40.1, -3.1));
+    private static final LineGeometry NEW_GEOMETRY = geometryOf(new GeoPoint(41.0, -4.0), new GeoPoint(41.1, -4.1));
     private static final HexColor BLACK = new HexColor("000000");
     private static final int CONSECUTIVE_LINES = 10;
 
@@ -82,6 +85,36 @@ class LineTest {
         assertThat(line.getName()).isEqualTo(NAME);
         assertThat(line.getType()).isEqualTo(TYPE);
         assertThat(line.getColors()).isEqualTo(COLORS);
+    }
+
+    @Test
+    void shouldHaveNoGeometryWhenTheLineIsCreatedOrReconstitutedWithoutIt() {
+        assertThat(Line.createLine(EXTERNAL_ID, NAME, TYPE, COLORS).getGeometry()).isNull();
+        assertThat(Line.reconstitute(ID, EXTERNAL_ID, NAME, TYPE, COLORS).getGeometry()).isNull();
+    }
+
+    @Test
+    void shouldCreateLineWithTheGivenGeometryAndTheRestOfItsValues() {
+        Line line = Line.createLine(EXTERNAL_ID, NAME, TYPE, COLORS, GEOMETRY);
+
+        assertThat(line.getId()).isNull();
+        assertThat(line.getExternalId()).isEqualTo(EXTERNAL_ID);
+        assertThat(line.getColors()).isEqualTo(COLORS);
+        assertThat(line.getGeometry()).isEqualTo(GEOMETRY);
+    }
+
+    @Test
+    void shouldCreateLineWithoutGeometryAndWithDefaultColorsWhenTheyAreNull() {
+        Line line = Line.createLine(EXTERNAL_ID, NAME, TYPE, null, null);
+
+        assertThat(line.getGeometry()).isNull();
+        assertThat(line.getColors()).isEqualTo(LineColors.defaultFor(EXTERNAL_ID));
+    }
+
+    @Test
+    void shouldKeepTheGivenGeometryWhenReconstituting() {
+        assertThat(Line.reconstitute(ID, EXTERNAL_ID, NAME, TYPE, COLORS, GEOMETRY).getGeometry()).isEqualTo(GEOMETRY);
+        assertThat(Line.reconstitute(ID, EXTERNAL_ID, NAME, TYPE, COLORS, null).getGeometry()).isNull();
     }
 
     @Test
@@ -171,6 +204,44 @@ class LineTest {
 
         assertThatThrownBy(() -> line.update(null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldReplaceTheGeometryAndKeepTheRestWhenOnlyTheGeometryChanges() {
+        Line line = existingLineWithGeometry(GEOMETRY);
+
+        line.update(new LineChanges(null, null, null, NEW_GEOMETRY));
+
+        assertThat(line.getGeometry()).isEqualTo(NEW_GEOMETRY);
+        assertThat(line.getName()).isEqualTo(NAME);
+        assertThat(line.getType()).isEqualTo(TYPE);
+        assertThat(line.getColors()).isEqualTo(COLORS);
+    }
+
+    @Test
+    void shouldKeepTheGeometryWhenTheChangesDoNotInformIt() {
+        Line line = existingLineWithGeometry(GEOMETRY);
+
+        line.update(new LineChanges(NEW_NAME, NEW_TYPE, NEW_COLORS));
+
+        assertThat(line.getGeometry()).isEqualTo(GEOMETRY);
+    }
+
+    @Test
+    void shouldGiveAGeometryToALineThatHadNoneWhenTheChangesInformIt() {
+        Line line = existingLine();
+
+        line.update(new LineChanges(null, null, null, GEOMETRY));
+
+        assertThat(line.getGeometry()).isEqualTo(GEOMETRY);
+    }
+
+    private static Line existingLineWithGeometry(LineGeometry geometry) {
+        return Line.reconstitute(ID, EXTERNAL_ID, NAME, TYPE, COLORS, geometry);
+    }
+
+    private static LineGeometry geometryOf(GeoPoint from, GeoPoint to) {
+        return new LineGeometry(List.of(new LinePath(List.of(from, to))));
     }
 
     private static Line existingLine() {

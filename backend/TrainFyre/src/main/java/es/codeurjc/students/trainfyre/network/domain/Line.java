@@ -25,6 +25,7 @@ public final class Line {
     private LineName name;
     private LineType type;
     private LineColors colors;
+    private LineGeometry geometry;
 
     private Line(LineId id, String externalId, LineName name, LineType type, LineColors colors) {
         this.id = id;
@@ -46,6 +47,14 @@ public final class Line {
         LineColors resolvedColors = colors != null ? colors : LineColors.defaultFor(normalizedExternalId);
 
         return new Line(null, normalizedExternalId, name, type, resolvedColors);
+    }
+
+    public static Line createLine(String externalId, LineName name, LineType type, LineColors colors, LineGeometry geometry) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static Line reconstitute(LineId id, String externalId, LineName name, LineType type, LineColors colors, LineGeometry geometry) {
+        throw new UnsupportedOperationException();
     }
 
     /**

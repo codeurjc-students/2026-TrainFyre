@@ -1,5 +1,6 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import * as maplibregl from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -38,14 +39,18 @@ const SPANISH = {
     'AttributionControl.MapFeedback': 'Comentarios sobre el mapa',
 }
 
-let protocolReady = false
+let ready = false
 
-/** Registra una sola vez el protocolo que lee los ficheros PMTiles. */
-function ensurePmtiles() {
-    if (protocolReady) return
+/**
+ * Prepara MapLibre una sola vez: el protocolo que lee los ficheros PMTiles y el trabajador que dibuja, que se
+ * empaqueta con la aplicación (con la política de seguridad de la página no puede venir de otro sitio).
+ */
+function ensureMapLibre() {
+    if (ready) return
 
     maplibregl.addProtocol('pmtiles', new Protocol().tile)
-    protocolReady = true
+    maplibregl.setWorkerUrl(workerUrl)
+    ready = true
 }
 
 function reducedMotion(): boolean {
@@ -84,7 +89,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     useEffect(() => {
         if (!container.current) return
 
-        ensurePmtiles()
+        ensureMapLibre()
         const map = new maplibregl.Map({
             container: container.current,
             style: mapStyle(globalThis.location.origin),

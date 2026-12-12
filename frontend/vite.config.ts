@@ -68,6 +68,8 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [react(), cspMeta(apiBaseUrl)],
+        // MapLibre crea su trabajador como módulo: se empaqueta con sus dependencias en un solo fichero.
+        worker: { format: 'es' as const },
         server: {
             host: 'localhost',
             port: 5173,

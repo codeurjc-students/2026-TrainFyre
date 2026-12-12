@@ -29,7 +29,7 @@ const lib = vi.hoisted(() => {
     marker.setLngLat.mockReturnValue(marker)
     marker.addTo.mockImplementation(() => { document.body.append(marker.element!); return marker })
 
-    return { handlers, source, map, marker, Map: vi.fn(function Map() { return map }), Marker: vi.fn(function Marker(options: { element: HTMLElement }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
+    return { handlers, source, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
 })
 
 vi.mock('maplibre-gl', () => ({
@@ -38,8 +38,10 @@ vi.mock('maplibre-gl', () => ({
     NavigationControl: vi.fn(),
     AttributionControl: vi.fn(),
     addProtocol: lib.addProtocol,
+    setWorkerUrl: lib.setWorkerUrl,
 }))
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}))
+vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: '/assets/worker.js' }))
 vi.mock('pmtiles', () => ({ Protocol: class { tile = vi.fn() } }))
 
 function networkLine(id: number): NetworkLine {
@@ -95,6 +97,7 @@ describe('NetworkMap', () => {
         expect(options).toMatchObject({ attributionControl: false, dragRotate: false, touchPitch: false })
         expect(options.locale['NavigationControl.ZoomIn']).toBe('Acercar')
         expect(lib.addProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function))
+        expect(lib.setWorkerUrl).toHaveBeenCalledWith('/assets/worker.js')
         expect(lib.map.addControl).toHaveBeenCalledTimes(2)
         expect(screen.getByRole('region', { name: /Mapa de Metro/ })).toBeInTheDocument()
     })

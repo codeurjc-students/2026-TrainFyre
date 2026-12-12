@@ -81,17 +81,15 @@
 
 /*
  * Con trazados reales y pantalla ancha, la pantalla es el mapa y, a su derecha, un panel lateral anclado a todo el
- * alto: cabecera arriba y paneles de línea debajo, separados por filetes. El mapa ocupa lo que queda y se encuadra
- * en ello, sin nada encima. Superficies planas con borde, sin sombra.
+ * alto con los paneles de línea separados por filetes. El título, el resumen y el selector de mapa flotan sobre
+ * el mapa, arriba a la izquierda, en una sola tarjeta plana con borde. Sin sombras.
  */
 @media (min-width: 1000px) {
     .docked {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 26rem;
-        grid-template-rows: auto minmax(0, 1fr);
-        grid-template-areas:
-            "stage head"
-            "stage rail";
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-areas: "stage rail";
         gap: 0;
         align-items: stretch;
         height: calc(100svh - 4.8rem);
@@ -101,20 +99,30 @@
 
     .docked .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; }
 
-    .docked .head,
+    /* Comparte celda con el mapa y queda encima. */
+    .docked .head {
+        grid-area: stage;
+        z-index: 1;
+        align-self: start;
+        justify-self: start;
+        width: 24rem;
+        max-width: calc(100% - 2 * var(--space-4));
+        margin: var(--space-4);
+        padding: var(--space-4);
+        background: var(--surface);
+        border: 2px solid var(--line-strong);
+        border-radius: var(--radius-panel);
+    }
+
     .docked .rail {
         background: var(--surface);
         border-left: 3px solid var(--ink);
         padding: var(--space-4);
-    }
-
-    .docked .head { border-bottom: 1px solid var(--line); }
-
-    .docked .rail {
         align-content: start;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
 
     .docked .summary { min-height: 0; font-size: var(--text-base); }
+    .docked .head h1 { font-size: var(--text-2xl); }
 }

@@ -48,4 +48,9 @@
 }
 
 /* El botón de la atribución con la medida de un control. */
-.map :global(.maplibregl-ctrl-attrib-button) { width: var(--target); height: var(--target); }
+.map :global(.maplibregl-ctrl-attrib-button) {
+    width: var(--target);
+    height: var(--target);
+    background-repeat: no-repeat;
+    background-position: center;
+}

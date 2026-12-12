@@ -143,6 +143,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
         if (header == null) return List.of();
 
         header.set(0, header.getFirst().replace(BYTE_ORDER_MARK, ""));
+        header.replaceAll(String::strip);
         return header;
     }
 

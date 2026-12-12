@@ -24,8 +24,11 @@ interface NetworkMapProps {
     readonly neutral: boolean
     readonly selectedId?: number
     readonly onSelect: (lineId: number) => void
+    /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
+    readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
+const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
 const FIT_MARGIN = 32
 const MAX_FIT_ZOOM = 15
 const MAX_ZOOM = 17
@@ -58,7 +61,7 @@ function reducedMotion(): boolean {
  * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
  * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
  */
-export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect }: NetworkMapProps) {
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect, inset = NO_INSET }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
@@ -84,7 +87,12 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (!extent || !mapRef.current) return
 
         mapRef.current.fitBounds([extent[0], extent[1]] as [[number, number], [number, number]], {
-            padding: FIT_MARGIN,
+            padding: {
+                top: inset.top + FIT_MARGIN,
+                right: inset.right + FIT_MARGIN,
+                bottom: inset.bottom + FIT_MARGIN,
+                left: inset.left + FIT_MARGIN,
+            },
             maxZoom: MAX_FIT_ZOOM,
             duration: reducedMotion() ? 0 : 600,
         })

@@ -32,6 +32,9 @@ interface Zone<T> {
 /** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
 const WIDE = '(min-width: 1000px)'
 
+/** Cuánto tapan los paneles flotantes por la derecha: el mapa se encuadra en lo que queda libre. */
+const FLOATING_INSET = { top: 0, right: 448, bottom: 0, left: 0 }
+
 interface NetworkViewProps {
     readonly maps: TransportMapSummary[] | undefined
     readonly catalog: Zone<TransportMapSummary[]> & { readonly loadingMore: boolean }
@@ -175,7 +178,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedId, onSelect }: 
     const [folded, setFolded] = useState(true)
     const map = detail.data
     const drawable = Boolean(map?.lines.some(line => line.hasGeometry))
-    const docked = wide && drawable
+    const floating = wide && drawable
     const content = map ? (
         <NetworkStage
             map={map}
@@ -185,6 +188,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedId, onSelect }: 
             selectedId={selectedId}
             onSelect={onSelect}
             active={wide || !folded}
+            inset={floating ? FLOATING_INSET : undefined}
         />
     ) : (
         <Loading label="Cargando el mapa…">
@@ -202,7 +206,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedId, onSelect }: 
     }
 
     return (
-        <section className={docked ? styles.stage : styles.diagram} aria-label={drawable ? 'Mapa de la red' : 'Esquema de la red'}>
+        <section className={floating ? styles.stage : styles.diagram} aria-label={drawable ? 'Mapa de la red' : 'Esquema de la red'}>
             {content}
         </section>
     )
@@ -238,7 +242,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const statuses = useMemo(() => (map ? lineStatuses(map, incidences.data ?? [], now) : []), [map, incidences.data, now])
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
-    const docked = Boolean(map?.lines.some(line => line.hasGeometry))
+    const floating = Boolean(map?.lines.some(line => line.hasGeometry))
 
     function select(lineId: number) {
         setSelectedId(lineId)
@@ -247,7 +251,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     }
 
     return (
-        <div className={classNames(styles.page, docked && styles.docked)} data-stage={docked ? 'map' : undefined}>
+        <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
             <header className={styles.head}>
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}

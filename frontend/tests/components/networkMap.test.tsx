@@ -122,14 +122,14 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-4, 40], [-3, 41]], expect.objectContaining({ duration: 0, maxZoom: 15 }))
     })
 
-    it('encuadra con animación y con un margen alrededor', async () => {
+    it('encuadra con animación y deja libre el espacio que tapan los paneles', async () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-        renderMap()
+        renderMap({ inset: { top: 0, right: 448, bottom: 0, left: 0 } })
         await load()
 
         expect(lib.map.fitBounds).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             duration: 600,
-            padding: 32,
+            padding: { top: 32, right: 480, bottom: 32, left: 32 },
         }))
     })
 

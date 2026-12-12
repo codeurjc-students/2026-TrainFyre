@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -7,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -17,13 +20,33 @@ import java.util.zip.ZipInputStream;
  * without {@code route_id} is skipped and, if an id is repeated, the first row is kept, because a map cannot have
  * two lines with the same external id.
  */
-public record GtfsStaticFeed(List<GtfsRoute> routes) {
+public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> geometries) {
 
     private static final String ROUTES_FILE = "routes.txt";
     private static final String BYTE_ORDER_MARK = "\uFEFF";
 
     public GtfsStaticFeed {
         routes = List.copyOf(routes);
+        geometries = Map.copyOf(geometries);
+    }
+
+    /** A feed whose routes have no geometry. */
+    public GtfsStaticFeed(List<GtfsRoute> routes) {
+        this(routes, Map.of());
+    }
+
+    /** Where the route runs, or {@code null} if the feed does not say. */
+    public LineGeometry geometryOf(String routeId) {
+        return geometries.get(routeId);
+    }
+
+    /**
+     * Like {@link #read(byte[])}, and also the geometry of each route: the distinct shapes of its trips.
+     *
+     * @throws IOException as {@link #read(byte[])}
+     */
+    public static GtfsStaticFeed readWithGeometry(byte[] zip) throws IOException {
+        throw new UnsupportedOperationException("not implemented");
     }
 
     /**

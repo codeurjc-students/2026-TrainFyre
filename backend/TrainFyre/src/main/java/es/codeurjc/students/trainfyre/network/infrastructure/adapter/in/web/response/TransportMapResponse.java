@@ -17,6 +17,7 @@ public record TransportMapResponse(
         String timezone,
         String country,
         String website,
+        MapBoundsResponse bounds,
         Instant lastUpdatedAt,
         List<LineResponse> lines
 ) {
@@ -32,6 +33,7 @@ public record TransportMapResponse(
                 summary.timezone(),
                 summary.country(),
                 summary.website(),
+                summary.bounds(),
                 summary.lastUpdatedAt(),
                 LineResponse.fromAll(map.lines())
         );

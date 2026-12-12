@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { clearMapCache } from '../../src/api'
+import { loadGeometry, loadIncidences, loadMap, loadMapSummaryPage } from '../../src/api/client'
+import { Home } from '../../src/pages/Home'
+import { render } from './render'
+
+import type { Incidence, LineFeatureCollection, NetworkLine, TransportMap } from '../../src/model'
+
+vi.mock('../../src/api/client', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api/client')>(),
+    loadGeometry: vi.fn(),
+    loadIncidences: vi.fn(),
+    loadMap: vi.fn(),
+    loadMapSummaryPage: vi.fn(),
+}))
+
+// MapLibre necesita WebGL, que no existe aquí: el mapa se sustituye por un doble que enseña lo que recibe.
+vi.mock('../../src/components/network/NetworkMap', () => ({
+    default: (props: { geometry: LineFeatureCollection, selectedId?: number, neutral: boolean, onSelect: (id: number) => void }) => (
+        <div data-testid="map" data-selected={props.selectedId ?? ''} data-neutral={String(props.neutral)}>
+            {props.geometry.features.length} trazados
+            {props.geometry.features.map(feature => (
+                <button key={feature.id} type="button" onClick={() => props.onSelect(feature.id)}>elegir la línea {feature.id} en el mapa</button>
+            ))}
+        </div>
+    ),
+}))
+
+const NOW = new Date('2026-12-01T10:00:00Z')
+
+function line(id: number, shortName: string, hasGeometry?: boolean): NetworkLine {
+    return { id, externalId: `10${id}`, shortName, longName: `Línea ${shortName}: Norte - Sur`, type: 'METRO', color: 'ED1C24', textColor: 'FFFFFF', hasGeometry }
+}
+
+function network(lines: NetworkLine[]): TransportMap {
+    return {
+        id: '22222222-2222-4222-8222-222222222201',
+        provider: 'seed',
+        externalId: '1',
+        name: 'Metro',
+        timezone: 'Europe/Madrid',
+        country: 'ES',
+        website: null,
+        lastUpdatedAt: '2026-10-02T00:00:00Z',
+        bounds: { south: 40, west: -4, north: 41, east: -3 },
+        lines,
+    }
+}
+
+const geometry: LineFeatureCollection = {
+    type: 'FeatureCollection',
+    features: [1, 2].map(id => ({
+        type: 'Feature' as const,
+        id,
+        properties: { lineId: id, externalId: `10${id}`, shortName: `L${id}`, longName: 'A - B', type: 'METRO' as const, color: 'ED1C24', textColor: 'FFFFFF' },
+        geometry: { type: 'MultiLineString' as const, coordinates: [[[-3.7, 40.4], [-3.6, 40.5]]] },
+    })),
+}
+
+const delay: Incidence = {
+    id: '00000000-0000-4000-8000-000000000a01',
+    affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['102'] },
+    occurrence: { timestamp: '2026-12-01T09:30:00Z', duration: 'PT2H' },
+    description: { name: 'Retraso', summary: 'Resumen' },
+    classification: { severity: 'MODERATE', cause: 'OTHER' },
+}
+
+const scrollIntoView = vi.fn()
+
+function show(map: TransportMap, { wide }: { wide: boolean }) {
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: wide && query.includes('1000px'),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }))
+    vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [map], page: 0, hasNext: false })
+    vi.mocked(loadMap).mockResolvedValue(map)
+    vi.mocked(loadIncidences).mockResolvedValue([delay])
+    vi.mocked(loadGeometry).mockResolvedValue(geometry)
+
+    return render(<Home />)
+}
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    sessionStorage.clear()
+})
+
+afterEach(() => {
+    cleanup()
+    clearMapCache()
+    vi.resetAllMocks()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+})
+
+describe('inicio con trazados reales en pantalla ancha', () => {
+    it('dibuja el mapa de fondo y marca la pantalla como flotante', async () => {
+        const { container } = show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+
+        const stage = await screen.findByRole('region', { name: 'Mapa de la red' })
+
+        expect(await within(stage).findByTestId('map')).toHaveTextContent('2 trazados')
+        expect(container.querySelector('[data-stage="map"]')).not.toBeNull()
+        expect(loadGeometry).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222201', expect.any(AbortSignal))
+    })
+
+    it('"Ver en el mapa" elige la línea y su panel queda marcado como el actual', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+
+        const panel = await screen.findByRole('article', { name: 'Línea L2' })
+
+        await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
+
+        expect(panel).toHaveAttribute('aria-current', 'true')
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '2')
+        expect(screen.getByRole('article', { name: 'Línea L1' })).not.toHaveAttribute('aria-current')
+    })
+
+    it('elegir en el mapa una línea con incidencia marca su panel y lo trae a la vista', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+        await user.click(await screen.findByRole('button', { name: 'elegir la línea 2 en el mapa' }))
+
+        expect(await screen.findByRole('article', { name: 'Línea L2' })).toHaveAttribute('aria-current', 'true')
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }))
+    })
+
+    it('elegir en el mapa una línea que va bien abre el grupo de líneas sin incidencias para enseñar su panel', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        const group = (await screen.findByText('1 línea sin incidencias')).closest('details')!
+
+        expect(group).not.toHaveAttribute('open')
+
+        await user.click(await screen.findByRole('button', { name: 'elegir la línea 1 en el mapa' }))
+
+        await waitFor(() => expect(group).toHaveAttribute('open'))
+        expect(screen.getByRole('article', { name: 'Línea L1' })).toHaveAttribute('aria-current', 'true')
+    })
+
+    it('si el trazado falla, avisa con un botón para reintentar y deja el esquema', async () => {
+        show(network([line(1, 'L1', true)]), { wide: true })
+        vi.mocked(loadGeometry).mockRejectedValue(new Error('caído'))
+
+        expect(await screen.findByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
+        expect(screen.getByRole('img', { name: /Esquema/ })).toBeInTheDocument()
+    })
+})
+
+describe('inicio con trazados reales en el móvil', () => {
+    it('lleva el mapa plegado y no descarga el trazado hasta desplegarlo', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
+
+        const fold = (await screen.findByText('Mapa de la red')).closest('details')!
+
+        expect(fold).not.toHaveAttribute('open')
+        expect(screen.queryByTestId('map')).not.toBeInTheDocument()
+        expect(loadGeometry).not.toHaveBeenCalled()
+
+        fold.open = true
+        fireEvent(fold, new Event('toggle'))
+
+        expect(await screen.findByTestId('map')).toBeInTheDocument()
+        expect(loadGeometry).toHaveBeenCalledOnce()
+    })
+})
+
+describe('inicio con un mapa sin trazados', () => {
+    it.each([true, false])('sigue enseñando el esquema de siempre y no ofrece "Ver en el mapa" (ancho: %s)', async wide => {
+        show(network([line(1, 'L1'), line(2, 'L2')]), { wide })
+
+        expect(await screen.findByRole('img', { name: /Esquema/ })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Ver en el mapa/ })).not.toBeInTheDocument()
+        expect(screen.queryByTestId('map')).not.toBeInTheDocument()
+        expect(loadGeometry).not.toHaveBeenCalled()
+    })
+})

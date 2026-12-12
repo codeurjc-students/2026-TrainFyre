@@ -28,7 +28,10 @@ function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean):
         "default-src 'self'",
         "script-src 'self'",
         "style-src 'self'",
-        "img-src 'self' data:",
+        "img-src 'self' data: blob:",
+        // MapLibre dibuja en un Worker creado desde un blob y lee los PMTiles del propio servidor.
+        "worker-src 'self' blob:",
+        "child-src 'self' blob:",
         "font-src 'self' data:",
         `connect-src 'self' ${new URL(apiBaseUrl).origin}`,
         "object-src 'none'",

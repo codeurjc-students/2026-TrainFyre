@@ -331,7 +331,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('button', { name: 'Actualizar' })).toBeInTheDocument()
         expect(screen.getByText('Cargando los mapas…')).toBeInTheDocument()
         expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
-        expect(screen.getByText('Cargando el esquema…')).toBeInTheDocument()
+        expect(screen.getByText('Cargando el mapa…')).toBeInTheDocument()
         expect(screen.queryByText(/líneas de la red tienen/)).not.toBeInTheDocument()
         // Mientras no se sabe el estado, el resumen dice qué se espera.
         expect(screen.getByText('Comprobando el estado de las líneas…')).toBeInTheDocument()

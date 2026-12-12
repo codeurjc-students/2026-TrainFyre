@@ -11,16 +11,36 @@ interface LinePanelProps {
     readonly status: LineStatus
     /** Versión de una sola fila, para las líneas sin incidencia. */
     readonly compact?: boolean
+    /** La línea que se está mirando en el mapa. */
+    readonly selected?: boolean
+    /** Si se da y la línea tiene trazado, el panel ofrece enseñarla en el mapa. */
+    readonly onLocate?: (lineId: number) => void
 }
 
-export function LinePanel({ status, compact = false }: LinePanelProps) {
+interface LocateProps {
+    readonly line: LineStatus['line']
+    readonly onLocate?: (lineId: number) => void
+}
+
+/** Llevar el mapa a la línea; solo si hay mapa que lo atienda y la línea tiene trazado. */
+function Locate({ line, onLocate }: LocateProps) {
+    if (!onLocate || !line.hasGeometry) return null
+
+    return (
+        <button type="button" className={styles.locate} onClick={() => onLocate(line.id)}>
+            Ver en el mapa{' '}<span className="sr-only">la línea {line.shortName}</span>
+        </button>
+    )
+}
+
+export function LinePanel({ status, compact = false, selected = false, onLocate }: LinePanelProps) {
     const { line, severity, incidence, until } = status
     const tone = severity ?? 'OK'
     const instant = incidence?.occurrence.duration === 'PT0S'
-    const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact)
+    const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact, selected && styles.selected)
 
     return (
-        <article className={className} aria-label={`Línea ${line.shortName}`}>
+        <article id={`panel-${line.id}`} className={className} aria-label={`Línea ${line.shortName}`} aria-current={selected || undefined}>
             <span
                 className={styles.plate}
                 style={{ background: `#${line.color}`, color: `#${line.textColor}` }}
@@ -45,6 +65,8 @@ export function LinePanel({ status, compact = false }: LinePanelProps) {
                     Ver incidencia{' '}<span className="sr-only">de la línea {line.shortName}</span>
                 </Link>
             )}
+
+            <Locate line={line} onLocate={onLocate} />
         </article>
     )
 }

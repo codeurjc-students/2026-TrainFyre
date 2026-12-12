@@ -34,3 +34,8 @@
     .app { padding-bottom: 3.5rem; }
     .main { width: calc(100% - 2 * var(--space-4)); padding-top: var(--space-5); }
 }
+
+/* La pantalla de inicio con mapa ocupa todo el ancho y sin relleno: el mapa es el fondo. */
+@media (min-width: 1000px) {
+    .main:has([data-stage="map"]) { width: 100%; padding: 0; }
+}

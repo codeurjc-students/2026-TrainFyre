@@ -1,0 +1,34 @@
+.map {
+    position: absolute;
+    inset: 0;
+    background: var(--surface-quiet);
+}
+
+/* Los controles de MapLibre con la medida y el borde del resto de controles. */
+.map :global(.maplibregl-ctrl-group) {
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+    box-shadow: none;
+    background: var(--surface);
+}
+
+.map :global(.maplibregl-ctrl-group button) {
+    width: var(--target);
+    height: var(--target);
+}
+
+.map :global(.maplibregl-ctrl-group button:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+}
+
+.map :global(.maplibregl-ctrl-attrib) {
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-text);
+    font-size: var(--text-xs);
+}
+
+.map :global(.maplibregl-ctrl-attrib a) { color: var(--signal); }
+
+.map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }

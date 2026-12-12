@@ -86,3 +86,6 @@ export {
 export type { LineChanges, LineInput, LineValues, MapInput } from './networkForm'
 export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'
+export { anchorOf, decorate, lineExtent, mapExtent, platesOf, SEVERITY_HALO } from './mapView'
+export type { DecoratedCollection, DecoratedFeature, DecoratedProperties, Emphasis, Extent, Plate } from './mapView'
+export { ATTRIBUTION, LINE_LAYERS, LINES_SOURCE, lineLayers, MADRID_SOURCE, mapStyle, selectedFilter, WORLD_SOURCE } from './mapStyle'

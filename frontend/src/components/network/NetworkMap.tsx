@@ -1,0 +1,182 @@
+import 'maplibre-gl/dist/maplibre-gl.css'
+import * as maplibregl from 'maplibre-gl'
+import { Protocol } from 'pmtiles'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import { decorate, LINE_LAYERS, LINES_SOURCE, lineExtent, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { MapPlate } from './MapPlate'
+import styles from './NetworkMap.module.css'
+
+import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Marker } from 'maplibre-gl'
+import type { Root } from 'react-dom/client'
+import type { LineFeatureCollection, LineStatus, MapBounds } from '../../model'
+
+interface NetworkMapProps {
+    readonly name: string
+    readonly geometry: LineFeatureCollection
+    readonly bounds?: MapBounds | null
+    readonly statuses: LineStatus[]
+    /** Líneas del usuario. */
+    readonly mine: ReadonlySet<number>
+    /** Aún no se conoce el estado de las líneas: todas se dibujan igual y sin placas. */
+    readonly neutral: boolean
+    readonly selectedId?: number
+    readonly onSelect: (lineId: number) => void
+    /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
+    readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
+}
+
+const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
+const FIT_MARGIN = 32
+const MAX_FIT_ZOOM = 15
+const MAX_ZOOM = 17
+const SPANISH = {
+    'NavigationControl.ZoomIn': 'Acercar',
+    'NavigationControl.ZoomOut': 'Alejar',
+    'AttributionControl.ToggleAttribution': 'Mostrar la atribución del mapa',
+    'AttributionControl.MapFeedback': 'Comentarios sobre el mapa',
+}
+
+let protocolReady = false
+
+/** Registra una sola vez el protocolo que lee los ficheros PMTiles. */
+function ensurePmtiles() {
+    if (protocolReady) return
+
+    maplibregl.addProtocol('pmtiles', new Protocol().tile)
+    protocolReady = true
+}
+
+function reducedMotion(): boolean {
+    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+/**
+ * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
+ * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
+ */
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect, inset = NO_INSET }: NetworkMapProps) {
+    const container = useRef<HTMLDivElement>(null)
+    const mapRef = useRef<MapLibreMap | null>(null)
+    const [loaded, setLoaded] = useState(false)
+    const markers = useRef<{ marker: Marker; root: Root }[]>([])
+    const decorated = useMemo(() => decorate(geometry, statuses, mine, neutral), [geometry, statuses, mine, neutral])
+    const plates = useMemo(() => platesOf(decorated), [decorated])
+    const select = useEffectEvent(onSelect)
+
+    const fit = useEffectEvent((extent: ReturnType<typeof mapExtent>) => {
+        if (!extent || !mapRef.current) return
+
+        mapRef.current.fitBounds([extent[0], extent[1]] as [[number, number], [number, number]], {
+            padding: {
+                top: inset.top + FIT_MARGIN,
+                right: inset.right + FIT_MARGIN,
+                bottom: inset.bottom + FIT_MARGIN,
+                left: inset.left + FIT_MARGIN,
+            },
+            maxZoom: MAX_FIT_ZOOM,
+            duration: reducedMotion() ? 0 : 600,
+        })
+    })
+
+    // El mapa se crea una vez; todo lo demás lo actualizan los otros efectos.
+    useEffect(() => {
+        if (!container.current) return
+
+        ensurePmtiles()
+        const map = new maplibregl.Map({
+            container: container.current,
+            style: mapStyle(globalThis.location.origin),
+            attributionControl: false,
+            maxZoom: MAX_ZOOM,
+            dragRotate: false,
+            pitchWithRotate: false,
+            touchPitch: false,
+            locale: SPANISH,
+        })
+
+        map.touchZoomRotate.disableRotation()
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
+        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
+        map.on('click', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
+            const lineId = Number(event.features?.[0]?.properties?.lineId)
+
+            if (Number.isFinite(lineId)) select(lineId)
+        })
+        map.on('mouseenter', LINE_LAYERS.hit, () => { map.getCanvas().style.cursor = 'pointer' })
+        map.on('mouseleave', LINE_LAYERS.hit, () => { map.getCanvas().style.cursor = '' })
+        // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
+        map.on('error', () => undefined)
+        map.once('load', () => setLoaded(true))
+        mapRef.current = map
+
+        return () => {
+            markers.current.forEach(({ marker, root }) => {
+                marker.remove()
+                queueMicrotask(() => root.unmount())
+            })
+            markers.current = []
+            map.remove()
+            mapRef.current = null
+        }
+    }, [])
+
+    // Los trazados.
+    useEffect(() => {
+        const source = loaded ? mapRef.current?.getSource(LINES_SOURCE) as GeoJSONSource | undefined : undefined
+
+        source?.setData(decorated as never)
+    }, [loaded, decorated])
+
+    // La línea elegida: se resalta y el mapa se encuadra en ella.
+    useEffect(() => {
+        if (!loaded) return
+
+        mapRef.current?.setFilter(LINE_LAYERS.selected, selectedFilter(selectedId))
+
+        const feature = geometry.features.find(candidate => candidate.properties.lineId === selectedId)
+
+        if (feature) fit(lineExtent(feature))
+    }, [loaded, selectedId, geometry])
+
+    // El encuadre del mapa entero, al cambiar de mapa.
+    useEffect(() => {
+        if (loaded) fit(mapExtent(bounds, geometry))
+    }, [loaded, bounds, geometry])
+
+    // Las placas de las líneas que destacan, como marcadores HTML (llevan texto, foco y nombre accesible).
+    useEffect(() => {
+        const map = mapRef.current
+
+        if (!map || !loaded) return
+
+        const created = plates.map(plate => {
+            const element = document.createElement('div')
+            const root = createRoot(element)
+            const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([...plate.anchor]).addTo(map)
+
+            root.render(<MapPlate plate={plate} selected={plate.lineId === selectedId} onSelect={select} />)
+
+            return { marker, root }
+        })
+
+        markers.current = created
+
+        return () => {
+            created.forEach(({ marker, root }) => {
+                marker.remove()
+                queueMicrotask(() => root.unmount())
+            })
+        }
+    }, [loaded, plates, selectedId])
+
+    return (
+        <div
+            ref={container}
+            className={styles.map}
+            role="region"
+            aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
+        />
+    )
+}

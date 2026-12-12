@@ -1,19 +1,21 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { clearMapCache, loadIncidences } from '../api'
 import { MapSearch } from '../components/MapSearch'
 import { LinePanel } from '../components/network/LinePanel'
-import { NetworkDiagram } from '../components/network/NetworkDiagram'
+import { NetworkStage } from '../components/network/NetworkStage'
 import { Notice } from '../components/Notice'
 import { DiagramSkeleton, FieldSkeleton, LinePanelsSkeleton, Loading, PendingText } from '../components/ui/Skeleton'
 import { Card } from '../components/ui/Card'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
 import { bySeverity, lineStatuses, subscribedLineIds, timeLabel } from '../model'
+import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
 
@@ -26,6 +28,9 @@ interface Zone<T> {
     readonly error: string
     readonly reload: () => void
 }
+
+/** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
+const WIDE = '(min-width: 1000px)'
 
 interface NetworkViewProps {
     readonly maps: TransportMapSummary[] | undefined
@@ -66,18 +71,33 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-interface PanelListProps {
+/** Lo que une los paneles con el mapa: la línea que se mira y cómo se pide mirar otra. */
+interface Focus {
+    readonly selectedId?: number
+    readonly onSelect: (lineId: number) => void
+}
+
+interface PanelListProps extends Focus {
     readonly statuses: LineStatus[]
     readonly mineIds: ReadonlySet<number>
     readonly signedIn: boolean
 }
 
 /** Las filas de paneles de las líneas, ya conocido su estado. */
-function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
+function PanelList({ statuses, mineIds, signedIn, selectedId, onSelect }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
     const affectedOthers = others.filter(status => status.severity)
     const quiet = others.filter(status => !status.severity)
+    const panel = (status: LineStatus, compact: boolean) => (
+        <LinePanel
+            key={status.line.id}
+            status={status}
+            compact={compact}
+            selected={status.line.id === selectedId}
+            onLocate={onSelect}
+        />
+    )
 
     return (
         <>
@@ -85,9 +105,7 @@ function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
                 <>
                     <h2>Mis líneas</h2>
                     <div className={styles.list}>
-                        {mine.map(status => (
-                            <LinePanel key={status.line.id} status={status} compact={!status.severity} />
-                        ))}
+                        {mine.map(status => panel(status, !status.severity))}
                     </div>
                 </>
             )}
@@ -96,7 +114,7 @@ function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
                 <>
                     <h2>{mine.length > 0 ? 'Otras líneas con incidencias' : 'Líneas con incidencias'}</h2>
                     <div className={styles.list}>
-                        {affectedOthers.map(status => <LinePanel key={status.line.id} status={status} />)}
+                        {affectedOthers.map(status => panel(status, false))}
                     </div>
                 </>
             )}
@@ -104,12 +122,13 @@ function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
             {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
 
             {quiet.length > 0 && (
-                <details className={styles.quiet}>
+                // Si la línea elegida en el mapa va bien, su panel está aquí dentro: se abre para que se vea.
+                <details className={styles.quiet} open={quiet.some(status => status.line.id === selectedId) || undefined}>
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
                     </summary>
                     <div className={styles.list}>
-                        {quiet.map(status => <LinePanel key={status.line.id} status={status} compact />)}
+                        {quiet.map(status => panel(status, true))}
                     </div>
                 </details>
             )}
@@ -117,7 +136,7 @@ function PanelList({ statuses, mineIds, signedIn }: PanelListProps) {
     )
 }
 
-interface LinesViewProps {
+interface LinesViewProps extends Focus {
     readonly catalog: Zone<TransportMapSummary[]>
     readonly detail: Zone<TransportMap>
     readonly incidences: Zone<Incidence[]>
@@ -126,56 +145,112 @@ interface LinesViewProps {
     readonly signedIn: boolean
 }
 
+/** Cuánto tapan los paneles flotantes por la derecha: el mapa se encuadra en lo que queda libre. */
+const FLOATING_INSET = { top: 0, right: 448, bottom: 0, left: 0 }
+
+/** Las filas de paneles de las líneas: esqueleto, error o paneles según lo que ya haya llegado. */
+function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedId, onSelect }: Omit<LinesViewProps, 'catalog'>) {
+    const map = detail.data
+    const pending = !map || (!incidences.data && !incidences.error)
+
+    return (
+        <section className={styles.rail} aria-label="Estado de las líneas">
+            {pending && (
+                <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
+                    <LinePanelsSkeleton />
+                </Loading>
+            )}
+            {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
+            {!pending && !incidences.error && (
+                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedId={selectedId} onSelect={onSelect} />
+            )}
+        </section>
+    )
+}
+
 /**
- * Paneles a un lado y esquema al otro. Cada zona se pinta en cuanto tiene sus datos: los paneles esperan al
- * mapa y a las incidencias; el esquema, solo al mapa (en gris hasta conocer el estado). Los esqueletos viven
- * siempre en el mismo sitio del árbol: al llegar el mapa no se reinician ni se mueve nada.
+ * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo, que ocupa
+ * todo; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
  */
-function LinesView({ catalog, detail, incidences, statuses, mineIds, signedIn }: LinesViewProps) {
-    const failure = [catalog, detail].find(zone => zone.error)
+function Stage({ detail, incidences, statuses, mineIds, selectedId, onSelect }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
+    const wide = useMediaQuery(WIDE)
+    const [folded, setFolded] = useState(true)
+    const map = detail.data
+    const drawable = Boolean(map?.lines.some(line => line.hasGeometry))
+    const floating = wide && drawable
+    const content = map ? (
+        <NetworkStage
+            map={map}
+            statuses={statuses}
+            mine={mineIds}
+            neutral={!incidences.data}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            active={wide || !folded}
+            inset={floating ? FLOATING_INSET : undefined}
+        />
+    ) : (
+        <Loading label="Cargando el mapa…">
+            <DiagramSkeleton />
+        </Loading>
+    )
+
+    if (drawable && !wide) {
+        return (
+            <details className={styles.fold} onToggle={event => setFolded(!event.currentTarget.open)}>
+                <summary className={shared.disclosure}>Mapa de la red</summary>
+                <div className={styles.foldBody}>{!folded && content}</div>
+            </details>
+        )
+    }
+
+    return (
+        <section className={floating ? styles.stage : styles.diagram} aria-label={drawable ? 'Mapa de la red' : 'Esquema de la red'}>
+            {content}
+        </section>
+    )
+}
+
+/**
+ * Paneles a un lado y el mapa al otro. Cada zona se pinta en cuanto tiene sus datos: los paneles esperan al mapa
+ * y a las incidencias; el dibujo, solo al mapa (en gris hasta conocer el estado). Los esqueletos viven siempre en
+ * el mismo sitio del árbol: al llegar el mapa no se reinician ni se mueve nada.
+ */
+function LinesView({ catalog, ...rest }: LinesViewProps) {
+    const failure = [catalog, rest.detail].find(zone => zone.error)
 
     if (failure) return <div className={styles.status}><Retry error={failure.error} retry={failure.reload} /></div>
 
-    const map = detail.data
-    const panelsPending = !map || (!incidences.data && !incidences.error)
-
     return (
         <>
-            <section className={styles.rail} aria-label="Estado de las líneas">
-                {panelsPending && (
-                    <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
-                        <LinePanelsSkeleton />
-                    </Loading>
-                )}
-                {!panelsPending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
-                {!panelsPending && !incidences.error && <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} />}
-            </section>
-
-            <section className={styles.diagram} aria-label="Esquema de la red">
-                {map ? (
-                    <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mineIds} neutral={!incidences.data} />
-                ) : (
-                    <Loading label="Cargando el esquema…">
-                        <DiagramSkeleton />
-                    </Loading>
-                )}
-            </section>
+            <Rail {...rest} />
+            <Stage {...rest} />
         </>
     )
 }
 
+
 function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
     const map = detail.data
-    const mineIds = subscribedLineIds(subscriptions ?? [])
+    const [selectedId, setSelectedId] = useState<number>()
+    const mineIds = useMemo(() => subscribedLineIds(subscriptions ?? []), [subscriptions])
     // Hasta que llegan las incidencias no se afirma nada del estado: los estados salen todos sin incidencia
-    // pero el esquema se pinta en gris y los paneles son un esqueleto.
-    const statuses = map ? lineStatuses(map, incidences.data ?? [], now) : []
+    // pero el dibujo se pinta en gris y los paneles son un esqueleto. Se calcula una vez por dato nuevo: el
+    // mapa vuelve a pintar todos los trazados cada vez que esto cambia.
+    const statuses = useMemo(() => (map ? lineStatuses(map, incidences.data ?? [], now) : []), [map, incidences.data, now])
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
+    const floating = Boolean(map?.lines.some(line => line.hasGeometry))
+
+    function select(lineId: number) {
+        setSelectedId(lineId)
+        // El panel de la línea se trae a la vista (los paneles pueden estar fuera de la pantalla).
+        requestAnimationFrame(() => document.getElementById(`panel-${lineId}`)?.scrollIntoView({ block: 'nearest' }))
+    }
 
     return (
-        <div className={styles.page}>
+        <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
             <header className={styles.head}>
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
@@ -219,6 +294,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                 statuses={statuses}
                 mineIds={mineIds}
                 signedIn={signedIn}
+                selectedId={selectedId}
+                onSelect={select}
             />
         </div>
     )

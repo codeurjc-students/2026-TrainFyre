@@ -87,3 +87,23 @@
 .compact .plate { min-height: 2.5rem; min-width: 3rem; font-size: var(--text-base); }
 .compact .verdict { font-size: var(--text-base); }
 .compact .route { margin-top: 0; }
+
+/* Llevar el mapa a esta línea. Va por encima del enlace que cubre el panel y ocupa su propia fila. */
+.locate {
+    position: relative;
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: var(--target);
+    padding: 0 var(--space-2);
+    background: none;
+    border: 0;
+    color: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.locate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
+
+/* La línea que se mira en el mapa: un anillo de tinta, no solo un cambio de color. */
+.selected { outline: 4px solid var(--ink); outline-offset: 3px; }

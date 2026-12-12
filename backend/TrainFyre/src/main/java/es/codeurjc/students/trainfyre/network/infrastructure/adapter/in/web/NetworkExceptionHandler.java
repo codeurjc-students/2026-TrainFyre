@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometryNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.LineNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
@@ -23,7 +24,7 @@ import java.time.DateTimeException;
 @RestControllerAdvice(basePackages = "es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web")
 public class NetworkExceptionHandler {
 
-    @ExceptionHandler({MapNotFoundException.class, LineNotFoundException.class})
+    @ExceptionHandler({MapNotFoundException.class, LineNotFoundException.class, LineGeometryNotFoundException.class})
     public ProblemDetail handleNotFound(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }

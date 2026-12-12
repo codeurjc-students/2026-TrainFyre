@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.GetTransportMa
 import es.codeurjc.students.trainfyre.network.application.port.in.ClearMapBoundsUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateMapBoundsUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearMapBoundsCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.DeleteTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
@@ -127,7 +128,7 @@ public class TransportMapController {
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId,
             @Valid @RequestBody MapBoundsRequest request) {
-        throw new UnsupportedOperationException();
+        updateMapBoundsUseCase.execute(request.toCommand(WebRefs.map(mapId, provider, externalId), now()));
     }
 
     @DeleteMapping({BY_ID + BOUNDS, BY_SOURCE + BOUNDS})
@@ -136,7 +137,7 @@ public class TransportMapController {
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId) {
-        throw new UnsupportedOperationException();
+        clearMapBoundsUseCase.execute(new ClearMapBoundsCommand(WebRefs.map(mapId, provider, externalId), now()));
     }
 
     @GetMapping(value = {BY_ID + GEOMETRY, BY_SOURCE + GEOMETRY}, produces = GEO_JSON)
@@ -144,7 +145,9 @@ public class TransportMapController {
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId) {
-        throw new UnsupportedOperationException();
+        var query = new GetTransportMapQuery(WebRefs.map(mapId, provider, externalId));
+
+        return LineFeatureCollectionResponse.from(getTransportMapUseCase.execute(query).lines());
     }
 
     private Instant now() {

@@ -2,6 +2,8 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.CreateLineUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometryNotFoundException;
 import es.codeurjc.students.trainfyre.network.application.port.in.DeleteLineUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllLinesUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetLineUseCase;
@@ -150,7 +152,13 @@ public class LineController {
             @PathVariable(required = false) String externalId,
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId) {
-        throw new UnsupportedOperationException();
+        var query = new GetLineQuery(WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId));
+
+        Line line = getLineUseCase.execute(query);
+        if (line.getGeometry() == null) {
+            throw new LineGeometryNotFoundException("line " + line.getExternalId() + " has no geometry");
+        }
+        return LineFeatureResponse.from(line);
     }
 
     @PutMapping({MAP_ID_LINE_ID_GEOMETRY, MAP_ID_LINE_EXTERNAL_ID_GEOMETRY, SOURCE_LINE_ID_GEOMETRY, SOURCE_LINE_EXTERNAL_ID_GEOMETRY})
@@ -162,7 +170,8 @@ public class LineController {
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId,
             @Valid @RequestBody LineGeometryRequest request) {
-        throw new UnsupportedOperationException();
+        updateLineUseCase.execute(request.toCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
     }
 
     @DeleteMapping({MAP_ID_LINE_ID_GEOMETRY, MAP_ID_LINE_EXTERNAL_ID_GEOMETRY, SOURCE_LINE_ID_GEOMETRY, SOURCE_LINE_EXTERNAL_ID_GEOMETRY})
@@ -173,7 +182,8 @@ public class LineController {
             @PathVariable(required = false) String externalId,
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId) {
-        throw new UnsupportedOperationException();
+        clearLineGeometryUseCase.execute(new ClearLineGeometryCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
     }
 
     private Instant now() {

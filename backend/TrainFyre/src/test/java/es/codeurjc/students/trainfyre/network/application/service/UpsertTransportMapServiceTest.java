@@ -7,13 +7,17 @@ import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapP
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapId;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.OutdatedUpdateException;
@@ -58,6 +62,8 @@ class UpsertTransportMapServiceTest {
     private static final LineName NAME = new LineName("27", "Embajadores - Castilla");
     private static final LineColors COLORS = new LineColors(new HexColor("0178BC"), new HexColor("FFFFFF"));
     private static final MapId MAP_ID = new MapId(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"));
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.2, -3.9), new GeoPoint(40.6, -3.5));
+    private static final LineGeometry GEOMETRY = new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(40.0, -3.0), new GeoPoint(40.1, -3.1)))));
 
     @Mock
     private TransportMapPort transportMapPort;
@@ -125,6 +131,71 @@ class UpsertTransportMapServiceTest {
         assertThat(saved.getLastUpdatedAt()).isEqualTo(NOW);
         assertThat(saved.findLine("027").getId()).isEqualTo(new LineId(1L));
         assertThat(saved.findLine("044").getId()).isNull();
+    }
+
+    @Test
+    void shouldCreateTheMapWithTheReportedBoundsAndLineGeometries() {
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.empty());
+        UpsertTransportMapCommand command = new UpsertTransportMapCommand(
+                METADATA, BOUNDS, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW);
+
+        UpsertResult result = upsertTransportMapUseCase.execute(command);
+
+        TransportMap created = savedMap();
+        assertThat(result).isEqualTo(UpsertResult.CREATED);
+        assertThat(created.getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(created.findLine("027").getGeometry()).isEqualTo(GEOMETRY);
+    }
+
+    @Test
+    void shouldUpdateTheMapAndReturnUpdatedWhenOnlyTheReportedBoundsDiffer() {
+        TransportMap stored = stored();
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(stored));
+
+        UpsertResult result = upsertTransportMapUseCase.execute(
+                new UpsertTransportMapCommand(METADATA, BOUNDS, List.of(reported("027")), NOW));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        assertThat(savedMap().getMapBounds()).isEqualTo(BOUNDS);
+    }
+
+    @Test
+    void shouldUpdateTheLineAndReturnUpdatedWhenOnlyTheReportedGeometryDiffers() {
+        TransportMap stored = stored();
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(stored));
+
+        UpsertResult result = upsertTransportMapUseCase.execute(new UpsertTransportMapCommand(
+                METADATA, null, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        assertThat(savedMap().findLine("027").getGeometry()).isEqualTo(GEOMETRY);
+        assertThat(savedMap().findLine("027").getId()).isEqualTo(new LineId(1L));
+    }
+
+    @Test
+    void shouldReturnUnchangedWithoutSavingWhenBoundsAndGeometriesAreTheStoredOnes() {
+        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, GEOMETRY);
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(
+                TransportMap.reconstitute(MAP_ID, 4L, METADATA, BOUNDS, STORED_AT, List.of(line))));
+
+        UpsertResult result = upsertTransportMapUseCase.execute(new UpsertTransportMapCommand(
+                METADATA, BOUNDS, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW));
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(transportMapPort, never()).save(any());
+    }
+
+    @Test
+    void shouldKeepTheStoredBoundsAndGeometryWhenTheReportHasNone() {
+        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, GEOMETRY);
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(
+                TransportMap.reconstitute(MAP_ID, 4L, METADATA, BOUNDS, STORED_AT, List.of(line))));
+
+        UpsertResult result = upsertTransportMapUseCase.execute(command(NEW_METADATA, "027"));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        assertThat(savedMap().getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(savedMap().findLine("027").getGeometry()).isEqualTo(GEOMETRY);
     }
 
     @Test

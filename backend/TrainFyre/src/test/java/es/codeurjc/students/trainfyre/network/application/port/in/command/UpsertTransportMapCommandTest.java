@@ -1,9 +1,11 @@
 package es.codeurjc.students.trainfyre.network.application.port.in.command;
 
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +29,7 @@ class UpsertTransportMapCommandTest {
             new DataSource("emt-madrid", "madrid"), "EMT Madrid", ZoneId.of("Europe/Madrid"), null, null);
     private static final Line LINE = Line.createLine("027", new LineName("27", "Embajadores - Castilla"), LineType.BUS, null);
     private static final Instant NOW = Instant.parse("2026-12-04T10:00:00Z");
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.2, -3.9), new GeoPoint(40.6, -3.5));
 
     @Test
     void shouldKeepItsValuesWhenTheyAreValid() {
@@ -42,6 +45,20 @@ class UpsertTransportMapCommandTest {
     void shouldThrowNullPointerExceptionWhenMapMetadataNowOrALineIsNull(String scenario, MapMetadata metadata,
                                                                         Collection<Line> lines, Instant now) {
         assertThatThrownBy(() -> new UpsertTransportMapCommand(metadata, lines, now)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void shouldKeepTheBoundsWhenTheyAreGivenAndHaveNoneWhenTheyAreNotOrAreNull() {
+        assertThat(new UpsertTransportMapCommand(METADATA, BOUNDS, List.of(LINE), NOW).mapBounds()).isEqualTo(BOUNDS);
+        assertThat(new UpsertTransportMapCommand(METADATA, null, List.of(LINE), NOW).mapBounds()).isNull();
+        assertThat(new UpsertTransportMapCommand(METADATA, List.of(LINE), NOW).mapBounds()).isNull();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nullArguments")
+    void shouldThrowNullPointerExceptionWhenARequiredArgumentIsNullAlsoWithBounds(String scenario, MapMetadata metadata,
+                                                                                 Collection<Line> lines, Instant now) {
+        assertThatThrownBy(() -> new UpsertTransportMapCommand(metadata, BOUNDS, lines, now)).isInstanceOf(NullPointerException.class);
     }
 
     @Test

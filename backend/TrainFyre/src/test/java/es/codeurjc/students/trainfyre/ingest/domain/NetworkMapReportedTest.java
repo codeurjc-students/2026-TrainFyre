@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class NetworkMapReportedTest {
 
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.0, -4.0), new GeoPoint(41.0, -3.0));
     private static final ReportedLine FIRST = aLine("001", "1", "Plaza de Cristo Rey - Prosperidad");
     private static final ReportedLine SECOND = aLine("027", "27", "Glorieta de Embajadores - Plaza de Castilla");
 
@@ -31,6 +32,16 @@ class NetworkMapReportedTest {
         assertThat(report.externalId()).isEqualTo("madrid");
         assertThat(report.description().name()).isEqualTo("EMT Madrid");
         assertThat(report.lines()).containsExactly(FIRST, SECOND);
+    }
+
+    @Test
+    void shouldKeepTheBoundsWhenTheProviderKnowsThem() {
+        assertThat(aNetworkMapReported().withBounds(BOUNDS).build().bounds()).isEqualTo(BOUNDS);
+    }
+
+    @Test
+    void shouldHaveNoBoundsWhenTheProviderDoesNotKnowThem() {
+        assertThat(aNetworkMapReported().build().bounds()).isNull();
     }
 
     @Test
@@ -112,6 +123,14 @@ class NetworkMapReportedTest {
     }
 
     @Test
+    void shouldBeEqualWhenTheBoundsAreTheSame() {
+        NetworkMapReported first = aNetworkMapReported().withBounds(BOUNDS).build();
+        NetworkMapReported second = aNetworkMapReported().withBounds(new MapBounds(BOUNDS.southWest(), BOUNDS.northEast())).build();
+
+        assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+    }
+
+    @Test
     void shouldKeepTheOrderOfTheLinesAsGiven() {
         assertThat(aNetworkMapReported().withLines(List.of(SECOND, FIRST)).build().lines()).containsExactly(SECOND, FIRST);
     }
@@ -130,6 +149,7 @@ class NetworkMapReportedTest {
                 Arguments.of("external id", aNetworkMapReported().withLines(List.of(FIRST, SECOND)).withExternalId("10").build()),
                 Arguments.of("description", aNetworkMapReported().withLines(List.of(FIRST, SECOND))
                         .withDescription(new MapDescription("Other", ZoneId.of("Europe/Madrid"), null, null)).build()),
+                Arguments.of("bounds", aNetworkMapReported().withLines(List.of(FIRST, SECOND)).withBounds(BOUNDS).build()),
                 Arguments.of("lines", aNetworkMapReported().withLines(List.of(FIRST)).build()),
                 Arguments.of("a line", aNetworkMapReported().withLines(List.of(FIRST, aLine("027", "27", "Changed"))).build()));
     }

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -12,6 +14,10 @@ class ReportedLineTest {
     private static final String EXTERNAL_ID = "027";
     private static final LineName NAME = new LineName("27", "Glorieta de Embajadores - Plaza de Castilla");
     private static final LineColors COLORS = new LineColors("0178BC", "FFFFFF");
+    private static final LineGeometry GEOMETRY = new LineGeometry(List.of(
+            new LinePath(List.of(new GeoPoint(40.40, -3.70), new GeoPoint(40.45, -3.69)))));
+    private static final LineGeometry OTHER_GEOMETRY = new LineGeometry(List.of(
+            new LinePath(List.of(new GeoPoint(40.40, -3.70), new GeoPoint(40.50, -3.60)))));
 
     @Test
     void shouldKeepItsValuesWhenTheyAreValid() {
@@ -28,6 +34,29 @@ class ReportedLineTest {
         ReportedLine line = new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, null);
 
         assertThat(line.colors()).isNull();
+    }
+
+    @Test
+    void shouldKeepTheGeometryWhenTheProviderPublishesIt() {
+        ReportedLine line = new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, GEOMETRY);
+
+        assertThat(line.geometry()).isEqualTo(GEOMETRY);
+    }
+
+    @Test
+    void shouldHaveNoGeometryWhenTheProviderDoesNotPublishIt() {
+        assertThat(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS).geometry()).isNull();
+        assertThat(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, null).geometry()).isNull();
+    }
+
+    @Test
+    void shouldNotBeEqualWhenTheGeometryDiffers() {
+        ReportedLine withGeometry = new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, GEOMETRY);
+
+        assertThat(withGeometry)
+                .isNotEqualTo(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS))
+                .isNotEqualTo(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, OTHER_GEOMETRY))
+                .isEqualTo(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, GEOMETRY));
     }
 
     @Test

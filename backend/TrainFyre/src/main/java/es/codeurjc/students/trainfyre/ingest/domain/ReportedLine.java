@@ -13,7 +13,7 @@ import java.util.Objects;
  * @throws IllegalArgumentException if {@code externalId} is empty or blank
  */
 @ValueObject
-public record ReportedLine(String externalId, LineName name, TransportMode mode, LineColors colors) {
+public record ReportedLine(String externalId, LineName name, TransportMode mode, LineColors colors, LineGeometry geometry) {
 
     public ReportedLine {
         Objects.requireNonNull(externalId, "external id should not be null");
@@ -21,5 +21,10 @@ public record ReportedLine(String externalId, LineName name, TransportMode mode,
         if (externalId.isEmpty()) throw new IllegalArgumentException("external id should not be empty or blank");
         Objects.requireNonNull(name, "name should not be null");
         Objects.requireNonNull(mode, "mode should not be null");
+    }
+
+    /** A line whose provider does not publish where it runs. */
+    public ReportedLine(String externalId, LineName name, TransportMode mode, LineColors colors) {
+        this(externalId, name, mode, colors, null);
     }
 }

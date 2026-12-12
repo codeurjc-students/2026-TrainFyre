@@ -18,7 +18,7 @@ import java.util.Set;
  * @throws IllegalArgumentException if {@code provider} or {@code externalId} is blank, or two lines share an external id
  */
 @DomainEvent
-public record NetworkMapReported(String provider, String externalId, MapDescription description, List<ReportedLine> lines) {
+public record NetworkMapReported(String provider, String externalId, MapDescription description, MapBounds bounds, List<ReportedLine> lines) {
 
     public NetworkMapReported {
         Objects.requireNonNull(provider, "provider should not be null");
@@ -29,6 +29,11 @@ public record NetworkMapReported(String provider, String externalId, MapDescript
         Objects.requireNonNull(lines, "lines should not be null");
         lines = List.copyOf(lines);
         ensureLinesAreNotRepeated(lines);
+    }
+
+    /** A report whose provider does not know the bounds of the map. */
+    public NetworkMapReported(String provider, String externalId, MapDescription description, List<ReportedLine> lines) {
+        this(provider, externalId, description, null, lines);
     }
 
     @Override

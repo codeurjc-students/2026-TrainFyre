@@ -173,3 +173,16 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
 
     return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.until.getTime() - a.until.getTime())
 }
+
+/** Las incidencias de una misma gravedad, para presentarlas en bloques que se pueden plegar. */
+export interface SeveritySection {
+    severity: Severity
+    groups: IncidenceGroup[]
+}
+
+/** Las incidencias en bloques por gravedad, de la más grave a la menos; los bloques vacíos no existen. */
+export function severitySections(groups: readonly IncidenceGroup[]): SeveritySection[] {
+    return severityOrder
+        .map(severity => ({ severity, groups: groups.filter(group => group.severity === severity) }))
+        .filter(section => section.groups.length > 0)
+}

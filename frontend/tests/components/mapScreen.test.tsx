@@ -114,7 +114,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
     it('"Ver en el mapa" elige la línea y su panel queda marcado como el actual', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
 
-        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso' })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
 
         await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
 
@@ -129,7 +129,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
 
         await user.click(await screen.findByRole('button', { name: 'elegir la línea 2 en el mapa' }))
 
-        expect(await screen.findByRole('article', { name: 'Moderada. Retraso' })).toHaveAttribute('aria-current', 'true')
+        expect(await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })).toHaveAttribute('aria-current', 'true')
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }))
     })
 
@@ -159,7 +159,7 @@ describe('inicio con trazados reales en el móvil', () => {
     it('lleva el mapa plegado y no descarga el trazado hasta desplegarlo', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
-        const fold = (await screen.findByText('Mapa de la red')).closest('details')!
+        const fold = (await screen.findByText(/^Mapa de la red/)).closest('details')!
 
         expect(fold).not.toHaveAttribute('open')
         expect(screen.queryByTestId('map')).not.toBeInTheDocument()
@@ -181,5 +181,49 @@ describe('inicio con un mapa sin trazados', () => {
         expect(screen.queryByRole('button', { name: /Ver en el mapa/ })).not.toBeInTheDocument()
         expect(screen.queryByTestId('map')).not.toBeInTheDocument()
         expect(loadGeometry).not.toHaveBeenCalled()
+    })
+})
+
+describe('móvil: "Ver en el mapa" despliega el mapa', () => {
+    it('al pulsarlo en un panel abre el mapa plegado, baja hasta él y descarga el trazado', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
+
+        await user.click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
+
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '2')
+        expect(document.getElementById('mapa-red')).toHaveAttribute('open')
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }))
+    })
+
+    it('el encabezado del mapa dice cuántas líneas tienen incidencia', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
+
+        expect(await screen.findByText('Mapa de la red · 1 línea con incidencia')).toBeInTheDocument()
+    })
+})
+
+describe('inicio ancho: teclado y bloques de gravedad', () => {
+    it('ofrece saltar al mapa y lleva el foco al lienzo', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+        const canvas = document.createElement('canvas')
+
+        canvas.setAttribute('aria-label', 'Mapa interactivo. Flechas.')
+        canvas.tabIndex = 0
+        document.body.append(canvas)
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+        await user.click(await screen.findByRole('link', { name: 'Saltar al mapa' }))
+
+        expect(canvas).toHaveFocus()
+        canvas.remove()
+    })
+
+    it('las incidencias van en bloques por gravedad con su número, el más grave abierto', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+
+        expect(await screen.findByRole('heading', { name: 'Incidencias vigentes (1)' })).toBeInTheDocument()
+        expect(screen.getByText('Moderada (1)').closest('details')).toHaveAttribute('open')
     })
 })

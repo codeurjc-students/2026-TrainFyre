@@ -25,14 +25,19 @@ interface NetworkMapProps {
     /** Las líneas que se están mirando: una elegida en el mapa o todas las de una incidencia. */
     readonly selectedIds: readonly number[]
     readonly onSelect: (lineIds: readonly number[]) => void
+    /** Los elementos que flotan sobre el mapa (por su id): las placas no se ponen debajo de ellos. */
+    readonly coveredBy?: readonly string[]
     /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
+const NOTHING: readonly string[] = []
 const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
 const FIT_MARGIN = 32
 const MAX_FIT_ZOOM = 15
 const MAX_ZOOM = 17
+/** Desde este zoom la pista de "acerca" sobra: a esa escala ya se ven las líneas de una en una. */
+const HINT_UNTIL_ZOOM = 14
 const SPANISH = {
     'NavigationControl.ZoomIn': 'Acercar',
     'NavigationControl.ZoomOut': 'Alejar',
@@ -64,12 +69,13 @@ function reducedMotion(): boolean {
  * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
  * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
  */
-export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, inset = NO_INSET }: NetworkMapProps) {
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, coveredBy = NOTHING, inset = NO_INSET }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
     // Cambia cada vez que el mapa se mueve: las placas que caben dependen del encuadre.
     const [view, setView] = useState(0)
+    const [zoom, setZoom] = useState(0)
     const [shown, setShown] = useState<Plate[]>([])
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
     const decorated = useMemo(() => decorate(geometry, statuses, mine, neutral), [geometry, statuses, mine, neutral])
@@ -140,7 +146,10 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
         // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
         map.on('error', () => undefined)
-        map.on('moveend', () => setView(count => count + 1))
+        map.on('moveend', () => {
+            setZoom(map.getZoom())
+            setView(count => count + 1)
+        })
         map.once('load', () => setLoaded(true))
         mapRef.current = map
 
@@ -167,6 +176,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (!loaded) return
 
         mapRef.current?.setFilter(LINE_LAYERS.selected, selectedFilter(selectedIds))
+        mapRef.current?.setFilter(LINE_LAYERS.selectedLine, selectedFilter(selectedIds))
 
         const chosen = geometry.features.filter(candidate => selectedIds.includes(candidate.properties.lineId))
 
@@ -193,8 +203,15 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         const { clientWidth, clientHeight } = map.getContainer()
         const area = { left: inset.left, top: inset.top, right: clientWidth - inset.right, bottom: clientHeight - inset.bottom }
 
-        setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area }))
-    }, [loaded, plates, selectedIds, view, inset])
+        const origin = map.getContainer().getBoundingClientRect()
+        const avoid = coveredBy.flatMap(id => {
+            const rect = document.getElementById(id)?.getBoundingClientRect()
+
+            return rect ? [{ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top }] : []
+        })
+
+        setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area, avoid }))
+    }, [loaded, plates, selectedIds, view, inset, coveredBy])
 
     // Las placas de las líneas que destacan, como marcadores HTML (llevan texto, foco y nombre accesible).
     useEffect(() => {
@@ -232,8 +249,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
                 role="region"
                 aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
             />
-            {loaded && hidden > 0 && (
-                <p className={styles.hint} style={{ right: `${inset.right + FIT_MARGIN}px` }}>
+            {loaded && hidden > 0 && zoom < HINT_UNTIL_ZOOM && (
+                <p className={styles.hint} role="status" style={{ right: `${inset.right + FIT_MARGIN}px` }}>
                     Acerca el mapa para ver más placas de línea.
                 </p>
             )}

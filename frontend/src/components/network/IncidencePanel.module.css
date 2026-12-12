@@ -1,10 +1,10 @@
-/* Un panel de señal por incidencia: cuerpo y marca arriba, las placas de sus líneas, y las dos acciones. */
+/* Un panel de señal por incidencia: cuerpo y marca arriba, las placas de sus líneas y una fila de acciones. */
 .group.group {
     grid-template-columns: 1fr auto;
     grid-template-areas:
         "body mark"
         "plates plates"
-        "link link";
+        "actions actions";
 }
 
 .group .plates {
@@ -16,6 +16,17 @@
     padding: 0;
     list-style: none;
 }
+
+/* Las dos acciones en una fila: la principal ocupa lo que sobra y la secundaria va a su lado. */
+.group .actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.group .actions > a { flex: 1 1 10rem; margin-top: 0; }
 
 /* La placa de cada línea: su código en Overpass 800 con el borde que la separa del color del panel. */
 .plate {
@@ -32,3 +43,25 @@
     line-height: 1;
     white-space: nowrap;
 }
+
+/*
+ * Una sola línea afectada: la placa a la izquierda, como en el panel de una línea, y el título a un tamaño menor y a
+ * tres líneas como mucho. Es el caso normal de los avisos reales, y ocupa menos de la mitad que la versión larga.
+ */
+.group.compact {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        "plates body mark"
+        "actions actions actions";
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+}
+
+.compact .plates { align-self: start; }
+.compact .plate { min-height: 2.75rem; min-width: 3rem; font-size: var(--text-lg); }
+
+.compact :global(h3) { font-size: var(--text-base); }
+
+.compact .actions { gap: 0 var(--space-3); }
+
+.compact .actions > a { min-height: var(--target); margin-top: 0; }

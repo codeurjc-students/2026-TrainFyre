@@ -22,7 +22,8 @@ const lib = vi.hoisted(() => {
         fitBounds: vi.fn(),
         setMaxBounds: vi.fn(),
         getCanvas: vi.fn(() => ({ style: { cursor: '' }, setAttribute: vi.fn() })),
-        getContainer: vi.fn(() => ({ clientWidth: 1000, clientHeight: 800 })),
+        getContainer: vi.fn(() => ({ clientWidth: 1000, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }) })),
+        getZoom: vi.fn(() => 10),
         project: vi.fn(([lng, lat]: [number, number]) => ({ x: (lng + 10) * 100, y: (lat - 40) * 1000 })),
         remove: vi.fn(),
         touchZoomRotate: { disableRotation: vi.fn() },
@@ -165,7 +166,7 @@ describe('NetworkMap', () => {
 
         rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onSelect={onSelect} />)
 
-        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [2]]])
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [2]]])
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-2, 40.4], [-1, 40.5]], expect.anything())
     })
 
@@ -176,7 +177,7 @@ describe('NetworkMap', () => {
 
         rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[99]} onSelect={onSelect} />)
 
-        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [99]]])
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [99]]])
         expect(lib.map.fitBounds).not.toHaveBeenCalled()
     })
 
@@ -353,7 +354,7 @@ describe('placas fuera de lo visible y pista', () => {
 
         rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[1, 2]} onSelect={onSelect} />)
 
-        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [1, 2]]])
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [1, 2]]])
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3, 40.4], [-1, 40.5]], expect.anything())
     })
 
@@ -364,5 +365,43 @@ describe('placas fuera de lo visible y pista', () => {
         renderMap()
 
         expect(canvas.setAttribute).toHaveBeenCalledWith('aria-label', expect.stringContaining('Flechas'))
+    })
+})
+
+describe('pista de zoom y zonas tapadas', () => {
+    it('la pista se anuncia como estado y desaparece al acercar el mapa', async () => {
+        renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
+        await load()
+
+        expect(await screen.findByRole('status')).toHaveTextContent('Acerca el mapa')
+
+        lib.map.getZoom.mockReturnValue(15)
+        await act(async () => lib.handlers.get('moveend:')?.())
+
+        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('no pone placas bajo una tarjeta que flota encima, medida en pantalla', async () => {
+        const card = document.createElement('div')
+
+        card.id = 'tarjeta'
+        card.getBoundingClientRect = () => ({ left: 700, top: 0, right: 800, bottom: 800 } as DOMRect)
+        document.body.append(card)
+        renderMap({ coveredBy: ['tarjeta', 'no-existe'] })
+        await load()
+
+        // La línea 1 cae en x = 750, bajo la tarjeta; la 2, en x = 850, queda libre.
+        expect(screen.queryByRole('button', { name: /Línea L1/ })).not.toBeInTheDocument()
+        expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
+        card.remove()
+    })
+
+    it('resalta la línea elegida con su contorno y su color', async () => {
+        const { rerender, onSelect } = renderMap()
+        await load()
+
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onSelect={onSelect} />)
+
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected-line', ['in', ['get', 'lineId'], ['literal', [2]]])
     })
 })

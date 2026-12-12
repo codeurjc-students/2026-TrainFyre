@@ -16,7 +16,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, lineStatuses, subscribedLineIds, timeLabel } from '../model'
+import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severitySections, subscribedLineIds, timeLabel } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -36,6 +36,9 @@ const WIDE = '(min-width: 1000px)'
 
 /** El panel de líneas: el mapa mide cuánto tapa para encuadrarse y colocar las placas en lo que queda libre. */
 const RAIL_ID = 'estado-lineas'
+
+/** La tarjeta del título, el resumen y el selector de mapa: flota sobre el mapa y las placas no se ponen debajo. */
+const HEAD_ID = 'cabecera-mapa'
 
 
 interface NetworkViewProps {
@@ -61,6 +64,8 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
 
     // Una incidencia que toca a muchas líneas es un solo aviso: se cuentan los avisos y, luego, las líneas.
     const incidences = incidenceGroups(affected).length
+
+    if (incidences === affected.length) return `${affected.length} líneas de ${subject} tienen una incidencia vigente.`
 
     return incidences === 1
         ? `1 incidencia afecta a ${affected.length} líneas de ${subject}.`
@@ -91,6 +96,24 @@ interface PanelListProps extends Focus {
     readonly statuses: LineStatus[]
     readonly mineIds: ReadonlySet<number>
     readonly signedIn: boolean
+    /** El mapa está a la vista y los paneles flotan sobre él: hay un salto del teclado hasta el mapa. */
+    readonly mapAside: boolean
+}
+
+/** El salto que lleva el teclado al mapa sin recorrer antes todos los avisos. */
+function SkipToMap() {
+    return (
+        <a
+            className={styles.skip}
+            href="#mapa"
+            onClick={event => {
+                event.preventDefault()
+                document.querySelector<HTMLElement>('[aria-label^="Mapa de "] canvas, canvas[aria-label^="Mapa interactivo"]')?.focus()
+            }}
+        >
+            Saltar al mapa
+        </a>
+    )
 }
 
 /** El salto que ahorra recorrer todos los avisos con el teclado para llegar a las líneas que van bien. */
@@ -110,10 +133,11 @@ function SkipToQuiet() {
 }
 
 /** Los paneles, ya conocido el estado: las líneas del viajero una a una y el resto agrupado por incidencia. */
-function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: PanelListProps) {
+function PanelList({ statuses, mineIds, signedIn, mapAside, selectedIds, onSelect }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
     const groups = incidenceGroups(others)
+    const sections = severitySections(groups)
     const quiet = others.filter(status => !status.severity)
     const panel = (status: LineStatus, compact: boolean) => (
         <LinePanel
@@ -127,6 +151,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
 
     return (
         <>
+            {mapAside && <SkipToMap />}
             {quiet.length > 0 && groups.length + mine.length > 1 && <SkipToQuiet />}
 
             {mine.length > 0 && (
@@ -140,17 +165,29 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
 
             {groups.length > 0 && (
                 <>
-                    <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'}</h2>
-                    <div className={styles.list}>
-                        {groups.map(group => (
-                            <IncidencePanel
-                                key={group.incidence.id}
-                                group={group}
-                                selected={group.lines.every(line => selectedIds.includes(line.id))}
-                                onLocate={onSelect}
-                            />
-                        ))}
-                    </div>
+                    <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'} ({groups.length})</h2>
+                    {sections.map((section, index) => (
+                        // La más grave va abierta y el resto plegado; si una línea elegida en el mapa está dentro, se abre.
+                        <details
+                            key={section.severity}
+                            className={styles.section}
+                            open={index === 0 || section.groups.some(group => group.lines.some(line => selectedIds.includes(line.id))) || undefined}
+                        >
+                            <summary className={shared.disclosure}>
+                                {severityLabels[section.severity]} ({section.groups.length})
+                            </summary>
+                            <div className={styles.list}>
+                                {section.groups.map(group => (
+                                    <IncidencePanel
+                                        key={group.incidence.id}
+                                        group={group}
+                                        selected={group.lines.every(line => selectedIds.includes(line.id))}
+                                        onLocate={onSelect}
+                                    />
+                                ))}
+                            </div>
+                        </details>
+                    ))}
                 </>
             )}
 
@@ -172,6 +209,9 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
 }
 
 interface LinesViewProps extends Focus {
+    /** El mapa plegado del móvil está desplegado. */
+    readonly mapOpen: boolean
+    readonly onMapToggle: (open: boolean) => void
     readonly catalog: Zone<TransportMapSummary[]>
     readonly detail: Zone<TransportMap>
     readonly incidences: Zone<Incidence[]>
@@ -182,9 +222,11 @@ interface LinesViewProps extends Focus {
 
 
 /** Las filas de paneles de las líneas: esqueleto, error o paneles según lo que ya haya llegado. */
-function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog'>) {
+function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
+    // Con el mapa de fondo, los paneles flotan sobre él y el teclado puede saltar hasta él.
+    const mapAside = useMediaQuery(WIDE) && Boolean(map?.lines.some(line => line.hasGeometry))
 
     return (
         <section id={RAIL_ID} className={styles.rail} aria-label="Estado de las líneas">
@@ -195,7 +237,7 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
             )}
             {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
             {!pending && !incidences.error && (
-                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onSelect={onSelect} />
+                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} mapAside={mapAside} selectedIds={selectedIds} onSelect={onSelect} />
             )}
         </section>
     )
@@ -205,13 +247,14 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
  * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo, que ocupa
  * todo; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
  */
-function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
+function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
     const wide = useMediaQuery(WIDE)
-    const [folded, setFolded] = useState(true)
+    const folded = !mapOpen
     const map = detail.data
     const drawable = Boolean(map?.lines.some(line => line.hasGeometry))
     const floating = wide && drawable
     const inset = useRightInset(RAIL_ID, floating)
+    const affected = statuses.filter(status => status.severity).length
     const content = map ? (
         <NetworkStage
             map={map}
@@ -222,6 +265,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect }:
             onSelect={onSelect}
             active={wide || !folded}
             inset={inset}
+            coveredBy={floating ? [HEAD_ID] : undefined}
         />
     ) : (
         <Loading label="Cargando el mapa…">
@@ -231,8 +275,10 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect }:
 
     if (drawable && !wide) {
         return (
-            <details className={styles.fold} onToggle={event => setFolded(!event.currentTarget.open)}>
-                <summary className={shared.disclosure}>Mapa de la red</summary>
+            <details id="mapa-red" className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
+                <summary className={classNames(shared.disclosure, styles.foldSummary)}>
+                    Mapa de la red{affected > 0 && ` · ${affected === 1 ? '1 línea con incidencia' : `${affected} líneas con incidencia`}`}
+                </summary>
                 <div className={styles.foldBody}>{!folded && content}</div>
             </details>
         )
@@ -276,16 +322,27 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
     const floating = Boolean(map?.lines.some(line => line.hasGeometry))
+    const wide = useMediaQuery(WIDE)
+    const [mapOpen, setMapOpen] = useState(false)
 
     function select(lineIds: readonly number[]) {
         setSelectedIds(lineIds)
+
+        if (floating && !wide) {
+            // En el móvil el mapa está plegado: se despliega y se baja hasta él, para que se vea lo elegido.
+            setMapOpen(true)
+            requestAnimationFrame(() => document.getElementById('mapa-red')?.scrollIntoView({ block: 'start' }))
+
+            return
+        }
+
         // El panel que contiene la primera línea se trae a la vista (los paneles pueden estar fuera de la pantalla).
         requestAnimationFrame(() => document.querySelector(`[data-lines~="${lineIds[0]}"]`)?.scrollIntoView({ block: 'nearest' }))
     }
 
     return (
         <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
-            <header className={styles.head}>
+            <header id={HEAD_ID} className={styles.head}>
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (
@@ -330,6 +387,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                 signedIn={signedIn}
                 selectedIds={selectedIds}
                 onSelect={select}
+                mapOpen={mapOpen}
+                onMapToggle={setMapOpen}
             />
         </div>
     )

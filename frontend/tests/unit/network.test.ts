@@ -4,6 +4,7 @@ import {
     INSTANT_WINDOW_HOURS,
     byRecent,
     incidenceGroups,
+    severitySections,
     bySeverity,
     bySeverityThenRecent,
     incidenceEnd,
@@ -295,5 +296,21 @@ describe('incidenceGroups', () => {
         const groups = incidenceGroups(lineStatuses(map, incidences, NOW))
 
         expect(groups.map(group => group.incidence.id)).toEqual([idOf(2)])
+    })
+})
+
+describe('severitySections', () => {
+    it('agrupa las incidencias por gravedad, de más a menos grave, sin bloques vacíos', () => {
+        const at = (id: string, lines: string[], severity: Severity) => incidence({ id, lines, severity, start: '2026-12-01T09:00:00Z', duration: 'PT3H' })
+        const groups = incidenceGroups(lineStatuses(map, [
+            at('00000000-0000-4000-8000-000000000001', ['101'], 'LOW'),
+            at('00000000-0000-4000-8000-000000000002', ['102'], 'CRITICAL'),
+            at('00000000-0000-4000-8000-000000000003', ['103'], 'LOW'),
+        ], NOW))
+
+        const sections = severitySections(groups)
+
+        expect(sections.map(section => [section.severity, section.groups.length])).toEqual([['CRITICAL', 1], ['LOW', 2]])
+        expect(severitySections([])).toEqual([])
     })
 })

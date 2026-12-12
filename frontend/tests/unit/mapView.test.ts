@@ -302,3 +302,22 @@ describe('linesExtent', () => {
         expect(linesExtent([])).toBeUndefined()
     })
 })
+
+describe('declutter evitando zonas tapadas', () => {
+    const plate = (lineId: number): Plate => ({
+        lineId, shortName: `L${lineId}`, anchor: [lineId, 0], colors: { background: '#fff', color: '#000' }, severity: '', mine: false,
+    })
+    const spaced = (anchor: readonly [number, number]) => ({ x: anchor[0] * 100, y: 100 })
+
+    it('omite la placa que toca una zona tapada y deja las que no', () => {
+        const card = { left: 150, top: 0, right: 260, bottom: 200 }
+
+        expect(declutter([plate(1), plate(2), plate(3)], spaced, NONE, { avoid: [card] }).map(item => item.lineId)).toEqual([1, 3])
+    })
+
+    it('una placa pegada a la zona pero sin tocarla se queda', () => {
+        const card = { left: 140, top: 0, right: 150, bottom: 50 }
+
+        expect(declutter([plate(1)], spaced, NONE, { avoid: [card] }).map(item => item.lineId)).toEqual([1])
+    })
+})

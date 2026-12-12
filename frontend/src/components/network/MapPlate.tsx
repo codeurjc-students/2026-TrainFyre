@@ -21,7 +21,8 @@ export function MapPlate({ plate, selected, onSelect }: MapPlateProps) {
     const style: CSSProperties = {
         background: colors.background,
         color: colors.color,
-        ['--plate-border' as string]: colors.border ?? '#ffffff',
+        // Una placa sin incidencia lleva borde de tinta: así no se confunde con los colores de gravedad.
+        ['--plate-border' as string]: colors.border ?? (severity ? '#ffffff' : '#12263a'),
         ...(severity ? { ['--mark-ink' as string]: `var(--sev-${severity.toLowerCase()}-bg)` } : {}),
     }
     const label = severity

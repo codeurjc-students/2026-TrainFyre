@@ -18,6 +18,7 @@ export const LINE_LAYERS = {
     hoverCasing: 'lines-hover-casing',
     hover: 'lines-hover',
     selected: 'lines-selected',
+    selectedLine: 'lines-selected-line',
     hit: 'lines-hit',
 } as const
 
@@ -144,10 +145,18 @@ export function lineLayers(): LayerSpecification[] {
             paint: { 'line-color': ['concat', '#', ['get', 'color']], 'line-width': zoomWidth([8, 3.4], [14, 6]) },
         },
         {
+            // La línea elegida (o las de una incidencia): contorno de tinta con su color por encima, para no perder
+            // cuál es.
             id: LINE_LAYERS.selected, source: LINES_SOURCE, type: 'line',
             filter: selectedFilter([]),
             layout: round,
-            paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 8], [14, 12]), 'line-gap-width': 0, 'line-opacity': 0.9 },
+            paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 8], [14, 12]), 'line-opacity': 0.95 },
+        },
+        {
+            id: LINE_LAYERS.selectedLine, source: LINES_SOURCE, type: 'line',
+            filter: selectedFilter([]),
+            layout: round,
+            paint: { 'line-color': ['concat', '#', ['get', 'color']], 'line-width': zoomWidth([8, 4], [14, 7]) },
         },
         {
             // Una banda ancha e invisible: con el dedo no hay que acertar en una línea de dos píxeles.

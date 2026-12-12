@@ -159,3 +159,15 @@
     border: 3px solid var(--ink);
     border-radius: var(--radius-control);
 }
+
+/* El mapa plegado del móvil se lee como un control, no como un título: borde y fondo de superficie. */
+.foldSummary {
+    padding: 0 var(--space-3);
+    background: var(--surface);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+/* Un bloque de incidencias por gravedad: el más grave abierto y los demás plegados. */
+.section { margin-top: var(--space-1); }
+.section .list { margin-top: var(--space-3); }

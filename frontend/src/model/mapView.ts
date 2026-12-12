@@ -162,11 +162,21 @@ function overlaps(a: ScreenPoint, b: ScreenPoint, box: { width: number, height: 
     return Math.abs(a.x - b.x) < box.width && Math.abs(a.y - b.y) < box.height
 }
 
+/** Un rectángulo de pantalla, en píxeles. */
+export interface Rect {
+    readonly left: number
+    readonly top: number
+    readonly right: number
+    readonly bottom: number
+}
+
 export interface DeclutterOptions {
     /** Lo que ocupa cada placa; por defecto {@link PLATE_BOX}. */
     readonly box?: { readonly width: number, readonly height: number }
     /** La parte de la pantalla que se ve (sin los paneles encima): una placa que cae fuera, o cortada por el borde, se omite. */
-    readonly area?: { readonly left: number, readonly top: number, readonly right: number, readonly bottom: number }
+    readonly area?: Rect
+    /** Zonas de pantalla tapadas por algo que flota encima (una tarjeta): una placa que las toca se omite. */
+    readonly avoid?: readonly Rect[]
 }
 
 /**
@@ -178,7 +188,7 @@ export function declutter(
     plates: readonly Plate[],
     project: (anchor: readonly [number, number]) => ScreenPoint,
     selected: ReadonlySet<number>,
-    { box = PLATE_BOX, area }: DeclutterOptions = {},
+    { box = PLATE_BOX, area, avoid = [] }: DeclutterOptions = {},
 ): Plate[] {
     const rank = (plate: Plate) => (selected.has(plate.lineId) ? 2 : 0) + (plate.mine ? 1 : 0)
     const ordered = [...plates].sort((a, b) => {
@@ -188,10 +198,14 @@ export function declutter(
 
         return (b.severity ? severityRank(b.severity) : -1) - (a.severity ? severityRank(a.severity) : -1) || a.lineId - b.lineId
     })
-    const fits = (at: ScreenPoint) => !area || (
+    const touches = (at: ScreenPoint, zone: Rect) => (
+        at.x + box.width / 2 > zone.left && at.x - box.width / 2 < zone.right
+        && at.y + box.height / 2 > zone.top && at.y - box.height / 2 < zone.bottom
+    )
+    const fits = (at: ScreenPoint) => (!area || (
         at.x - box.width / 2 >= area.left && at.x + box.width / 2 <= area.right
         && at.y - box.height / 2 >= area.top && at.y + box.height / 2 <= area.bottom
-    )
+    )) && !avoid.some(zone => touches(at, zone))
     const placed: { plate: Plate, at: ScreenPoint }[] = []
 
     for (const plate of ordered) {

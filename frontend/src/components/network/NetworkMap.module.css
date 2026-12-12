@@ -33,10 +33,20 @@
 
 .map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 
-/* Una pista breve, abajo y a la derecha del mapa libre (los paneles flotantes tapan lo demás). */
+
+/* El botón de la atribución con la medida de un control. */
+.map :global(.maplibregl-ctrl-attrib-button) {
+    width: var(--target);
+    height: var(--target);
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+/* Una pista breve, arriba y a la derecha del mapa libre (los paneles flotantes tapan lo demás). */
 .hint {
     position: absolute;
-    bottom: var(--space-4);
+    top: var(--space-4);
+    max-width: calc(100% - 2 * var(--space-4));
     margin: 0;
     padding: var(--space-1) var(--space-3);
     background: var(--surface);
@@ -47,10 +57,9 @@
     pointer-events: none;
 }
 
-/* El botón de la atribución con la medida de un control. */
-.map :global(.maplibregl-ctrl-attrib-button) {
-    width: var(--target);
-    height: var(--target);
-    background-repeat: no-repeat;
-    background-position: center;
+/* El foco de la atribución con el mismo anillo de tinta que el resto de controles. */
+.map :global(.maplibregl-ctrl-attrib-button:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+    box-shadow: none;
 }

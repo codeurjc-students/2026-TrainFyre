@@ -22,6 +22,8 @@ interface NetworkStageProps {
     readonly onSelect: (lineIds: readonly number[]) => void
     /** Si el trazado debe pedirse ya: en el móvil, solo cuando el mapa está desplegado. */
     readonly active: boolean
+    /** Los elementos (por su id) que flotan sobre el mapa: las placas no se ponen debajo de ellos. */
+    readonly coveredBy?: readonly string[]
     /** Espacio que tapan los paneles flotantes, para encuadrar sin quedar debajo. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
@@ -30,7 +32,7 @@ interface NetworkStageProps {
  * Lo que ocupa el centro de la pantalla: el mapa real si alguna línea tiene trazado y, si no (o si falla), el
  * esquema generado. Así un mapa sin geometría se ve como siempre y no se inventa nada.
  */
-export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, active, inset }: NetworkStageProps) {
+export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, active, inset, coveredBy }: NetworkStageProps) {
     const drawable = map.lines.some(line => line.hasGeometry)
     const geometry = useGeometry(map.id, active && drawable)
     const diagram = <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mine} neutral={neutral} />
@@ -65,6 +67,7 @@ export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSele
                 selectedIds={selectedIds}
                 onSelect={onSelect}
                 inset={inset}
+                coveredBy={coveredBy}
             />
         </Suspense>
     )

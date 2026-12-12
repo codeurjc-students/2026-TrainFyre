@@ -37,7 +37,7 @@ describe('IncidencePanel', () => {
     it('es un solo aviso con su gravedad en palabras, cuántas líneas toca, hasta cuándo y las placas de cada una', () => {
         render(<IncidencePanel group={group()} selected={false} />)
 
-        const panel = screen.getByRole('article', { name: 'Alta. Manifestación' })
+        const panel = screen.getByRole('article', { name: 'Alta. Manifestación. 2 líneas' })
 
         expect(within(panel).getByRole('heading', { name: /Alta\. Manifestación/ })).toBeInTheDocument()
         expect(within(panel).getByText('2 líneas afectadas')).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe('IncidencePanel', () => {
     it('con una sola línea dice su recorrido; un aviso instantáneo no dice hasta cuándo', () => {
         render(<IncidencePanel group={group([line(1)], 'PT0S')} selected />)
 
-        expect(screen.getByText(/1 línea afectada · /)).toBeInTheDocument()
+        expect(screen.getByText('Norte - Sur')).toBeInTheDocument()
         expect(screen.queryByText(/Hasta las/)).not.toBeInTheDocument()
         expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
     })
@@ -122,5 +122,31 @@ describe('useRightInset', () => {
         vi.stubGlobal('ResizeObserver', undefined)
 
         expect(renderHook(() => useRightInset('panel', true)).result.current.right).toBe(440)
+    })
+})
+
+describe('IncidencePanel: nombres y variante compacta', () => {
+    it('el nombre accesible incluye la línea o cuántas son, para que dos avisos con el mismo título se distingan', () => {
+        render(<><IncidencePanel group={group([line(1)])} selected={false} /><IncidencePanel group={group([line(2)])} selected={false} /><IncidencePanel group={group()} selected={false} /></>)
+
+        expect(screen.getByRole('article', { name: 'Alta. Manifestación. Línea L1' })).toBeInTheDocument()
+        expect(screen.getByRole('article', { name: 'Alta. Manifestación. Línea L2' })).toBeInTheDocument()
+        expect(screen.getByRole('article', { name: 'Alta. Manifestación. 2 líneas' })).toBeInTheDocument()
+    })
+
+    it('los textos para lectores dicen "la línea L1" o "las 2 líneas" y no llevan dos puntos sueltos', async () => {
+        render(<><IncidencePanel group={group([line(1, true)])} selected={false} onLocate={vi.fn()} /><IncidencePanel group={group()} selected={false} onLocate={vi.fn()} /></>)
+
+        expect(screen.getByRole('button', { name: 'Ver en el mapa la línea L1' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Ver en el mapa las 2 líneas de esta incidencia' })).toBeInTheDocument()
+        expect(screen.getAllByRole('link', { name: 'Ver incidencia Manifestación' })).toHaveLength(2)
+    })
+
+    it('una sola línea usa la variante compacta y varias, la larga', () => {
+        const { container } = render(<><IncidencePanel group={group([line(1)])} selected={false} /><IncidencePanel group={group()} selected={false} /></>)
+        const [single, several] = Array.from(container.querySelectorAll('article'))
+
+        expect(single.className).toMatch(/compact/)
+        expect(several.className).not.toMatch(/compact/)
     })
 })

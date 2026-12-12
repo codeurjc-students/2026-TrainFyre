@@ -96,3 +96,13 @@ describe('resaltado al pasar el puntero', () => {
         expect(ids.indexOf(LINE_LAYERS.hover)).toBeLessThan(ids.indexOf(LINE_LAYERS.selected))
     })
 })
+
+describe('línea elegida', () => {
+    it('tiene un contorno de tinta y, encima, su color, para no perder cuál es', () => {
+        const ids = lineLayers().map(layer => layer.id)
+        const color = lineLayers().find(layer => layer.id === LINE_LAYERS.selectedLine)
+
+        expect(ids.indexOf(LINE_LAYERS.selectedLine)).toBe(ids.indexOf(LINE_LAYERS.selected) + 1)
+        expect(color).toMatchObject({ paint: { 'line-color': ['concat', '#', ['get', 'color']] } })
+    })
+})

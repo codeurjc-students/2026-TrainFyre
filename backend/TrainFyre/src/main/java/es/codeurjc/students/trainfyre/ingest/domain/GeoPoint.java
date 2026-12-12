@@ -9,4 +9,18 @@ import org.jmolecules.ddd.annotation.ValueObject;
  */
 @ValueObject
 public record GeoPoint(double latitude, double longitude) {
+
+    private static final double MAX_LATITUDE = 90;
+    private static final double MAX_LONGITUDE = 180;
+
+    public GeoPoint {
+        requireWithin(latitude, MAX_LATITUDE, "latitude");
+        requireWithin(longitude, MAX_LONGITUDE, "longitude");
+    }
+
+    private static void requireWithin(double degrees, double limit, String name) {
+        if (!(Math.abs(degrees) <= limit)) {
+            throw new IllegalArgumentException(name + " should be a number between -" + limit + " and " + limit);
+        }
+    }
 }

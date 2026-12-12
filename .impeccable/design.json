@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T20:09:09.449Z",
+  "generatedAt": "2026-12-12T20:30:28.934Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -382,6 +382,21 @@
         "name": "The Own Ground Rule",
         "body": "The base map is served by the product itself (PMTiles under /basemap), has no text labels and no fonts, and nothing in the page asks a third party for anything. Its attribution to OpenStreetMap and Protomaps is always visible.",
         "section": "components"
+      },
+      {
+        "name": "The Severity Blocks Rule",
+        "body": "Incident panels are listed in blocks by severity, each titled with its word and count (\"Moderada (17)\"); the most severe block is open and the others fold, and a block opens by itself when a line chosen on the map is inside it.",
+        "section": "components"
+      },
+      {
+        "name": "The Compact Single Line Rule",
+        "body": "An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with \"Ver incidencia\" and \"Ver en el mapa\"; it takes about half the height of the long panel.",
+        "section": "components"
+      },
+      {
+        "name": "The Phone Opens The Map Rule",
+        "body": "Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and \"Ver en el mapa\" on any panel unfolds it and scrolls to it.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -411,7 +426,9 @@
       "Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.",
       "Don't ask a third party for map tiles, fonts or icons; the base map is served by the product.",
       "Don't dock a fixed column beside the map; panels float over it and size to their content.",
-      "Don't repeat one incident as many identical panels."
+      "Don't repeat one incident as many identical panels.",
+      "Don't list every incident open: fold the less severe blocks.",
+      "Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark."
     ]
   }
 }

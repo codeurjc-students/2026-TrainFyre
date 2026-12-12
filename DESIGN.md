@@ -166,6 +166,9 @@ Rules:
 - The Code On The Map Rule. A line on the map is named by its code plate, never by colour alone; plates that would overlap or fall under a floating panel are dropped by priority (chosen, the rider's, most severe) and a hint says that zooming shows more.
 - The One Incident One Panel Rule. An incident that touches many lines is one sign panel with the plates of its lines, not one panel per line; the rider's own lines keep a panel each.
 - The Own Ground Rule. The base map is served by the product itself (PMTiles under /basemap), has no text labels and no fonts, and nothing in the page asks a third party for anything. Its attribution to OpenStreetMap and Protomaps is always visible.
+- The Severity Blocks Rule. Incident panels are listed in blocks by severity, each titled with its word and count ("Moderada (17)"); the most severe block is open and the others fold, and a block opens by itself when a line chosen on the map is inside it.
+- The Compact Single Line Rule. An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with "Ver incidencia" and "Ver en el mapa"; it takes about half the height of the long panel.
+- The Phone Opens The Map Rule. Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and "Ver en el mapa" on any panel unfolds it and scrolls to it.
 - The Typed Name Rule. Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.
 Don't:
 - Don't use shadows.
@@ -176,7 +179,8 @@ Don't:
 - Don't draw crossing lanes or invent stops in the diagram.
 - Don't ask a third party for map tiles, fonts or icons; the base map is served by the product.
 - Don't dock a fixed column beside the map; panels float over it and size to their content.
-- Don't repeat one incident as many identical panels.
+- Don't repeat one incident as many identical panels, and don't list every incident open: fold the less severe blocks.
+- Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark.
 - Don't use the text face for line codes or headings.
 - Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 Do:

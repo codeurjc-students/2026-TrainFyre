@@ -6,13 +6,17 @@ import es.codeurjc.students.trainfyre.network.application.port.in.CreateTranspor
 import es.codeurjc.students.trainfyre.network.application.port.in.DeleteTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllTransportMapsSlicedUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.ClearMapBoundsUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.UpdateMapBoundsUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.DeleteTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetTransportMapQuery;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.CreateTransportMapRequest;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.MapBoundsRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.MapMetadataRequest;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.LineFeatureCollectionResponse;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.TransportMapResponse;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.TransportMapSummaryResponse;
 import jakarta.validation.Valid;
@@ -52,6 +56,10 @@ public class TransportMapController {
 
     static final String BY_ID = "/{mapId}";
     static final String BY_SOURCE = "/sources/{provider}/{externalId}";
+    static final String GEOMETRY = "/geometry";
+    static final String GEO_JSON = "application/geo+json";
+
+    private static final String BOUNDS = "/bounds";
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 100;
@@ -61,6 +69,8 @@ public class TransportMapController {
     private final GetAllTransportMapsSlicedUseCase getAllTransportMapsSlicedUseCase;
     private final UpdateTransportMapUseCase updateTransportMapUseCase;
     private final DeleteTransportMapUseCase deleteTransportMapUseCase;
+    private final UpdateMapBoundsUseCase updateMapBoundsUseCase;
+    private final ClearMapBoundsUseCase clearMapBoundsUseCase;
     private final Clock clock;
 
     @PostMapping
@@ -108,6 +118,33 @@ public class TransportMapController {
             @PathVariable(required = false) String provider,
             @PathVariable(required = false) String externalId) {
         deleteTransportMapUseCase.execute(new DeleteTransportMapCommand(WebRefs.map(mapId, provider, externalId)));
+    }
+
+    @PutMapping({BY_ID + BOUNDS, BY_SOURCE + BOUNDS})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateBounds(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId,
+            @Valid @RequestBody MapBoundsRequest request) {
+        throw new UnsupportedOperationException();
+    }
+
+    @DeleteMapping({BY_ID + BOUNDS, BY_SOURCE + BOUNDS})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearBounds(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId) {
+        throw new UnsupportedOperationException();
+    }
+
+    @GetMapping(value = {BY_ID + GEOMETRY, BY_SOURCE + GEOMETRY}, produces = GEO_JSON)
+    public LineFeatureCollectionResponse getGeometry(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId) {
+        throw new UnsupportedOperationException();
     }
 
     private Instant now() {

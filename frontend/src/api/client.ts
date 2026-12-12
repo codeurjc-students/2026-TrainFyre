@@ -8,6 +8,7 @@ import type {
     Created,
     Incidence,
     IncidenceDetails,
+    LineFeatureCollection,
     Page,
     Slice,
     TransportMap,
@@ -245,4 +246,20 @@ export async function loadIncidence(
     if (!result) throw new ApiError(404, 'La incidencia no existe o ya no está disponible.')
 
     return result
+}
+
+const GEO_JSON = 'application/geo+json'
+
+/** El trazado real de las líneas de un mapa (solo las que lo tienen), como GeoJSON. Lectura pública. */
+export async function loadGeometry(id: string, signal: AbortSignal): Promise<LineFeatureCollection> {
+    const collection = await request<LineFeatureCollection>(
+        `${MAPS_PATH}/${encode(id)}/geometry`,
+        { signal, public: true, accept: GEO_JSON },
+    )
+
+    if (collection?.type !== 'FeatureCollection' || !Array.isArray(collection.features)) {
+        throw new Error('La API devolvió un trazado no válido.')
+    }
+
+    return collection
 }

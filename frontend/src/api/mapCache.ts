@@ -1,6 +1,6 @@
-import { loadMap, loadMapBySource, loadMapSummaryPage } from './client'
+import { loadGeometry, loadMap, loadMapBySource, loadMapSummaryPage } from './client'
 
-import type { NetworkLine, TransportMap, TransportMapSummary } from '../model'
+import type { LineFeatureCollection, NetworkLine, TransportMap, TransportMapSummary } from '../model'
 
 /** Cuánto vive en memoria lo que se descarga de un mapa antes de volver a pedirlo. */
 export const CACHE_TTL_MS = 10 * 60_000
@@ -33,6 +33,7 @@ const EMPTY_CATALOG: Catalog = { maps: [], nextPage: 0, complete: false, expires
 let generation = 0
 let version = 0
 let maps = new Map<string, Entry<TransportMap>>()
+let geometries = new Map<string, Entry<LineFeatureCollection>>()
 let sources = new Map<string, Entry<string>>()
 let linesById = new Map<number, Entry<CachedLine>>()
 let linesBySource = new Map<string, Entry<CachedLine>>()
@@ -68,6 +69,7 @@ export function mapCacheVersion(): number {
 export function clearMapCache(): void {
     generation++
     maps = new Map()
+    geometries = new Map()
     sources = new Map()
     linesById = new Map()
     linesBySource = new Map()
@@ -284,4 +286,26 @@ async function scanLines(pending: Set<number>, visited: Set<string>): Promise<vo
     for (const id of pending) if (cachedLine(id)) pending.delete(id)
 
     return scanLines(pending, visited)
+}
+
+/** El trazado de un mapa si está en memoria y no ha caducado. */
+export function cachedGeometry(id: string): LineFeatureCollection | undefined {
+    return alive(geometries.get(id))
+}
+
+/** El trazado de un mapa: de la caché si lo tiene y, si no, se descarga una vez (puede pesar más de 1 MB) y se guarda. */
+export function getGeometry(id: string): Promise<LineFeatureCollection> {
+    const hit = cachedGeometry(id)
+
+    if (hit) return Promise.resolve(hit)
+
+    const startedIn = generation
+
+    return shared(`geometry:${id}`, async () => {
+        const collection = await loadGeometry(id, NEVER_ABORTED)
+
+        if (startedIn === generation) geometries.set(id, { value: collection, expires: Date.now() + CACHE_TTL_MS })
+
+        return collection
+    })
 }

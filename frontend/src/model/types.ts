@@ -100,6 +100,8 @@ export interface NetworkLine {
     /** Seis dígitos hexadecimales en mayúsculas, sin `#`. */
     color: string
     textColor: string
+    /** Si la línea tiene trazado real en `/geometry`. */
+    hasGeometry?: boolean
 }
 
 export interface TransportMapSummary {
@@ -111,6 +113,8 @@ export interface TransportMapSummary {
     country: string
     website: string | null
     lastUpdatedAt: string
+    /** Los límites que enmarcan el mapa, si el proveedor los conoce. */
+    bounds?: MapBounds | null
 }
 
 export interface TransportMap extends TransportMapSummary {
@@ -121,4 +125,38 @@ export interface Slice<T> {
     content: T[]
     page: number
     hasNext: boolean
+}
+
+/** El rectángulo que enmarca un mapa, en grados; cada borde lleva su nombre para no confundir las esquinas. */
+export interface MapBounds {
+    south: number
+    west: number
+    north: number
+    east: number
+}
+
+/** Un trazado: pares `[longitud, latitud]`, como en GeoJSON. */
+export type GeoPath = [number, number][]
+
+export interface LineFeatureProperties {
+    lineId: number
+    externalId: string
+    shortName: string
+    longName: string
+    type: LineType
+    color: string
+    textColor: string
+}
+
+export interface LineFeature {
+    type: 'Feature'
+    id: number
+    properties: LineFeatureProperties
+    geometry: { type: 'MultiLineString'; coordinates: GeoPath[] }
+}
+
+/** Las líneas de un mapa que tienen trazado, como GeoJSON. */
+export interface LineFeatureCollection {
+    type: 'FeatureCollection'
+    features: LineFeature[]
 }

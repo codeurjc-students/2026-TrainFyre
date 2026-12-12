@@ -200,16 +200,56 @@ public class TransportMap {
         this.lastUpdatedAt = now;
     }
 
+    /**
+     * Removes the {@link MapBounds} that frame the map and sets {@code now} as the last update. A map that has
+     * none is left as it is, with its last update too, so clearing is idempotent.
+     *
+     * @throws NullPointerException if {@code now} is {@code null}
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     */
     public void clearBounds(Instant now) {
-        throw new UnsupportedOperationException();
+        requireNotBeforeLastUpdate(now);
+
+        if (mapBounds != null) {
+            this.mapBounds = null;
+            this.lastUpdatedAt = now;
+        }
     }
 
+    /**
+     * Removes the geometry of the line with the given {@link LineId} and sets {@code now} as the last update. A
+     * line that has none is left as it is, with the last update of the map too, so clearing is idempotent.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     * @throws LineNotFoundException if the map has no line with that id
+     */
     public void clearLineGeometry(LineId lineId, Instant now) {
-        throw new UnsupportedOperationException();
+        requireNotBeforeLastUpdate(now);
+
+        clearGeometry(findLine(lineId), now);
     }
 
+    /**
+     * Removes the geometry of the line with the given external id, which is stripped and case sensitive, and
+     * sets {@code now} as the last update. A line that has none is left as it is, with the last update of the
+     * map too, so clearing is idempotent.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code externalId} is empty or blank
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     * @throws LineNotFoundException if the map has no line with that external id
+     */
     public void clearLineGeometry(String externalId, Instant now) {
-        throw new UnsupportedOperationException();
+        requireNotBeforeLastUpdate(now);
+
+        clearGeometry(findLine(externalId), now);
+    }
+
+    private void clearGeometry(Line line, Instant now) {
+        if (line.clearGeometry()) {
+            this.lastUpdatedAt = now;
+        }
     }
 
     /**

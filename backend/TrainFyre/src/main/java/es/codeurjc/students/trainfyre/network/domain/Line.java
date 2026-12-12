@@ -102,6 +102,18 @@ public final class Line {
     }
 
     /**
+     * Removes the geometry. It is package-private on purpose, like {@link #update(LineChanges)}: only
+     * {@link TransportMap} may call it.
+     *
+     * @return whether the line had a geometry
+     */
+    boolean clearGeometry() {
+        boolean hadGeometry = geometry != null;
+        geometry = null;
+        return hadGeometry;
+    }
+
+    /**
      * Applies the components of the changes that are not {@code null}. It is package-private on purpose:
      * only {@link TransportMap} may call it, which {@code LineEncapsulationArchitectureTest} enforces.
      *

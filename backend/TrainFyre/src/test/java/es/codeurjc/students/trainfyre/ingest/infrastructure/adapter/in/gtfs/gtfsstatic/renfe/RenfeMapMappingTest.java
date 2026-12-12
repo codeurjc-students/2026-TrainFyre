@@ -1,7 +1,11 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.renfe;
 
+import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
+import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
+import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
+import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
@@ -14,6 +18,7 @@ import org.springframework.context.annotation.Profile;
 import java.net.URI;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -93,5 +98,51 @@ class RenfeMapMappingTest {
         assertThat(profile).isNotNull();
         assertThat(profile.value()).containsExactly("dev");
         assertThat(RenfeMapMapping.class).hasAnnotation(PrimaryAdapter.class);
+    }
+
+    private static final GeoPoint SOUTH_WEST = new GeoPoint(40.000, -3.100);
+    private static final GeoPoint MIDDLE = new GeoPoint(40.001, -3.100);
+    private static final GeoPoint NORTH = new GeoPoint(40.002, -3.100);
+    private static final GeoPoint EAST = new GeoPoint(40.001, -3.000);
+    private static final LinePath STRAIGHT = new LinePath(List.of(SOUTH_WEST, MIDDLE, NORTH));
+    private static final LinePath SIDE = new LinePath(List.of(SOUTH_WEST, EAST));
+    private static final LinePath FAR = new LinePath(List.of(new GeoPoint(41.0, -4.0), new GeoPoint(41.1, -4.1)));
+
+    private static GtfsStaticFeed feedWith(Map<String, LineGeometry> geometries, GtfsRoute... routes) {
+        return new GtfsStaticFeed(List.of(routes), geometries);
+    }
+
+    @Test
+    void shouldAskForTheGeometryOfTheFeedBecauseRenfePublishesTheShapesOfItsLines() {
+        assertThat(mapping.readsGeometry()).isTrue();
+    }
+
+    @Test
+    void shouldJoinTheSimplifiedPathsOfEveryRouteOfALineAndLeaveNoneToTheLinesWithoutShapes() {
+        GtfsStaticFeed feed = feedWith(Map.of(
+                "10T0011C4", new LineGeometry(List.of(STRAIGHT)),
+                "10T0013C4a", new LineGeometry(List.of(STRAIGHT, SIDE))), C1, C4, C4A);
+
+        List<ReportedLine> lines = mapping.toReports(feed).getFirst().lines();
+
+        assertThat(lines).extracting(ReportedLine::externalId).containsExactly("C1", "C4");
+        assertThat(lines.getFirst().geometry()).isNull();
+        assertThat(lines.getLast().geometry()).isEqualTo(new LineGeometry(List.of(new LinePath(List.of(SOUTH_WEST, NORTH)), SIDE)));
+    }
+
+    @Test
+    void shouldIgnoreTheShapesOfOtherNucleiAndBoundTheMapByTheMadridLinesOnly() {
+        GtfsStaticFeed feed = feedWith(Map.of(
+                "10T0011C4", new LineGeometry(List.of(SIDE)),
+                "51T0001R1", new LineGeometry(List.of(FAR))), C4, BARCELONA_R1);
+
+        NetworkMapReported report = mapping.toReports(feed).getFirst();
+
+        assertThat(report.bounds()).isEqualTo(new MapBounds(SOUTH_WEST, EAST));
+    }
+
+    @Test
+    void shouldReportNoBoundsWhenNoLineHasShapes() {
+        assertThat(mapping.toReports(feedWith(Map.of(), C1)).getFirst().bounds()).isNull();
     }
 }

@@ -50,10 +50,11 @@ public class TransportMap {
     private final Map<LineId, Line> lines = new HashMap<>();
     private final Map<String, Line> linesByExternalId = new HashMap<>();
 
-    private TransportMap(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt) {
+    private TransportMap(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt) {
         this.id = id;
         this.version = version;
         this.mapMetadata = mapMetadata;
+        this.mapBounds = mapBounds;
         this.lastUpdatedAt = lastUpdatedAt;
     }
 
@@ -75,7 +76,18 @@ public class TransportMap {
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
     public static TransportMap createTransportMap(MapMetadata mapMetadata, Collection<Line> lines, Instant now) {
-        return build(MapId.generate(), null, mapMetadata, now, lines);
+        return createTransportMap(mapMetadata, null, lines, now);
+    }
+
+    /**
+     * Creates a map like {@link #createTransportMap(MapMetadata, Collection, Instant)} that also has the
+     * {@link MapBounds} that frame it, which are optional.
+     *
+     * @throws NullPointerException if any argument but {@code mapBounds}, or any line, is {@code null}
+     * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
+     */
+    public static TransportMap createTransportMap(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> lines, Instant now) {
+        return build(MapId.generate(), null, mapMetadata, mapBounds, now, lines);
     }
 
     /**
@@ -87,11 +99,23 @@ public class TransportMap {
      * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
      */
     public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+        return reconstitute(id, version, mapMetadata, null, lastUpdatedAt, lines);
+    }
+
+    /**
+     * Rebuilds a persisted map like {@link #reconstitute(MapId, Long, MapMetadata, Instant, Collection)} that
+     * also has the {@link MapBounds} that frame it, which are optional.
+     *
+     * @throws NullPointerException if any argument but {@code mapBounds}, or any line, is {@code null}
+     * @throws IllegalArgumentException if any line has no id
+     * @throws DuplicateLineException if two lines have the same external id or the same {@link LineId}
+     */
+    public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
         lines.forEach(TransportMap::requirePersisted);
 
-        return build(id, version, mapMetadata, lastUpdatedAt, lines);
+        return build(id, version, mapMetadata, mapBounds, lastUpdatedAt, lines);
     }
 
     /**
@@ -155,6 +179,21 @@ public class TransportMap {
         requireNotBeforeLastUpdate(now);
 
         this.mapMetadata = mapMetadata;
+        this.lastUpdatedAt = now;
+    }
+
+    /**
+     * Replaces the {@link MapBounds} that frame the map, or gives them to a map that had none, and sets {@code now}
+     * as the last update.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     */
+    public void updateBounds(MapBounds mapBounds, Instant now) {
+        Objects.requireNonNull(mapBounds, "map bounds should not be null");
+        requireNotBeforeLastUpdate(now);
+
+        this.mapBounds = mapBounds;
         this.lastUpdatedAt = now;
     }
 
@@ -255,23 +294,22 @@ public class TransportMap {
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws DuplicateLineException if two reported lines have the same external id
      */
-    public boolean synchronizeWith(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> reportedLines, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public void updateBounds(MapBounds mapBounds, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public static TransportMap createTransportMap(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> lines, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
-        throw new UnsupportedOperationException();
-    }
-
     public boolean synchronizeWith(MapMetadata mapMetadata, Collection<Line> reportedLines, Instant now) {
+        return synchronizeWith(mapMetadata, null, reportedLines, now);
+    }
+
+    /**
+     * Makes the map match what its provider reports, like {@link #synchronizeWith(MapMetadata, Collection, Instant)},
+     * and also the bounds that frame it and the geometry of its lines. A report with no bounds, or with a line
+     * that has no geometry, means that the provider has no information and not that it must be erased, so the
+     * stored ones are kept; the ones it gives replace the stored ones if they differ.
+     *
+     * @return whether anything changed
+     * @throws NullPointerException if any argument but {@code mapBounds}, or any line, is {@code null}
+     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
+     * @throws DuplicateLineException if two reported lines have the same external id
+     */
+    public boolean synchronizeWith(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> reportedLines, Instant now) {
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
         Objects.requireNonNull(reportedLines, "reported lines should not be null");
         requireNotBeforeLastUpdate(now);
@@ -280,6 +318,10 @@ public class TransportMap {
 
         boolean changed = !this.mapMetadata.equals(mapMetadata);
         this.mapMetadata = mapMetadata;
+        if (mapBounds != null && !mapBounds.equals(this.mapBounds)) {
+            this.mapBounds = mapBounds;
+            changed = true;
+        }
         for (Line line : reported) {
             changed |= synchronizeLine(line);
         }
@@ -289,13 +331,13 @@ public class TransportMap {
         return changed;
     }
 
-    private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, Instant lastUpdatedAt, Collection<Line> lines) {
+    private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
         Objects.requireNonNull(lastUpdatedAt, "last updated at should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
 
-        TransportMap map = new TransportMap(id, version, mapMetadata, lastUpdatedAt);
+        TransportMap map = new TransportMap(id, version, mapMetadata, mapBounds, lastUpdatedAt);
         lines.forEach(map::index);
         return map;
     }
@@ -313,23 +355,25 @@ public class TransportMap {
     private boolean synchronizeLine(Line reported) {
         Line stored = linesByExternalId.get(reported.getExternalId());
         if (stored == null) {
-            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors()));
+            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors(), reported.getGeometry()));
             return true;
         }
 
         LineName name = differing(stored.getName(), reported.getName());
         LineType type = differing(stored.getType(), reported.getType());
         LineColors colors = differing(stored.getColors(), reported.getColors());
-        if (name == null && type == null && colors == null) {
+        LineGeometry geometry = reported.getGeometry() == null ? null : differing(stored.getGeometry(), reported.getGeometry());
+        if (name == null && type == null && colors == null && geometry == null) {
             return false;
         }
 
-        stored.update(new LineChanges(name, type, colors));
+        stored.update(new LineChanges(name, type, colors, geometry));
         return true;
     }
 
+    /** The reported value if it differs from the stored one, which may be absent, and {@code null} if they are the same. */
     private static <T> T differing(T stored, T reported) {
-        return stored.equals(reported) ? null : reported;
+        return reported.equals(stored) ? null : reported;
     }
 
     private static void requirePersisted(Line line) {

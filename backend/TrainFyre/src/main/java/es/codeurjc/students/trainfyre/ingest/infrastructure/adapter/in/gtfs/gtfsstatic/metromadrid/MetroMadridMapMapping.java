@@ -1,13 +1,11 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.metromadrid;
 
-import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
-import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GeometrySimplifier;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsGeometry;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapMapping;
@@ -21,8 +19,6 @@ import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 
 /**
@@ -83,7 +79,7 @@ public class MetroMadridMapMapping implements GtfsStaticMapMapping {
         if (linesByCode.isEmpty()) return List.of();
 
         List<ReportedLine> lines = List.copyOf(linesByCode.values());
-        return List.of(new NetworkMapReported(PROVIDER, MAP_EXTERNAL_ID, DESCRIPTION, boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
     }
 
     /** {@code L1} for the short name {@code 1}, the short name as it is for {@code R} or {@code ML1}, the route id with none. */
@@ -95,33 +91,8 @@ public class MetroMadridMapMapping implements GtfsStaticMapMapping {
 
     private static ReportedLine lineOf(String code, GtfsRoute route, GtfsStaticFeed feed) {
         ReportedLine standard = route.toLine();
-
-        LineGeometry shapes = feed.geometryOf(route.routeId());
-        LineGeometry geometry = shapes == null ? null : GeometrySimplifier.simplify(shapes, SIMPLIFICATION_TOLERANCE_METERS);
+        LineGeometry geometry = GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS);
 
         return new ReportedLine(code, new LineName(code, route.longName()), standard.mode(), standard.colors(), geometry);
-    }
-
-    /** The smallest rectangle that contains every point of the geometries, none if no line has one. */
-    private static MapBounds boundsOf(List<ReportedLine> lines) {
-        List<GeoPoint> points = lines.stream()
-                .map(ReportedLine::geometry)
-                .filter(Objects::nonNull)
-                .flatMap(geometry -> geometry.paths().stream())
-                .flatMap(path -> path.points().stream())
-                .toList();
-        if (points.isEmpty()) return null;
-
-        return new MapBounds(
-                new GeoPoint(minOf(points, GeoPoint::latitude), minOf(points, GeoPoint::longitude)),
-                new GeoPoint(maxOf(points, GeoPoint::latitude), maxOf(points, GeoPoint::longitude)));
-    }
-
-    private static double minOf(List<GeoPoint> points, ToDoubleFunction<GeoPoint> coordinate) {
-        return points.stream().mapToDouble(coordinate).min().orElseThrow();
-    }
-
-    private static double maxOf(List<GeoPoint> points, ToDoubleFunction<GeoPoint> coordinate) {
-        return points.stream().mapToDouble(coordinate).max().orElseThrow();
     }
 }

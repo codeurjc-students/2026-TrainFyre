@@ -23,6 +23,9 @@ import java.util.Set;
  * external id, which is always present. Both are unique within the map, and the map indexes its lines by
  * each of them. Lines can only be modified through this class.
  * <p>
+ * The map may also have {@link MapBounds}, the rectangle that frames it, which is optional and
+ * {@link #getMapBounds()} returns {@code null} when the map has none.
+ * <p>
  * The {@code version} is the optimistic locking token of the persistence: it is {@code null} until the map
  * is persisted, it is not part of the equality and no operation of the map changes it.
  * <p>
@@ -287,7 +290,9 @@ public class TransportMap {
      * by external id and keep their ids. The ids of the reported lines are ignored. The lines that the report
      * does not mention are kept, because the provider may omit a line for a while and the subscriptions refer
      * to lines by id. Only if something changed, {@code now} becomes the last update. The input is checked
-     * before anything changes, so a rejected call leaves the map unchanged.
+     * before anything changes, so a rejected call leaves the map unchanged. It reports no bounds, so the ones
+     * of the map are kept, and the geometry of the lines follows the rule of
+     * {@link #synchronizeWith(MapMetadata, MapBounds, Collection, Instant)}.
      *
      * @return whether anything changed
      * @throws NullPointerException if any argument, or any line, is {@code null}

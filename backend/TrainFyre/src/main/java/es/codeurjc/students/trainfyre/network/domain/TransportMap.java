@@ -44,6 +44,8 @@ public class TransportMap {
     @Getter
     private MapMetadata mapMetadata;
     @Getter
+    private MapBounds mapBounds;
+    @Getter
     private Instant lastUpdatedAt;
     private final Map<LineId, Line> lines = new HashMap<>();
     private final Map<String, Line> linesByExternalId = new HashMap<>();
@@ -253,6 +255,22 @@ public class TransportMap {
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws DuplicateLineException if two reported lines have the same external id
      */
+    public boolean synchronizeWith(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> reportedLines, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void updateBounds(MapBounds mapBounds, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static TransportMap createTransportMap(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> lines, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public static TransportMap reconstitute(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
+        throw new UnsupportedOperationException();
+    }
+
     public boolean synchronizeWith(MapMetadata mapMetadata, Collection<Line> reportedLines, Instant now) {
         Objects.requireNonNull(mapMetadata, "map metadata should not be null");
         Objects.requireNonNull(reportedLines, "reported lines should not be null");

@@ -27,6 +27,8 @@ class TransportMapSynchronizationTest {
     private static final LineName NAME_44 = new LineName("44", "Cibeles - Hortaleza");
     private static final LineColors BLUE = new LineColors(new HexColor("0178BC"), new HexColor("FFFFFF"));
     private static final LineColors GREEN = new LineColors(new HexColor("00FF00"), new HexColor("000000"));
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.2, -3.9), new GeoPoint(40.6, -3.5));
+    private static final MapBounds OTHER_BOUNDS = new MapBounds(new GeoPoint(40.0, -4.0), new GeoPoint(41.0, -3.0));
 
     private static Line stored(long id, String externalId, LineName name) {
         return Line.reconstitute(new LineId(id), externalId, name, LineType.BUS, BLUE);
@@ -160,6 +162,132 @@ class TransportMapSynchronizationTest {
         assertThat(map.linesByExternalId()).hasSize(2);
         assertThat(map.getLastUpdatedAt()).isEqualTo(STORED_AT);
     }
+
+    private static LineGeometry geometry(double latitude) {
+        return new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(latitude, -3.0), new GeoPoint(latitude + 0.1, -3.1)))));
+    }
+
+    private static Line storedWithGeometry(long id, String externalId, LineName name, LineGeometry geometry) {
+        return Line.reconstitute(new LineId(id), externalId, name, LineType.BUS, BLUE, geometry);
+    }
+
+    private static Line reportedWithGeometry(String externalId, LineName name, LineGeometry geometry) {
+        return Line.createLine(externalId, name, LineType.BUS, BLUE, geometry);
+    }
+
+    private static TransportMap storedMapWith(MapBounds bounds, Line... lines) {
+        return TransportMap.reconstitute(new MapId(UUID.randomUUID()), 4L, METADATA, bounds, STORED_AT, List.of(lines));
+    }
+    @Test
+    void shouldSetTheReportedBoundsAndTheLastUpdateWhenTheMapHadNone() {
+        TransportMap map = storedMapWith(null, stored(1L, "027", NAME_27));
+
+        boolean changed = map.synchronizeWith(METADATA, BOUNDS, List.of(reported("027", NAME_27)), NOW);
+
+        assertThat(changed).isTrue();
+        assertThat(map.getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldReplaceTheBoundsWhenTheReportedOnesDiffer() {
+        TransportMap map = storedMapWith(BOUNDS, stored(1L, "027", NAME_27));
+
+        boolean changed = map.synchronizeWith(METADATA, OTHER_BOUNDS, List.of(reported("027", NAME_27)), NOW);
+
+        assertThat(changed).isTrue();
+        assertThat(map.getMapBounds()).isEqualTo(OTHER_BOUNDS);
+        assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldReturnFalseWhenTheReportedBoundsAreTheStoredOnes() {
+        TransportMap map = storedMapWith(BOUNDS, stored(1L, "027", NAME_27));
+
+        assertThat(map.synchronizeWith(METADATA, BOUNDS, List.of(reported("027", NAME_27)), NOW)).isFalse();
+        assertThat(map.getLastUpdatedAt()).isEqualTo(STORED_AT);
+    }
+
+    @Test
+    void shouldKeepTheStoredBoundsWhenTheReportHasNone() {
+        TransportMap map = storedMapWith(BOUNDS, stored(1L, "027", NAME_27));
+
+        boolean changed = map.synchronizeWith(METADATA, null, List.of(reported("027", NAME_27)), NOW);
+
+        assertThat(changed).isFalse();
+        assertThat(map.getMapBounds()).isEqualTo(BOUNDS);
+        assertThat(map.getLastUpdatedAt()).isEqualTo(STORED_AT);
+    }
+
+    @Test
+    void shouldAddTheReportedLineWithItsGeometry() {
+        TransportMap map = storedMapWith(null, stored(1L, "027", NAME_27));
+
+        boolean changed = map.synchronizeWith(METADATA, null,
+                List.of(reported("027", NAME_27), reportedWithGeometry("N1", NAME_44, geometry(40.0))), NOW);
+
+        assertThat(changed).isTrue();
+        assertThat(map.findLine("N1").getGeometry()).isEqualTo(geometry(40.0));
+    }
+
+    @Test
+    void shouldGiveTheReportedGeometryToTheLineThatHadNoneKeepingItsId() {
+        TransportMap map = storedMapWith(null, stored(1L, "027", NAME_27));
+
+        boolean changed = map.synchronizeWith(METADATA, null, List.of(reportedWithGeometry("027", NAME_27, geometry(40.0))), NOW);
+
+        assertThat(changed).isTrue();
+        assertThat(map.findLine("027").getGeometry()).isEqualTo(geometry(40.0));
+        assertThat(map.findLine("027").getId()).isEqualTo(new LineId(1L));
+        assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldReplaceTheGeometryOfTheLineWhenTheReportedOneDiffers() {
+        TransportMap map = storedMapWith(null, storedWithGeometry(1L, "027", NAME_27, geometry(40.0)));
+
+        boolean changed = map.synchronizeWith(METADATA, null, List.of(reportedWithGeometry("027", NAME_27, geometry(41.0))), NOW);
+
+        assertThat(changed).isTrue();
+        assertThat(map.findLine("027").getGeometry()).isEqualTo(geometry(41.0));
+    }
+
+    @Test
+    void shouldReturnFalseWhenTheReportedGeometryIsTheStoredOne() {
+        TransportMap map = storedMapWith(null, storedWithGeometry(1L, "027", NAME_27, geometry(40.0)));
+
+        assertThat(map.synchronizeWith(METADATA, null, List.of(reportedWithGeometry("027", NAME_27, geometry(40.0))), NOW)).isFalse();
+        assertThat(map.getLastUpdatedAt()).isEqualTo(STORED_AT);
+    }
+
+    @Test
+    void shouldKeepTheStoredGeometryWhenTheReportedLineHasNone() {
+        TransportMap map = storedMapWith(null, storedWithGeometry(1L, "027", NAME_27, geometry(40.0)));
+
+        boolean changed = map.synchronizeWith(METADATA, null, List.of(reported("027", NAME_27)), NOW);
+
+        assertThat(changed).isFalse();
+        assertThat(map.findLine("027").getGeometry()).isEqualTo(geometry(40.0));
+    }
+
+    @Test
+    void shouldThrowOutdatedUpdateExceptionAndKeepTheBoundsWhenNowIsBeforeTheLastUpdate() {
+        TransportMap map = storedMapWith(BOUNDS, stored(1L, "027", NAME_27));
+
+        assertThatThrownBy(() -> map.synchronizeWith(METADATA, OTHER_BOUNDS, List.of(reported("027", NAME_27)), STORED_AT.minusSeconds(1)))
+                .isInstanceOf(OutdatedUpdateException.class);
+
+        assertThat(map.getMapBounds()).isEqualTo(BOUNDS);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("nullArguments")
+    void shouldThrowNullPointerExceptionWhenAnArgumentOrALineIsNullAlsoWithBounds(String scenario, MapMetadata metadata, List<Line> lines, Instant now) {
+        TransportMap map = storedMap();
+
+        assertThatThrownBy(() -> map.synchronizeWith(metadata, BOUNDS, lines, now)).isInstanceOf(NullPointerException.class);
+    }
+
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("nullArguments")

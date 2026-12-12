@@ -15,6 +15,8 @@ export const LINE_LAYERS = {
     halo: 'lines-halo',
     casing: 'lines-casing',
     line: 'lines-line',
+    hoverCasing: 'lines-hover-casing',
+    hover: 'lines-hover',
     selected: 'lines-selected',
     hit: 'lines-hit',
 } as const
@@ -82,17 +84,23 @@ function basemapLayers(source: string, maxzoom?: number): LayerSpecification[] {
     ]
 }
 
-/** Dibujo de las líneas: halo de gravedad, contorno de tinta, color de la línea y la línea elegida. */
+/** Un solo tono apagado para las líneas de contexto cuando el color de la API no distingue unas de otras. */
+export const MUTED_COLOR = '#6f869d'
+
+/** Dibujo de las líneas: halo de gravedad, contorno de tinta, color de la línea, resaltado al pasar el ratón y la elegida. */
 export function lineLayers(): LayerSpecification[] {
     const width = (quiet: number, base: number, strong: number): ExpressionSpecification => [
         'match', ['get', 'emphasis'], 'quiet', quiet, ['mine', 'affected'], strong, base,
     ]
+    const mutedOr = (muted: number | string, other: ExpressionSpecification | number): ExpressionSpecification =>
+        ['case', ['get', 'muted'], muted, other]
+    const round = { 'line-cap': 'round', 'line-join': 'round' }
 
     return [
         {
             id: LINE_LAYERS.halo, source: LINES_SOURCE, type: 'line',
             filter: ['!=', ['get', 'severity'], ''],
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            layout: round,
             paint: {
                 'line-color': ['match', ['get', 'severity'], ...Object.entries(SEVERITY_HALO).flat(), SEVERITY_HALO.INFORMATIONAL],
                 'line-width': zoomWidth([8, 8], [14, 16]),
@@ -101,26 +109,43 @@ export function lineLayers(): LayerSpecification[] {
         },
         {
             id: LINE_LAYERS.casing, source: LINES_SOURCE, type: 'line',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            layout: round,
             paint: {
                 'line-color': '#12263a',
                 'line-width': zoomWidth([8, width(1.6, 3.4, 5.4)], [14, width(2.6, 5, 8)]),
-                'line-opacity': ['match', ['get', 'emphasis'], 'quiet', 0.35, 'neutral', 0.6, 1],
+                // Las apagadas van sin contorno: un trazo fino y de un tono.
+                'line-opacity': mutedOr(0, ['match', ['get', 'emphasis'], 'quiet', 0.35, 'neutral', 0.6, 1]),
             },
         },
         {
             id: LINE_LAYERS.line, source: LINES_SOURCE, type: 'line',
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            layout: round,
             paint: {
-                'line-color': ['concat', '#', ['get', 'color']],
-                'line-width': zoomWidth([8, width(0.8, 2, 3.4)], [14, width(1.4, 3, 5.2)]),
-                'line-opacity': ['match', ['get', 'emphasis'], 'quiet', 0.55, 1],
+                'line-color': mutedOr(MUTED_COLOR, ['concat', '#', ['get', 'color']]),
+                'line-width': zoomWidth(
+                    [8, mutedOr(0.8, width(0.8, 2, 3.4))],
+                    [14, mutedOr(1.6, width(1.4, 3, 5.2))],
+                ),
+                'line-opacity': mutedOr(0.7, ['match', ['get', 'emphasis'], 'quiet', 0.55, 1]),
             },
+        },
+        {
+            // La línea bajo el puntero: contorno de tinta y su color entero, para que destaque entre cientos.
+            id: LINE_LAYERS.hoverCasing, source: LINES_SOURCE, type: 'line',
+            filter: ['==', ['get', 'lineId'], -1],
+            layout: round,
+            paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 6], [14, 10]) },
+        },
+        {
+            id: LINE_LAYERS.hover, source: LINES_SOURCE, type: 'line',
+            filter: ['==', ['get', 'lineId'], -1],
+            layout: round,
+            paint: { 'line-color': ['concat', '#', ['get', 'color']], 'line-width': zoomWidth([8, 3.4], [14, 6]) },
         },
         {
             id: LINE_LAYERS.selected, source: LINES_SOURCE, type: 'line',
             filter: ['==', ['get', 'lineId'], -1],
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            layout: round,
             paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 8], [14, 12]), 'line-gap-width': 0, 'line-opacity': 0.9 },
         },
         {
@@ -131,7 +156,7 @@ export function lineLayers(): LayerSpecification[] {
     ] as LayerSpecification[]
 }
 
-/** El filtro que deja la línea elegida (o ninguna). */
+/** El filtro que deja una sola línea (o ninguna): la elegida y la que está bajo el puntero. */
 export function selectedFilter(lineId: number | undefined): FilterSpecification {
     return ['==', ['get', 'lineId'], lineId ?? -1]
 }

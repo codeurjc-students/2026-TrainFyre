@@ -10,6 +10,9 @@ import type { PlateColors } from './color'
 import type { GeoPath, LineFeature, LineFeatureCollection, LineFeatureProperties, MapBounds, Severity } from './types'
 import type { LineStatus } from './network'
 
+/** Con menos colores distintos que estos, el color de las líneas no sirve para distinguirlas. */
+export const MIN_DISTINCT_COLORS = 4
+
 /** Cómo se destaca una línea en el mapa. */
 export type Emphasis = 'mine' | 'affected' | 'quiet' | 'neutral'
 
@@ -17,6 +20,8 @@ export interface DecoratedProperties extends LineFeatureProperties {
     emphasis: Emphasis
     /** La gravedad de su incidencia vigente, o vacío si va bien (o aún no se sabe). */
     severity: Severity | ''
+    /** Se dibuja en un tono apagado: no destaca y el color de su mapa no distingue unas líneas de otras. */
+    muted: boolean
 }
 
 export interface DecoratedFeature extends Omit<LineFeature, 'properties'> {
@@ -68,15 +73,22 @@ export function decorate(
         const status = byLine.get(feature.properties.lineId)
         const emphasis = neutral ? 'neutral' : emphasisOf(status, mineIds.has(feature.properties.lineId))
 
-        return { ...feature, properties: { ...feature.properties, emphasis, severity: neutral ? '' : (status?.severity ?? '') } }
+        return { ...feature, properties: { ...feature.properties, emphasis, severity: neutral ? '' : (status?.severity ?? ''), muted: false } }
     })
     const anyStands = features.some(feature => feature.properties.emphasis !== 'quiet')
+    const final = anyStands
+        ? features
+        : features.map(feature => ({ ...feature, properties: { ...feature.properties, emphasis: 'neutral' as const } }))
+    // Si casi todas las líneas comparten color, el color no distingue una de otra: las que no destacan se
+    // dibujan en un solo tono apagado y el color solo sale donde hay algo que decir.
+    const colorless = new Set(collection.features.map(feature => feature.properties.color)).size < MIN_DISTINCT_COLORS
 
     return {
         type: 'FeatureCollection',
-        features: anyStands
-            ? features
-            : features.map(feature => ({ ...feature, properties: { ...feature.properties, emphasis: 'neutral' as const } })),
+        features: final.map(feature => ({
+            ...feature,
+            properties: { ...feature.properties, muted: colorless && ['quiet', 'neutral'].includes(feature.properties.emphasis) },
+        })),
     }
 }
 

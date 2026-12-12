@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ATTRIBUTION, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MADRID_SOURCE, selectedFilter, WORLD_SOURCE } from '../../src/model/mapStyle'
+import { ATTRIBUTION, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MADRID_SOURCE, MUTED_COLOR, selectedFilter, WORLD_SOURCE } from '../../src/model/mapStyle'
 
 const style = mapStyle('https://localhost')
 
@@ -30,7 +30,7 @@ describe('estilo del mapa', () => {
 
         expect(ids[0]).toBe('background')
         expect(ids.findIndex(id => id.startsWith(`${WORLD_SOURCE}-`))).toBeLessThan(ids.findIndex(id => id.startsWith(`${MADRID_SOURCE}-`)))
-        expect(ids.slice(-5)).toEqual(Object.values(LINE_LAYERS))
+        expect(ids.slice(-Object.keys(LINE_LAYERS).length)).toEqual(Object.values(LINE_LAYERS))
         expect(ids.at(-1)).toBe(LINE_LAYERS.hit)
     })
 
@@ -62,10 +62,11 @@ describe('capas de las líneas', () => {
         expect(layers[0]).toMatchObject({ id: LINE_LAYERS.halo, filter: ['!=', ['get', 'severity'], ''] })
     })
 
-    it('el color de la línea es el que manda la API', () => {
+    it('el color de la línea es el que manda la API salvo en las apagadas, que llevan un solo tono sin contorno', () => {
         const line = layers.find(layer => layer.id === LINE_LAYERS.line)
 
-        expect(line).toMatchObject({ paint: { 'line-color': ['concat', '#', ['get', 'color']] } })
+        expect(line).toMatchObject({ paint: { 'line-color': ['case', ['get', 'muted'], MUTED_COLOR, ['concat', '#', ['get', 'color']]] } })
+        expect(layers.find(layer => layer.id === LINE_LAYERS.casing)).toMatchObject({ paint: { 'line-opacity': ['case', ['get', 'muted'], 0, expect.anything()] } })
     })
 
     it('la banda de pulsación es invisible y más ancha que cualquier línea', () => {
@@ -75,5 +76,21 @@ describe('capas de las líneas', () => {
     it('el filtro de la línea elegida no deja pasar ninguna si no hay selección', () => {
         expect(selectedFilter(7)).toEqual(['==', ['get', 'lineId'], 7])
         expect(selectedFilter(undefined)).toEqual(['==', ['get', 'lineId'], -1])
+    })
+})
+
+describe('resaltado al pasar el puntero', () => {
+    it('hay dos capas, contorno y color, que no dejan pasar ninguna línea hasta que se les da una', () => {
+        const hover = lineLayers().filter(layer => [LINE_LAYERS.hoverCasing, LINE_LAYERS.hover].includes(layer.id as never))
+
+        expect(hover.map(layer => layer.id)).toEqual([LINE_LAYERS.hoverCasing, LINE_LAYERS.hover])
+        expect(hover.every(layer => JSON.stringify((layer as { filter: unknown }).filter) === JSON.stringify(selectedFilter(undefined)))).toBe(true)
+    })
+
+    it('van encima del dibujo normal y debajo de la línea elegida', () => {
+        const ids = lineLayers().map(layer => layer.id)
+
+        expect(ids.indexOf(LINE_LAYERS.hover)).toBeGreaterThan(ids.indexOf(LINE_LAYERS.line))
+        expect(ids.indexOf(LINE_LAYERS.hover)).toBeLessThan(ids.indexOf(LINE_LAYERS.selected))
     })
 })

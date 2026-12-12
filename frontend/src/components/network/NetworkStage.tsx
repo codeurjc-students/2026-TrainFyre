@@ -22,15 +22,13 @@ interface NetworkStageProps {
     readonly onSelect: (lineId: number) => void
     /** Si el trazado debe pedirse ya: en el móvil, solo cuando el mapa está desplegado. */
     readonly active: boolean
-    /** Espacio que tapan los paneles flotantes, para encuadrar sin quedar debajo. */
-    readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
 /**
  * Lo que ocupa el centro de la pantalla: el mapa real si alguna línea tiene trazado y, si no (o si falla), el
  * esquema generado. Así un mapa sin geometría se ve como siempre y no se inventa nada.
  */
-export function NetworkStage({ map, statuses, mine, neutral, selectedId, onSelect, active, inset }: NetworkStageProps) {
+export function NetworkStage({ map, statuses, mine, neutral, selectedId, onSelect, active }: NetworkStageProps) {
     const drawable = map.lines.some(line => line.hasGeometry)
     const geometry = useGeometry(map.id, active && drawable)
     const diagram = <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mine} neutral={neutral} />
@@ -64,7 +62,6 @@ export function NetworkStage({ map, statuses, mine, neutral, selectedId, onSelec
                 neutral={neutral}
                 selectedId={selectedId}
                 onSelect={onSelect}
-                inset={inset}
             />
         </Suspense>
     )

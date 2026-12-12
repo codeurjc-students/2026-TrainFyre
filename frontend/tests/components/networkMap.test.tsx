@@ -122,14 +122,14 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-4, 40], [-3, 41]], expect.objectContaining({ duration: 0, maxZoom: 15 }))
     })
 
-    it('encuadra con animación y deja libre el espacio que tapan los paneles', async () => {
+    it('encuadra con animación y con un margen alrededor', async () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-        renderMap({ inset: { top: 0, right: 448, bottom: 0, left: 0 } })
+        renderMap()
         await load()
 
         expect(lib.map.fitBounds).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
             duration: 600,
-            padding: { top: 32, right: 480, bottom: 32, left: 32 },
+            padding: 32,
         }))
     })
 
@@ -199,16 +199,34 @@ describe('NetworkMap', () => {
         expect(onSelect).toHaveBeenCalledWith(2)
     })
 
-    it('el puntero cambia sobre las líneas y se ignoran los fallos de teselas que faltan', () => {
+    it('el puntero cambia sobre las líneas, resalta la que está debajo y se ignoran los fallos de teselas que faltan', () => {
         renderMap()
         const canvas = { style: { cursor: '' } }
 
         lib.map.getCanvas.mockReturnValue(canvas)
-        lib.handlers.get('mouseenter:lines-hit')!()
+        lib.handlers.get('mousemove:lines-hit')!({ features: [{ properties: { lineId: 2 } }] })
         expect(canvas.style.cursor).toBe('pointer')
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-hover', ['==', ['get', 'lineId'], 2])
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-hover-casing', ['==', ['get', 'lineId'], 2])
+
+        lib.map.setFilter.mockClear()
+        lib.handlers.get('mousemove:lines-hit')!({ features: [{ properties: { lineId: 2 } }] })
+        expect(lib.map.setFilter).not.toHaveBeenCalled()
+
         lib.handlers.get('mouseleave:lines-hit')!()
         expect(canvas.style.cursor).toBe('')
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-hover', ['==', ['get', 'lineId'], -1])
         expect(() => lib.handlers.get('error:')!()).not.toThrow()
+    })
+
+    it('un movimiento sin línea quita el resaltado', () => {
+        renderMap()
+        lib.handlers.get('mousemove:lines-hit')!({ features: [{ properties: { lineId: 2 } }] })
+        lib.map.setFilter.mockClear()
+
+        lib.handlers.get('mousemove:lines-hit')!({ features: [] })
+
+        expect(lib.map.setFilter).toHaveBeenCalledWith('lines-hover', ['==', ['get', 'lineId'], -1])
     })
 
     it('al desmontar quita el mapa y las placas', async () => {

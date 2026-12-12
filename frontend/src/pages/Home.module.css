@@ -80,46 +80,40 @@
 }
 
 /*
- * Con trazados reales y pantalla ancha, el mapa es el fondo de toda la zona y la cabecera y los paneles
- * flotan sobre él. Superficies planas con borde, sin sombra.
+ * Con trazados reales y pantalla ancha, la pantalla es el mapa y, a su derecha, un panel lateral anclado a todo el
+ * alto: cabecera arriba y paneles de línea debajo, separados por filetes. El mapa ocupa lo que queda y se encuadra
+ * en ello, sin nada encima. Superficies planas con borde, sin sombra.
  */
 @media (min-width: 1000px) {
-    .floating {
-        position: relative;
-        display: block;
+    .docked {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 26rem;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+            "stage head"
+            "stage rail";
+        gap: 0;
         height: calc(100svh - 4.8rem);
         min-height: 34rem;
         overflow: hidden;
     }
 
-    .floating .stage { position: absolute; inset: 0; z-index: 0; }
+    .docked .stage { grid-area: stage; position: relative; min-width: 0; }
 
-    .floating .head,
-    .floating .rail {
-        position: absolute;
-        z-index: 1;
+    .docked .head,
+    .docked .rail {
         background: var(--surface);
-        border: 2px solid var(--line-strong);
-        border-radius: var(--radius-panel);
-    }
-
-    .floating .head {
-        top: var(--space-4);
-        left: var(--space-4);
-        width: 24rem;
-        max-width: calc(100% - 28rem - 3 * var(--space-4));
+        border-left: 3px solid var(--ink);
         padding: var(--space-4);
     }
 
-    .floating .rail {
-        top: var(--space-4);
-        right: var(--space-4);
-        bottom: var(--space-4);
-        width: 26rem;
-        padding: var(--space-3);
+    .docked .head { border-bottom: 1px solid var(--line); }
+
+    .docked .rail {
+        align-content: start;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
 
-    .floating .summary { min-height: 0; font-size: var(--text-base); }
+    .docked .summary { min-height: 0; font-size: var(--text-base); }
 }

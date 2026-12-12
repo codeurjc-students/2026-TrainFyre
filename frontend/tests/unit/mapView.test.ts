@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, declutter, decorate, isCovered, lineExtent, MADRID_COVERAGE, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+import { anchorOf, declutter, decorate, isCovered, lineExtent, MADRID_COVERAGE, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -182,5 +182,40 @@ describe('cobertura del mapa base', () => {
     it('sin encuadre no hay nada cubierto y se puede dar otra cobertura', () => {
         expect(isCovered(undefined)).toBe(false)
         expect(isCovered([[0, 0], [1, 1]], [[-1, -1], [2, 2]])).toBe(true)
+    })
+})
+
+describe('líneas apagadas', () => {
+    const manyColors = (count: number): LineFeatureCollection => ({
+        type: 'FeatureCollection',
+        features: Array.from({ length: count }, (_, index) => {
+            const base = feature(index + 1)
+
+            return { ...base, properties: { ...base.properties, color: index.toString(16).padStart(6, '0').toUpperCase() } }
+        }),
+    })
+
+    it('si casi todas comparten color, las que no destacan se apagan y las que destacan no', () => {
+        const result = decorate(collection(1, 2, 3), [status(1), status(2, 'HIGH'), status(3)], new Set([1]), false)
+
+        expect(result.features.map(item => item.properties.muted)).toEqual([false, false, true])
+    })
+
+    it('mientras no se conoce el estado, todas las que comparten color van apagadas', () => {
+        const result = decorate(collection(1, 2), [], new Set(), true)
+
+        expect(result.features.map(item => item.properties.muted)).toEqual([true, true])
+    })
+
+    it('con colores distintos para distinguirlas no se apaga ninguna', () => {
+        const result = decorate(manyColors(MIN_DISTINCT_COLORS), [], new Set(), true)
+
+        expect(result.features.some(item => item.properties.muted)).toBe(false)
+    })
+
+    it('con un color menos que el mínimo sí se apagan', () => {
+        const result = decorate(manyColors(MIN_DISTINCT_COLORS - 1), [], new Set(), true)
+
+        expect(result.features.every(item => item.properties.muted)).toBe(true)
     })
 })

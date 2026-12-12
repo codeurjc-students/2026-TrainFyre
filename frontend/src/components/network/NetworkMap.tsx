@@ -24,11 +24,8 @@ interface NetworkMapProps {
     readonly neutral: boolean
     readonly selectedId?: number
     readonly onSelect: (lineId: number) => void
-    /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
-    readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
-const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
 const FIT_MARGIN = 32
 const MAX_FIT_ZOOM = 15
 const MAX_ZOOM = 17
@@ -61,7 +58,7 @@ function reducedMotion(): boolean {
  * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
  * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
  */
-export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect, inset = NO_INSET }: NetworkMapProps) {
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
@@ -73,16 +70,21 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const plates = useMemo(() => platesOf(decorated), [decorated])
     const select = useEffectEvent(onSelect)
 
+    // La línea bajo el puntero se resalta entera; entre cientos de líneas iguales es lo que permite seguir una.
+    const hovered = useRef<number | undefined>(undefined)
+    const hover = useEffectEvent((lineId: number | undefined) => {
+        if (hovered.current === lineId || !mapRef.current) return
+
+        hovered.current = lineId
+        mapRef.current.setFilter(LINE_LAYERS.hoverCasing, selectedFilter(lineId))
+        mapRef.current.setFilter(LINE_LAYERS.hover, selectedFilter(lineId))
+    })
+
     const fit = useEffectEvent((extent: ReturnType<typeof mapExtent>) => {
         if (!extent || !mapRef.current) return
 
         mapRef.current.fitBounds([extent[0], extent[1]] as [[number, number], [number, number]], {
-            padding: {
-                top: inset.top + FIT_MARGIN,
-                right: inset.right + FIT_MARGIN,
-                bottom: inset.bottom + FIT_MARGIN,
-                left: inset.left + FIT_MARGIN,
-            },
+            padding: FIT_MARGIN,
             maxZoom: MAX_FIT_ZOOM,
             duration: reducedMotion() ? 0 : 600,
         })
@@ -113,8 +115,16 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
             if (Number.isFinite(lineId)) select(lineId)
         })
-        map.on('mouseenter', LINE_LAYERS.hit, () => { map.getCanvas().style.cursor = 'pointer' })
-        map.on('mouseleave', LINE_LAYERS.hit, () => { map.getCanvas().style.cursor = '' })
+        map.on('mousemove', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
+            const lineId = Number(event.features?.[0]?.properties?.lineId)
+
+            map.getCanvas().style.cursor = 'pointer'
+            hover(Number.isFinite(lineId) ? lineId : undefined)
+        })
+        map.on('mouseleave', LINE_LAYERS.hit, () => {
+            map.getCanvas().style.cursor = ''
+            hover(undefined)
+        })
         // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
         map.on('error', () => undefined)
         map.on('moveend', () => setView(count => count + 1))

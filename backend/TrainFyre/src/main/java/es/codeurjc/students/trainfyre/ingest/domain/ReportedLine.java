@@ -7,7 +7,8 @@ import java.util.Objects;
 /**
  * A line of a reported map, identified inside it by the external id of the provider, which is stripped but keeps
  * its case. The colors are optional because providers may not publish them; the listener decides which ones the
- * line gets then.
+ * line gets then. The geometry, where the line runs, is optional too: none means that the provider does not
+ * publish it.
  *
  * @throws NullPointerException if {@code externalId}, {@code name} or {@code mode} is {@code null}
  * @throws IllegalArgumentException if {@code externalId} is empty or blank

@@ -12,7 +12,7 @@ import java.util.Set;
  * whether it is new, a change of one it already has or the same one, using {@code provider} and
  * {@code externalId}. The lines are copied, so changing the list given afterwards does not change the report;
  * their order is kept as given but does not matter when comparing. A map may have no lines, as in the network
- * module.
+ * module. The bounds that frame the map are optional: none means that the provider does not know them.
  *
  * @throws NullPointerException if any value, or any line, is {@code null}
  * @throws IllegalArgumentException if {@code provider} or {@code externalId} is blank, or two lines share an external id
@@ -42,12 +42,13 @@ public record NetworkMapReported(String provider, String externalId, MapDescript
                 && provider.equals(that.provider)
                 && externalId.equals(that.externalId)
                 && description.equals(that.description)
+                && Objects.equals(bounds, that.bounds)
                 && Set.copyOf(lines).equals(Set.copyOf(that.lines));
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(provider, externalId, description, Set.copyOf(lines));
+        return Objects.hash(provider, externalId, description, bounds, Set.copyOf(lines));
     }
 
     private static void ensureLinesAreNotRepeated(List<ReportedLine> lines) {

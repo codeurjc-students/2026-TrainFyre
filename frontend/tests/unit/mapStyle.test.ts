@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ATTRIBUTION, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MADRID_SOURCE, MUTED_COLOR, selectedFilter, WORLD_SOURCE } from '../../src/model/mapStyle'
+import { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MADRID_SOURCE, MUTED_COLOR, selectedFilter, WORLD_SOURCE } from '../../src/model/mapStyle'
 
 const style = mapStyle('https://localhost')
 
@@ -74,8 +74,10 @@ describe('capas de las líneas', () => {
     })
 
     it('el filtro de la línea elegida no deja pasar ninguna si no hay selección', () => {
-        expect(selectedFilter(7)).toEqual(['==', ['get', 'lineId'], 7])
-        expect(selectedFilter(undefined)).toEqual(['==', ['get', 'lineId'], -1])
+        expect(selectedFilter([7, 9])).toEqual(['in', ['get', 'lineId'], ['literal', [7, 9]]])
+        expect(selectedFilter([])).toEqual(['in', ['get', 'lineId'], ['literal', []]])
+        expect(hoverFilter(undefined)).toEqual(['==', ['get', 'lineId'], -1])
+        expect(hoverFilter(4)).toEqual(['==', ['get', 'lineId'], 4])
     })
 })
 
@@ -84,7 +86,7 @@ describe('resaltado al pasar el puntero', () => {
         const hover = lineLayers().filter(layer => [LINE_LAYERS.hoverCasing, LINE_LAYERS.hover].includes(layer.id as never))
 
         expect(hover.map(layer => layer.id)).toEqual([LINE_LAYERS.hoverCasing, LINE_LAYERS.hover])
-        expect(hover.every(layer => JSON.stringify((layer as { filter: unknown }).filter) === JSON.stringify(selectedFilter(undefined)))).toBe(true)
+        expect(hover.every(layer => JSON.stringify((layer as { filter: unknown }).filter) === JSON.stringify(hoverFilter(undefined)))).toBe(true)
     })
 
     it('van encima del dibujo normal y debajo de la línea elegida', () => {

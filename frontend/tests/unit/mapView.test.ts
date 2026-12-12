@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, declutter, decorate, isCovered, lineExtent, MADRID_COVERAGE, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+import { anchorOf, CROWD_THRESHOLD, declutter, decorate, isCovered, lineExtent, linesExtent, MADRID_COVERAGE, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -119,6 +119,8 @@ describe('halo de gravedad', () => {
     })
 })
 
+const NONE: ReadonlySet<number> = new Set()
+
 describe('declutter', () => {
     const plate = (lineId: number, extra: Partial<Plate> = {}): Plate => ({
         lineId, shortName: `L${lineId}`, anchor: [lineId, 0], colors: { background: '#fff', color: '#000' }, severity: '', mine: false, ...extra,
@@ -129,11 +131,11 @@ describe('declutter', () => {
     it('deja pasar todas las que caben', () => {
         const spaced = (anchor: readonly [number, number]) => ({ x: anchor[0] * 100, y: 0 })
 
-        expect(declutter([plate(1), plate(2), plate(3)], spaced, undefined).map(item => item.lineId)).toEqual([1, 2, 3])
+        expect(declutter([plate(1), plate(2), plate(3)], spaced, NONE).map(item => item.lineId)).toEqual([1, 2, 3])
     })
 
     it('omite la que se tapa con otra ya colocada, dando el sitio a la más grave', () => {
-        const result = declutter([plate(1, { severity: 'LOW' }), plate(2, { severity: 'CRITICAL' }), plate(3, { severity: 'MODERATE' })], project, undefined)
+        const result = declutter([plate(1, { severity: 'LOW' }), plate(2, { severity: 'CRITICAL' }), plate(3, { severity: 'MODERATE' })], project, NONE)
 
         expect(result.map(item => item.lineId)).toEqual([2])
     })
@@ -141,26 +143,26 @@ describe('declutter', () => {
     it('las líneas del viajero pasan antes que las más graves y la elegida antes que todas', () => {
         const plates = [plate(1, { severity: 'CRITICAL' }), plate(2, { mine: true }), plate(3)]
 
-        expect(declutter(plates, project, undefined).map(item => item.lineId)).toEqual([2])
-        expect(declutter(plates, project, 3).map(item => item.lineId)).toEqual([3])
+        expect(declutter(plates, project, NONE).map(item => item.lineId)).toEqual([2])
+        expect(declutter(plates, project, new Set([3])).map(item => item.lineId)).toEqual([3])
     })
 
     it('a igual prioridad manda el identificador, y una placa sin gravedad cede ante una con ella', () => {
-        expect(declutter([plate(5), plate(4)], project, undefined).map(item => item.lineId)).toEqual([4])
-        expect(declutter([plate(1), plate(2, { severity: 'INFORMATIONAL' })], project, undefined).map(item => item.lineId)).toEqual([2])
+        expect(declutter([plate(5), plate(4)], project, NONE).map(item => item.lineId)).toEqual([4])
+        expect(declutter([plate(1), plate(2, { severity: 'INFORMATIONAL' })], project, NONE).map(item => item.lineId)).toEqual([2])
     })
 
     it('respeta el tamaño de placa que se le da y no modifica la lista de entrada', () => {
         const input = [plate(2), plate(1)]
 
-        expect(declutter(input, project, undefined, { width: 5, height: 5 }).map(item => item.lineId)).toEqual([1, 2])
+        expect(declutter(input, project, NONE, { box: { width: 5, height: 5 } }).map(item => item.lineId)).toEqual([1, 2])
         expect(input.map(item => item.lineId)).toEqual([2, 1])
     })
 
     it('en vertical también se tapan', () => {
         const stacked = (anchor: readonly [number, number]) => ({ x: 0, y: anchor[0] * 10 })
 
-        expect(declutter([plate(1), plate(2)], stacked, undefined).map(item => item.lineId)).toEqual([1])
+        expect(declutter([plate(1), plate(2)], stacked, NONE).map(item => item.lineId)).toEqual([1])
     })
 })
 
@@ -217,5 +219,86 @@ describe('líneas apagadas', () => {
         const result = decorate(manyColors(MIN_DISTINCT_COLORS - 1), [], new Set(), true)
 
         expect(result.features.every(item => item.properties.muted)).toBe(true)
+    })
+})
+
+describe('declutter con área visible', () => {
+    const plate = (lineId: number): Plate => ({
+        lineId, shortName: `L${lineId}`, anchor: [lineId, 0], colors: { background: '#fff', color: '#000' }, severity: '', mine: false,
+    })
+    const spaced = (anchor: readonly [number, number]) => ({ x: anchor[0] * 100, y: 100 })
+    const area = { left: 0, top: 0, right: 350, bottom: 200 }
+
+    it('omite las placas que caen bajo un panel o cortadas por el borde de lo visible', () => {
+        const result = declutter([plate(1), plate(2), plate(3), plate(4)], spaced, NONE, { area })
+
+        // 100, 200 y 300 caben (la placa mide 76 de ancho); 400 queda fuera; y 300 + 38 = 338 ≤ 350.
+        expect(result.map(item => item.lineId)).toEqual([1, 2, 3])
+    })
+
+    it('una placa pegada al borde izquierdo o arriba también se omite', () => {
+        const edge = (anchor: readonly [number, number]) => ({ x: anchor[0] === 1 ? 10 : 100, y: anchor[0] === 2 ? 10 : 100 })
+
+        expect(declutter([plate(1), plate(2), plate(3)], edge, NONE, { area }).map(item => item.lineId)).toEqual([3])
+    })
+
+    it('una placa pegada al borde inferior se omite', () => {
+        expect(declutter([plate(1)], () => ({ x: 100, y: 190 }), NONE, { area })).toEqual([])
+    })
+})
+
+describe('énfasis en multitud', () => {
+    const manyAffected = (count: number) => Array.from({ length: count }, (_, index) => status(index + 1, 'MODERATE'))
+
+    it('con más afectadas que el umbral y ninguna del viajero, se dibujan más finas pero siguen afectadas', () => {
+        const total = CROWD_THRESHOLD + 1
+        const result = decorate(collection(...Array.from({ length: total }, (_, index) => index + 1)), manyAffected(total), new Set(), false)
+
+        expect(result.features.every(item => item.properties.emphasis === 'crowd' && item.properties.severity === 'MODERATE')).toBe(true)
+    })
+
+    it('con el umbral justo siguen afectadas con el énfasis de siempre', () => {
+        const result = decorate(collection(...Array.from({ length: CROWD_THRESHOLD }, (_, index) => index + 1)), manyAffected(CROWD_THRESHOLD), new Set(), false)
+
+        expect(result.features.every(item => item.properties.emphasis === 'affected')).toBe(true)
+    })
+
+    it('si el viajero sigue alguna línea, las afectadas conservan el énfasis fuerte aunque sean muchas', () => {
+        const total = CROWD_THRESHOLD + 1
+        const result = decorate(collection(...Array.from({ length: total }, (_, index) => index + 1)), manyAffected(total), new Set([1]), false)
+
+        expect(result.features[0].properties.emphasis).toBe('mine')
+        expect(result.features[1].properties.emphasis).toBe('affected')
+    })
+})
+
+describe('placas de líneas tranquilas', () => {
+    const distinct = (count: number): LineFeatureCollection => ({
+        type: 'FeatureCollection',
+        features: Array.from({ length: count }, (_, index) => {
+            const base = feature(index + 1)
+
+            return { ...base, properties: { ...base.properties, color: (index + 1).toString(16).padStart(6, '0').toUpperCase() } }
+        }),
+    })
+
+    it('si el color distingue las líneas, las tranquilas también llevan placa, sin marca de gravedad', () => {
+        const plates = platesOf(decorate(distinct(4), [status(1), status(2), status(3), status(4)], new Set([1]), false))
+
+        expect(plates.map(item => item.lineId)).toEqual([1, 2, 3, 4])
+        expect(plates.slice(1).every(item => item.severity === '' && !item.mine)).toBe(true)
+    })
+
+    it('si todas comparten color, las apagadas no llevan placa', () => {
+        const plates = platesOf(decorate(collection(1, 2, 3), [status(1), status(2, 'HIGH'), status(3)], new Set([1]), false))
+
+        expect(plates.map(item => item.lineId)).toEqual([1, 2])
+    })
+})
+
+describe('linesExtent', () => {
+    it('es lo que ocupan varias líneas juntas y no hay nada sin líneas', () => {
+        expect(linesExtent([feature(1, [[[0, 0], [1, 1]]]), feature(2, [[[5, -2]]])])).toEqual([[0, -2], [5, 1]])
+        expect(linesExtent([])).toBeUndefined()
     })
 })

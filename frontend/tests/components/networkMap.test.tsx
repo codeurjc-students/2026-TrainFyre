@@ -21,8 +21,9 @@ const lib = vi.hoisted(() => {
         setFilter: vi.fn(),
         fitBounds: vi.fn(),
         setMaxBounds: vi.fn(),
-        getCanvas: vi.fn(() => ({ style: { cursor: '' } })),
-        project: vi.fn(([lng, lat]: [number, number]) => ({ x: lng * 1000, y: lat * 1000 })),
+        getCanvas: vi.fn(() => ({ style: { cursor: '' }, setAttribute: vi.fn() })),
+        getContainer: vi.fn(() => ({ clientWidth: 1000, clientHeight: 800 })),
+        project: vi.fn(([lng, lat]: [number, number]) => ({ x: (lng + 10) * 100, y: (lat - 40) * 1000 })),
         remove: vi.fn(),
         touchZoomRotate: { disableRotation: vi.fn() },
     }
@@ -65,7 +66,7 @@ const statuses: LineStatus[] = [{ line: networkLine(1), map }, { line: networkLi
 function renderMap(props: Partial<React.ComponentProps<typeof NetworkMap>> = {}) {
     const onSelect = vi.fn()
     const view = render(
-        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} onSelect={onSelect} {...props} />,
+        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onSelect={onSelect} {...props} />,
     )
 
     return { ...view, onSelect }
@@ -162,9 +163,9 @@ describe('NetworkMap', () => {
         await load()
         lib.map.fitBounds.mockClear()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedId={2} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onSelect={onSelect} />)
 
-        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['==', ['get', 'lineId'], 2])
+        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [2]]])
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-2, 40.4], [-1, 40.5]], expect.anything())
     })
 
@@ -173,9 +174,9 @@ describe('NetworkMap', () => {
         await load()
         lib.map.fitBounds.mockClear()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedId={99} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[99]} onSelect={onSelect} />)
 
-        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['==', ['get', 'lineId'], 99])
+        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [99]]])
         expect(lib.map.fitBounds).not.toHaveBeenCalled()
     })
 
@@ -187,7 +188,7 @@ describe('NetworkMap', () => {
         click({ features: [] })
 
         expect(onSelect).toHaveBeenCalledOnce()
-        expect(onSelect).toHaveBeenCalledWith(2)
+        expect(onSelect).toHaveBeenCalledWith([2])
     })
 
     it('pulsar la placa de una línea la elige', async () => {
@@ -196,12 +197,12 @@ describe('NetworkMap', () => {
 
         await userEvent.click(await screen.findByRole('button', { name: /Línea L2/ }))
 
-        expect(onSelect).toHaveBeenCalledWith(2)
+        expect(onSelect).toHaveBeenCalledWith([2])
     })
 
     it('el puntero cambia sobre las líneas, resalta la que está debajo y se ignoran los fallos de teselas que faltan', () => {
         renderMap()
-        const canvas = { style: { cursor: '' } }
+        const canvas = { style: { cursor: '' }, setAttribute: vi.fn() }
 
         lib.map.getCanvas.mockReturnValue(canvas)
         lib.handlers.get('mousemove:lines-hit')!({ features: [{ properties: { lineId: 2 } }] })
@@ -297,13 +298,13 @@ describe('useMediaQuery', () => {
 describe('placas que se tapan', () => {
     it('solo se pone la de la línea más importante cuando dos caen en el mismo sitio, y al moverse el mapa se recalcula', async () => {
         renderMap()
-        lib.map.project.mockReturnValue({ x: 0, y: 0 })
+        lib.map.project.mockReturnValue({ x: 500, y: 400 })
         await load()
 
         expect(lib.Marker).toHaveBeenCalledTimes(1)
         expect(await screen.findByRole('button', { name: /Línea L1/ })).toBeInTheDocument()
 
-        lib.map.project.mockImplementation(([lng]: [number, number]) => ({ x: lng * 1000, y: 0 }))
+        lib.map.project.mockImplementation(([lng]: [number, number]) => ({ x: (lng + 10) * 100, y: 400 }))
         await act(async () => lib.handlers.get('moveend:')?.())
 
         expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
@@ -323,5 +324,45 @@ describe('límites del mapa', () => {
         await load()
 
         expect(lib.map.setMaxBounds).toHaveBeenCalledWith(null)
+    })
+})
+
+describe('placas fuera de lo visible y pista', () => {
+    it('no pone placas bajo el panel que flota a la derecha y avisa de que acercando se ven más', async () => {
+        // El panel tapa los últimos 200 px de un mapa de 1000: la línea 1 cae en x = 750 (cabe) y la 2 en x = 850 (no).
+        renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
+        await load()
+
+        expect(await screen.findByRole('button', { name: /Línea L1/ })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Línea L2/ })).not.toBeInTheDocument()
+        expect(screen.getByText('Acerca el mapa para ver más placas de línea.')).toBeInTheDocument()
+    })
+
+    it('si caben todas no hay pista', async () => {
+        renderMap()
+        await load()
+
+        expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
+        expect(screen.queryByText(/Acerca el mapa/)).not.toBeInTheDocument()
+    })
+
+    it('encuadra todas las líneas de una incidencia a la vez y las resalta', async () => {
+        const { rerender, onSelect } = renderMap()
+        await load()
+        lib.map.fitBounds.mockClear()
+
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[1, 2]} onSelect={onSelect} />)
+
+        expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [1, 2]]])
+        expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3, 40.4], [-1, 40.5]], expect.anything())
+    })
+
+    it('el lienzo lleva una etiqueta en español que dice cómo moverlo', () => {
+        const canvas = { style: { cursor: '' }, setAttribute: vi.fn() }
+
+        lib.map.getCanvas.mockReturnValue(canvas)
+        renderMap()
+
+        expect(canvas.setAttribute).toHaveBeenCalledWith('aria-label', expect.stringContaining('Flechas'))
     })
 })

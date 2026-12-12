@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { clearMapCache, loadIncidences } from '../api'
 import { MapSearch } from '../components/MapSearch'
+import { IncidencePanel } from '../components/network/IncidencePanel'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkStage } from '../components/network/NetworkStage'
 import { Notice } from '../components/Notice'
@@ -12,9 +13,10 @@ import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useRightInset } from '../hooks/useRightInset'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, lineStatuses, subscribedLineIds, timeLabel } from '../model'
+import { bySeverity, incidenceGroups, lineStatuses, subscribedLineIds, timeLabel } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -32,8 +34,9 @@ interface Zone<T> {
 /** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
 const WIDE = '(min-width: 1000px)'
 
-/** Cuánto tapan los paneles flotantes por la derecha: el mapa se encuadra en lo que queda libre. */
-const FLOATING_INSET = { top: 0, right: 448, bottom: 0, left: 0 }
+/** El panel de líneas: el mapa mide cuánto tapa para encuadrarse y colocar las placas en lo que queda libre. */
+const RAIL_ID = 'estado-lineas'
+
 
 interface NetworkViewProps {
     readonly maps: TransportMapSummary[] | undefined
@@ -50,14 +53,18 @@ interface NetworkViewProps {
 /** La primera respuesta de la pantalla: ¿van bien mis líneas? */
 function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): string {
     const scope = signedIn && mine.length ? mine : all
-    const affected = scope.filter(status => status.severity).length
+    const affected = scope.filter(status => status.severity)
     const subject = signedIn && mine.length ? 'tus líneas' : 'la red'
 
-    if (affected === 0) return `Ninguna incidencia vigente en ${subject}.`
+    if (affected.length === 0) return `Ninguna incidencia vigente en ${subject}.`
+    if (affected.length === 1) return `1 línea de ${subject} tiene una incidencia vigente.`
 
-    return affected === 1
-        ? `1 línea de ${subject} tiene una incidencia vigente.`
-        : `${affected} líneas de ${subject} tienen incidencias vigentes.`
+    // Una incidencia que toca a muchas líneas es un solo aviso: se cuentan los avisos y, luego, las líneas.
+    const incidences = incidenceGroups(affected).length
+
+    return incidences === 1
+        ? `1 incidencia afecta a ${affected.length} líneas de ${subject}.`
+        : `${incidences} incidencias afectan a ${affected.length} líneas de ${subject}.`
 }
 
 function Invite({ signedIn }: { readonly signedIn: boolean }) {
@@ -74,10 +81,10 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-/** Lo que une los paneles con el mapa: la línea que se mira y cómo se pide mirar otra. */
+/** Lo que une los paneles con el mapa: las líneas que se miran y cómo se pide mirar otras. */
 interface Focus {
-    readonly selectedId?: number
-    readonly onSelect: (lineId: number) => void
+    readonly selectedIds: readonly number[]
+    readonly onSelect: (lineIds: readonly number[]) => void
 }
 
 interface PanelListProps extends Focus {
@@ -86,24 +93,42 @@ interface PanelListProps extends Focus {
     readonly signedIn: boolean
 }
 
-/** Las filas de paneles de las líneas, ya conocido su estado. */
-function PanelList({ statuses, mineIds, signedIn, selectedId, onSelect }: PanelListProps) {
+/** El salto que ahorra recorrer todos los avisos con el teclado para llegar a las líneas que van bien. */
+function SkipToQuiet() {
+    return (
+        <a
+            className={styles.skip}
+            href="#lineas-tranquilas"
+            onClick={event => {
+                event.preventDefault()
+                document.querySelector<HTMLElement>('#lineas-tranquilas > summary')?.focus()
+            }}
+        >
+            Saltar a las líneas sin incidencias
+        </a>
+    )
+}
+
+/** Los paneles, ya conocido el estado: las líneas del viajero una a una y el resto agrupado por incidencia. */
+function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
-    const affectedOthers = others.filter(status => status.severity)
+    const groups = incidenceGroups(others)
     const quiet = others.filter(status => !status.severity)
     const panel = (status: LineStatus, compact: boolean) => (
         <LinePanel
             key={status.line.id}
             status={status}
             compact={compact}
-            selected={status.line.id === selectedId}
+            selected={selectedIds.includes(status.line.id)}
             onLocate={onSelect}
         />
     )
 
     return (
         <>
+            {quiet.length > 0 && groups.length + mine.length > 1 && <SkipToQuiet />}
+
             {mine.length > 0 && (
                 <>
                     <h2>Mis líneas</h2>
@@ -113,11 +138,18 @@ function PanelList({ statuses, mineIds, signedIn, selectedId, onSelect }: PanelL
                 </>
             )}
 
-            {affectedOthers.length > 0 && (
+            {groups.length > 0 && (
                 <>
-                    <h2>{mine.length > 0 ? 'Otras líneas con incidencias' : 'Líneas con incidencias'}</h2>
+                    <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'}</h2>
                     <div className={styles.list}>
-                        {affectedOthers.map(status => panel(status, false))}
+                        {groups.map(group => (
+                            <IncidencePanel
+                                key={group.incidence.id}
+                                group={group}
+                                selected={group.lines.every(line => selectedIds.includes(line.id))}
+                                onLocate={onSelect}
+                            />
+                        ))}
                     </div>
                 </>
             )}
@@ -125,8 +157,8 @@ function PanelList({ statuses, mineIds, signedIn, selectedId, onSelect }: PanelL
             {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
 
             {quiet.length > 0 && (
-                // Si la línea elegida en el mapa va bien, su panel está aquí dentro: se abre para que se vea.
-                <details className={styles.quiet} open={quiet.some(status => status.line.id === selectedId) || undefined}>
+                // Si una línea elegida en el mapa va bien, su panel está aquí dentro: se abre para que se vea.
+                <details id="lineas-tranquilas" className={styles.quiet} open={quiet.some(status => selectedIds.includes(status.line.id)) || undefined}>
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
                     </summary>
@@ -150,12 +182,12 @@ interface LinesViewProps extends Focus {
 
 
 /** Las filas de paneles de las líneas: esqueleto, error o paneles según lo que ya haya llegado. */
-function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedId, onSelect }: Omit<LinesViewProps, 'catalog'>) {
+function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
 
     return (
-        <section className={styles.rail} aria-label="Estado de las líneas">
+        <section id={RAIL_ID} className={styles.rail} aria-label="Estado de las líneas">
             {pending && (
                 <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
                     <LinePanelsSkeleton />
@@ -163,7 +195,7 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedId, onS
             )}
             {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
             {!pending && !incidences.error && (
-                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedId={selectedId} onSelect={onSelect} />
+                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onSelect={onSelect} />
             )}
         </section>
     )
@@ -173,22 +205,23 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedId, onS
  * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo, que ocupa
  * todo; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
  */
-function Stage({ detail, incidences, statuses, mineIds, selectedId, onSelect }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
+function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
     const wide = useMediaQuery(WIDE)
     const [folded, setFolded] = useState(true)
     const map = detail.data
     const drawable = Boolean(map?.lines.some(line => line.hasGeometry))
     const floating = wide && drawable
+    const inset = useRightInset(RAIL_ID, floating)
     const content = map ? (
         <NetworkStage
             map={map}
             statuses={statuses}
             mine={mineIds}
             neutral={!incidences.data}
-            selectedId={selectedId}
+            selectedIds={selectedIds}
             onSelect={onSelect}
             active={wide || !folded}
-            inset={floating ? FLOATING_INSET : undefined}
+            inset={inset}
         />
     ) : (
         <Loading label="Cargando el mapa…">
@@ -234,7 +267,7 @@ function LinesView({ catalog, ...rest }: LinesViewProps) {
 function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
     const map = detail.data
-    const [selectedId, setSelectedId] = useState<number>()
+    const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
     const mineIds = useMemo(() => subscribedLineIds(subscriptions ?? []), [subscriptions])
     // Hasta que llegan las incidencias no se afirma nada del estado: los estados salen todos sin incidencia
     // pero el dibujo se pinta en gris y los paneles son un esqueleto. Se calcula una vez por dato nuevo: el
@@ -244,10 +277,10 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const failed = catalog.error || detail.error
     const floating = Boolean(map?.lines.some(line => line.hasGeometry))
 
-    function select(lineId: number) {
-        setSelectedId(lineId)
-        // El panel de la línea se trae a la vista (los paneles pueden estar fuera de la pantalla).
-        requestAnimationFrame(() => document.getElementById(`panel-${lineId}`)?.scrollIntoView({ block: 'nearest' }))
+    function select(lineIds: readonly number[]) {
+        setSelectedIds(lineIds)
+        // El panel que contiene la primera línea se trae a la vista (los paneles pueden estar fuera de la pantalla).
+        requestAnimationFrame(() => document.querySelector(`[data-lines~="${lineIds[0]}"]`)?.scrollIntoView({ block: 'nearest' }))
     }
 
     return (
@@ -295,7 +328,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                 statuses={statuses}
                 mineIds={mineIds}
                 signedIn={signedIn}
-                selectedId={selectedId}
+                selectedIds={selectedIds}
                 onSelect={select}
             />
         </div>

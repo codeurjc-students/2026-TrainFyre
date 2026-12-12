@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
     INSTANT_WINDOW_HOURS,
     byRecent,
+    incidenceGroups,
     bySeverity,
     bySeverityThenRecent,
     incidenceEnd,
@@ -253,5 +254,46 @@ describe('orden de las incidencias', () => {
 
     it('ordena primero la más grave y, a igual gravedad, la más reciente', () => {
         expect([light, older, newer].sort(bySeverityThenRecent).map(item => item.id)).toEqual([newer.id, older.id, light.id])
+    })
+})
+
+describe('incidenceGroups', () => {
+    const at = (overrides: Parameters<typeof incidence>[0]) => incidence({ start: '2026-12-01T09:00:00Z', duration: 'PT3H', ...overrides })
+    const idOf = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+
+    it('junta en una sola incidencia todas las líneas a las que afecta', () => {
+        const statuses = lineStatuses(map, [at({ id: idOf(1), lines: ['101', '102'] })], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups).toHaveLength(1)
+        expect(groups[0].lines.map(item => item.shortName)).toEqual(['L1', 'L2'])
+        expect(groups[0].incidence.id).toBe(idOf(1))
+    })
+
+    it('no incluye las líneas sin incidencia vigente y devuelve vacío si no hay ninguna', () => {
+        expect(incidenceGroups(lineStatuses(map, [], NOW))).toEqual([])
+        expect(incidenceGroups(lineStatuses(map, [at({ id: idOf(1), lines: ['101'] })], NOW)).flatMap(group => group.lines)).toHaveLength(1)
+    })
+
+    it('ordena de más a menos grave y, a igual gravedad, la que termina más tarde primero', () => {
+        const incidences = [
+            at({ id: idOf(1), lines: ['101'], severity: 'LOW', duration: 'PT2H' }),
+            at({ id: idOf(2), lines: ['102'], severity: 'CRITICAL' }),
+            at({ id: idOf(3), lines: ['103'], severity: 'LOW', duration: 'PT3H' }),
+        ]
+
+        expect(incidenceGroups(lineStatuses(map, incidences, NOW)).map(group => group.incidence.id)).toEqual([idOf(2), idOf(3), idOf(1)])
+    })
+
+    it('una línea con varias incidencias queda en la peor, no en las dos', () => {
+        const incidences = [
+            at({ id: idOf(1), lines: ['101'], severity: 'LOW' }),
+            at({ id: idOf(2), lines: ['101'], severity: 'HIGH' }),
+        ]
+
+        const groups = incidenceGroups(lineStatuses(map, incidences, NOW))
+
+        expect(groups.map(group => group.incidence.id)).toEqual([idOf(2)])
     })
 })

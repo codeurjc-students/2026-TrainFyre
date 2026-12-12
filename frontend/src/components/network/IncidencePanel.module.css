@@ -1,0 +1,34 @@
+/* Un panel de señal por incidencia: cuerpo y marca arriba, las placas de sus líneas, y las dos acciones. */
+.group.group {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "body mark"
+        "plates plates"
+        "link link";
+}
+
+.group .plates {
+    grid-area: plates;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* La placa de cada línea: su código en Overpass 800 con el borde que la separa del color del panel. */
+.plate {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+    padding: 0 var(--space-2);
+    border: 3px solid #ffffff;
+    border-radius: var(--radius-control);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+}

@@ -14,12 +14,12 @@ interface LinePanelProps {
     /** La línea que se está mirando en el mapa. */
     readonly selected?: boolean
     /** Si se da y la línea tiene trazado, el panel ofrece enseñarla en el mapa. */
-    readonly onLocate?: (lineId: number) => void
+    readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
 interface LocateProps {
     readonly line: LineStatus['line']
-    readonly onLocate?: (lineId: number) => void
+    readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
 /** Llevar el mapa a la línea; solo si hay mapa que lo atienda y la línea tiene trazado. */
@@ -27,7 +27,7 @@ function Locate({ line, onLocate }: LocateProps) {
     if (!onLocate || !line.hasGeometry) return null
 
     return (
-        <button type="button" className={styles.locate} onClick={() => onLocate(line.id)}>
+        <button type="button" className={styles.locate} onClick={() => onLocate([line.id])}>
             Ver en el mapa{' '}<span className="sr-only">la línea {line.shortName}</span>
         </button>
     )
@@ -40,7 +40,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
     const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact, selected && styles.selected)
 
     return (
-        <article id={`panel-${line.id}`} className={className} aria-label={`Línea ${line.shortName}`} aria-current={selected || undefined}>
+        <article data-lines={line.id} className={className} aria-label={`Línea ${line.shortName}`} aria-current={selected || undefined}>
             <span
                 className={styles.plate}
                 style={{ background: `#${line.color}`, color: `#${line.textColor}` }}

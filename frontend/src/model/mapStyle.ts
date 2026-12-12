@@ -103,7 +103,8 @@ export function lineLayers(): LayerSpecification[] {
             layout: round,
             paint: {
                 'line-color': ['match', ['get', 'severity'], ...Object.entries(SEVERITY_HALO).flat(), SEVERITY_HALO.INFORMATIONAL],
-                'line-width': zoomWidth([8, 8], [14, 16]),
+                // Entre muchas afectadas (sin líneas del viajero) el halo es más fino para no formar una reja.
+                'line-width': zoomWidth([8, ['match', ['get', 'emphasis'], 'crowd', 5, 8]], [14, ['match', ['get', 'emphasis'], 'crowd', 10, 16]]),
                 'line-opacity': 0.9,
             },
         },
@@ -144,7 +145,7 @@ export function lineLayers(): LayerSpecification[] {
         },
         {
             id: LINE_LAYERS.selected, source: LINES_SOURCE, type: 'line',
-            filter: ['==', ['get', 'lineId'], -1],
+            filter: selectedFilter([]),
             layout: round,
             paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 8], [14, 12]), 'line-gap-width': 0, 'line-opacity': 0.9 },
         },
@@ -156,8 +157,13 @@ export function lineLayers(): LayerSpecification[] {
     ] as LayerSpecification[]
 }
 
-/** El filtro que deja una sola línea (o ninguna): la elegida y la que está bajo el puntero. */
-export function selectedFilter(lineId: number | undefined): FilterSpecification {
+/** El filtro que deja pasar solo estas líneas (la elegida, o todas las de una incidencia). Sin ninguna, no deja pasar nada. */
+export function selectedFilter(lineIds: readonly number[]): FilterSpecification {
+    return ['in', ['get', 'lineId'], ['literal', [...lineIds]]]
+}
+
+/** El filtro de la línea bajo el puntero (o ninguna). */
+export function hoverFilter(lineId: number | undefined): FilterSpecification {
     return ['==', ['get', 'lineId'], lineId ?? -1]
 }
 

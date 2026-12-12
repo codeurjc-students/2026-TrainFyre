@@ -124,3 +124,38 @@
 
     .floating .summary { min-height: 0; font-size: var(--text-base); }
 }
+
+/*
+ * En columna, con un mapa real: el mapa plegado va antes que los paneles. Es lo que distingue este producto y, plegado,
+ * ocupa una sola fila: así no hay que pasar por decenas de avisos para llegar a él.
+ */
+.floating {
+    grid-template-areas:
+        "head"
+        "diagram"
+        "rail";
+}
+
+/* El salto del teclado: invisible hasta que recibe el foco. */
+.skip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    padding: var(--space-2) var(--space-3);
+    background: var(--warning);
+    color: var(--ink);
+    font-weight: 700;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-control);
+}

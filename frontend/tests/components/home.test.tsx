@@ -140,40 +140,41 @@ describe('pantalla de estado de la red', () => {
         render(<Home />)
 
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
-        expect(screen.getByText('2 líneas de la red tienen incidencias vigentes.')).toBeInTheDocument()
+        expect(screen.getByText('2 incidencias afectan a 2 líneas de la red.')).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crea una cuenta' })).toHaveAttribute('href', '/registro')
         expect(screen.getByRole('link', { name: 'accede' })).toHaveAttribute('href', '/acceso')
         expect(screen.queryByRole('heading', { name: 'Mis líneas' })).not.toBeInTheDocument()
     })
 
-    it('escribe el veredicto de cada línea con palabras y enlaza a su incidencia', () => {
+    it('escribe el veredicto de cada incidencia con palabras, con sus líneas, y enlaza a ella', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
 
-        const l6 = screen.getByRole('article', { name: 'Línea L6' })
+        const l6 = screen.getByRole('article', { name: 'Moderada. Aviso 01' })
 
         expect(within(l6).getByText(/Moderada\./)).toBeInTheDocument()
-        expect(within(l6).getByText(/Aviso 01/)).toBeInTheDocument()
+        expect(within(l6).getByRole('heading', { name: /Aviso 01/ })).toBeInTheDocument()
+        expect(within(l6).getByRole('list', { name: 'Líneas afectadas' })).toHaveTextContent('L6')
         expect(within(l6).getByText(/Hasta las/)).toBeInTheDocument()
         expect(within(l6).getByRole('link', { name: /Ver incidencia/ }))
             .toHaveAttribute('href', `/incidencias/${delay.id}`)
 
-        const l3 = screen.getByRole('article', { name: 'Línea L3' })
+        const l3 = screen.getByRole('article', { name: 'Informativa. Aviso 02' })
 
         expect(within(l3).getByText(/Informativa\./)).toBeInTheDocument()
         expect(within(l3).queryByText(/hasta las/)).not.toBeInTheDocument()
         expect(within(screen.getByRole('article', { name: 'Línea L1' })).getByText('Sin incidencias')).toBeInTheDocument()
     })
 
-    it('pone primero la línea más grave y deja el resto en filas compactas', () => {
+    it('pone primero la incidencia más grave y deja las líneas sin incidencia en filas compactas', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
 
         const names = screen.getAllByRole('article').map(article => article.getAttribute('aria-label'))
 
-        expect(names).toEqual(['Línea L6', 'Línea L3', 'Línea L1'])
+        expect(names).toEqual(['Moderada. Aviso 01', 'Informativa. Aviso 02', 'Línea L1'])
     })
 
     it('separa las líneas del usuario y resume su estado', () => {
@@ -185,7 +186,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('heading', { name: 'Tus líneas hoy', level: 1 })).toBeInTheDocument()
         expect(screen.getByText('1 línea de tus líneas tiene una incidencia vigente.')).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Mis líneas' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Otras líneas con incidencias' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Otras incidencias' })).toBeInTheDocument()
         expect(screen.queryByRole('link', { name: 'Crea una cuenta' })).not.toBeInTheDocument()
     })
 
@@ -419,7 +420,7 @@ describe('pantalla de estado de la red', () => {
 
         expect(screen.getByRole('img', { name: /Con incidencia: L6/ })).toBeInTheDocument()
         expect(container.querySelector('svg[role="img"]')?.getAttribute('class')).toMatch(/late/)
-        expect(screen.getByRole('article', { name: 'Línea L6' })).toBeInTheDocument()
+        expect(screen.getByRole('article', { name: 'Moderada. Aviso 01' })).toBeInTheDocument()
     })
 
     it('muestra el estado vacío cuando no hay mapas', () => {
@@ -667,5 +668,24 @@ describe('detalle para administración', () => {
         expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', `/incidencias/${delay.id}/editar`)
         expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument()
         expect(screen.getByText(delay.id)).toBeInTheDocument()
+    })
+})
+
+describe('salto del teclado a las líneas sin incidencias', () => {
+    it('con varios avisos ofrece saltar a las líneas que van bien y lleva el foco a su resumen', async () => {
+        loaded([metro], [delay, notice])
+
+        render(<Home />)
+        await userEvent.click(screen.getByRole('link', { name: 'Saltar a las líneas sin incidencias' }))
+
+        expect(screen.getByText('1 línea sin incidencias')).toHaveFocus()
+    })
+
+    it('con un solo aviso no hace falta el salto', () => {
+        loaded([metro], [delay])
+
+        render(<Home />)
+
+        expect(screen.queryByRole('link', { name: 'Saltar a las líneas sin incidencias' })).not.toBeInTheDocument()
     })
 })

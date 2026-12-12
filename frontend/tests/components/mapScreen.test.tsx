@@ -20,11 +20,11 @@ vi.mock('../../src/api/client', async importOriginal => ({
 
 // MapLibre necesita WebGL, que no existe aquí: el mapa se sustituye por un doble que enseña lo que recibe.
 vi.mock('../../src/components/network/NetworkMap', () => ({
-    default: (props: { geometry: LineFeatureCollection, selectedId?: number, neutral: boolean, onSelect: (id: number) => void }) => (
-        <div data-testid="map" data-selected={props.selectedId ?? ''} data-neutral={String(props.neutral)}>
+    default: (props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, onSelect: (ids: readonly number[]) => void }) => (
+        <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)}>
             {props.geometry.features.length} trazados
             {props.geometry.features.map(feature => (
-                <button key={feature.id} type="button" onClick={() => props.onSelect(feature.id)}>elegir la línea {feature.id} en el mapa</button>
+                <button key={feature.id} type="button" onClick={() => props.onSelect([feature.id])}>elegir la línea {feature.id} en el mapa</button>
             ))}
         </div>
     ),
@@ -114,7 +114,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
     it('"Ver en el mapa" elige la línea y su panel queda marcado como el actual', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
 
-        const panel = await screen.findByRole('article', { name: 'Línea L2' })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso' })
 
         await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
 
@@ -129,7 +129,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
 
         await user.click(await screen.findByRole('button', { name: 'elegir la línea 2 en el mapa' }))
 
-        expect(await screen.findByRole('article', { name: 'Línea L2' })).toHaveAttribute('aria-current', 'true')
+        expect(await screen.findByRole('article', { name: 'Moderada. Retraso' })).toHaveAttribute('aria-current', 'true')
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }))
     })
 

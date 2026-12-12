@@ -13,8 +13,11 @@ import type { LineStatus } from './network'
 /** Con menos colores distintos que estos, el color de las líneas no sirve para distinguirlas. */
 export const MIN_DISTINCT_COLORS = 4
 
-/** Cómo se destaca una línea en el mapa. */
-export type Emphasis = 'mine' | 'affected' | 'quiet' | 'neutral'
+/** Con más líneas afectadas que estas y ninguna del viajero, el énfasis fuerte de todas ya no distingue ninguna. */
+export const CROWD_THRESHOLD = 12
+
+/** Cómo se destaca una línea en el mapa. «crowd»: afectada, pero entre muchas, así que se dibuja más fina. */
+export type Emphasis = 'mine' | 'affected' | 'crowd' | 'quiet' | 'neutral'
 
 export interface DecoratedProperties extends LineFeatureProperties {
     emphasis: Emphasis
@@ -76,9 +79,17 @@ export function decorate(
         return { ...feature, properties: { ...feature.properties, emphasis, severity: neutral ? '' : (status?.severity ?? ''), muted: false } }
     })
     const anyStands = features.some(feature => feature.properties.emphasis !== 'quiet')
-    const final = anyStands
+    const standing = anyStands
         ? features
         : features.map(feature => ({ ...feature, properties: { ...feature.properties, emphasis: 'neutral' as const } }))
+    // Muchas afectadas y ninguna del viajero: el énfasis fuerte de todas formaría una reja que no distingue ninguna.
+    const affected = standing.filter(feature => feature.properties.emphasis === 'affected').length
+    const crowded = affected > CROWD_THRESHOLD && !standing.some(feature => feature.properties.emphasis === 'mine')
+    const final = crowded
+        ? standing.map(feature => (feature.properties.emphasis === 'affected'
+            ? { ...feature, properties: { ...feature.properties, emphasis: 'crowd' as const } }
+            : feature))
+        : standing
     // Si casi todas las líneas comparten color, el color no distingue una de otra: las que no destacan se
     // dibujan en un solo tono apagado y el color solo sale donde hay algo que decir.
     const colorless = new Set(collection.features.map(feature => feature.properties.color)).size < MIN_DISTINCT_COLORS
@@ -102,10 +113,14 @@ export function anchorOf(paths: readonly GeoPath[]): [number, number] | undefine
     return longest?.[Math.floor(longest.length / 2)]
 }
 
-/** Las placas de las líneas que destacan (las del viajero y las afectadas): las demás no llevan placa. */
+/**
+ * Las placas del mapa: las de las líneas que destacan y, si el color de su mapa las distingue, también las de las
+ * tranquilas, porque una línea se identifica por su código y nunca solo por su color. Las líneas apagadas (todas del
+ * mismo tono) no llevan placa: nada las distingue y sus paneles las nombran.
+ */
 export function platesOf(collection: DecoratedCollection): Plate[] {
     return collection.features
-        .filter(feature => feature.properties.emphasis === 'mine' || feature.properties.emphasis === 'affected')
+        .filter(feature => !feature.properties.muted)
         .flatMap(feature => {
             const anchor = anchorOf(feature.geometry.coordinates)
             const { lineId, shortName, color, textColor, severity } = feature.properties
@@ -147,18 +162,25 @@ function overlaps(a: ScreenPoint, b: ScreenPoint, box: { width: number, height: 
     return Math.abs(a.x - b.x) < box.width && Math.abs(a.y - b.y) < box.height
 }
 
+export interface DeclutterOptions {
+    /** Lo que ocupa cada placa; por defecto {@link PLATE_BOX}. */
+    readonly box?: { readonly width: number, readonly height: number }
+    /** La parte de la pantalla que se ve (sin los paneles encima): una placa que cae fuera, o cortada por el borde, se omite. */
+    readonly area?: { readonly left: number, readonly top: number, readonly right: number, readonly bottom: number }
+}
+
 /**
- * Las placas que caben sin taparse. Se reparte el sitio por prioridad: primero la línea elegida, luego las del
- * viajero y después las más graves; la que choca con una ya colocada se omite (su línea sigue resaltada en el mapa
- * y tiene su panel). Al acercar el mapa caben más.
+ * Las placas que caben sin taparse. Se reparte el sitio por prioridad: primero las líneas elegidas, luego las del
+ * viajero y después las más graves; la que choca con una ya colocada, o cae bajo un panel, se omite (su línea
+ * sigue resaltada en el mapa y tiene su panel). Al acercar el mapa caben más.
  */
 export function declutter(
     plates: readonly Plate[],
     project: (anchor: readonly [number, number]) => ScreenPoint,
-    selectedId: number | undefined,
-    box: { readonly width: number, readonly height: number } = PLATE_BOX,
+    selected: ReadonlySet<number>,
+    { box = PLATE_BOX, area }: DeclutterOptions = {},
 ): Plate[] {
-    const rank = (plate: Plate) => (plate.lineId === selectedId ? 2 : 0) + (plate.mine ? 1 : 0)
+    const rank = (plate: Plate) => (selected.has(plate.lineId) ? 2 : 0) + (plate.mine ? 1 : 0)
     const ordered = [...plates].sort((a, b) => {
         const byRank = rank(b) - rank(a)
 
@@ -166,12 +188,16 @@ export function declutter(
 
         return (b.severity ? severityRank(b.severity) : -1) - (a.severity ? severityRank(a.severity) : -1) || a.lineId - b.lineId
     })
+    const fits = (at: ScreenPoint) => !area || (
+        at.x - box.width / 2 >= area.left && at.x + box.width / 2 <= area.right
+        && at.y - box.height / 2 >= area.top && at.y + box.height / 2 <= area.bottom
+    )
     const placed: { plate: Plate, at: ScreenPoint }[] = []
 
     for (const plate of ordered) {
         const at = project(plate.anchor)
 
-        if (!placed.some(other => overlaps(at, other.at, box))) placed.push({ plate, at })
+        if (fits(at) && !placed.some(other => overlaps(at, other.at, box))) placed.push({ plate, at })
     }
 
     return placed.map(entry => entry.plate)
@@ -188,4 +214,9 @@ export function isCovered(extent: Extent | undefined, coverage: Extent = MADRID_
     return extent !== undefined
         && extent[0][0] >= coverage[0][0] && extent[0][1] >= coverage[0][1]
         && extent[1][0] <= coverage[1][0] && extent[1][1] <= coverage[1][1]
+}
+
+/** El encuadre de varias líneas a la vez (lo que ocupan todas juntas). */
+export function linesExtent(features: readonly Pick<LineFeature, 'geometry'>[]): Extent | undefined {
+    return extentOf(features.flatMap(feature => feature.geometry.coordinates.flat()))
 }

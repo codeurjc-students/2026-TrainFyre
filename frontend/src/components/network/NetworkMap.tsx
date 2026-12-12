@@ -5,7 +5,7 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { declutter, decorate, isCovered, LINE_LAYERS, LINES_SOURCE, lineExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { declutter, decorate, hoverFilter, isCovered, LINE_LAYERS, LINES_SOURCE, linesExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
 
@@ -22,8 +22,9 @@ interface NetworkMapProps {
     readonly mine: ReadonlySet<number>
     /** Aún no se conoce el estado de las líneas: todas se dibujan igual y sin placas. */
     readonly neutral: boolean
-    readonly selectedId?: number
-    readonly onSelect: (lineId: number) => void
+    /** Las líneas que se están mirando: una elegida en el mapa o todas las de una incidencia. */
+    readonly selectedIds: readonly number[]
+    readonly onSelect: (lineIds: readonly number[]) => void
     /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
@@ -38,6 +39,8 @@ const SPANISH = {
     'AttributionControl.ToggleAttribution': 'Mostrar la atribución del mapa',
     'AttributionControl.MapFeedback': 'Comentarios sobre el mapa',
 }
+
+const CANVAS_LABEL = 'Mapa interactivo. Flechas para moverlo, más y menos para acercar.'
 
 let ready = false
 
@@ -61,7 +64,7 @@ function reducedMotion(): boolean {
  * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
  * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
  */
-export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedId, onSelect, inset = NO_INSET }: NetworkMapProps) {
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, inset = NO_INSET }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
@@ -79,8 +82,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (hovered.current === lineId || !mapRef.current) return
 
         hovered.current = lineId
-        mapRef.current.setFilter(LINE_LAYERS.hoverCasing, selectedFilter(lineId))
-        mapRef.current.setFilter(LINE_LAYERS.hover, selectedFilter(lineId))
+        mapRef.current.setFilter(LINE_LAYERS.hoverCasing, hoverFilter(lineId))
+        mapRef.current.setFilter(LINE_LAYERS.hover, hoverFilter(lineId))
     })
 
     const fit = useEffectEvent((extent: ReturnType<typeof mapExtent>) => {
@@ -115,13 +118,15 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
 
         map.touchZoomRotate.disableRotation()
+        // El lienzo trae su propia etiqueta en inglés: se sustituye por una en español que dice cómo moverlo.
+        map.getCanvas().setAttribute('aria-label', CANVAS_LABEL)
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
         // La atribución va con el zoom, a la izquierda: a la derecha la taparían los paneles flotantes.
         map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
         map.on('click', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
             const lineId = Number(event.features?.[0]?.properties?.lineId)
 
-            if (Number.isFinite(lineId)) select(lineId)
+            if (Number.isFinite(lineId)) select([lineId])
         })
         map.on('mousemove', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
             const lineId = Number(event.features?.[0]?.properties?.lineId)
@@ -157,16 +162,16 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         source?.setData(decorated as never)
     }, [loaded, decorated])
 
-    // La línea elegida: se resalta y el mapa se encuadra en ella.
+    // Las líneas elegidas: se resaltan y el mapa se encuadra en ellas.
     useEffect(() => {
         if (!loaded) return
 
-        mapRef.current?.setFilter(LINE_LAYERS.selected, selectedFilter(selectedId))
+        mapRef.current?.setFilter(LINE_LAYERS.selected, selectedFilter(selectedIds))
 
-        const feature = geometry.features.find(candidate => candidate.properties.lineId === selectedId)
+        const chosen = geometry.features.filter(candidate => selectedIds.includes(candidate.properties.lineId))
 
-        if (feature) fit(lineExtent(feature))
-    }, [loaded, selectedId, geometry])
+        if (chosen.length > 0) fit(linesExtent(chosen))
+    }, [loaded, selectedIds, geometry])
 
     // El encuadre del mapa entero, al cambiar de mapa. Si cabe en lo que cubre el mapa base, no se deja salir de
     // ahí: fuera solo hay un mundo borroso y el corte con el detalle se vería.
@@ -179,14 +184,17 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         fit(extent)
     }, [loaded, bounds, geometry])
 
-    // Las placas que caben sin taparse en este encuadre.
+    // Las placas que caben sin taparse en este encuadre y fuera de los paneles que flotan encima.
     useEffect(() => {
         const map = mapRef.current
 
         if (!map || !loaded) return
 
-        setShown(declutter(plates, anchor => map.project([...anchor]), selectedId))
-    }, [loaded, plates, selectedId, view])
+        const { clientWidth, clientHeight } = map.getContainer()
+        const area = { left: inset.left, top: inset.top, right: clientWidth - inset.right, bottom: clientHeight - inset.bottom }
+
+        setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area }))
+    }, [loaded, plates, selectedIds, view, inset])
 
     // Las placas de las líneas que destacan, como marcadores HTML (llevan texto, foco y nombre accesible).
     useEffect(() => {
@@ -199,7 +207,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
             const root = createRoot(element)
             const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([...plate.anchor]).addTo(map)
 
-            root.render(<MapPlate plate={plate} selected={plate.lineId === selectedId} onSelect={select} />)
+            root.render(<MapPlate plate={plate} selected={selectedIds.includes(plate.lineId)} onSelect={lineId => select([lineId])} />)
 
             return { marker, root }
         })
@@ -212,14 +220,23 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
                 queueMicrotask(() => root.unmount())
             })
         }
-    }, [loaded, shown, selectedId])
+    }, [loaded, shown, selectedIds])
+
+    const hidden = plates.length - shown.length
 
     return (
-        <div
-            ref={container}
-            className={styles.map}
-            role="region"
-            aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
-        />
+        <>
+            <div
+                ref={container}
+                className={styles.map}
+                role="region"
+                aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
+            />
+            {loaded && hidden > 0 && (
+                <p className={styles.hint} style={{ right: `${inset.right + FIT_MARGIN}px` }}>
+                    Acerca el mapa para ver más placas de línea.
+                </p>
+            )}
+        </>
     )
 }

@@ -145,3 +145,31 @@ export function terminals(longName: string): [string, string] | undefined {
 
     return parts.length === 2 && parts.every(Boolean) ? [parts[0], parts[1]] : undefined
 }
+
+/** Una incidencia vigente con todas las líneas de un mapa a las que afecta. */
+export interface IncidenceGroup {
+    incidence: Incidence
+    severity: Severity
+    until: Date
+    lines: NetworkLine[]
+}
+
+/**
+ * Las incidencias vigentes que afectan a estas líneas, cada una con sus líneas: una incidencia que toca a 17 líneas
+ * es un solo aviso, no diecisiete. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
+ * Primero las más graves y, a igual gravedad, las que terminan más tarde.
+ */
+export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
+    const groups = new Map<string, IncidenceGroup>()
+
+    for (const { line, incidence, severity, until } of statuses) {
+        if (!incidence || !severity || !until) continue
+
+        const group = groups.get(incidence.id)
+
+        if (group) group.lines.push(line)
+        else groups.set(incidence.id, { incidence, severity, until, lines: [line] })
+    }
+
+    return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.until.getTime() - a.until.getTime())
+}

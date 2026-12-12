@@ -21,6 +21,7 @@ const lib = vi.hoisted(() => {
         setFilter: vi.fn(),
         fitBounds: vi.fn(),
         getCanvas: vi.fn(() => ({ style: { cursor: '' } })),
+        project: vi.fn(([lng, lat]: [number, number]) => ({ x: lng * 1000, y: lat * 1000 })),
         remove: vi.fn(),
         touchZoomRotate: { disableRotation: vi.fn() },
     }
@@ -54,7 +55,7 @@ const geometry: LineFeatureCollection = {
         type: 'Feature' as const,
         id,
         properties: { lineId: id, externalId: `L${id}`, shortName: `L${id}`, longName: 'A - B', type: 'METRO' as const, color: '2DBEF0', textColor: 'FFFFFF' },
-        geometry: { type: 'MultiLineString' as const, coordinates: [[[-3.7, 40.4], [-3.65, 40.45], [-3.6, 40.5]]] },
+        geometry: { type: 'MultiLineString' as const, coordinates: [[[-4 + id, 40.4], [-3.5 + id, 40.45], [-3 + id, 40.5]]] },
     })),
 }
 const map = { id: 'm' } as TransportMap
@@ -151,7 +152,7 @@ describe('NetworkMap', () => {
         await load()
 
         expect(lib.Marker).toHaveBeenCalledTimes(2)
-        expect(lib.marker.setLngLat).toHaveBeenCalledWith([-3.65, 40.45])
+        expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2.5, 40.45])
         expect(await screen.findByRole('button', { name: 'Línea L2, alta. Ver su panel' })).toBeInTheDocument()
     })
 
@@ -163,7 +164,7 @@ describe('NetworkMap', () => {
         rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedId={2} onSelect={onSelect} />)
 
         expect(lib.map.setFilter).toHaveBeenLastCalledWith('lines-selected', ['==', ['get', 'lineId'], 2])
-        expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3.7, 40.4], [-3.6, 40.5]], expect.anything())
+        expect(lib.map.fitBounds).toHaveBeenCalledWith([[-2, 40.4], [-1, 40.5]], expect.anything())
     })
 
     it('elegir una línea que no está en el trazado solo cambia el filtro', async () => {
@@ -221,7 +222,7 @@ describe('NetworkMap', () => {
 })
 
 describe('MapPlate', () => {
-    const plate = { lineId: 7, shortName: 'L7', anchor: [0, 0] as const, colors: { background: '#fff', color: '#000' }, severity: '' as const }
+    const plate = { lineId: 7, shortName: 'L7', anchor: [0, 0] as const, colors: { background: '#fff', color: '#000' }, severity: '' as const, mine: false }
 
     it('es un botón con el código de la línea que la elige al pulsarla', async () => {
         const onSelect = vi.fn()
@@ -271,5 +272,21 @@ describe('useMediaQuery', () => {
         render(<Probe />)
 
         expect(screen.getByText('estrecho')).toBeInTheDocument()
+    })
+})
+
+describe('placas que se tapan', () => {
+    it('solo se pone la de la línea más importante cuando dos caen en el mismo sitio, y al moverse el mapa se recalcula', async () => {
+        renderMap()
+        lib.map.project.mockReturnValue({ x: 0, y: 0 })
+        await load()
+
+        expect(lib.Marker).toHaveBeenCalledTimes(1)
+        expect(await screen.findByRole('button', { name: /Línea L1/ })).toBeInTheDocument()
+
+        lib.map.project.mockImplementation(([lng]: [number, number]) => ({ x: lng * 1000, y: 0 }))
+        await act(async () => lib.handlers.get('moveend:')?.())
+
+        expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
     })
 })

@@ -5,13 +5,13 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { decorate, LINE_LAYERS, LINES_SOURCE, lineExtent, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { declutter, decorate, LINE_LAYERS, LINES_SOURCE, lineExtent, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
 
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Marker } from 'maplibre-gl'
 import type { Root } from 'react-dom/client'
-import type { LineFeatureCollection, LineStatus, MapBounds } from '../../model'
+import type { LineFeatureCollection, LineStatus, MapBounds, Plate } from '../../model'
 
 interface NetworkMapProps {
     readonly name: string
@@ -65,6 +65,9 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
+    // Cambia cada vez que el mapa se mueve: las placas que caben dependen del encuadre.
+    const [view, setView] = useState(0)
+    const [shown, setShown] = useState<Plate[]>([])
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
     const decorated = useMemo(() => decorate(geometry, statuses, mine, neutral), [geometry, statuses, mine, neutral])
     const plates = useMemo(() => platesOf(decorated), [decorated])
@@ -103,7 +106,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
         map.touchZoomRotate.disableRotation()
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
-        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right')
+        // La atribución va con el zoom, a la izquierda: a la derecha la taparían los paneles flotantes.
+        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
         map.on('click', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
             const lineId = Number(event.features?.[0]?.properties?.lineId)
 
@@ -113,6 +117,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         map.on('mouseleave', LINE_LAYERS.hit, () => { map.getCanvas().style.cursor = '' })
         // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
         map.on('error', () => undefined)
+        map.on('moveend', () => setView(count => count + 1))
         map.once('load', () => setLoaded(true))
         mapRef.current = map
 
@@ -150,13 +155,22 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (loaded) fit(mapExtent(bounds, geometry))
     }, [loaded, bounds, geometry])
 
+    // Las placas que caben sin taparse en este encuadre.
+    useEffect(() => {
+        const map = mapRef.current
+
+        if (!map || !loaded) return
+
+        setShown(declutter(plates, anchor => map.project([...anchor]), selectedId))
+    }, [loaded, plates, selectedId, view])
+
     // Las placas de las líneas que destacan, como marcadores HTML (llevan texto, foco y nombre accesible).
     useEffect(() => {
         const map = mapRef.current
 
         if (!map || !loaded) return
 
-        const created = plates.map(plate => {
+        const created = shown.map(plate => {
             const element = document.createElement('div')
             const root = createRoot(element)
             const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([...plate.anchor]).addTo(map)
@@ -174,7 +188,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
                 queueMicrotask(() => root.unmount())
             })
         }
-    }, [loaded, plates, selectedId])
+    }, [loaded, shown, selectedId])
 
     return (
         <div

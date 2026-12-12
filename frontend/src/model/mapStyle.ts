@@ -105,7 +105,7 @@ export function lineLayers(): LayerSpecification[] {
             paint: {
                 'line-color': '#12263a',
                 'line-width': zoomWidth([8, width(1.6, 3.4, 5.4)], [14, width(2.6, 5, 8)]),
-                'line-opacity': ['match', ['get', 'emphasis'], 'quiet', 0.35, 1],
+                'line-opacity': ['match', ['get', 'emphasis'], 'quiet', 0.35, 'neutral', 0.6, 1],
             },
         },
         {

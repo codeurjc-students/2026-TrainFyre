@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, decorate, lineExtent, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+import { anchorOf, declutter, decorate, lineExtent, mapExtent, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
 
+import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
 import type { LineFeature, LineFeatureCollection, NetworkLine, Severity, TransportMap } from '../../src/model'
 
@@ -84,7 +85,8 @@ describe('platesOf', () => {
         const plates = platesOf(input)
 
         expect(plates.map(plate => plate.lineId)).toEqual([1, 2])
-        expect(plates[1]).toMatchObject({ shortName: 'L2', severity: 'HIGH', anchor: [-3.65, 40.45] })
+        expect(plates[1]).toMatchObject({ shortName: 'L2', severity: 'HIGH', anchor: [-3.65, 40.45], mine: false })
+        expect(plates[0].mine).toBe(true)
         expect(plates[0].colors).toEqual({ background: '#FFFFFF', color: '#12263A', border: '#2DBEF0' })
     })
 
@@ -114,5 +116,50 @@ describe('halo de gravedad', () => {
     it('tiene un color para cada gravedad y ninguno es naranja', () => {
         expect(Object.keys(SEVERITY_HALO)).toHaveLength(5)
         expect(Object.values(SEVERITY_HALO)).not.toContain('#f26b21')
+    })
+})
+
+describe('declutter', () => {
+    const plate = (lineId: number, extra: Partial<Plate> = {}): Plate => ({
+        lineId, shortName: `L${lineId}`, anchor: [lineId, 0], colors: { background: '#fff', color: '#000' }, severity: '', mine: false, ...extra,
+    })
+    // Cada placa ocupa 76×48: las que distan menos en alguno de los dos ejes se tapan.
+    const project = (anchor: readonly [number, number]) => ({ x: anchor[0] * 10, y: 0 })
+
+    it('deja pasar todas las que caben', () => {
+        const spaced = (anchor: readonly [number, number]) => ({ x: anchor[0] * 100, y: 0 })
+
+        expect(declutter([plate(1), plate(2), plate(3)], spaced, undefined).map(item => item.lineId)).toEqual([1, 2, 3])
+    })
+
+    it('omite la que se tapa con otra ya colocada, dando el sitio a la más grave', () => {
+        const result = declutter([plate(1, { severity: 'LOW' }), plate(2, { severity: 'CRITICAL' }), plate(3, { severity: 'MODERATE' })], project, undefined)
+
+        expect(result.map(item => item.lineId)).toEqual([2])
+    })
+
+    it('las líneas del viajero pasan antes que las más graves y la elegida antes que todas', () => {
+        const plates = [plate(1, { severity: 'CRITICAL' }), plate(2, { mine: true }), plate(3)]
+
+        expect(declutter(plates, project, undefined).map(item => item.lineId)).toEqual([2])
+        expect(declutter(plates, project, 3).map(item => item.lineId)).toEqual([3])
+    })
+
+    it('a igual prioridad manda el identificador, y una placa sin gravedad cede ante una con ella', () => {
+        expect(declutter([plate(5), plate(4)], project, undefined).map(item => item.lineId)).toEqual([4])
+        expect(declutter([plate(1), plate(2, { severity: 'INFORMATIONAL' })], project, undefined).map(item => item.lineId)).toEqual([2])
+    })
+
+    it('respeta el tamaño de placa que se le da y no modifica la lista de entrada', () => {
+        const input = [plate(2), plate(1)]
+
+        expect(declutter(input, project, undefined, { width: 5, height: 5 }).map(item => item.lineId)).toEqual([1, 2])
+        expect(input.map(item => item.lineId)).toEqual([2, 1])
+    })
+
+    it('en vertical también se tapan', () => {
+        const stacked = (anchor: readonly [number, number]) => ({ x: 0, y: anchor[0] * 10 })
+
+        expect(declutter([plate(1), plate(2)], stacked, undefined).map(item => item.lineId)).toEqual([1])
     })
 })

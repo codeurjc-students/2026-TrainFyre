@@ -4,6 +4,7 @@
  * igual, porque retirarlas todas no diría nada.
  */
 import { plateColors } from './color'
+import { severityRank } from './network'
 
 import type { PlateColors } from './color'
 import type { GeoPath, LineFeature, LineFeatureCollection, LineFeatureProperties, MapBounds, Severity } from './types'
@@ -46,6 +47,8 @@ export interface Plate {
     readonly anchor: readonly [number, number]
     readonly colors: PlateColors
     readonly severity: Severity | ''
+    /** Es una línea del viajero. */
+    readonly mine: boolean
 }
 
 function emphasisOf(status: LineStatus | undefined, mine: boolean): Emphasis {
@@ -95,7 +98,7 @@ export function platesOf(collection: DecoratedCollection): Plate[] {
             const anchor = anchorOf(feature.geometry.coordinates)
             const { lineId, shortName, color, textColor, severity } = feature.properties
 
-            return anchor ? [{ lineId, shortName, anchor, colors: plateColors(color, textColor), severity }] : []
+            return anchor ? [{ lineId, shortName, anchor, colors: plateColors(color, textColor), severity, mine: feature.properties.emphasis === 'mine' }] : []
         })
 }
 
@@ -118,4 +121,46 @@ export function mapExtent(bounds: MapBounds | null | undefined, collection: Line
 /** El encuadre de una sola línea. */
 export function lineExtent(feature: Pick<LineFeature, 'geometry'>): Extent | undefined {
     return extentOf(feature.geometry.coordinates.flat())
+}
+
+export interface ScreenPoint {
+    readonly x: number
+    readonly y: number
+}
+
+/** Lo que ocupa una placa en pantalla, en píxeles: se usa para no amontonarlas. */
+export const PLATE_BOX = { width: 76, height: 48 } as const
+
+function overlaps(a: ScreenPoint, b: ScreenPoint, box: { width: number, height: number }): boolean {
+    return Math.abs(a.x - b.x) < box.width && Math.abs(a.y - b.y) < box.height
+}
+
+/**
+ * Las placas que caben sin taparse. Se reparte el sitio por prioridad: primero la línea elegida, luego las del
+ * viajero y después las más graves; la que choca con una ya colocada se omite (su línea sigue resaltada en el mapa
+ * y tiene su panel). Al acercar el mapa caben más.
+ */
+export function declutter(
+    plates: readonly Plate[],
+    project: (anchor: readonly [number, number]) => ScreenPoint,
+    selectedId: number | undefined,
+    box: { readonly width: number, readonly height: number } = PLATE_BOX,
+): Plate[] {
+    const rank = (plate: Plate) => (plate.lineId === selectedId ? 2 : 0) + (plate.mine ? 1 : 0)
+    const ordered = [...plates].sort((a, b) => {
+        const byRank = rank(b) - rank(a)
+
+        if (byRank !== 0) return byRank
+
+        return (b.severity ? severityRank(b.severity) : -1) - (a.severity ? severityRank(a.severity) : -1) || a.lineId - b.lineId
+    })
+    const placed: { plate: Plate, at: ScreenPoint }[] = []
+
+    for (const plate of ordered) {
+        const at = project(plate.anchor)
+
+        if (!placed.some(other => overlaps(at, other.at, box))) placed.push({ plate, at })
+    }
+
+    return placed.map(entry => entry.plate)
 }

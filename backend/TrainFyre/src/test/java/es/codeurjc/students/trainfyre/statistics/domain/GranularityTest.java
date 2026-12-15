@@ -1,0 +1,41 @@
+package es.codeurjc.students.trainfyre.statistics.domain;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.time.LocalDate;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class GranularityTest {
+
+    @ParameterizedTest(name = "{0} of {1} starts on {2}")
+    @MethodSource("periodStarts")
+    void shouldReturnFirstDayOfThePeriodContainingTheDate(Granularity granularity, LocalDate date, LocalDate expectedStart) {
+        assertThat(granularity.periodStart(date)).isEqualTo(expectedStart);
+    }
+
+    static Stream<Arguments> periodStarts() {
+        return Stream.of(
+                Arguments.of(Granularity.DAY, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 3, 18)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 3, 16)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 16), LocalDate.of(2026, 3, 16)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 22), LocalDate.of(2026, 3, 16)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 1, 1), LocalDate.of(2025, 12, 29)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 3, 1)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 1)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 2, 28), LocalDate.of(2026, 2, 1)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 1, 1)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 1, 1)));
+    }
+
+    @ParameterizedTest(name = "{0} rejects a null date")
+    @EnumSource(Granularity.class)
+    void shouldThrowNullPointerExceptionWhenDateIsNull(Granularity granularity) {
+        assertThatThrownBy(() -> granularity.periodStart(null)).isInstanceOf(NullPointerException.class);
+    }
+}

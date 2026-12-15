@@ -166,14 +166,7 @@ class IncidenceMetricsTest {
                         .withLongestIncidence(LONGEST).withAffectedTime(LONGEST).withTotalDuration(LONGEST).build()),
                 Arguments.of("no durations", anIncidenceMetrics().withLongestIncidence(Duration.ZERO)
                         .withAffectedTime(Duration.ZERO).withTotalDuration(Duration.ZERO).build()),
-                Arguments.of("nothing happened", anIncidenceMetrics().withIncidenceCount(0)
-                        .withCountBySeverity(zeroedBy(Severity.values()))
-                        .withCountByCause(zeroedBy(Cause.values()))
-                        .withCountByStartHour(zeroes(HOURS_PER_DAY))
-                        .withCountByWeekday(zeroes(DAYS_PER_WEEK))
-                        .withLastingIncidenceCount(0)
-                        .withLongestIncidence(Duration.ZERO).withAffectedTime(Duration.ZERO)
-                        .withTotalDuration(Duration.ZERO).build()));
+                Arguments.of("nothing happened", zeroMetrics()));
     }
 
     @Test
@@ -256,6 +249,43 @@ class IncidenceMetricsTest {
                 Arguments.of("countByStartHour", anIncidenceMetrics()
                         .withCountByStartHour(replacing(defaultCountByStartHour(), FIRST_HOUR, 1)).build()),
                 Arguments.of("totalDuration", anIncidenceMetrics().withTotalDuration(TOTAL.plus(ONE_MINUTE)).build()));
+    }
+
+    @Test
+    void shouldHaveNoIncidencesNorDurationsWhenEmpty() {
+        IncidenceMetrics metrics = IncidenceMetrics.empty();
+
+        assertThat(metrics.incidenceCount()).isZero();
+        assertThat(metrics.lastingIncidenceCount()).isZero();
+        assertThat(metrics.totalDuration()).isEqualTo(Duration.ZERO);
+        assertThat(metrics.longestIncidence()).isEqualTo(Duration.ZERO);
+        assertThat(metrics.affectedTime()).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void shouldCountZeroForEverySeverityCauseHourAndWeekdayWhenEmpty() {
+        IncidenceMetrics metrics = IncidenceMetrics.empty();
+
+        assertThat(metrics.countBySeverity()).isEqualTo(zeroedBy(Severity.values()));
+        assertThat(metrics.countByCause()).isEqualTo(zeroedBy(Cause.values()));
+        assertThat(metrics.countByStartHour()).isEqualTo(zeroes(HOURS_PER_DAY));
+        assertThat(metrics.countByWeekday()).isEqualTo(zeroes(DAYS_PER_WEEK));
+    }
+
+    @Test
+    void shouldBeEqualToMetricsWithAllValuesAtZeroWhenEmpty() {
+        assertThat(IncidenceMetrics.empty()).isEqualTo(zeroMetrics()).hasSameHashCodeAs(zeroMetrics());
+    }
+
+    private static IncidenceMetrics zeroMetrics() {
+        return anIncidenceMetrics().withIncidenceCount(0)
+                .withCountBySeverity(zeroedBy(Severity.values()))
+                .withCountByCause(zeroedBy(Cause.values()))
+                .withCountByStartHour(zeroes(HOURS_PER_DAY))
+                .withCountByWeekday(zeroes(DAYS_PER_WEEK))
+                .withLastingIncidenceCount(0)
+                .withLongestIncidence(Duration.ZERO).withAffectedTime(Duration.ZERO)
+                .withTotalDuration(Duration.ZERO).build();
     }
 
     private static <T> Executable keepsItsCopy(T source, T expected, Function<T, IncidenceMetricsTestBuilder> withSource,

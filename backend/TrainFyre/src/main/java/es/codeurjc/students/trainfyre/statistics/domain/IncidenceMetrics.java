@@ -99,6 +99,11 @@ public record IncidenceMetrics(
         countByWeekday = List.copyOf(countByWeekday);
     }
 
+    /** The metrics of a period with no incidences. */
+    public static IncidenceMetrics empty() {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     private static void requireNoNulls(Collection<?> values, String name) {
         values.forEach(value -> Objects.requireNonNull(value, name + " should not be null"));
     }

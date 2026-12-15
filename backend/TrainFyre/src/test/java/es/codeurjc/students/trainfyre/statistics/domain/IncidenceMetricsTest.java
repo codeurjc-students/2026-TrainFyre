@@ -17,8 +17,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.DAYS_PER_WEEK;
-import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.HOURS_PER_DAY;
+import static es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics.DAYS_PER_WEEK;
+import static es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics.HOURS_PER_DAY;
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.anIncidenceMetrics;
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.defaultCountByCause;
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.defaultCountBySeverity;
@@ -111,7 +111,7 @@ class IncidenceMetricsTest {
     static Stream<Arguments> negativeValues() {
         return Stream.of(
                 Arguments.of("negative incidenceCount", (Executable) anIncidenceMetrics().withIncidenceCount(-1)::build),
-                Arguments.of("negative lastingCount", (Executable) anIncidenceMetrics().withLastingCount(-1)::build),
+                Arguments.of("negative lastingIncidenceCount", (Executable) anIncidenceMetrics().withLastingIncidenceCount(-1)::build),
                 Arguments.of("negative severity count", (Executable) anIncidenceMetrics()
                         .withCountBySeverity(replacing(defaultCountBySeverity(), Severity.CRITICAL, -1))::build),
                 Arguments.of("negative cause count", (Executable) anIncidenceMetrics()
@@ -137,7 +137,7 @@ class IncidenceMetricsTest {
     static Stream<Arguments> inconsistentValues() {
         return Stream.of(
                 Arguments.of("more lasting incidences than incidences", (Executable) anIncidenceMetrics()
-                        .withLastingCount(6)::build),
+                        .withLastingIncidenceCount(6)::build),
                 Arguments.of("severities add up to more than incidenceCount", (Executable) anIncidenceMetrics()
                         .withCountBySeverity(replacing(defaultCountBySeverity(), Severity.CRITICAL, 1))::build),
                 Arguments.of("severities add up to less than incidenceCount", (Executable) anIncidenceMetrics()
@@ -160,8 +160,8 @@ class IncidenceMetricsTest {
 
     static Stream<Arguments> boundaryValues() {
         return Stream.of(
-                Arguments.of("every incidence lasts", anIncidenceMetrics().withLastingCount(5).build()),
-                Arguments.of("no incidence lasts", anIncidenceMetrics().withLastingCount(0).build()),
+                Arguments.of("every incidence lasts", anIncidenceMetrics().withLastingIncidenceCount(5).build()),
+                Arguments.of("no incidence lasts", anIncidenceMetrics().withLastingIncidenceCount(0).build()),
                 Arguments.of("longest = affected = total", anIncidenceMetrics()
                         .withLongestIncidence(LONGEST).withAffectedTime(LONGEST).withTotalDuration(LONGEST).build()),
                 Arguments.of("no durations", anIncidenceMetrics().withLongestIncidence(Duration.ZERO)
@@ -171,7 +171,7 @@ class IncidenceMetricsTest {
                         .withCountByCause(zeroedBy(Cause.values()))
                         .withCountByStartHour(zeroes(HOURS_PER_DAY))
                         .withCountByWeekday(zeroes(DAYS_PER_WEEK))
-                        .withLastingCount(0)
+                        .withLastingIncidenceCount(0)
                         .withLongestIncidence(Duration.ZERO).withAffectedTime(Duration.ZERO)
                         .withTotalDuration(Duration.ZERO).build()));
     }
@@ -192,7 +192,7 @@ class IncidenceMetricsTest {
         assertThat(metrics.incidenceCount()).isEqualTo(5);
         assertThat(metrics.countBySeverity()).isEqualTo(defaultCountBySeverity());
         assertThat(metrics.countByCause()).isEqualTo(defaultCountByCause());
-        assertThat(metrics.lastingCount()).isEqualTo(4);
+        assertThat(metrics.lastingIncidenceCount()).isEqualTo(4);
         assertThat(metrics.totalDuration()).isEqualTo(TOTAL);
         assertThat(metrics.longestIncidence()).isEqualTo(LONGEST);
         assertThat(metrics.affectedTime()).isEqualTo(AFFECTED);
@@ -252,7 +252,7 @@ class IncidenceMetricsTest {
 
     static Stream<Arguments> differentMetrics() {
         return Stream.of(
-                Arguments.of("lastingCount", anIncidenceMetrics().withLastingCount(3).build()),
+                Arguments.of("lastingIncidenceCount", anIncidenceMetrics().withLastingIncidenceCount(3).build()),
                 Arguments.of("countByStartHour", anIncidenceMetrics()
                         .withCountByStartHour(replacing(defaultCountByStartHour(), FIRST_HOUR, 1)).build()),
                 Arguments.of("totalDuration", anIncidenceMetrics().withTotalDuration(TOTAL.plus(ONE_MINUTE)).build()));

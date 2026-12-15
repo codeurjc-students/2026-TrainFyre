@@ -4,11 +4,36 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
+/**
+ * What happened in a period, kept instead of the incidences once they expire. Every value is a count, a sum or a
+ * maximum, so the metrics of several periods can be merged into those of a longer one.
+ * <p>
+ * Collections are copied on creation and cannot be modified afterwards.
+ *
+ * @param incidenceCount         how many incidences started in the period
+ * @param countBySeverity        incidences of each severity, with every severity present; they add up to
+ *                               {@code incidenceCount}
+ * @param countByCause           incidences of each cause, with every cause present; they add up to
+ *                               {@code incidenceCount}
+ * @param countByStartHour       incidences by the hour they started, from 0 to 23. They may add up to less than
+ *                               {@code incidenceCount}, because an incidence with no duration is not counted
+ * @param countByWeekday         incidences by the day of the week they started, from 0 (Monday) to 6 (Sunday). They
+ *                               may add up to less than {@code incidenceCount} for the same reason
+ * @param lastingIncidenceCount  how many of the incidences have a duration; never more than {@code incidenceCount}
+ * @param totalDuration          the sum of the durations of all the incidences
+ * @param longestIncidence       the duration of the longest incidence; never longer than {@code affectedTime}
+ * @param affectedTime           how long there was at least one incidence, with overlaps counted once; never longer
+ *                               than {@code totalDuration}
+ * @throws NullPointerException     if a collection, a duration, or a key, value or element of a collection is
+ *                                  {@code null}
+ * @throws IllegalArgumentException if a map misses a severity or a cause, a list does not have 24 hours or 7 days,
+ *                                  a count or a duration is negative, or the values contradict each other
+ */
 @ValueObject
 public record IncidenceMetrics(
         int incidenceCount,
@@ -16,12 +41,14 @@ public record IncidenceMetrics(
         Map<Cause, Integer> countByCause,
         List<Integer> countByStartHour,
         List<Integer> countByWeekday,
-        int lastingCount,
+        int lastingIncidenceCount,
         Duration totalDuration,
         Duration longestIncidence,
         Duration affectedTime
-)
-{
+) {
+
+    public static final int HOURS_PER_DAY = 24;
+    public static final int DAYS_PER_WEEK = 7;
 
     public IncidenceMetrics {
         Objects.requireNonNull(countBySeverity, "count by severity should not be null");
@@ -32,47 +59,39 @@ public record IncidenceMetrics(
         Objects.requireNonNull(longestIncidence, "longest incidence should not be null");
         Objects.requireNonNull(affectedTime, "affected time should not be null");
 
-        requireNoNulls(countBySeverity.keySet(), "count by severity keys should not be null");
-        requireNoNulls(countBySeverity.values(), "count by severity values should not be null");
-        requireNoNulls(countByCause.keySet(), "count by cause keys should not be null");
-        requireNoNulls(countByCause.values(), "count by cause values should not be null");
-        requireNoNulls(countByStartHour, "count by start hour values should not be null");
-        requireNoNulls(countByWeekday, "count by weekday values should not be null");
+        requireNoNulls(countBySeverity.keySet(), "count by severity keys");
+        requireNoNulls(countBySeverity.values(), "count by severity values");
+        requireNoNulls(countByCause.keySet(), "count by cause keys");
+        requireNoNulls(countByCause.values(), "count by cause values");
+        requireNoNulls(countByStartHour, "count by start hour values");
+        requireNoNulls(countByWeekday, "count by weekday values");
 
-        if(incidenceCount < 0) throw new IllegalArgumentException("incidence count should not be negative");
-        if(lastingCount < 0) throw new IllegalArgumentException("lasting count should not be negative");
+        requireEveryConstant(countBySeverity, Severity.class, "count by severity");
+        requireEveryConstant(countByCause, Cause.class, "count by cause");
+        requireSize(countByStartHour, HOURS_PER_DAY, "count by start hour");
+        requireSize(countByWeekday, DAYS_PER_WEEK, "count by weekday");
 
-        if(
-                incidenceCount < countBySeverity.values().stream().mapToInt(Integer::intValue).sum()
-                || incidenceCount < countByCause.values().stream().mapToInt(Integer::intValue).sum()
-        ) throw new IllegalArgumentException("incidence count cannot be lower than mapped counts");
+        requireNotNegative(incidenceCount, "incidence count");
+        requireNotNegative(lastingIncidenceCount, "lasting incidence count");
+        requireNotNegative(countBySeverity.values(), "count by severity");
+        requireNotNegative(countByCause.values(), "count by cause");
+        requireNotNegative(countByStartHour, "count by start hour");
+        requireNotNegative(countByWeekday, "count by weekday");
+        requireNotNegative(totalDuration, "total duration");
+        requireNotNegative(longestIncidence, "longest incidence");
+        requireNotNegative(affectedTime, "affected time");
 
-        if(!countBySeverity.keySet().equals(Set.of(Severity.values()))) throw new IllegalArgumentException("countBySeverity map should contain all cause keys");
-        if(!countByCause.keySet().equals(Set.of(Cause.values()))) throw new IllegalArgumentException("countByCause map should contain all cause keys");
-
-        if(countByStartHour.size() != 24) throw new IllegalArgumentException("count by start hour size should be 24");
-        if(countByWeekday.size() != 7) throw new IllegalArgumentException("count by weekday size should be 7");
-
-        if(
-                hasNegative(countBySeverity.values())
-                || hasNegative(countByCause.values())
-                || hasNegative(countByStartHour)
-                || hasNegative(countByWeekday)
-        ) throw new IllegalArgumentException("counts should not be negative");
-
-        if(lastingCount > incidenceCount) throw new IllegalArgumentException("lasting count cannot be higher than incidence count");
-
-        if(
-                sum(countBySeverity.values()) != incidenceCount
-                || sum(countByCause.values()) != incidenceCount
-        ) throw new IllegalArgumentException("incidence count should be equal to mapped counts");
-
-        if(totalDuration.isNegative()) throw new IllegalArgumentException("total duration should not be negative");
-        if(affectedTime.isNegative()) throw new IllegalArgumentException("affected time should not be negative");
-        if(longestIncidence.isNegative()) throw new IllegalArgumentException("longest incidence should not be negative");
-
-        if(longestIncidence.compareTo(affectedTime) > 0) throw new IllegalArgumentException("longest incidence cannot be longer than affected time");
-        if(affectedTime.compareTo(totalDuration) > 0) throw new IllegalArgumentException("affected time cannot be longer than total duration");
+        requireSum(countBySeverity.values(), incidenceCount, "count by severity");
+        requireSum(countByCause.values(), incidenceCount, "count by cause");
+        if (lastingIncidenceCount > incidenceCount) {
+            throw new IllegalArgumentException("lasting incidence count cannot be higher than incidence count");
+        }
+        if (longestIncidence.compareTo(affectedTime) > 0) {
+            throw new IllegalArgumentException("longest incidence cannot be longer than affected time");
+        }
+        if (affectedTime.compareTo(totalDuration) > 0) {
+            throw new IllegalArgumentException("affected time cannot be longer than total duration");
+        }
 
         countBySeverity = Map.copyOf(countBySeverity);
         countByCause = Map.copyOf(countByCause);
@@ -80,17 +99,41 @@ public record IncidenceMetrics(
         countByWeekday = List.copyOf(countByWeekday);
     }
 
-    private static void requireNoNulls(Collection<?> values, String message) {
-        values.forEach(value -> Objects.requireNonNull(value, message));
+    private static void requireNoNulls(Collection<?> values, String name) {
+        values.forEach(value -> Objects.requireNonNull(value, name + " should not be null"));
     }
 
-    private static boolean hasNegative(Collection<Integer> counts) {
-        return counts.stream().anyMatch(count -> count < 0);
+    private static <E extends Enum<E>> void requireEveryConstant(Map<E, Integer> counts, Class<E> type, String name) {
+        if (!counts.keySet().equals(EnumSet.allOf(type))) {
+            throw new IllegalArgumentException(name + " should have a count for every " + type.getSimpleName());
+        }
     }
 
-    private static int sum(Collection<Integer> counts) {
-        return counts.stream().mapToInt(Integer::intValue).sum();
+    private static void requireSize(List<Integer> counts, int size, String name) {
+        if (counts.size() != size) {
+            throw new IllegalArgumentException(name + " should have " + size + " values");
+        }
     }
 
+    private static void requireNotNegative(int count, String name) {
+        if (count < 0) {
+            throw new IllegalArgumentException(name + " should not be negative");
+        }
+    }
 
+    private static void requireNotNegative(Collection<Integer> counts, String name) {
+        counts.forEach(count -> requireNotNegative(count, name));
+    }
+
+    private static void requireNotNegative(Duration duration, String name) {
+        if (duration.isNegative()) {
+            throw new IllegalArgumentException(name + " should not be negative");
+        }
+    }
+
+    private static void requireSum(Collection<Integer> counts, int expected, String name) {
+        if (counts.stream().mapToInt(Integer::intValue).sum() != expected) {
+            throw new IllegalArgumentException(name + " should add up to the incidence count");
+        }
+    }
 }

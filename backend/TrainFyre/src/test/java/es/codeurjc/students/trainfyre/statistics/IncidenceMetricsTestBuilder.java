@@ -10,21 +10,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics.DAYS_PER_WEEK;
+import static es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics.HOURS_PER_DAY;
+
 /**
  * Builds valid metrics: 5 incidences, 4 of them lasting, and counters that add up. The collections are mutable and
  * new on each call, so a test can change them after building to check that the metrics keep their own copies.
  */
 public class IncidenceMetricsTestBuilder {
 
-    public static final int HOURS_PER_DAY = 24;
-    public static final int DAYS_PER_WEEK = 7;
-
     private int incidenceCount = 5;
     private Map<Severity, Integer> countBySeverity = defaultCountBySeverity();
     private Map<Cause, Integer> countByCause = defaultCountByCause();
     private List<Integer> countByStartHour = defaultCountByStartHour();
     private List<Integer> countByWeekday = defaultCountByWeekday();
-    private int lastingCount = 4;
+    private int lastingIncidenceCount = 4;
     private Duration totalDuration = Duration.ofMinutes(120);
     private Duration longestIncidence = Duration.ofMinutes(60);
     private Duration affectedTime = Duration.ofMinutes(90);
@@ -58,8 +58,8 @@ public class IncidenceMetricsTestBuilder {
         return this;
     }
 
-    public IncidenceMetricsTestBuilder withLastingCount(int lastingCount) {
-        this.lastingCount = lastingCount;
+    public IncidenceMetricsTestBuilder withLastingIncidenceCount(int lastingIncidenceCount) {
+        this.lastingIncidenceCount = lastingIncidenceCount;
         return this;
     }
 
@@ -80,7 +80,7 @@ public class IncidenceMetricsTestBuilder {
 
     public IncidenceMetrics build() {
         return new IncidenceMetrics(incidenceCount, countBySeverity, countByCause, countByStartHour, countByWeekday,
-                lastingCount, totalDuration, longestIncidence, affectedTime);
+                lastingIncidenceCount, totalDuration, longestIncidence, affectedTime);
     }
 
     /** Every severity with a count; they add up to 5. */

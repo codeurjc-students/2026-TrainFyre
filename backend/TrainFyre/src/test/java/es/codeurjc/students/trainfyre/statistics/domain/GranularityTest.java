@@ -33,9 +33,9 @@ class GranularityTest {
                 Arguments.of(Granularity.YEAR, LocalDate.of(2026, 12, 31), LocalDate.of(2026, 1, 1)));
     }
 
-    @ParameterizedTest(name = "{0} rejects a null date")
+    @ParameterizedTest(name = "{0} rejects a null date for the period start")
     @EnumSource(Granularity.class)
-    void shouldThrowNullPointerExceptionWhenDateIsNull(Granularity granularity) {
+    void shouldThrowNullPointerExceptionWhenPeriodStartDateIsNull(Granularity granularity) {
         assertThatThrownBy(() -> granularity.periodStart(null)).isInstanceOf(NullPointerException.class);
     }
 

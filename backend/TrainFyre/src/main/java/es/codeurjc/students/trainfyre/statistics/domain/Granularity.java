@@ -17,13 +17,15 @@ public enum Granularity {
     MONTH,
     YEAR;
 
+    private static final String DAY_REQUIRED = "any day should not be null";
+
     /**
      * The first day of the period of this granularity that contains the given day.
      *
      * @throws NullPointerException if the day is {@code null}
      */
     LocalDate periodStart(LocalDate anyDay) {
-        Objects.requireNonNull(anyDay, "any day should not be null");
+        Objects.requireNonNull(anyDay, DAY_REQUIRED);
 
         return switch (this) {
             case DAY -> anyDay;
@@ -33,8 +35,13 @@ public enum Granularity {
         };
     }
 
+    /**
+     * The last day, inclusive, of the period of this granularity that contains the given day.
+     *
+     * @throws NullPointerException if the day is {@code null}
+     */
     LocalDate periodEnd(LocalDate anyDay) {
-        Objects.requireNonNull(anyDay, "any day should not be null");
+        Objects.requireNonNull(anyDay, DAY_REQUIRED);
 
         return switch (this) {
             case DAY -> anyDay;

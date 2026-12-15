@@ -26,7 +26,8 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
     const single = lines.length === 1
     const instant = incidence.occurrence.duration === 'PT0S'
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
-    const name = `${severityLabels[severity]}. ${incidence.description.name}`
+    // Sin el punto final del título: el nombre accesible lleva sus propios puntos y no debe quedar «EMT.. Línea».
+    const name = `${severityLabels[severity]}. ${incidence.description.name.replace(/[.\s]+$/, '')}`
     const locatable = onLocate && lines.some(line => line.hasGeometry)
 
     return (

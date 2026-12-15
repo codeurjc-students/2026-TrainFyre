@@ -5,7 +5,7 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { declutter, decorate, hoverFilter, isCovered, LINE_LAYERS, LINES_SOURCE, linesExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { ATTRIBUTION, declutter, decorate, hoverFilter, isCovered, LINE_LAYERS, LINES_SOURCE, linesExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
 
@@ -81,6 +81,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const decorated = useMemo(() => decorate(geometry, statuses, mine, neutral), [geometry, statuses, mine, neutral])
     const plates = useMemo(() => platesOf(decorated), [decorated])
     const select = useEffectEvent(onSelect)
+    const chosen = useEffectEvent(() => selectedIds.length > 0)
 
     // La línea bajo el puntero se resalta entera; entre cientos de líneas iguales es lo que permite seguir una.
     const hovered = useRef<number | undefined>(undefined)
@@ -128,7 +129,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         map.getCanvas().setAttribute('aria-label', CANVAS_LABEL)
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
         // La atribución va con el zoom, a la izquierda: a la derecha la taparían los paneles flotantes.
-        map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+        map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), 'bottom-left')
         map.on('click', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
             const lineId = Number(event.features?.[0]?.properties?.lineId)
 
@@ -191,7 +192,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         const extent = mapExtent(bounds, geometry)
 
         mapRef.current?.setMaxBounds(isCovered(extent) ? MADRID_COVERAGE as never : null)
-        fit(extent)
+        // Si el mapa se abre con una línea ya elegida (el móvil lo despliega al pulsar «Ver en el mapa»), se queda en ella.
+        if (!chosen()) fit(extent)
     }, [loaded, bounds, geometry])
 
     // Las placas que caben sin taparse en este encuadre y fuera de los paneles que flotan encima.
@@ -245,6 +247,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         <>
             <div
                 ref={container}
+                id="mapa"
                 className={styles.map}
                 role="region"
                 aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}

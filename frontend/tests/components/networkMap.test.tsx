@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as maplibre from 'maplibre-gl'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +104,8 @@ describe('NetworkMap', () => {
         expect(lib.addProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function))
         expect(lib.setWorkerUrl).toHaveBeenCalledWith('/assets/worker.js')
         expect(lib.map.addControl).toHaveBeenCalledTimes(2)
+        // La atribución va en el control, no en las fuentes: con el zoom de ciudad el TileJSON del PMTiles la dejaba vacía.
+        expect(vi.mocked(maplibre.AttributionControl)).toHaveBeenCalledWith({ compact: true, customAttribution: expect.stringContaining('OpenStreetMap') })
         expect(screen.getByRole('region', { name: /Mapa de Metro/ })).toBeInTheDocument()
     })
 

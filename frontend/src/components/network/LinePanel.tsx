@@ -20,14 +20,16 @@ interface LinePanelProps {
 interface LocateProps {
     readonly line: LineStatus['line']
     readonly onLocate?: (lineIds: readonly number[]) => void
+    /** La fila entera es el botón (una línea sin incidencias no tiene otra acción). */
+    readonly row?: boolean
 }
 
 /** Llevar el mapa a la línea; solo si hay mapa que lo atienda y la línea tiene trazado. */
-function Locate({ line, onLocate }: LocateProps) {
+function Locate({ line, onLocate, row = false }: LocateProps) {
     if (!onLocate || !line.hasGeometry) return null
 
     return (
-        <button type="button" className={styles.locate} onClick={() => onLocate([line.id])}>
+        <button type="button" className={classNames(styles.locate, row && styles.locateRow)} onClick={() => onLocate([line.id])}>
             Ver en el mapa{' '}<span className="sr-only">la línea {line.shortName}</span>
         </button>
     )
@@ -66,7 +68,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
                 </Link>
             )}
 
-            <Locate line={line} onLocate={onLocate} />
+            <Locate line={line} onLocate={onLocate} row={compact && !incidence} />
         </article>
     )
 }

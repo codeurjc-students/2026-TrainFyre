@@ -47,6 +47,7 @@ function incidence(overrides: {
     severity?: Severity
     provider?: string
     mapExternalId?: string
+    name?: string
 }): Incidence {
     return {
         id: overrides.id ?? '00000000-0000-4000-8000-000000000001',
@@ -56,7 +57,7 @@ function incidence(overrides: {
             lineExternalIds: overrides.lines ?? ['101'],
         },
         occurrence: { timestamp: overrides.start ?? '2026-12-01T09:30:00Z', duration: overrides.duration ?? 'PT2H' },
-        description: { name: 'Incidencia', summary: 'Resumen' },
+        description: { name: overrides.name ?? `Incidencia ${overrides.id ?? '1'}`, summary: 'Resumen' },
         classification: { severity: overrides.severity ?? 'MODERATE', cause: 'OTHER' },
     }
 }
@@ -270,6 +271,20 @@ describe('incidenceGroups', () => {
         expect(groups).toHaveLength(1)
         expect(groups[0].lines.map(item => item.shortName)).toEqual(['L1', 'L2'])
         expect(groups[0].incidence.id).toBe(idOf(1))
+    })
+
+    it('junta los avisos que llegan uno por línea con el mismo título, gravedad y fin', () => {
+        const same = { name: 'Gran Vía', severity: 'MODERATE' as const }
+        const statuses = lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], ...same }),
+            at({ id: idOf(2), lines: ['102'], ...same }),
+            at({ id: idOf(3), lines: ['103'], ...same, duration: 'PT5H' }),
+        ], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups.map(group => group.lines.map(item => item.shortName))).toContainEqual(['L1', 'L2'])
+        expect(groups).toHaveLength(2)
     })
 
     it('no incluye las líneas sin incidencia vigente y devuelve vacío si no hay ninguna', () => {

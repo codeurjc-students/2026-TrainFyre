@@ -156,7 +156,8 @@ export interface IncidenceGroup {
 
 /**
  * Las incidencias vigentes que afectan a estas líneas, cada una con sus líneas: una incidencia que toca a 17 líneas
- * es un solo aviso, no diecisiete. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
+ * es un solo aviso, no diecisiete. Las que comparten título, gravedad y fin son el mismo aviso aunque la API las dé
+ * por separado, una por línea. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
  * Primero las más graves y, a igual gravedad, las que terminan más tarde.
  */
 export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
@@ -165,10 +166,12 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
     for (const { line, incidence, severity, until } of statuses) {
         if (!incidence || !severity || !until) continue
 
-        const group = groups.get(incidence.id)
+        // Un mismo aviso puede llegar como una incidencia por línea (EMT lo hace): lleva el mismo título, gravedad y fin.
+        const key = `${severity}|${incidence.description.name}|${until.getTime()}`
+        const group = groups.get(key)
 
         if (group) group.lines.push(line)
-        else groups.set(incidence.id, { incidence, severity, until, lines: [line] })
+        else groups.set(key, { incidence, severity, until, lines: [line] })
     }
 
     return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.until.getTime() - a.until.getTime())

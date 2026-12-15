@@ -42,10 +42,7 @@ describe('estilo del mapa', () => {
         expect(madrid.some(layer => layer.maxzoom === 8)).toBe(false)
     })
 
-    it('atribuye los datos a OpenStreetMap y Protomaps en la fuente del mundo', () => {
-        const world = style.sources[WORLD_SOURCE]
-
-        expect('attribution' in world && world.attribution).toBe(ATTRIBUTION)
+    it('lleva la atribución a OpenStreetMap y Protomaps, que el control del mapa muestra con cualquier zoom', () => {
         expect(ATTRIBUTION).toContain('OpenStreetMap')
         expect(ATTRIBUTION).toContain('Protomaps')
     })

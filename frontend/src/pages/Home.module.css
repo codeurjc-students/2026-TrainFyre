@@ -162,12 +162,24 @@
 
 /* El mapa plegado del móvil se lee como un control, no como un título: borde y fondo de superficie. */
 .foldSummary {
-    padding: 0 var(--space-3);
-    background: var(--surface);
-    border: 2px solid var(--control-border);
-    border-radius: var(--radius-control);
+    padding: 0 var(--space-1);
+    font-weight: 700;
+    border-bottom: 2px solid var(--line-strong);
 }
 
 /* Un bloque de incidencias por gravedad: el más grave abierto y los demás plegados. */
 .section { margin-top: var(--space-1); }
 .section .list { margin-top: var(--space-3); }
+
+/* El buscador y el tope de las líneas tranquilas. */
+.search { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-weight: 700; }
+.none { margin: var(--space-2) 0 0; color: var(--muted); }
+.more {
+    margin-top: var(--space-3);
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    background: var(--surface);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+    font-weight: 700;
+}

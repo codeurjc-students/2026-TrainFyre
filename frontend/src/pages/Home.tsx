@@ -96,8 +96,6 @@ interface PanelListProps extends Focus {
     readonly statuses: LineStatus[]
     readonly mineIds: ReadonlySet<number>
     readonly signedIn: boolean
-    /** El mapa está a la vista y los paneles flotan sobre él: hay un salto del teclado hasta el mapa. */
-    readonly mapAside: boolean
 }
 
 /** El salto que lleva el teclado al mapa sin recorrer antes todos los avisos. */
@@ -116,6 +114,24 @@ function SkipToMap() {
     )
 }
 
+/** Los saltos del teclado, antes que el resto de la cabecera. */
+function SkipLinks({ toMap, toQuiet }: { readonly toMap: boolean, readonly toQuiet: boolean }) {
+    return (
+        <>
+            {toMap && <SkipToMap />}
+            {toQuiet && <SkipToQuiet />}
+        </>
+    )
+}
+
+/** Saltar a las líneas tranquilas solo sirve con varios paneles por delante y líneas que van bien detrás. */
+function hasQuietToSkipTo(statuses: readonly LineStatus[], mineIds: ReadonlySet<number>): boolean {
+    const others = statuses.filter(status => !mineIds.has(status.line.id))
+    const panels = incidenceGroups(others).length + statuses.length - others.length
+
+    return panels > 1 && others.some(status => !status.severity)
+}
+
 /** El salto que ahorra recorrer todos los avisos con el teclado para llegar a las líneas que van bien. */
 function SkipToQuiet() {
     return (
@@ -132,8 +148,49 @@ function SkipToQuiet() {
     )
 }
 
+/** Cuántas líneas tranquilas se ven antes de pedir «Ver todas»: con cientos, la lista taparía lo importante. */
+const QUIET_LIMIT = 30
+
+interface QuietLinesProps extends Focus {
+    readonly quiet: LineStatus[]
+}
+
+/** Las líneas que van bien, una fila cada una; con muchas, un buscador por código y un tope. */
+function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
+    const [query, setQuery] = useState('')
+    const [all, setAll] = useState(false)
+    const needle = query.trim().toLowerCase()
+    const matching = needle ? quiet.filter(status => status.line.shortName.toLowerCase().includes(needle)) : quiet
+    // La línea elegida en el mapa se ve siempre, aunque caiga fuera del tope.
+    const shown = all || needle ? matching : quiet.filter((status, index) => index < QUIET_LIMIT || selectedIds.includes(status.line.id))
+
+    return (
+        <>
+            {quiet.length > QUIET_LIMIT && (
+                <label className={styles.search}>
+                    <span>Buscar una línea por su código</span>
+                    <input type="search" value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" />
+                </label>
+            )}
+
+            <div className={styles.list}>
+                {shown.map(status => (
+                    <LinePanel key={status.line.id} status={status} compact selected={selectedIds.includes(status.line.id)} onLocate={onSelect} />
+                ))}
+            </div>
+
+            {needle && matching.length === 0 && <p className={styles.none} role="status">Ninguna línea con ese código.</p>}
+            {!all && !needle && quiet.length > shown.length && (
+                <button type="button" className={styles.more} onClick={() => setAll(true)}>
+                    Ver las {quiet.length} líneas
+                </button>
+            )}
+        </>
+    )
+}
+
 /** Los paneles, ya conocido el estado: las líneas del viajero una a una y el resto agrupado por incidencia. */
-function PanelList({ statuses, mineIds, signedIn, mapAside, selectedIds, onSelect }: PanelListProps) {
+function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
     const groups = incidenceGroups(others)
@@ -151,9 +208,6 @@ function PanelList({ statuses, mineIds, signedIn, mapAside, selectedIds, onSelec
 
     return (
         <>
-            {mapAside && <SkipToMap />}
-            {quiet.length > 0 && groups.length + mine.length > 1 && <SkipToQuiet />}
-
             {mine.length > 0 && (
                 <>
                     <h2>Mis líneas</h2>
@@ -199,9 +253,7 @@ function PanelList({ statuses, mineIds, signedIn, mapAside, selectedIds, onSelec
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
                     </summary>
-                    <div className={styles.list}>
-                        {quiet.map(status => panel(status, true))}
-                    </div>
+                    <QuietLines quiet={quiet} selectedIds={selectedIds} onSelect={onSelect} />
                 </details>
             )}
         </>
@@ -225,8 +277,6 @@ interface LinesViewProps extends Focus {
 function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
-    // Con el mapa de fondo, los paneles flotan sobre él y el teclado puede saltar hasta él.
-    const mapAside = useMediaQuery(WIDE) && Boolean(map?.lines.some(line => line.hasGeometry))
 
     return (
         <section id={RAIL_ID} className={styles.rail} aria-label="Estado de las líneas">
@@ -237,7 +287,7 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
             )}
             {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
             {!pending && !incidences.error && (
-                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} mapAside={mapAside} selectedIds={selectedIds} onSelect={onSelect} />
+                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onSelect={onSelect} />
             )}
         </section>
     )
@@ -324,6 +374,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const floating = Boolean(map?.lines.some(line => line.hasGeometry))
     const wide = useMediaQuery(WIDE)
     const [mapOpen, setMapOpen] = useState(false)
+    const skipQuiet = hasQuietToSkipTo(statuses, mineIds)
 
     function select(lineIds: readonly number[]) {
         setSelectedIds(lineIds)
@@ -343,6 +394,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     return (
         <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
             <header id={HEAD_ID} className={styles.head}>
+                {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
+                {map && incidences.data && <SkipLinks toMap={floating && wide} toQuiet={skipQuiet} />}
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (

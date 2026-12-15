@@ -24,11 +24,21 @@ describe('colores de una placa de línea', () => {
         expect(plateColors('004B8D', 'FFFFFF')).toEqual({ background: '#004B8D', color: '#FFFFFF' })
     })
 
+    it('con texto gris sobre gris pone tinta sobre blanco y pasa el color de la línea al borde', () => {
+        expect(plateColors('9A9A9A', 'FFFFFF')).toEqual({ background: '#FFFFFF', color: '#12263A', border: '#9A9A9A' })
+    })
+
     it.each([
-        ['texto blanco sobre amarillo', 'FFD400', 'FFFFFF'],
-        ['texto gris sobre gris', '9A9A9A', 'FFFFFF'],
-    ])('con %s pone tinta sobre blanco y pasa el color de la línea al borde', (_name, color, textColor) => {
-        expect(plateColors(color, textColor)).toEqual({ background: '#FFFFFF', color: '#12263A', border: `#${color}` })
+        ['un rojo', 'C7102E', 'FFFFFF'],
+        ['un amarillo', 'FFD400', '000000'],
+        ['un rojo que da la vuelta del matiz', 'E6004D', 'FFFFFF'],
+    ])('con %s se queda en tinta sobre blanco para que no parezca una alerta', (_name, color, textColor) => {
+        expect(plateColors(color, textColor)).toEqual({ background: '#FFFFFF', color: '#12263A', border: '#12263A' })
+    })
+
+    it('deja pasar un azul y un gris de poca saturación', () => {
+        expect(plateColors('0055A4', 'FFFFFF')).toEqual({ background: '#0055A4', color: '#FFFFFF' })
+        expect(plateColors('8A7F7F', '000000').border).toBeUndefined()
     })
 })
 

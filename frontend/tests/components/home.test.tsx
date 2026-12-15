@@ -714,3 +714,50 @@ describe('bloques de incidencias por gravedad', () => {
         expect(screen.getByText('1 incidencia afecta a 2 líneas de la red.')).toBeInTheDocument()
     })
 })
+
+describe('muchas líneas sin incidencias', () => {
+    const many = map('22222222-2222-4222-8222-222222222203', 'Autobuses grandes', '3', Array.from({ length: 40 }, (_, index) => (
+        line(100 + index, `3${index}`, `B${index + 1}`, `Línea B${index + 1}: A - B`)
+    )))
+    const aviso = incidence('00000000-0000-4000-8000-000000000b01', ['30'], 'MODERATE', 'PT2H', '3')
+
+    async function openQuiet() {
+        loaded([many], [aviso])
+        render(<Home />)
+        await userEvent.click(screen.getByText('39 líneas sin incidencias'))
+    }
+
+    it('enseña las primeras treinta y ofrece ver todas', async () => {
+        await openQuiet()
+
+        const quiet = document.getElementById('lineas-tranquilas') as HTMLElement
+
+        expect(within(quiet).getAllByRole('article')).toHaveLength(30)
+
+        await userEvent.click(screen.getByRole('button', { name: 'Ver las 39 líneas' }))
+
+        expect(within(quiet).getAllByRole('article')).toHaveLength(39)
+        expect(screen.queryByRole('button', { name: 'Ver las 39 líneas' })).not.toBeInTheDocument()
+    })
+
+    it('busca por código entre todas, también las que estaban fuera del tope', async () => {
+        await openQuiet()
+
+        await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar una línea por su código' }), 'B40')
+
+        expect(screen.getByRole('article', { name: 'Línea B40' })).toBeInTheDocument()
+        expect(screen.queryByRole('article', { name: 'Línea B2' })).not.toBeInTheDocument()
+
+        await userEvent.clear(screen.getByRole('searchbox'))
+        await userEvent.type(screen.getByRole('searchbox'), 'zzz')
+
+        expect(screen.getByText('Ninguna línea con ese código.')).toBeInTheDocument()
+    })
+
+    it('con pocas líneas no hay buscador ni tope', async () => {
+        loaded([metro], [delay, notice])
+        render(<Home />)
+
+        expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    })
+})

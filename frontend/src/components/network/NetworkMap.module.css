@@ -29,15 +29,42 @@
     font-size: var(--text-xs);
 }
 
-.map :global(.maplibregl-ctrl-attrib a) { color: var(--signal); }
+.map :global(.maplibregl-ctrl-attrib a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: var(--signal);
+}
 
 .map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 
 
-/* El botón de la atribución con la medida de un control. */
+/* La atribución compacta es un control más: mismo borde y misma altura que el zoom, con el botón dentro. */
+.map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+    box-sizing: content-box;
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    padding: 0 0 0 var(--target);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+.map :global(.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show)) {
+    padding: 0;
+    width: var(--target);
+}
+
+.map :global(.maplibregl-ctrl-attrib-inner) { padding: 0 var(--space-2); }
+
 .map :global(.maplibregl-ctrl-attrib-button) {
+    top: 0;
+    left: 0;
+    right: auto;
     width: var(--target);
     height: var(--target);
+    border-radius: 0;
+    background-color: transparent;
     background-repeat: no-repeat;
     background-position: center;
 }

@@ -184,7 +184,7 @@ export function mapStyle(origin: string): StyleSpecification {
     return {
         version: 8,
         sources: {
-            [WORLD_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/world.pmtiles`, attribution: ATTRIBUTION },
+            [WORLD_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/world.pmtiles` },
             [MADRID_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/madrid.pmtiles` },
             [LINES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },

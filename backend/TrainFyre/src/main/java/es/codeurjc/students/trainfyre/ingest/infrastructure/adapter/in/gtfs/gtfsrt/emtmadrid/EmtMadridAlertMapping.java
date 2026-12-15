@@ -44,7 +44,7 @@ import java.util.Optional;
 @PrimaryAdapter
 public class EmtMadridAlertMapping implements GtfsAlertMapping {
 
-    public static final String PROVIDER = "emt-madrid";
+    public static final String PROVIDER_ID = "emt-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL = "https://openapi.emtmadrid.es/v1/bus/servicealerts/proto";
 
@@ -64,7 +64,7 @@ public class EmtMadridAlertMapping implements GtfsAlertMapping {
 
     @Override
     public String provider() {
-        return PROVIDER;
+        return PROVIDER_ID;
     }
 
     @Override
@@ -85,7 +85,7 @@ public class EmtMadridAlertMapping implements GtfsAlertMapping {
         Classification classification = new Classification(severityOf(alert.getEffect()), causeOf(alert.getCause()));
 
         return List.of(new IncidenceReported(
-                PROVIDER,
+                PROVIDER_ID,
                 alertId,
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
                 occurrenceOf(currentOrNext(periods), classification.severity()),

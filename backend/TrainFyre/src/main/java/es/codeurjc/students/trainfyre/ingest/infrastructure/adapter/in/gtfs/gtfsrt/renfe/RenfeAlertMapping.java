@@ -53,7 +53,7 @@ import java.util.Set;
 @PrimaryAdapter
 public class RenfeAlertMapping implements GtfsAlertMapping {
 
-    public static final String PROVIDER = "renfe";
+    public static final String PROVIDER_ID = "renfe";
     public static final String DEFAULT_FEED_URL = "https://gtfsrt.renfe.com/alerts.pb";
 
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
@@ -72,7 +72,7 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
 
     @Override
     public String provider() {
-        return PROVIDER;
+        return PROVIDER_ID;
     }
 
     @Override
@@ -96,7 +96,7 @@ public class RenfeAlertMapping implements GtfsAlertMapping {
 
         return linesByNucleus.entrySet().stream()
                 .map(nucleus -> new IncidenceReported(
-                        PROVIDER,
+                        PROVIDER_ID,
                         severalNuclei ? alertId + "/" + nucleus.getKey() : alertId,
                         new AffectedNetwork(nucleus.getKey(), List.copyOf(nucleus.getValue())),
                         occurrence,

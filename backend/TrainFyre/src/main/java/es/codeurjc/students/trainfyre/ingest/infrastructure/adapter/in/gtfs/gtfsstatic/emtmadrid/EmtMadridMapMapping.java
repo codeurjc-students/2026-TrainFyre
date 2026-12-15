@@ -27,7 +27,7 @@ import java.util.List;
 @PrimaryAdapter
 public class EmtMadridMapMapping implements GtfsStaticMapMapping {
 
-    public static final String PROVIDER = "emt-madrid";
+    public static final String PROVIDER_ID = "emt-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL = "https://servicios.emtmadrid.es:8443/gtfs/transitemt.zip";
 
@@ -43,7 +43,7 @@ public class EmtMadridMapMapping implements GtfsStaticMapMapping {
 
     @Override
     public String provider() {
-        return PROVIDER;
+        return PROVIDER_ID;
     }
 
     @Override
@@ -61,7 +61,7 @@ public class EmtMadridMapMapping implements GtfsStaticMapMapping {
         List<ReportedLine> lines = feed.routes().stream().map(route -> lineOf(route, feed)).toList();
         if (lines.isEmpty()) return List.of();
 
-        return List.of(new NetworkMapReported(PROVIDER, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
     }
 
     private static ReportedLine lineOf(GtfsRoute route, GtfsStaticFeed feed) {

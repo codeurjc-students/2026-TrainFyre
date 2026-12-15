@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 @PrimaryAdapter
 public class RenfeMapMapping implements GtfsStaticMapMapping {
 
-    public static final String PROVIDER = "renfe";
+    public static final String PROVIDER_ID = "renfe";
     public static final String MADRID_NUCLEUS = "10";
     public static final String DEFAULT_FEED_URL = "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip";
 
@@ -54,7 +54,7 @@ public class RenfeMapMapping implements GtfsStaticMapMapping {
 
     @Override
     public String provider() {
-        return PROVIDER;
+        return PROVIDER_ID;
     }
 
     @Override
@@ -80,7 +80,7 @@ public class RenfeMapMapping implements GtfsStaticMapMapping {
         List<ReportedLine> lines = routesByLine.entrySet().stream()
                 .map(line -> lineOf(line.getKey(), line.getValue(), feed))
                 .toList();
-        return List.of(new NetworkMapReported(PROVIDER, MADRID_NUCLEUS, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MADRID_NUCLEUS, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
     }
 
     /** The line takes the name, mode and colors of its first route and the paths of all of them. */

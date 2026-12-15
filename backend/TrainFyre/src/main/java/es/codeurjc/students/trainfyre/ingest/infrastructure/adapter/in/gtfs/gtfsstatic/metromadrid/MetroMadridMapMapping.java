@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 @PrimaryAdapter
 public class MetroMadridMapMapping implements GtfsStaticMapMapping {
 
-    public static final String PROVIDER = "metro-madrid";
+    public static final String PROVIDER_ID = "metro-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL =
             "https://crtm.maps.arcgis.com/sharing/rest/content/items/5c7f2951962540d69ffe8f640d94c246/data";
@@ -56,7 +56,7 @@ public class MetroMadridMapMapping implements GtfsStaticMapMapping {
 
     @Override
     public String provider() {
-        return PROVIDER;
+        return PROVIDER_ID;
     }
 
     @Override
@@ -79,7 +79,7 @@ public class MetroMadridMapMapping implements GtfsStaticMapMapping {
         if (linesByCode.isEmpty()) return List.of();
 
         List<ReportedLine> lines = List.copyOf(linesByCode.values());
-        return List.of(new NetworkMapReported(PROVIDER, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
     }
 
     /** {@code L1} for the short name {@code 1}, the short name as it is for {@code R} or {@code ML1}, the route id with none. */

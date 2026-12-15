@@ -319,8 +319,8 @@ function affectedLabel(count: number): string {
 }
 
 /**
- * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo, que ocupa
- * todo; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
+ * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo y ocupa
+ * toda la zona; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
  */
 function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
     const wide = useMediaQuery(WIDE)

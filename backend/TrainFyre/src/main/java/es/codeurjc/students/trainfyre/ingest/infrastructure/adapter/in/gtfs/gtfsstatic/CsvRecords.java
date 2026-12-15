@@ -24,7 +24,7 @@ final class CsvRecords {
     /** The next record, or an empty list at the end of the file (a blank line is a record with one empty value). */
     List<String> next() throws IOException {
         String line = reader.readLine();
-        if (line == null) return List.of();
+        if (line == null) return new ArrayList<>();
 
         List<String> values = new ArrayList<>();
         StringBuilder value = new StringBuilder();

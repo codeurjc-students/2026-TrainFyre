@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 final class RenfeClassifier {
 
     private static final int SIGNIFICANT_DELAY_MINUTES = 15;
-    private static final Pattern DELAY_MINUTES = Pattern.compile("(?<!\\d)(\\d++)\\s*+min");
+    private static final Pattern DELAY_MINUTES = Pattern.compile("(?<!\\d)(\\d{1,6})\\s{0,3}min");
 
     private static final List<String> INTERRUPTION = List.of(
             "no prestarán servicio", "no prestan servicio", "suspendid", "interrump", "interrupci", "sin servicio",

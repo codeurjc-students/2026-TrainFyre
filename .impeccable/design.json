@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T07:55:33.496Z",
+  "generatedAt": "2026-12-15T08:31:43.685Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -411,6 +411,16 @@
       {
         "name": "The Skips Come First Rule",
         "body": "The keyboard skip links (to the map, to the quiet lines) are the first things in the page, before the refresh button and the map chooser.",
+        "section": "components"
+      },
+      {
+        "name": "The Map Hint Leaves Rule",
+        "body": "The zoom hint goes away once the rider zooms the map by hand; automatic framing does not count.",
+        "section": "components"
+      },
+      {
+        "name": "The Marks Are Named Rule",
+        "body": "The head card carries a one-row legend naming only the severity marks present now.",
         "section": "components"
       }
     ],

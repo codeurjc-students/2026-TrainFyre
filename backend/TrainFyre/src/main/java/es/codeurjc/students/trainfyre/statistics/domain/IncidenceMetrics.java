@@ -117,7 +117,13 @@ public record IncidenceMetrics(
                 Duration.ZERO);
     }
 
-    /** The metrics of both periods together. */
+    /**
+     * The metrics of two periods together, such as two days that make a month. Counts and durations are added and
+     * the longest incidence is the longer of the two. The affected time is added too, so it is exact only when the
+     * periods do not overlap.
+     *
+     * @throws NullPointerException if the other metrics are {@code null}
+     */
     public IncidenceMetrics merge(IncidenceMetrics other) {
         Objects.requireNonNull(other, "other metrics should not be null");
 

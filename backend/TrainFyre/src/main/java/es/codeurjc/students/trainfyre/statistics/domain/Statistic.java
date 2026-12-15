@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.domain;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -19,5 +20,10 @@ public record Statistic(@Identity StatisticKey key, IncidenceMetrics metrics) {
     public Statistic {
         Objects.requireNonNull(key, "key should not be null");
         Objects.requireNonNull(metrics, "metrics should not be null");
+    }
+
+    /** The statistic of a period made of the statistics of the smaller periods inside it. */
+    public static Statistic compact(StatisticKey parentKey, List<Statistic> children) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 }

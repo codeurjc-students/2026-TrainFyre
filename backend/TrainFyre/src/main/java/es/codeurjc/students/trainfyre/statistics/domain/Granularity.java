@@ -53,6 +53,10 @@ public enum Granularity {
 
     /** The granularity the statistics of this one are built from. */
     Granularity source() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return switch (this) {
+            case DAY -> throw new IllegalStateException("day statistics are not built from another granularity");
+            case WEEK, MONTH -> DAY;
+            case YEAR -> MONTH;
+        };
     }
 }

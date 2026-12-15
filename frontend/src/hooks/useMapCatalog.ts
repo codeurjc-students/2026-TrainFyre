@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 
 import {
+    cachedGeometry,
     cachedLine,
     cachedMap,
     cachedMapBySource,
     catalogComplete,
     catalogSnapshot,
+    getGeometry,
     getMap,
     getMapBySource,
     loadFirstSummaries,
@@ -89,4 +91,19 @@ export function useLineLabels(ids: readonly number[]): (id: number) => NetworkLi
     useSyncExternalStore(subscribeMapCache, mapCacheVersion)
 
     return id => cachedLine(id)
+}
+
+/**
+ * El trazado real de las líneas de un mapa. Solo se pide si `enabled` (el mapa puede estar plegado en el móvil) y
+ * si el mapa tiene alguna línea con trazado; si ya está en memoria se devuelve en el primer render.
+ */
+export function useGeometry(id: string | undefined, enabled: boolean) {
+    const wanted = enabled && id !== undefined
+    const resource = useResource(
+        wanted ? `geometry:${id}` : 'geometry:none',
+        () => (wanted ? getGeometry(id) : Promise.resolve(undefined)),
+    )
+    const hit = wanted ? cachedGeometry(id) : undefined
+
+    return hit && !resource.data ? { ...resource, data: hit, loading: false } : resource
 }

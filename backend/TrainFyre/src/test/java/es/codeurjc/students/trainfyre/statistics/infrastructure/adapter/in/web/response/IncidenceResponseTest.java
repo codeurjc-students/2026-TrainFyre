@@ -20,7 +20,7 @@ class IncidenceResponseTest {
 
     @Test
     void shouldExposeTheIdAndEveryGroupWithPlainValues() {
-        Incidence incidence = anIncidence().build();
+        Incidence incidence = anIncidence().withExternalId("ext-1").build();
 
         IncidenceResponse response = IncidenceResponse.from(incidence);
 
@@ -29,7 +29,8 @@ class IncidenceResponseTest {
                 new AffectedNetworkResponse("renfe", "map-1", List.of("line-1", "line-2", "line-3")),
                 new OccurrenceResponse(TIMESTAMP, Duration.ofMinutes(30)),
                 new DescriptionResponse("Train failure", "The train's engine has broken down and won't start."),
-                new ClassificationResponse(Severity.MODERATE, Cause.MEDICAL_EMERGENCY)));
+                new ClassificationResponse(Severity.MODERATE, Cause.MEDICAL_EMERGENCY),
+                "ext-1"));
     }
 
     @Test
@@ -41,7 +42,7 @@ class IncidenceResponseTest {
                 .isEqualTo(new IncidenceResponse(id, AffectedNetworkResponse.from(incidence.getAffectedNetwork()),
                         OccurrenceResponse.from(incidence.getOccurrence()),
                         DescriptionResponse.from(incidence.getDescription()),
-                        ClassificationResponse.from(incidence.getClassification())));
+                        ClassificationResponse.from(incidence.getClassification()), null));
     }
 
     @Test

@@ -24,13 +24,21 @@ class CreateIncidenceRequestTest {
 
     @Test
     void shouldAcceptRequestWithAllTheGroups() {
-        assertThat(violatedPaths(new CreateIncidenceRequest(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION)))
+        assertThat(violatedPaths(new CreateIncidenceRequest(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION, null)))
                 .isEmpty();
     }
 
     @Test
+    void shouldRejectAnExternalIdLongerThanTheColumn() {
+        CreateIncidenceRequest request = new CreateIncidenceRequest(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION,
+                "x".repeat(256));
+
+        assertThat(violatedPaths(request)).isEqualTo(Set.of("externalId"));
+    }
+
+    @Test
     void shouldRejectMissingGroups() {
-        assertThat(violatedPaths(new CreateIncidenceRequest(null, null, null, null)))
+        assertThat(violatedPaths(new CreateIncidenceRequest(null, null, null, null, null)))
                 .isEqualTo(Set.of("affectedNetwork", "occurrence", "description", "classification"));
     }
 
@@ -40,7 +48,8 @@ class CreateIncidenceRequestTest {
                 new AffectedNetworkRequest(" ", "map-1", List.of("C1")),
                 new OccurrenceRequest(null, null),
                 new DescriptionRequest(" ", "Interrupción"),
-                new ClassificationRequest(null, Cause.WEATHER));
+                new ClassificationRequest(null, Cause.WEATHER),
+                null);
 
         assertThat(violatedPaths(request)).isEqualTo(Set.of("affectedNetwork.provider", "occurrence.timestamp",
                 "description.name", "classification.severity"));
@@ -48,10 +57,10 @@ class CreateIncidenceRequestTest {
 
     @Test
     void shouldBuildTheCommandWithTheDomainGroups() {
-        CreateIncidenceCommand command = new CreateIncidenceRequest(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION)
-                .toCommand();
+        CreateIncidenceCommand command = new CreateIncidenceRequest(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION,
+                "ext-1").toCommand();
 
         assertThat(command).isEqualTo(new CreateIncidenceCommand(NETWORK.toDomain(), OCCURRENCE.toDomain(),
-                DESCRIPTION.toDomain(), CLASSIFICATION.toDomain()));
+                DESCRIPTION.toDomain(), CLASSIFICATION.toDomain(), "ext-1"));
     }
 }

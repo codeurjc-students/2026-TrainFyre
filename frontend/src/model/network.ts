@@ -145,3 +145,71 @@ export function terminals(longName: string): [string, string] | undefined {
 
     return parts.length === 2 && parts.every(Boolean) ? [parts[0], parts[1]] : undefined
 }
+
+/**
+ * El título de una incidencia sin el recuento que el proveedor le pega al final ("Afectadas 3 líneas de EMT.",
+ * "Afectada línea 105 de EMT."): lo que dice sobre las líneas lo cuentan las placas, que son lo que de verdad hay.
+ */
+export function displayName(name: string): string {
+    const at = name.toLowerCase().lastIndexOf('afectad')
+
+    if (at < 0 || !COUNT_TAIL.test(name.slice(at).trim())) return name
+
+    return withoutFinalStop(name.slice(0, at)) || name
+}
+
+/** Lo que el proveedor añade: «Afectadas 3 líneas de EMT.» o «Afectada línea 105 de EMT.», en una sola frase. */
+const COUNT_TAIL = /^afectad[ao]s? (?:\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
+
+/** El texto sin espacios ni puntos al final. */
+export function withoutFinalStop(text: string): string {
+    let end = text.length
+
+    while (end > 0 && (text[end - 1] === '.' || text[end - 1].trim() === '')) end -= 1
+
+    return text.slice(0, end)
+}
+
+/** Una incidencia vigente con todas las líneas de un mapa a las que afecta. */
+export interface IncidenceGroup {
+    incidence: Incidence
+    severity: Severity
+    until: Date
+    lines: NetworkLine[]
+}
+
+/**
+ * Las incidencias vigentes que afectan a estas líneas, cada una con sus líneas: una incidencia que toca a 17 líneas
+ * es un solo aviso, no diecisiete. Las que comparten título, gravedad y fin son el mismo aviso aunque la API las dé
+ * por separado, una por línea. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
+ * Primero las más graves y, a igual gravedad, las que tocan a más líneas y las que terminan más tarde.
+ */
+export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
+    const groups = new Map<string, IncidenceGroup>()
+
+    for (const { line, incidence, severity, until } of statuses) {
+        if (!incidence || !severity || !until) continue
+
+        // Un mismo aviso puede llegar como una incidencia por línea (EMT lo hace): lleva el mismo título, gravedad y fin.
+        const key = `${severity}|${displayName(incidence.description.name)}|${until.getTime()}`
+        const group = groups.get(key)
+
+        if (group) group.lines.push(line)
+        else groups.set(key, { incidence, severity, until, lines: [line] })
+    }
+
+    return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.lines.length - a.lines.length || b.until.getTime() - a.until.getTime())
+}
+
+/** Las incidencias de una misma gravedad, para presentarlas en bloques que se pueden plegar. */
+export interface SeveritySection {
+    severity: Severity
+    groups: IncidenceGroup[]
+}
+
+/** Las incidencias en bloques por gravedad, de la más grave a la menos; los bloques vacíos no existen. */
+export function severitySections(groups: readonly IncidenceGroup[]): SeveritySection[] {
+    return severityOrder
+        .map(severity => ({ severity, groups: groups.filter(group => group.severity === severity) }))
+        .filter(section => section.groups.length > 0)
+}

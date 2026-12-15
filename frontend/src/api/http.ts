@@ -47,6 +47,8 @@ export interface RequestOptions {
     token?: string
     /** `blob` para descargar ficheros binarios (por defecto, JSON). */
     responseType?: 'json' | 'blob'
+    /** El tipo que se acepta como respuesta; por defecto JSON. */
+    accept?: string
 }
 
 function resolveToken(options: RequestOptions): string | undefined {
@@ -143,7 +145,7 @@ export async function request<T>(
     const token = resolveToken(options)
     const { signal, dispose } = withTimeout(options.signal)
     const headers: Record<string, string> = {
-        Accept: options.responseType === 'blob' ? '*/*' : 'application/json',
+        Accept: options.accept ?? (options.responseType === 'blob' ? '*/*' : 'application/json'),
     }
 
     if (token) headers.Authorization = `Bearer ${token}`

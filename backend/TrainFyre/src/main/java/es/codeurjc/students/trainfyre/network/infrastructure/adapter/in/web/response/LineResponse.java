@@ -17,7 +17,8 @@ public record LineResponse(
         String longName,
         LineType type,
         String color,
-        String textColor
+        String textColor,
+        boolean hasGeometry
 ) {
 
     private static final Comparator<LineResponse> BY_NAME_THEN_EXTERNAL_ID =
@@ -32,7 +33,8 @@ public record LineResponse(
                 line.getName().longName(),
                 line.getType(),
                 line.getColors().color().value(),
-                line.getColors().textColor().value()
+                line.getColors().textColor().value(),
+                line.getGeometry() != null
         );
     }
 

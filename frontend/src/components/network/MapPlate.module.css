@@ -1,0 +1,22 @@
+/* La placa de una línea sobre el mapa: código en Overpass 800, borde que la separa del trazado. */
+.plate {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: var(--target);
+    min-height: var(--target);
+    padding: 0 var(--space-2);
+    border: 3px solid var(--plate-border, #ffffff);
+    border-radius: var(--radius-control);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* La línea elegida: anillo de tinta, no solo un cambio de color. */
+.selected { outline: 3px solid var(--ink); outline-offset: 2px; }

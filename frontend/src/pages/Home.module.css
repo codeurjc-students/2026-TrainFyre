@@ -54,7 +54,7 @@
 .diagram { grid-area: diagram; min-width: 0; }
 
 @media (min-width: 1000px) {
-    .page {
+    .page:not(.floating) {
         grid-template-columns: minmax(0, 1fr) 26rem;
         grid-template-areas:
             "head head"
@@ -65,3 +65,136 @@
 
     .diagram { position: sticky; top: var(--space-4); }
 }
+
+/* El mapa real, plegado en el móvil: solo se descarga al desplegarlo. */
+.fold { grid-area: diagram; min-width: 0; }
+
+.foldBody {
+    position: relative;
+    height: min(70svh, 34rem);
+    margin-top: var(--space-3);
+    background: var(--surface-quiet);
+    border: 2px solid var(--line-strong);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+}
+
+/*
+ * Con trazados reales y pantalla ancha, el mapa es el fondo de toda la zona y la cabecera y los paneles
+ * flotan sobre él. Superficies planas con borde, sin sombra.
+ */
+@media (min-width: 1200px) {
+    .floating {
+        position: relative;
+        display: block;
+        height: calc(100svh - 4.8rem);
+        min-height: 34rem;
+        overflow: hidden;
+    }
+
+    .floating .stage { position: absolute; inset: 0; z-index: 0; }
+
+    .floating .head,
+    .floating .rail {
+        position: absolute;
+        z-index: 1;
+        background: var(--surface);
+        border: 2px solid var(--line-strong);
+        border-radius: var(--radius-panel);
+    }
+
+    .floating .head {
+        top: var(--space-4);
+        left: var(--space-4);
+        width: 24rem;
+        max-width: calc(100% - 28rem - 3 * var(--space-4));
+        padding: var(--space-4);
+    }
+
+    .floating .rail {
+        top: var(--space-4);
+        right: var(--space-4);
+        /* Sin alto fijo: crece con el contenido (incidencias y líneas desplegadas) hasta el borde y entonces hace scroll. */
+        max-height: calc(100% - 2 * var(--space-4));
+        width: 26rem;
+        padding: var(--space-3);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .floating .summary { min-height: 0; font-size: var(--text-base); }
+}
+
+/*
+ * En columna, con un mapa real: el mapa plegado va antes que los paneles. Es lo que distingue este producto y, plegado,
+ * ocupa una sola fila: así no hay que pasar por decenas de avisos para llegar a él.
+ */
+.floating {
+    grid-template-areas:
+        "head"
+        "diagram"
+        "rail";
+}
+
+/* El salto del teclado: invisible hasta que recibe el foco. */
+.skip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.skip:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    padding: var(--space-2) var(--space-3);
+    background: var(--warning);
+    color: var(--ink);
+    font-weight: 700;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-control);
+}
+
+/* El mapa plegado del móvil se lee como un control, no como un título: borde y fondo de superficie. */
+.foldSummary {
+    padding: 0 var(--space-1);
+    font-weight: 700;
+    border-bottom: 2px solid var(--line-strong);
+}
+
+/* Un bloque de incidencias por gravedad: el más grave abierto y los demás plegados. */
+.section { margin-top: var(--space-1); }
+.section .list { margin-top: var(--space-3); }
+
+/* El buscador y el tope de las líneas tranquilas. */
+.search { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-weight: 700; }
+.none { display: block; margin: var(--space-2) 0 0; color: var(--muted); }
+.more {
+    margin-top: var(--space-3);
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    background: var(--surface);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+    font-weight: 700;
+}
+
+/* La leyenda de las marcas: una fila, solo las gravedades que hay. */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.legend svg { color: var(--ink); --mark-ink: var(--surface); }

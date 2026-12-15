@@ -128,6 +128,13 @@
             <artifactId>jmolecules-spring</artifactId>
         </dependency>
 
+        <!-- Lectura de feeds GTFS-Realtime (clases protobuf del estandar) -->
+        <dependency>
+            <groupId>org.mobilitydata</groupId>
+            <artifactId>gtfs-realtime-bindings</artifactId>
+            <version>0.2.0</version>
+        </dependency>
+
         <!-- Herramientas de desarrollo -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -3,6 +3,8 @@ name: Unit tests
 # Basic quality control (backend + frontend).
 # It runs on every push to any branch EXCEPT main.
 # On main (merge of a pull request) the "Full test suite" workflow runs.
+# There is no concurrency group on purpose: every push keeps its own run, so each commit of a TDD cycle
+# (red test, green implementation, refactor) leaves its own result instead of cancelling the previous one.
 on:
   push:
     branches-ignore:
@@ -10,11 +12,6 @@ on:
 
 permissions:
   contents: read
-
-# A new push to the same branch cancels the previous run.
-concurrency:
-  group: unit-tests-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   backend-unit-tests:

@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.application.service.UpdateIncidenceService;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -22,6 +23,9 @@ import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -89,5 +93,72 @@ class UpdateIncidenceServiceTest {
         Incidence savedIncidence = captor.getValue();
         assertThat(savedIncidence.getId()).isEqualTo(reference.getId());
         assertThat(updatedField.apply(savedIncidence)).isEqualTo(expectedValue);
+    }
+
+    private static final ZonedDateTime START = ZonedDateTime.parse("2026-02-02T08:00:00Z");
+    private static final Occurrence INSTANTANEOUS = new Occurrence(START, Duration.ZERO);
+    private static final Occurrence LASTING = new Occurrence(START, Duration.ofMinutes(30));
+    private static final Classification INFORMATIONAL = new Classification(Severity.INFORMATIONAL, Cause.MAINTENANCE);
+    private static final Classification SERIOUS = new Classification(Severity.CRITICAL, Cause.STRIKE);
+
+    static Stream<Arguments> switchesBetweenInformationalAndLasting() {
+        return Stream.of(
+                Arguments.of("informational without duration to serious with duration", INFORMATIONAL, INSTANTANEOUS, SERIOUS, LASTING),
+                Arguments.of("serious with duration to informational without duration", SERIOUS, LASTING, INFORMATIONAL, INSTANTANEOUS)
+        );
+    }
+
+    @ParameterizedTest(name = "should change occurrence and classification together: {0}")
+    @MethodSource("switchesBetweenInformationalAndLasting")
+    void shouldChangeOccurrenceAndClassificationTogetherWhenSwitchingBetweenInformationalAndLasting(
+            String scenario, Classification from, Occurrence fromOccurrence, Classification to, Occurrence toOccurrence) {
+        Incidence incidence = anIncidence().withClassification(from).withOccurrence(fromOccurrence).build();
+        when(incidencePort.findById(incidence.getId(), Incidence.class)).thenReturn(incidence);
+
+        updateIncidenceService.execute(new UpdateIncidenceCommand(incidence.getId(), null, toOccurrence, null, to));
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort).save(captor.capture());
+        assertThat(captor.getValue().getOccurrence()).isEqualTo(toOccurrence);
+        assertThat(captor.getValue().getClassification()).isEqualTo(to);
+    }
+
+    @Test
+    void shouldKeepTheOtherPartsWhenOnlyOnePartIsChanged() {
+        Description description = new Description("New Description", "This is the new description!!!");
+        when(incidencePort.findById(reference.getId(), Incidence.class)).thenReturn(reference);
+        IncidenceDetails before = reference.getIncidenceDetails();
+
+        updateIncidenceService.execute(new UpdateIncidenceCommand(reference.getId(), null, null, description, null));
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort).save(captor.capture());
+        IncidenceDetails saved = captor.getValue().getIncidenceDetails();
+        assertThat(saved.description()).isEqualTo(description);
+        assertThat(saved.affectedNetwork()).isEqualTo(before.affectedNetwork());
+        assertThat(saved.occurrence()).isEqualTo(before.occurrence());
+        assertThat(saved.classification()).isEqualTo(before.classification());
+        assertThat(saved.externalId()).isEqualTo(before.externalId());
+    }
+
+    static Stream<Arguments> changesThatBreakTheInformationalRule() {
+        return Stream.of(
+                Arguments.of("only the classification to informational while it lasts",
+                        anIncidence().withClassification(SERIOUS).withOccurrence(LASTING).build(), null, INFORMATIONAL),
+                Arguments.of("only the occurrence to a duration while it is informational",
+                        anIncidence().withClassification(INFORMATIONAL).withOccurrence(INSTANTANEOUS).build(), LASTING, null)
+        );
+    }
+
+    @ParameterizedTest(name = "should reject and not save: {0}")
+    @MethodSource("changesThatBreakTheInformationalRule")
+    void shouldRejectAndNotSaveWhenTheChangeBreaksTheInformationalRule(
+            String scenario, Incidence incidence, Occurrence occurrence, Classification classification) {
+        when(incidencePort.findById(incidence.getId(), Incidence.class)).thenReturn(incidence);
+        UpdateIncidenceCommand command = new UpdateIncidenceCommand(incidence.getId(), null, occurrence, null, classification);
+
+        assertThrows(IllegalArgumentException.class, () -> updateIncidenceService.execute(command));
+
+        verify(incidencePort, never()).save(any(Incidence.class));
     }
 }

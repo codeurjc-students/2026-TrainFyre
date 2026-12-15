@@ -48,7 +48,7 @@
 
 .verdict {
     margin: 0;
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
     line-height: 1.15;
 }
 
@@ -87,3 +87,40 @@
 .compact .plate { min-height: 2.5rem; min-width: 3rem; font-size: var(--text-base); }
 .compact .verdict { font-size: var(--text-base); }
 .compact .route { margin-top: 0; }
+
+/* Una línea que va bien es una fila discreta, no un panel de señal: borde fino y toda la fila lleva al mapa. */
+.compact.tone-OK { border-width: 2px; border-color: var(--line-strong); }
+.compact.tone-OK .route { font-size: var(--text-base); font-weight: 700; opacity: 1; }
+.compact .locateRow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    font-size: 0;
+    border-radius: var(--radius-panel);
+    cursor: pointer;
+}
+.compact .locateRow:focus-visible { outline-offset: -3px; }
+
+/* Llevar el mapa a esta línea. Va por encima del enlace que cubre el panel y ocupa su propia fila. */
+.locate {
+    position: relative;
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: var(--target);
+    padding: 0 var(--space-2);
+    background: none;
+    border: 0;
+    color: inherit;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.locate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
+
+/* La línea que se mira en el mapa: un anillo de tinta, no solo un cambio de color. */
+.selected { outline: 4px solid var(--ink); outline-offset: 3px; }

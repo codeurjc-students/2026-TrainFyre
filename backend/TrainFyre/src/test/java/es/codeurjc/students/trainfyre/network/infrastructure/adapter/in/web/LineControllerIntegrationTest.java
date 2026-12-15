@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.CreateLineUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.DeleteLineUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllLinesUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetLineUseCase;
@@ -14,7 +16,10 @@ import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
@@ -61,6 +66,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -88,6 +95,10 @@ class LineControllerIntegrationTest {
     private static final LineColors COLORS = new LineColors(new HexColor("FF0000"), new HexColor("000000"));
     private static final String LINE_JSON = """
             {"externalId": "C1", "name": {"shortName": "C1", "longName": "Cercanías C1"}, "type": "RAIL"}""";
+    private static final String MULTI_LINE_STRING_JSON =
+            "{\"type\": \"MultiLineString\", \"coordinates\": [[[-3.7, 40.4], [-3.6, 40.5]]]}";
+    private static final LineGeometry GEOMETRY = new LineGeometry(List.of(
+            new LinePath(List.of(new GeoPoint(40.4, -3.7), new GeoPoint(40.5, -3.6)))));
     private static final String UPDATE_JSON = """
             {"name": {"shortName": "C1", "longName": "Cercanías C1"}, "type": "METRO",
              "colors": {"color": "#00ff00", "textColor": "FFFFFF"}}""";
@@ -113,6 +124,9 @@ class LineControllerIntegrationTest {
     @MockitoBean
     private DeleteLineUseCase deleteLineUseCase;
 
+    @MockitoBean
+    private ClearLineGeometryUseCase clearLineGeometryUseCase;
+
     private String bearer(Role role) {
         var user = new AuthenticatedUser(UUID.randomUUID(), Set.of(role));
         return "Bearer " + accessTokenIssuer.issue(user).value();
@@ -129,7 +143,7 @@ class LineControllerIntegrationTest {
 
     private void verifyNoUseCaseWasCalled() {
         verifyNoInteractions(createLineUseCase, getAllLinesUseCase, getLineUseCase, updateLineUseCase,
-                deleteLineUseCase);
+                deleteLineUseCase, clearLineGeometryUseCase);
     }
 
     // ----- list
@@ -336,6 +350,128 @@ class LineControllerIntegrationTest {
                 .andExpect(status().is(status));
     }
 
+    // ----- geometry
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("linePaths")
+    void shouldAnswerTheLineAsAGeoJsonFeatureWhenAnonymousGetsItsGeometry(String scenario, String path, MapRef map, LineRef line)
+            throws Exception {
+        when(getLineUseCase.execute(any())).thenReturn(lineWithGeometry());
+
+        mockMvc.perform(get(path + "/geometry"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/geo+json"))
+                .andExpect(jsonPath("$.type").value("Feature"))
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.properties.externalId").value("c1"))
+                .andExpect(jsonPath("$.properties.color").value("FF0000"))
+                .andExpect(jsonPath("$.geometry.type").value("MultiLineString"))
+                .andExpect(jsonPath("$.geometry.coordinates[0][0][0]").value(-3.7))
+                .andExpect(jsonPath("$.geometry.coordinates[0][0][1]").value(40.4));
+
+        ArgumentCaptor<GetLineQuery> captor = ArgumentCaptor.forClass(GetLineQuery.class);
+        verify(getLineUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(map);
+        assertThat(captor.getValue().line()).isEqualTo(line);
+    }
+
+    @Test
+    void shouldAnswerNotFoundWhenTheLineHasNoGeometry() throws Exception {
+        when(getLineUseCase.execute(any())).thenReturn(line(5, "c1", "C1"));
+
+        mockMvc.perform(get(MAP_BY_ID_PATH + "/lines/5/geometry"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("line c1 has no geometry"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("notFoundExceptions")
+    void shouldAnswerNotFoundWhenTheMapOrTheLineOfTheGeometryDoesNotExist(String scenario, RuntimeException exception)
+            throws Exception {
+        when(getLineUseCase.execute(any())).thenThrow(exception);
+
+        mockMvc.perform(get(MAP_BY_ID_PATH + "/lines/5/geometry")).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("linePaths")
+    void shouldSetTheGeometryAndAnswerNoContentWhenAdminSendsAGeoJsonGeometry(String scenario, String path, MapRef map, LineRef line)
+            throws Exception {
+        mockMvc.perform(json(put(path + "/geometry"), MULTI_LINE_STRING_JSON).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<UpdateLineCommand> captor = ArgumentCaptor.forClass(UpdateLineCommand.class);
+        verify(updateLineUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(map);
+        assertThat(captor.getValue().line()).isEqualTo(line);
+        assertThat(captor.getValue().changes()).isEqualTo(new LineChanges(null, null, null, GEOMETRY));
+        assertThat(captor.getValue().now()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldAcceptALineStringAsAGeometryWithOnePath() throws Exception {
+        String body = "{\"type\": \"LineString\", \"coordinates\": [[-3.7, 40.4], [-3.6, 40.5]]}";
+
+        mockMvc.perform(json(put(MAP_BY_ID_PATH + "/lines/5/geometry"), body).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<UpdateLineCommand> captor = ArgumentCaptor.forClass(UpdateLineCommand.class);
+        verify(updateLineUseCase).execute(captor.capture());
+        assertThat(captor.getValue().changes().geometry()).isEqualTo(GEOMETRY);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidGeometryBodies")
+    void shouldAnswerBadRequestWithoutSettingTheGeometryWhenBodyIsNotValid(String scenario, String body) throws Exception {
+        mockMvc.perform(json(put(MAP_BY_ID_PATH + "/lines/5/geometry"), body).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoUseCaseWasCalled();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("updateAndDeleteFailures")
+    void shouldAnswerTheStatusOfTheFailureWhenChangingTheGeometryFails(String scenario, RuntimeException exception, int status)
+            throws Exception {
+        when(updateLineUseCase.execute(any())).thenThrow(exception);
+        when(clearLineGeometryUseCase.execute(any())).thenThrow(exception);
+
+        mockMvc.perform(json(put(MAP_BY_ID_PATH + "/lines/5/geometry"), MULTI_LINE_STRING_JSON)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().is(status));
+        mockMvc.perform(delete(MAP_BY_ID_PATH + "/lines/5/geometry").header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().is(status));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("linePaths")
+    void shouldClearTheGeometryAndAnswerNoContentWhenAdminDeletesIt(String scenario, String path, MapRef map, LineRef line)
+            throws Exception {
+        mockMvc.perform(delete(path + "/geometry").header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<ClearLineGeometryCommand> captor = ArgumentCaptor.forClass(ClearLineGeometryCommand.class);
+        verify(clearLineGeometryUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(map);
+        assertThat(captor.getValue().line()).isEqualTo(line);
+        assertThat(captor.getValue().now()).isEqualTo(NOW);
+    }
+
+    private static Line lineWithGeometry() {
+        return Line.reconstitute(new LineId(5L), "c1", new LineName("C1", "Long C1"), LineType.RAIL, COLORS, GEOMETRY);
+    }
+
+    private static Stream<Arguments> invalidGeometryBodies() {
+        return Stream.of(
+                Arguments.of("without type", "{\"coordinates\": [[[-3.7, 40.4], [-3.6, 40.5]]]}"),
+                Arguments.of("without coordinates", "{\"type\": \"MultiLineString\"}"),
+                Arguments.of("unsupported type", "{\"type\": \"Point\", \"coordinates\": [-3.7, 40.4]}"),
+                Arguments.of("path with one point", "{\"type\": \"LineString\", \"coordinates\": [[-3.7, 40.4]]}"),
+                Arguments.of("coordinates that are not numbers", "{\"type\": \"LineString\", \"coordinates\": [[\"a\", \"b\"], [\"c\", \"d\"]]}"),
+                Arguments.of("latitude out of range", "{\"type\": \"LineString\", \"coordinates\": [[-3.7, 95.0], [-3.6, 40.5]]}"),
+                Arguments.of("malformed json", "{\"type\": "));
+    }
+
     // ----- security
 
     @ParameterizedTest(name = "{0}")
@@ -433,7 +569,11 @@ class LineControllerIntegrationTest {
                 Arguments.of("update", json(patch(MAP_BY_ID_PATH + "/lines/5"), UPDATE_JSON)),
                 Arguments.of("update by external id", json(patch(MAP_BY_ID_PATH + "/lines/external/c1"), UPDATE_JSON)),
                 Arguments.of("delete", delete(MAP_BY_ID_PATH + "/lines/5")),
-                Arguments.of("delete by external id", delete(MAP_BY_SOURCE_PATH + "/lines/external/c1"))
+                Arguments.of("delete by external id", delete(MAP_BY_SOURCE_PATH + "/lines/external/c1")),
+                Arguments.of("set geometry", json(put(MAP_BY_ID_PATH + "/lines/5/geometry"), MULTI_LINE_STRING_JSON)),
+                Arguments.of("set geometry by external id", json(put(MAP_BY_SOURCE_PATH + "/lines/external/c1/geometry"), MULTI_LINE_STRING_JSON)),
+                Arguments.of("clear geometry", delete(MAP_BY_ID_PATH + "/lines/5/geometry")),
+                Arguments.of("clear geometry by external id", delete(MAP_BY_SOURCE_PATH + "/lines/external/c1/geometry"))
         );
     }
 }

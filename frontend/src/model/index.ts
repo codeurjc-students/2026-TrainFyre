@@ -56,16 +56,20 @@ export {
     bySeverityThenRecent,
     byRecent,
     describeNetwork,
+    incidenceGroups,
+    severitySections,
     incidenceEnd,
     isActive,
     lineStatuses,
+    displayName,
+    withoutFinalStop,
     routeName,
     severityOrder,
     severityRank,
     subscribedLineIds,
     terminals,
 } from './network'
-export type { LineStatus, NetworkDescription } from './network'
+export type { IncidenceGroup, LineStatus, NetworkDescription, SeveritySection } from './network'
 export { contrastRatio, plateColors } from './color'
 export type { PlateColors } from './color'
 export { normalizeText, searchMaps } from './mapSearch'
@@ -86,3 +90,6 @@ export {
 export type { LineChanges, LineInput, LineValues, MapInput } from './networkForm'
 export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'
+export { anchorOf, CROWD_THRESHOLD, declutter, decorate, isCovered, lineExtent, linesExtent, MADRID_COVERAGE, mapExtent, PLATE_BOX, platesOf, SEVERITY_HALO } from './mapView'
+export type { DecoratedCollection, DecoratedFeature, DecoratedProperties, DeclutterOptions, Emphasis, Extent, Plate, Rect, ScreenPoint } from './mapView'
+export { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, MADRID_SOURCE, mapStyle, MUTED_COLOR, selectedFilter, WORLD_SOURCE } from './mapStyle'

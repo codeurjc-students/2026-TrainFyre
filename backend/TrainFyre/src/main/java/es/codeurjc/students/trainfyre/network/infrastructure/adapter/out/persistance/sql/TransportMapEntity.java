@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapId;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
@@ -73,6 +75,19 @@ public class TransportMapEntity {
     @Column(length = URL_LENGTH)
     private String website;
 
+    /** The corners of the bounds in degrees: either the four of them are present or none is. */
+    @Column(name = "bounds_south")
+    private Double boundsSouth;
+
+    @Column(name = "bounds_west")
+    private Double boundsWest;
+
+    @Column(name = "bounds_north")
+    private Double boundsNorth;
+
+    @Column(name = "bounds_east")
+    private Double boundsEast;
+
     @Column(name = "last_updated_at", nullable = false, secondPrecision = MICROSECONDS)
     private Instant lastUpdatedAt;
 
@@ -96,8 +111,21 @@ public class TransportMapEntity {
         this.country = metadata.country();
         this.website = metadata.website() != null ? metadata.website().toString() : null;
         this.lastUpdatedAt = map.getLastUpdatedAt();
+        MapBounds bounds = map.getMapBounds();
+        if (bounds != null) {
+            this.boundsSouth = bounds.southWest().latitude();
+            this.boundsWest = bounds.southWest().longitude();
+            this.boundsNorth = bounds.northEast().latitude();
+            this.boundsEast = bounds.northEast().longitude();
+        }
 
         map.linesByExternalId().forEach(line -> lines.add(new LineEntity(line, this)));
+    }
+
+    private MapBounds boundsOrNull() {
+        if (boundsSouth == null) return null;
+
+        return new MapBounds(new GeoPoint(boundsSouth, boundsWest), new GeoPoint(boundsNorth, boundsEast));
     }
 
     public TransportMap toDomain() {
@@ -113,6 +141,7 @@ public class TransportMapEntity {
                 new MapId(id),
                 version,
                 metadata,
+                boundsOrNull(),
                 lastUpdatedAt,
                 lines.stream().map(LineEntity::toDomain).toList()
         );

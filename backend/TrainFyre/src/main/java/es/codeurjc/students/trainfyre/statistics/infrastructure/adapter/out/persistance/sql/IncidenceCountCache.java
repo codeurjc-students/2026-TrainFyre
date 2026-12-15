@@ -5,6 +5,10 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
+/**
+ * Keeps the total number of incidences so that reading a page does not count them every time. The adapter
+ * invalidates it on every write.
+ */
 @Component
 @RequiredArgsConstructor
 public class IncidenceCountCache {

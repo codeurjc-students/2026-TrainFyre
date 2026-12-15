@@ -1,10 +1,13 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response;
 
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +34,17 @@ class LineResponseTest {
                 new LineName("C1", "Cercanías C1"), LineType.METRO, COLORS));
 
         assertThat(response).isEqualTo(new LineResponse(7L, "c-1", "C1", "Cercanías C1", LineType.METRO,
-                "FF0000", "000000"));
+                "FF0000", "000000", false));
+    }
+
+    @Test
+    void shouldTellWhetherTheLineHasAGeometryWithoutExposingIt() {
+        LineGeometry geometry = new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(40.4, -3.7), new GeoPoint(40.5, -3.6)))));
+        Line withGeometry = Line.reconstitute(new LineId(7L), "c-1", new LineName("C1", "Cercanías C1"), LineType.METRO, COLORS, geometry);
+        Line withoutGeometry = Line.reconstitute(new LineId(8L), "c-2", new LineName("C2", "Cercanías C2"), LineType.METRO, COLORS);
+
+        assertThat(LineResponse.from(withGeometry).hasGeometry()).isTrue();
+        assertThat(LineResponse.from(withoutGeometry).hasGeometry()).isFalse();
     }
 
     @ParameterizedTest(name = "{0}")

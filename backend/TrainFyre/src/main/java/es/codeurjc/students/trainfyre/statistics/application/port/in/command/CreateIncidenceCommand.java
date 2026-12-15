@@ -8,8 +8,15 @@ import org.jmolecules.architecture.cqrs.Command;
 
 import java.util.Objects;
 
+/**
+ * @param externalId the id that the data provider gives the incidence, or {@code null} if it does not come from one
+ */
 @Command
-public record CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification){
+public record CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification, String externalId){
+
+    public CreateIncidenceCommand(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+        this(affectedNetwork, occurrence, description, classification, null);
+    }
 
     public CreateIncidenceCommand {
         Objects.requireNonNull(affectedNetwork, "cannot create a CreateIncidenceCommand with null AffectedNetwork");

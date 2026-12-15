@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persis
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
+import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
@@ -12,6 +13,7 @@ import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Repository;
@@ -65,15 +67,14 @@ public class TransportMapJPARepository implements TransportMapPort {
 
     /**
      * Inserts a map without version and updates one that has it, inserting, updating and deleting its lines
-     * to match. It flushes so a violation of the unique source surfaces here, not at commit, and it forces
-     * the version of an existing map to increase even when only its lines changed. The lines that are
-     * inserted get their ids in the database, but the given map is not updated with them: load it again to
-     * read them.
+     * to match. It flushes so a violation of the unique source and a stale version surface here, not at
+     * commit, and it forces the version of an existing map to increase even when only its lines changed. The
+     * lines that are inserted get their ids in the database, but the given map is not updated with them: load
+     * it again to read them.
      *
      * @throws NullPointerException if {@code map} is {@code null}
      * @throws MapAlreadyExistsException if another map has the same source
-     * @throws org.springframework.dao.OptimisticLockingFailureException if the map was saved by another
-     *         transaction since it was loaded
+     * @throws ConcurrentMapUpdateException if the map was saved by another transaction since it was loaded
      */
     @Override
     @Transactional
@@ -85,7 +86,10 @@ public class TransportMapJPARepository implements TransportMapPort {
             TransportMapEntity managed = mapRepository.saveAndFlush(new TransportMapEntity(map));
             if (existing) {
                 entityManager.lock(managed, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+                entityManager.flush();
             }
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentMapUpdateException("the map " + map.getId().value() + " was changed by another transaction");
         } catch (DataIntegrityViolationException e) {
             if (!violatesSourceConstraint(e)) {
                 throw e;

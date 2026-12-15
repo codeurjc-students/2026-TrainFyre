@@ -20,7 +20,7 @@ public class CreateIncidenceService implements CreateIncidenceUseCase{
     @Override
     public UUID execute(CreateIncidenceCommand input) {
 
-        Incidence incidence = Incidence.createIncidence(input.affectedNetwork(), input.occurrence(), input.description(), input.classification());
+        Incidence incidence = Incidence.createIncidence(input.externalId(), input.affectedNetwork(), input.occurrence(), input.description(), input.classification());
 
         incidencePort.save(incidence);
 

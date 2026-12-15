@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest'
 import {
     INSTANT_WINDOW_HOURS,
     byRecent,
+    incidenceGroups,
+    severitySections,
     bySeverity,
     bySeverityThenRecent,
     incidenceEnd,
     isActive,
     describeNetwork,
+    displayName,
+    withoutFinalStop,
     layoutLanes,
     routeName,
     lineStatuses,
@@ -45,6 +49,7 @@ function incidence(overrides: {
     severity?: Severity
     provider?: string
     mapExternalId?: string
+    name?: string
 }): Incidence {
     return {
         id: overrides.id ?? '00000000-0000-4000-8000-000000000001',
@@ -54,7 +59,7 @@ function incidence(overrides: {
             lineExternalIds: overrides.lines ?? ['101'],
         },
         occurrence: { timestamp: overrides.start ?? '2026-12-01T09:30:00Z', duration: overrides.duration ?? 'PT2H' },
-        description: { name: 'Incidencia', summary: 'Resumen' },
+        description: { name: overrides.name ?? `Incidencia ${overrides.id ?? '1'}`, summary: 'Resumen' },
         classification: { severity: overrides.severity ?? 'MODERATE', cause: 'OTHER' },
     }
 }
@@ -253,5 +258,111 @@ describe('orden de las incidencias', () => {
 
     it('ordena primero la más grave y, a igual gravedad, la más reciente', () => {
         expect([light, older, newer].sort(bySeverityThenRecent).map(item => item.id)).toEqual([newer.id, older.id, light.id])
+    })
+})
+
+describe('displayName', () => {
+    it.each([
+        ['Obras: Marianistas. Afectadas 3 líneas de EMT.', 'Obras: Marianistas'],
+        ['Obras: Calle Ciclón. Afectada línea 105 de EMT.', 'Obras: Calle Ciclón'],
+        ['Gran Vía. Afectadas 12 líneas de EMT', 'Gran Vía'],
+    ])('quita el recuento que el proveedor pega al final de %s', (name, expected) => {
+        expect(displayName(name)).toBe(expected)
+    })
+
+    it('deja el título como está si no lleva recuento o si solo era el recuento', () => {
+        expect(displayName('Manifestación en Sol')).toBe('Manifestación en Sol')
+        expect(displayName('Afectadas 3 líneas de EMT.')).toBe('Afectadas 3 líneas de EMT.')
+    })
+})
+
+describe('withoutFinalStop', () => {
+    it('quita los puntos y espacios del final y deja lo demás', () => {
+        expect(withoutFinalStop('Obras en Sol. . ')).toBe('Obras en Sol')
+        expect(withoutFinalStop('Sol. Centro')).toBe('Sol. Centro')
+        expect(withoutFinalStop('...')).toBe('')
+    })
+})
+
+describe('incidenceGroups', () => {
+    const at = (overrides: Parameters<typeof incidence>[0]) => incidence({ start: '2026-12-01T09:00:00Z', duration: 'PT3H', ...overrides })
+    const idOf = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+
+    it('junta en una sola incidencia todas las líneas a las que afecta', () => {
+        const statuses = lineStatuses(map, [at({ id: idOf(1), lines: ['101', '102'] })], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups).toHaveLength(1)
+        expect(groups[0].lines.map(item => item.shortName)).toEqual(['L1', 'L2'])
+        expect(groups[0].incidence.id).toBe(idOf(1))
+    })
+
+    it('junta los avisos que llegan uno por línea con el mismo título, gravedad y fin', () => {
+        const same = { name: 'Gran Vía', severity: 'MODERATE' as const }
+        const statuses = lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], ...same }),
+            at({ id: idOf(2), lines: ['102'], ...same }),
+            at({ id: idOf(3), lines: ['103'], ...same, duration: 'PT5H' }),
+        ], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups.map(group => group.lines.map(item => item.shortName))).toContainEqual(['L1', 'L2'])
+        expect(groups).toHaveLength(2)
+    })
+
+    it('junta los avisos aunque el recuento de su título difiera y pone antes el que toca a más líneas', () => {
+        const statuses = lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], name: 'Obras. Afectadas 3 líneas de EMT.' }),
+            at({ id: idOf(2), lines: ['102'], name: 'Obras. Afectadas 2 líneas de EMT.' }),
+            at({ id: idOf(3), lines: ['103'], name: 'Corte' }),
+        ], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups.map(group => group.lines.length)).toEqual([2, 1])
+    })
+
+    it('no incluye las líneas sin incidencia vigente y devuelve vacío si no hay ninguna', () => {
+        expect(incidenceGroups(lineStatuses(map, [], NOW))).toEqual([])
+        expect(incidenceGroups(lineStatuses(map, [at({ id: idOf(1), lines: ['101'] })], NOW)).flatMap(group => group.lines)).toHaveLength(1)
+    })
+
+    it('ordena de más a menos grave y, a igual gravedad, la que termina más tarde primero', () => {
+        const incidences = [
+            at({ id: idOf(1), lines: ['101'], severity: 'LOW', duration: 'PT2H' }),
+            at({ id: idOf(2), lines: ['102'], severity: 'CRITICAL' }),
+            at({ id: idOf(3), lines: ['103'], severity: 'LOW', duration: 'PT3H' }),
+        ]
+
+        expect(incidenceGroups(lineStatuses(map, incidences, NOW)).map(group => group.incidence.id)).toEqual([idOf(2), idOf(3), idOf(1)])
+    })
+
+    it('una línea con varias incidencias queda en la peor, no en las dos', () => {
+        const incidences = [
+            at({ id: idOf(1), lines: ['101'], severity: 'LOW' }),
+            at({ id: idOf(2), lines: ['101'], severity: 'HIGH' }),
+        ]
+
+        const groups = incidenceGroups(lineStatuses(map, incidences, NOW))
+
+        expect(groups.map(group => group.incidence.id)).toEqual([idOf(2)])
+    })
+})
+
+describe('severitySections', () => {
+    it('agrupa las incidencias por gravedad, de más a menos grave, sin bloques vacíos', () => {
+        const at = (id: string, lines: string[], severity: Severity) => incidence({ id, lines, severity, start: '2026-12-01T09:00:00Z', duration: 'PT3H' })
+        const groups = incidenceGroups(lineStatuses(map, [
+            at('00000000-0000-4000-8000-000000000001', ['101'], 'LOW'),
+            at('00000000-0000-4000-8000-000000000002', ['102'], 'CRITICAL'),
+            at('00000000-0000-4000-8000-000000000003', ['103'], 'LOW'),
+        ], NOW))
+
+        const sections = severitySections(groups)
+
+        expect(sections.map(section => [section.severity, section.groups.length])).toEqual([['CRITICAL', 1], ['LOW', 2]])
+        expect(severitySections([])).toEqual([])
     })
 })

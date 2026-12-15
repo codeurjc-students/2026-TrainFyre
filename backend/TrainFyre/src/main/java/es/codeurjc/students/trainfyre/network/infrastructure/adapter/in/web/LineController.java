@@ -1,6 +1,9 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.CreateLineUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometryNotFoundException;
 import es.codeurjc.students.trainfyre.network.application.port.in.DeleteLineUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllLinesUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetLineUseCase;
@@ -10,7 +13,9 @@ import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllLi
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetLineQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.LineGeometryRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.LineRequest;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.LineFeatureResponse;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.UpdateLineRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.LineResponse;
 import jakarta.validation.Valid;
@@ -23,6 +28,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -56,12 +62,17 @@ public class LineController {
     private static final String MAP_ID_LINE_EXTERNAL_ID = TransportMapController.BY_ID + BY_LINE_EXTERNAL_ID;
     private static final String SOURCE_LINE_ID = TransportMapController.BY_SOURCE + BY_LINE_ID;
     private static final String SOURCE_LINE_EXTERNAL_ID = TransportMapController.BY_SOURCE + BY_LINE_EXTERNAL_ID;
+    private static final String MAP_ID_LINE_ID_GEOMETRY = MAP_ID_LINE_ID + TransportMapController.GEOMETRY;
+    private static final String MAP_ID_LINE_EXTERNAL_ID_GEOMETRY = MAP_ID_LINE_EXTERNAL_ID + TransportMapController.GEOMETRY;
+    private static final String SOURCE_LINE_ID_GEOMETRY = SOURCE_LINE_ID + TransportMapController.GEOMETRY;
+    private static final String SOURCE_LINE_EXTERNAL_ID_GEOMETRY = SOURCE_LINE_EXTERNAL_ID + TransportMapController.GEOMETRY;
 
     private final CreateLineUseCase createLineUseCase;
     private final GetAllLinesUseCase getAllLinesUseCase;
     private final GetLineUseCase getLineUseCase;
     private final UpdateLineUseCase updateLineUseCase;
     private final DeleteLineUseCase deleteLineUseCase;
+    private final ClearLineGeometryUseCase clearLineGeometryUseCase;
     private final Clock clock;
 
     /**
@@ -130,6 +141,48 @@ public class LineController {
             @PathVariable(required = false) Long lineId,
             @PathVariable(required = false) String lineExternalId) {
         deleteLineUseCase.execute(new DeleteLineCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
+    }
+
+    @GetMapping(value = {MAP_ID_LINE_ID_GEOMETRY, MAP_ID_LINE_EXTERNAL_ID_GEOMETRY, SOURCE_LINE_ID_GEOMETRY, SOURCE_LINE_EXTERNAL_ID_GEOMETRY},
+            produces = TransportMapController.GEO_JSON)
+    public LineFeatureResponse getLineGeometry(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId,
+            @PathVariable(required = false) Long lineId,
+            @PathVariable(required = false) String lineExternalId) {
+        var query = new GetLineQuery(WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId));
+
+        Line line = getLineUseCase.execute(query);
+        if (line.getGeometry() == null) {
+            throw new LineGeometryNotFoundException("line " + line.getExternalId() + " has no geometry");
+        }
+        return LineFeatureResponse.from(line);
+    }
+
+    @PutMapping({MAP_ID_LINE_ID_GEOMETRY, MAP_ID_LINE_EXTERNAL_ID_GEOMETRY, SOURCE_LINE_ID_GEOMETRY, SOURCE_LINE_EXTERNAL_ID_GEOMETRY})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setLineGeometry(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId,
+            @PathVariable(required = false) Long lineId,
+            @PathVariable(required = false) String lineExternalId,
+            @Valid @RequestBody LineGeometryRequest request) {
+        updateLineUseCase.execute(request.toCommand(
+                WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
+    }
+
+    @DeleteMapping({MAP_ID_LINE_ID_GEOMETRY, MAP_ID_LINE_EXTERNAL_ID_GEOMETRY, SOURCE_LINE_ID_GEOMETRY, SOURCE_LINE_EXTERNAL_ID_GEOMETRY})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearLineGeometry(
+            @PathVariable(required = false) UUID mapId,
+            @PathVariable(required = false) String provider,
+            @PathVariable(required = false) String externalId,
+            @PathVariable(required = false) Long lineId,
+            @PathVariable(required = false) String lineExternalId) {
+        clearLineGeometryUseCase.execute(new ClearLineGeometryCommand(
                 WebRefs.map(mapId, provider, externalId), WebRefs.line(lineId, lineExternalId), now()));
     }
 

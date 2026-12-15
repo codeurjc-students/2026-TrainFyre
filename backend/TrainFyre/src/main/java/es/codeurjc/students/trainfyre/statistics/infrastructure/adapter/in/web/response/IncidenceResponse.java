@@ -14,7 +14,8 @@ public record IncidenceResponse(
         AffectedNetworkResponse affectedNetwork,
         OccurrenceResponse occurrence,
         DescriptionResponse description,
-        ClassificationResponse classification
+        ClassificationResponse classification,
+        String externalId
 ) {
 
     public static IncidenceResponse from(Incidence incidence) {
@@ -27,7 +28,8 @@ public record IncidenceResponse(
                 AffectedNetworkResponse.from(details.affectedNetwork()),
                 OccurrenceResponse.from(details.occurrence()),
                 DescriptionResponse.from(details.description()),
-                ClassificationResponse.from(details.classification())
+                ClassificationResponse.from(details.classification()),
+                details.externalId()
         );
     }
 

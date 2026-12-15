@@ -12,6 +12,9 @@ import java.util.Objects;
  * {@link #createLine(String, LineName, LineType, LineColors)} has no id. The rest of its data can only be
  * changed through the {@link TransportMap} it belongs to.
  * <p>
+ * Its {@link LineGeometry}, where the line runs on the map, is optional: a line whose provider gives no
+ * coordinates has none, and {@link #getGeometry()} returns {@code null}.
+ * <p>
  * It does not define {@code equals} and {@code hashCode}, so two instances are equal only if they are the
  * same object.
  */
@@ -25,40 +28,59 @@ public final class Line {
     private LineName name;
     private LineType type;
     private LineColors colors;
+    private LineGeometry geometry;
 
-    private Line(LineId id, String externalId, LineName name, LineType type, LineColors colors) {
+    private Line(LineId id, String externalId, LineName name, LineType type, LineColors colors, LineGeometry geometry) {
         this.id = id;
         this.externalId = externalId;
         this.name = Objects.requireNonNull(name, "name should not be null");
         this.type = Objects.requireNonNull(type, "line type should not be null");
         this.colors = Objects.requireNonNull(colors, "line colors should not be null");
+        this.geometry = geometry;
+    }
+
+    /**
+     * Creates a line that has not been persisted yet and has no geometry. See
+     * {@link #createLine(String, LineName, LineType, LineColors, LineGeometry)}.
+     */
+    public static Line createLine(String externalId, LineName name, LineType type, LineColors colors) {
+        return createLine(externalId, name, type, colors, null);
     }
 
     /**
      * Creates a line that has not been persisted yet, so it has no {@link LineId}. The external id is
-     * stripped. If {@code colors} is {@code null}, {@link LineColors#defaultFor(String)} is used.
+     * stripped. If {@code colors} is {@code null}, {@link LineColors#defaultFor(String)} is used. The
+     * {@code geometry} is optional.
      *
      * @throws NullPointerException if {@code externalId}, {@code name} or {@code type} is {@code null}
      * @throws IllegalArgumentException if {@code externalId} is empty or blank
      */
-    public static Line createLine(String externalId, LineName name, LineType type, LineColors colors) {
+    public static Line createLine(String externalId, LineName name, LineType type, LineColors colors, LineGeometry geometry) {
         String normalizedExternalId = normalizeExternalId(externalId);
         LineColors resolvedColors = colors != null ? colors : LineColors.defaultFor(normalizedExternalId);
 
-        return new Line(null, normalizedExternalId, name, type, resolvedColors);
+        return new Line(null, normalizedExternalId, name, type, resolvedColors, geometry);
+    }
+
+    /**
+     * Rebuilds a persisted line that has no geometry. See
+     * {@link #reconstitute(LineId, String, LineName, LineType, LineColors, LineGeometry)}.
+     */
+    public static Line reconstitute(LineId id, String externalId, LineName name, LineType type, LineColors colors) {
+        return reconstitute(id, externalId, name, type, colors, null);
     }
 
     /**
      * Rebuilds a persisted line. Unlike {@link #createLine(String, LineName, LineType, LineColors)}, the id
-     * and the colors are required. The external id is stripped.
+     * and the colors are required. The external id is stripped. The {@code geometry} is optional.
      *
-     * @throws NullPointerException if any argument is {@code null}
+     * @throws NullPointerException if any argument but {@code geometry} is {@code null}
      * @throws IllegalArgumentException if {@code externalId} is empty or blank
      */
-    public static Line reconstitute(LineId id, String externalId, LineName name, LineType type, LineColors colors) {
+    public static Line reconstitute(LineId id, String externalId, LineName name, LineType type, LineColors colors, LineGeometry geometry) {
         Objects.requireNonNull(id, "id should not be null");
 
-        return new Line(id, normalizeExternalId(externalId), name, type, colors);
+        return new Line(id, normalizeExternalId(externalId), name, type, colors, geometry);
     }
 
     /**
@@ -80,6 +102,18 @@ public final class Line {
     }
 
     /**
+     * Removes the geometry. It is package-private on purpose, like {@link #update(LineChanges)}: only
+     * {@link TransportMap} may call it.
+     *
+     * @return whether the line had a geometry
+     */
+    boolean clearGeometry() {
+        boolean hadGeometry = geometry != null;
+        geometry = null;
+        return hadGeometry;
+    }
+
+    /**
      * Applies the components of the changes that are not {@code null}. It is package-private on purpose:
      * only {@link TransportMap} may call it, which {@code LineEncapsulationArchitectureTest} enforces.
      *
@@ -96,6 +130,9 @@ public final class Line {
         }
         if (lineChanges.colors() != null) {
             colors = lineChanges.colors();
+        }
+        if (lineChanges.geometry() != null) {
+            geometry = lineChanges.geometry();
         }
     }
 }

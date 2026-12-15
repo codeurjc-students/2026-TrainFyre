@@ -1,0 +1,277 @@
+package es.codeurjc.students.trainfyre.statistics.application;
+
+import es.codeurjc.students.trainfyre.common.UpsertResult;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
+import es.codeurjc.students.trainfyre.statistics.application.service.UpsertIncidenceService;
+import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.statistics.domain.Cause;
+import es.codeurjc.students.trainfyre.statistics.domain.Classification;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
+import es.codeurjc.students.trainfyre.statistics.domain.Description;
+import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import es.codeurjc.students.trainfyre.statistics.domain.Severity;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultAffectedNetwork;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultClassification;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultDescription;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.generateDefaultOccurrence;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UpsertIncidenceServiceTest {
+
+    private static final String EXTERNAL_ID = "ext-1";
+    private static final AffectedNetwork NETWORK = generateDefaultAffectedNetwork();
+    private static final String PROVIDER = NETWORK.provider();
+    private static final Occurrence OCCURRENCE = generateDefaultOccurrence();
+    private static final Description DESCRIPTION = generateDefaultDescription();
+    private static final Classification CLASSIFICATION = generateDefaultClassification();
+    private static final Description NEW_DESCRIPTION = new Description("New name", "New summary");
+    private static final Occurrence INSTANTANEOUS = new Occurrence(OCCURRENCE.timestamp(), Duration.ZERO);
+    private static final Classification INFORMATIONAL = new Classification(Severity.INFORMATIONAL, Cause.MAINTENANCE);
+
+    @Mock
+    private IncidencePort incidencePort;
+    private UpsertIncidenceUseCase upsertIncidenceUseCase;
+
+    @BeforeEach
+    void setUp() {
+        upsertIncidenceUseCase = new UpsertIncidenceService(incidencePort);
+    }
+
+    private static UpsertIncidenceCommand commandWithTheDefaultData() {
+        return new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION);
+    }
+
+    private static Incidence storedWithTheDefaultData() {
+        return anIncidence().withExternalId(EXTERNAL_ID).build();
+    }
+
+    private void whenTheStoreHas(Incidence stored) {
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID)).thenReturn(Optional.ofNullable(stored));
+    }
+
+    @Test
+    void shouldCreateAndSaveTheIncidenceWhenNoneHasTheExternalIdOfTheProvider() {
+        whenTheStoreHas(null);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort).save(captor.capture());
+        IncidenceDetails saved = captor.getValue().getIncidenceDetails();
+        assertThat(result).isEqualTo(UpsertResult.CREATED);
+        assertThat(saved).isEqualTo(new IncidenceDetails(NETWORK, OCCURRENCE, DESCRIPTION, CLASSIFICATION, EXTERNAL_ID));
+    }
+
+    @Test
+    void shouldDoNothingAndReturnUnchangedWhenTheIncidenceHasTheSameData() {
+        whenTheStoreHas(storedWithTheDefaultData());
+
+        UpsertResult result = upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, never()).save(any(Incidence.class));
+    }
+
+    static Stream<Arguments> commandsThatDifferInOnePart() {
+        AffectedNetwork otherNetwork = new AffectedNetwork(PROVIDER, "map-9", List.of("line-9"));
+        Occurrence otherOccurrence = new Occurrence(OCCURRENCE.timestamp(), Duration.ofMinutes(90));
+        Description otherDescription = new Description("New name", "New summary");
+        Classification otherClassification = new Classification(Severity.CRITICAL, Cause.STRIKE);
+
+        return Stream.of(
+                Arguments.of("affected network",
+                        new UpsertIncidenceCommand(EXTERNAL_ID, otherNetwork, OCCURRENCE, DESCRIPTION, CLASSIFICATION)),
+                Arguments.of("occurrence",
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, otherOccurrence, DESCRIPTION, CLASSIFICATION)),
+                Arguments.of("description",
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, otherDescription, CLASSIFICATION)),
+                Arguments.of("classification",
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, otherClassification))
+        );
+    }
+
+    @ParameterizedTest(name = "should update and save when the {0} differs")
+    @MethodSource("commandsThatDifferInOnePart")
+    void shouldUpdateAndSaveTheStoredIncidenceWhenAnyPartDiffers(String part, UpsertIncidenceCommand command) {
+        Incidence stored = storedWithTheDefaultData();
+        var id = stored.getId();
+        whenTheStoreHas(stored);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort).save(captor.capture());
+        Incidence saved = captor.getValue();
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        assertThat(saved).isSameAs(stored);
+        assertThat(saved.getId()).isEqualTo(id);
+        assertThat(saved.getExternalId()).isEqualTo(EXTERNAL_ID);
+        assertThat(saved.getIncidenceDetails()).isEqualTo(new IncidenceDetails(
+                command.affectedNetwork(), command.occurrence(), command.description(), command.classification(), EXTERNAL_ID));
+    }
+
+    static Stream<Arguments> switchesBetweenInformationalAndLasting() {
+        return Stream.of(
+                Arguments.of("informational without duration to moderate with duration",
+                        anIncidence().withExternalId(EXTERNAL_ID).withClassification(INFORMATIONAL).withOccurrence(INSTANTANEOUS).build(),
+                        commandWithTheDefaultData()),
+                Arguments.of("moderate with duration to informational without duration",
+                        storedWithTheDefaultData(),
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, INSTANTANEOUS, DESCRIPTION, INFORMATIONAL))
+        );
+    }
+
+    @ParameterizedTest(name = "should update in one report: {0}")
+    @MethodSource("switchesBetweenInformationalAndLasting")
+    void shouldUpdateWhenTheReportSwitchesBetweenInformationalAndLasting(
+            String scenario, Incidence stored, UpsertIncidenceCommand command) {
+        whenTheStoreHas(stored);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(incidencePort).save(stored);
+        assertThat(stored.getClassification()).isEqualTo(command.classification());
+        assertThat(stored.getOccurrence()).isEqualTo(command.occurrence());
+    }
+
+    static Stream<Arguments> informationalReportsWithDuration() {
+        return Stream.of(
+                Arguments.of("new incidence", null),
+                Arguments.of("stored incidence", storedWithTheDefaultData())
+        );
+    }
+
+    @ParameterizedTest(name = "should reject and not save an informational report with duration: {0}")
+    @MethodSource("informationalReportsWithDuration")
+    void shouldRejectAndNotSaveWhenTheDomainRefusesTheData(String scenario, Incidence stored) {
+        whenTheStoreHas(stored);
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, INFORMATIONAL);
+
+        assertThatThrownBy(() -> upsertIncidenceUseCase.execute(command)).isInstanceOf(IllegalArgumentException.class);
+
+        verify(incidencePort, never()).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldReturnUnchangedWhenTheOnlyDifferenceIsTheOrderOfTheLines() {
+        whenTheStoreHas(storedWithTheDefaultData());
+        AffectedNetwork reordered = new AffectedNetwork(PROVIDER, NETWORK.mapExternalId(), NETWORK.lineExternalIds().reversed());
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, reordered, OCCURRENCE, DESCRIPTION, CLASSIFICATION);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, never()).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldContinueWithTheStoredIncidenceWhenAnotherReportCreatedItFirstAndTheDataIsTheSame() {
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID))
+                .thenReturn(Optional.empty(), Optional.of(storedWithTheDefaultData()));
+        doThrow(new IncidenceAlreadyExistsException("already exists")).when(incidencePort).save(any(Incidence.class));
+
+        UpsertResult result = upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, times(1)).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldUpdateTheIncidenceCreatedByAnotherReportWhenTheDataDiffers() {
+        Incidence createdByTheOther = storedWithTheDefaultData();
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID))
+                .thenReturn(Optional.empty(), Optional.of(createdByTheOther));
+        doThrow(new IncidenceAlreadyExistsException("already exists")).doNothing().when(incidencePort).save(any(Incidence.class));
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(incidencePort).save(createdByTheOther);
+        assertThat(createdByTheOther.getDescription()).isEqualTo(NEW_DESCRIPTION);
+    }
+
+    @Test
+    void shouldLetTheDuplicatedExternalIdReachTheCallerWhenTheIncidenceStillCannotBeFound() {
+        IncidenceAlreadyExistsException duplicated = new IncidenceAlreadyExistsException("already exists");
+        whenTheStoreHas(null);
+        doThrow(duplicated).when(incidencePort).save(any(Incidence.class));
+
+        assertThatThrownBy(() -> upsertIncidenceUseCase.execute(commandWithTheDefaultData())).isSameAs(duplicated);
+
+        verify(incidencePort, times(2)).findByExternalId(PROVIDER, EXTERNAL_ID);
+    }
+
+    @Test
+    void shouldReloadAndApplyTheUpdateAgainWhenAnotherTransactionChangedTheIncidence() {
+        Incidence loaded = storedWithTheDefaultData();
+        Incidence reloaded = storedWithTheDefaultData();
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID)).thenReturn(Optional.of(loaded), Optional.of(reloaded));
+        doThrow(new ConcurrentIncidenceUpdateException("changed")).doNothing().when(incidencePort).save(any(Incidence.class));
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(incidencePort).save(loaded);
+        verify(incidencePort).save(reloaded);
+        assertThat(reloaded.getDescription()).isEqualTo(NEW_DESCRIPTION);
+    }
+
+    @Test
+    void shouldReturnUnchangedWhenTheOtherTransactionAlreadyAppliedTheSameData() {
+        Incidence loaded = storedWithTheDefaultData();
+        Incidence reloaded = anIncidence().withExternalId(EXTERNAL_ID).withDescription(NEW_DESCRIPTION).build();
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID)).thenReturn(Optional.of(loaded), Optional.of(reloaded));
+        doThrow(new ConcurrentIncidenceUpdateException("changed")).when(incidencePort).save(any(Incidence.class));
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(command);
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, times(1)).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldLetTheConflictReachTheCallerWhenItHappensAgainAfterTheRetry() {
+        ConcurrentIncidenceUpdateException conflict = new ConcurrentIncidenceUpdateException("changed");
+        when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID))
+                .thenReturn(Optional.of(storedWithTheDefaultData()), Optional.of(storedWithTheDefaultData()));
+        doThrow(conflict).when(incidencePort).save(any(Incidence.class));
+        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION);
+
+        assertThatThrownBy(() -> upsertIncidenceUseCase.execute(command)).isSameAs(conflict);
+
+        verify(incidencePort, times(2)).save(any(Incidence.class));
+    }
+}

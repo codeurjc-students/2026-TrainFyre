@@ -18,6 +18,7 @@ public record TransportMapSummaryResponse(
         String timezone,
         String country,
         String website,
+        MapBoundsResponse bounds,
         Instant lastUpdatedAt
 ) {
 
@@ -32,6 +33,7 @@ public record TransportMapSummaryResponse(
                 metadata.timezone().getId(),
                 metadata.country(),
                 metadata.website() != null ? metadata.website().toString() : null,
+                MapBoundsResponse.ofNullable(map.getMapBounds()),
                 map.getLastUpdatedAt()
         );
     }

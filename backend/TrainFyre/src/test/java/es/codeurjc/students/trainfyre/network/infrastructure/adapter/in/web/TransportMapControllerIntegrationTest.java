@@ -6,7 +6,11 @@ import es.codeurjc.students.trainfyre.network.application.port.in.CreateTranspor
 import es.codeurjc.students.trainfyre.network.application.port.in.DeleteTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllTransportMapsSlicedUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.ClearMapBoundsUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.UpdateMapBoundsUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearMapBoundsCommand;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateMapBoundsCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.CreateTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.DeleteTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateTransportMapCommand;
@@ -17,7 +21,11 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -90,6 +98,10 @@ class TransportMapControllerIntegrationTest {
     private static final String ID_PATH = BASE_PATH + "/" + MAP_ID_TEXT;
     private static final String SOURCE_PATH = BASE_PATH + "/sources/renfe/cercanias-madrid";
     private static final MapRef MAP_BY_ID = new MapRef.ById(MAP_ID);
+    private static final String BOUNDS_JSON = "{\"south\": 40.2, \"west\": -3.9, \"north\": 40.6, \"east\": -3.5}";
+    private static final MapBounds BOUNDS = new MapBounds(new GeoPoint(40.2, -3.9), new GeoPoint(40.6, -3.5));
+    private static final LineGeometry GEOMETRY = new LineGeometry(List.of(
+            new LinePath(List.of(new GeoPoint(40.4, -3.7), new GeoPoint(40.5, -3.6)))));
     private static final MapRef MAP_BY_SOURCE = new MapRef.BySource(new DataSource("renfe", "cercanias-madrid"));
     private static final MapMetadata METADATA = new MapMetadata(new DataSource("renfe", "cercanias-madrid"),
             "Cercanías Madrid", ZoneId.of("Europe/Madrid"), "ES", URI.create("https://www.renfe.com"));
@@ -123,6 +135,12 @@ class TransportMapControllerIntegrationTest {
     @MockitoBean
     private DeleteTransportMapUseCase deleteTransportMapUseCase;
 
+    @MockitoBean
+    private UpdateMapBoundsUseCase updateMapBoundsUseCase;
+
+    @MockitoBean
+    private ClearMapBoundsUseCase clearMapBoundsUseCase;
+
     private String bearer(Role role) {
         var user = new AuthenticatedUser(UUID.randomUUID(), Set.of(role));
         return "Bearer " + accessTokenIssuer.issue(user).value();
@@ -135,7 +153,7 @@ class TransportMapControllerIntegrationTest {
 
     private void verifyNoUseCaseWasCalled() {
         verifyNoInteractions(createTransportMapUseCase, getTransportMapUseCase, getAllTransportMapsSlicedUseCase,
-                updateTransportMapUseCase, deleteTransportMapUseCase);
+                updateTransportMapUseCase, deleteTransportMapUseCase, updateMapBoundsUseCase, clearMapBoundsUseCase);
     }
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
@@ -348,6 +366,133 @@ class TransportMapControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    // ----- bounds and geometry
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mapPaths")
+    void shouldSetTheBoundsAndAnswerNoContentWhenAdminSendsThemWithTheNamedEdges(String scenario, String path, MapRef ref)
+            throws Exception {
+        mockMvc.perform(json(put(path + "/bounds"), BOUNDS_JSON).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<UpdateMapBoundsCommand> captor = ArgumentCaptor.forClass(UpdateMapBoundsCommand.class);
+        verify(updateMapBoundsUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(ref);
+        assertThat(captor.getValue().bounds()).isEqualTo(BOUNDS);
+        assertThat(captor.getValue().now()).isEqualTo(NOW);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidBoundsBodies")
+    void shouldAnswerBadRequestWithoutUpdatingTheBoundsWhenBodyIsNotValid(String scenario, String body) throws Exception {
+        mockMvc.perform(json(put(ID_PATH + "/bounds"), body).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoUseCaseWasCalled();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("boundsFailures")
+    void shouldAnswerTheStatusOfTheFailureWhenChangingTheBoundsFails(String scenario, RuntimeException exception, int status)
+            throws Exception {
+        when(updateMapBoundsUseCase.execute(any())).thenThrow(exception);
+        when(clearMapBoundsUseCase.execute(any())).thenThrow(exception);
+
+        mockMvc.perform(json(put(ID_PATH + "/bounds"), BOUNDS_JSON).header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().is(status));
+        mockMvc.perform(delete(ID_PATH + "/bounds").header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().is(status));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mapPaths")
+    void shouldClearTheBoundsAndAnswerNoContentWhenAdminDeletesThem(String scenario, String path, MapRef ref) throws Exception {
+        mockMvc.perform(delete(path + "/bounds").header(HttpHeaders.AUTHORIZATION, bearer(Role.ADMIN)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<ClearMapBoundsCommand> captor = ArgumentCaptor.forClass(ClearMapBoundsCommand.class);
+        verify(clearMapBoundsUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(ref);
+        assertThat(captor.getValue().now()).isEqualTo(NOW);
+    }
+
+    @Test
+    void shouldAnswerTheBoundsByEdgeNameAndWhetherEachLineHasGeometryWhenAnonymousGetsTheMap() throws Exception {
+        when(getTransportMapUseCase.execute(any())).thenReturn(mapWithBoundsAndGeometry());
+
+        mockMvc.perform(get(ID_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bounds.south").value(40.2))
+                .andExpect(jsonPath("$.bounds.west").value(-3.9))
+                .andExpect(jsonPath("$.bounds.north").value(40.6))
+                .andExpect(jsonPath("$.bounds.east").value(-3.5))
+                .andExpect(jsonPath("$.lines[0].hasGeometry").value(true))
+                .andExpect(jsonPath("$.lines[1].hasGeometry").value(false))
+                .andExpect(jsonPath("$.lines[0].geometry").doesNotExist());
+    }
+
+    @Test
+    void shouldAnswerNullBoundsAndNoGeometryWhenTheMapHasNone() throws Exception {
+        when(getTransportMapUseCase.execute(any())).thenReturn(map());
+
+        mockMvc.perform(get(ID_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bounds").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.lines[0].hasGeometry").value(false));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mapPaths")
+    void shouldAnswerAGeoJsonFeatureCollectionWithTheLinesThatHaveGeometryWhenAnonymousGetsIt(String scenario, String path, MapRef ref)
+            throws Exception {
+        when(getTransportMapUseCase.execute(any())).thenReturn(mapWithBoundsAndGeometry());
+
+        mockMvc.perform(get(path + "/geometry"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/geo+json"))
+                .andExpect(jsonPath("$.type").value("FeatureCollection"))
+                .andExpect(jsonPath("$.features.length()").value(1))
+                .andExpect(jsonPath("$.features[0].type").value("Feature"))
+                .andExpect(jsonPath("$.features[0].properties.externalId").value("c1"))
+                .andExpect(jsonPath("$.features[0].geometry.type").value("MultiLineString"))
+                .andExpect(jsonPath("$.features[0].geometry.coordinates[0][0][0]").value(-3.7))
+                .andExpect(jsonPath("$.features[0].geometry.coordinates[0][0][1]").value(40.4));
+
+        ArgumentCaptor<GetTransportMapQuery> captor = ArgumentCaptor.forClass(GetTransportMapQuery.class);
+        verify(getTransportMapUseCase).execute(captor.capture());
+        assertThat(captor.getValue().map()).isEqualTo(ref);
+    }
+
+    @Test
+    void shouldAnswerNotFoundWhenTheMapOfTheGeometryDoesNotExist() throws Exception {
+        when(getTransportMapUseCase.execute(any())).thenThrow(new MapNotFoundException("no map"));
+
+        mockMvc.perform(get(ID_PATH + "/geometry")).andExpect(status().isNotFound());
+    }
+
+    private static TransportMap mapWithBoundsAndGeometry() {
+        Line withGeometry = Line.reconstitute(new LineId(1L), "c1", new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS, GEOMETRY);
+        Line withoutGeometry = Line.reconstitute(new LineId(2L), "c2", new LineName("C2", "Cercanías C2"), LineType.RAIL, COLORS);
+
+        return TransportMap.reconstitute(new MapId(MAP_ID), 9L, METADATA, BOUNDS, NOW, List.of(withGeometry, withoutGeometry));
+    }
+
+    private static Stream<Arguments> invalidBoundsBodies() {
+        return Stream.of(
+                Arguments.of("without edges", "{}"),
+                Arguments.of("an edge missing", "{\"south\": 40.2, \"west\": -3.9, \"north\": 40.6}"),
+                Arguments.of("south north of north", "{\"south\": 41.0, \"west\": -3.9, \"north\": 40.6, \"east\": -3.5}"),
+                Arguments.of("latitude out of range", "{\"south\": 40.2, \"west\": -3.9, \"north\": 95.0, \"east\": -3.5}"),
+                Arguments.of("edge that is not a number", "{\"south\": \"a\", \"west\": -3.9, \"north\": 40.6, \"east\": -3.5}"),
+                Arguments.of("malformed json", "{\"south\": "));
+    }
+
+    private static Stream<Arguments> boundsFailures() {
+        return Stream.of(
+                Arguments.of("map not found", new MapNotFoundException("no map"), 404),
+                Arguments.of("update before the last update", new OutdatedUpdateException("outdated"), 409));
+    }
+
     // ----- security
 
     @ParameterizedTest(name = "{0}")
@@ -429,7 +574,11 @@ class TransportMapControllerIntegrationTest {
                 Arguments.of("update by id", json(put(ID_PATH), METADATA_JSON)),
                 Arguments.of("update by source", json(put(SOURCE_PATH), METADATA_JSON)),
                 Arguments.of("delete by id", delete(ID_PATH)),
-                Arguments.of("delete by source", delete(SOURCE_PATH))
+                Arguments.of("delete by source", delete(SOURCE_PATH)),
+                Arguments.of("set bounds by id", json(put(ID_PATH + "/bounds"), BOUNDS_JSON)),
+                Arguments.of("set bounds by source", json(put(SOURCE_PATH + "/bounds"), BOUNDS_JSON)),
+                Arguments.of("clear bounds by id", delete(ID_PATH + "/bounds")),
+                Arguments.of("clear bounds by source", delete(SOURCE_PATH + "/bounds"))
         );
     }
 }

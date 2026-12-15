@@ -1,6 +1,6 @@
 ---
 name: TrainFyre
-description: Live status of metro, bus and rail networks as signal-blue sign panels beside a schematic line diagram, readable in five seconds on a phone.
+description: Live status of metro, bus and rail networks as signal-blue sign panels over the real map of the lines (or a schematic diagram where there is no geometry), readable in five seconds on a phone.
 colors:
   ink: "#12263a"
   signal: "#004b8d"
@@ -139,7 +139,7 @@ components:
 
 **Creative North Star: "The Signal Board"**
 
-TrainFyre reads like transport signage, not like software. Two borrowed languages meet. Kinneir/Calvert road and rail signs supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines drawn heavy and the rest receding. The network diagram beside a rail of sign panels is the product; everything else is quiet furniture around it.
+TrainFyre reads like transport signage, not like software. Two borrowed languages meet. Kinneir/Calvert road and rail signs supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines drawn heavy and the rest receding. The network drawn as it really is, with the sign panels beside it, is the product; everything else is quiet furniture around it. Where the provider gives real geometry the diagram gives way to a map; where it does not, the schematic diagram stays.
 
 The page is a cool grey field with white cards, white panel borders and a white diagram frame. Orange (the flame) is the brand and nothing else; it never signals severity. Severity speaks in blue, yellow and red, in a fixed mark and always with a word, so no state depends on colour alone. The voice is plain and civic: confident, dense enough to scan, never decorative.
 
@@ -151,7 +151,8 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
 - One authored brand-motion moment, plus the functional loading pulse of skeletons; both off under reduced motion.
-- Mobile first: panels first, diagram below, bottom navigation.
+- Mobile first: the map folds under the headline, before the panels; bottom navigation.
+- The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.
 
 ## Colors
 
@@ -180,6 +181,13 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 ### Named Rules
 **The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
 **The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
+**The Muted Context Rule.** Where a map's line colours do not tell lines apart (fewer than four distinct colours, as in EMT), lines that carry no news are one muted tone (#6f869d), thin and without casing; colour, casing, halo and plate go only to the rider's lines, the affected ones and the chosen one. When nothing stands out, nothing recedes.
+**The Map Is The Ground Rule.** On wide screens with real geometry the map is the whole page and the panels float over it as flat bordered surfaces; it is never a framed box among cards. On a phone it folds under the headline, before the panels, and is not downloaded until opened.
+**The Crowd Rule.** With more than twelve affected lines and none of the rider's, affected lines keep their halo but draw thinner, so a big incident does not turn the map into a lattice.
+**The Severity Blocks Rule.** Incident panels are listed in blocks by severity, each titled with its word and count ("Moderada (17)"); the most severe block is open and the others fold, and a block opens by itself when a line chosen on the map is inside it.
+**The Compact Single Line Rule.** An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with "Ver incidencia" and "Ver en el mapa"; it takes about half the height of the long panel.
+**The Phone Opens The Map Rule.** Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and "Ver en el mapa" on any panel unfolds it and scrolls to it.
+**The Own Ground Rule.** The base map is served by the product itself (PMTiles under /basemap), has no text labels and no fonts, and nothing in the page asks a third party for anything. Its attribution to OpenStreetMap and Protomaps is always visible.
 **The Plate Is Never Trusted Rule.** Line colours come from the API and are never used blindly: if the pair does not reach 4.5:1, the plate is ink text on white with a 3px border in the line colour.
 
 ## Typography
@@ -201,7 +209,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 
 ## Layout
 
-Single column on phones; at 1000px and up the home page is a two-column grid, diagram on the left (fluid) and a 26rem rail of sign panels on the right, the diagram sticky and capped to the viewport height. On phones panels come first and the diagram below. The header container is 1240px max with 24px gutters (16px on phones). The incidence filters put map and lines in a full-width block above the results. The map search list sits in the flow under the field on phones and drops over the content at 720px and up. Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and the same solid ink block on the current tab; under 420px the header sheds its avatar and shrinks the logo.
+Single column on phones: headline, the map folded in a disclosure (closed by default, not downloaded until opened), then the sign panels. At 1000px and up, a map of real geometry fills the whole area under the header and two flat bordered surfaces float over it: the headline, summary and map chooser card at the top left, and a 26rem panel of sign panels at the top right that takes the height of its content and grows with incidents or unfolded lines up to the screen edge, then scrolls. From 1200px (below it the map folds under the headline, so the map is never a sliver between the cards). A map without geometry keeps the old two-column grid with the sticky schematic diagram. The map frames itself in the space the panels leave free and stays inside the area its base map covers. The header container is 1240px max with 24px gutters (16px on phones). The incidence filters put map and lines in a full-width block above the results. The map search list sits in the flow under the field on phones and drops over the content at 720px and up. Spacing is a 4px-based scale (4, 8, 12, 16, 24, 32, 48, 64). Minimum target 44px (2.75rem). At 720px and below the main navigation becomes a fixed bottom bar with 56px tabs, a 3px ink top rule and the same solid ink block on the current tab; under 420px the header sheds its avatar and shrinks the logo.
 
 ## Elevation & Depth
 
@@ -255,6 +263,18 @@ The line editor is a panel beside the table at 1000px and up (sticky, scrolling 
 
 Deletion uses a confirmation dialog: alertdialog, white panel with a 3px ink border and a flat tinted backdrop, focus on Cancelar (or on the typed field when a name is required), Tab trapped, Escape cancels, the danger button is disabled until the name matches. **The Typed Name Rule.** Deleting something that takes other data with it asks for its name; a single line only asks to confirm.
 
+### Map (NetworkMap)
+A MapLibre canvas over a grey base without labels served from /basemap (PMTiles; Protomaps/OpenStreetMap attribution next to the zoom control, 44px zoom buttons with the control border). Lines: API colour with an ink casing; the rider's and affected lines thick, others thin; a severity-colour halo on affected lines (thinner when more than twelve are affected and none is the rider's); lines whose map has no distinguishing colours are one muted tone without casing. The line under the pointer is drawn whole in its colour with an ink casing; the chosen line, or all the lines of the chosen incident, wear an ink casing with their own colour drawn over it, so they do not lose which line they are. A keyboard skip link ("Saltar al mapa") jumps to the canvas, whose label is in Spanish. A short hint ("Acerca el mapa para ver más placas de línea") sits at the top of the free map, is announced as a status and goes away from zoom 14. A wide invisible band (18px) makes lines easy to hit with a finger. Rotation is off. A line on the map is named by its code plate, never by colour alone; plates that would overlap or fall under a floating panel are dropped by priority (chosen, the rider's, most severe) and a hint says that zooming shows more.
+
+### Map plate
+A 44px button with the line code in Overpass 800 on a 3px border, plus the fixed severity mark when the line is affected. The border is white for an affected line and ink for a line with no incident, so an unaffected red or yellow line colour is never taken for a severity colour; when the pair misses 4.5:1 the line colour moves to the border. Its accessible name says the line, the severity word and that it leads to the panel. The chosen plate has an ink ring.
+
+### Quiet line row
+A line with no incident: a one-row entry with a 2px line border, plate, route name and check mark; the whole row is the "Ver en el mapa" button. Over thirty rows show thirty, then a "Ver las N líneas" button and a search field by code; the chosen line is always listed.
+
+### Incidence panel
+A sign panel for one incident (notices sharing title, severity and end are one incident): severity colour, mark and word, the incident name, how many lines it touches, until when, the plates of those lines in a row, and one row of actions: a "Ver incidencia" bar and "Ver en el mapa", which chooses all its lines (on a phone it also unfolds the map and scrolls to it). An incident of a single line is compact: the plate on the left like a line panel, the title at 1.0625rem in at most three lines, about half the height. Its accessible name carries the line ("Moderada. Obras: Calle Ciclón. Línea 105") or how many lines, so two alerts with the same title are told apart. The panels are listed in blocks by severity ("Moderada (17)"), the most severe open and the rest folded. An incident that touches many lines is one sign panel with the plates of its lines, not one panel per line; the rider's own lines keep a panel each.
+
 ### Network diagram
 Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
 
@@ -268,7 +288,8 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Do** keep orange to the brand flame.
 - **Do** keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
 - **Do** separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
-- **Do** put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.
+- **Do** put line codes in Overpass 800 on a bordered plate, also on the map, and run API line colours through the 4.5:1 guarantee.
+- **Do** drop map plates that would overlap or hide under a floating panel, by priority, and say that zooming shows more.
 - **Do** mark the current tab as a solid ink block that merges with the header rule.
 - **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
 - **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6 over 1.2s, ease-in-out), shown only after 200ms; honour prefers-reduced-motion for both.
@@ -284,6 +305,10 @@ White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyr
 - **Don't** make a generic operator portal: no list of cards with coloured pills over a stock map.
 - **Don't** make anything childish or toy-like: no mascots, bubbly radii beyond 14px, or playful motion.
 - **Don't** draw crossing lanes or invent stops in the diagram.
+- **Don't** ask a third party for map tiles, fonts or icons; the base map is served by the product.
+- **Don't** dock a fixed column beside the map; panels float over it and size to their content.
+- **Don't** repeat one incident as many identical panels, and don't list every incident open: fold the less severe blocks.
+- **Don't** let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark.
 - **Don't** use the text face for line codes or headings.
 - **Don't** use a bare text box for choosing from a list; use the combobox with its chevron.
 - **Don't** underline the current tab.

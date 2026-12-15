@@ -3,18 +3,22 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.per
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -25,6 +29,9 @@ public class IncidenceJPARepository implements IncidencePort {
     private final SpringDataIncidenceRepository repository;
     private final IncidenceCountCache countCache;
 
+    /**
+     * Deleting an id that no incidence has does nothing.
+     */
     @Override
     public Void delete(UUID id) {
         Objects.requireNonNull(id, "id should not be null");
@@ -33,13 +40,37 @@ public class IncidenceJPARepository implements IncidencePort {
         return null;
     }
 
+    /**
+     * Flushes so a violation of the unique external id surfaces here, not at commit.
+     *
+     * @throws IncidenceAlreadyExistsException if another incidence of the provider has the same external id
+     * @throws ConcurrentIncidenceUpdateException if the incidence was saved by another transaction since it was loaded
+     */
     @Override
     public void save(Incidence incidence) {
         Objects.requireNonNull(incidence, "incidence should not be null");
-        repository.save(new IncidenceEntity(incidence));
+        try {
+            repository.saveAndFlush(new IncidenceEntity(incidence));
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentIncidenceUpdateException("the incidence " + incidence.getId() + " was changed by another transaction");
+        } catch (DataIntegrityViolationException e) {
+            if (!violatesExternalIdConstraint(e)) {
+                throw e;
+            }
+            throw new IncidenceAlreadyExistsException("an incidence with external id " + incidence.getExternalId()
+                    + " already exists for provider " + incidence.getAffectedNetwork().provider());
+        }
         countCache.invalidate();
     }
 
+    private static boolean violatesExternalIdConstraint(DataIntegrityViolationException exception) {
+        String cause = exception.getMostSpecificCause().getMessage();
+        return cause != null && cause.toLowerCase(Locale.ROOT).contains(IncidenceEntity.EXTERNAL_ID_CONSTRAINT);
+    }
+
+    /**
+     * @throws NoSuchElementException if no incidence has the id
+     */
     @Override
     public Incidence findById(UUID id, Class<Incidence> incidenceClass) {
         Objects.requireNonNull(id, "id should not be null");
@@ -50,6 +81,18 @@ public class IncidenceJPARepository implements IncidencePort {
                         new NoSuchElementException("Incidence not found: " + id));
     }
 
+    @Override
+    public Optional<Incidence> findByExternalId(String provider, String externalId) {
+        Objects.requireNonNull(provider, "provider should not be null");
+        Objects.requireNonNull(externalId, "external id should not be null");
+
+        return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
+    }
+
+    /**
+     * Pages are sorted by id, which is random, so they are stable but not chronological. The total comes from
+     * a cache that every write invalidates.
+     */
     @Override
     public PagedResponse<Incidence> findAll(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");

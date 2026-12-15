@@ -105,8 +105,8 @@ public record IncidenceMetrics(
     public static IncidenceMetrics empty() {
         return new IncidenceMetrics(
                 0,
-                zeroedBy(Severity.values()),
-                zeroedBy(Cause.values()),
+                zeroCounts(Severity.class),
+                zeroCounts(Cause.class),
                 Collections.nCopies(HOURS_PER_DAY, 0),
                 Collections.nCopies(DAYS_PER_WEEK, 0),
                 0,
@@ -115,9 +115,9 @@ public record IncidenceMetrics(
                 Duration.ZERO);
     }
 
-    private static <E extends Enum<E>> Map<E, Integer> zeroedBy(E[] constants) {
-        Map<E, Integer> counts = new EnumMap<>(constants[0].getDeclaringClass());
-        for (E constant : constants) {
+    private static <E extends Enum<E>> Map<E, Integer> zeroCounts(Class<E> type) {
+        Map<E, Integer> counts = new EnumMap<>(type);
+        for (E constant : type.getEnumConstants()) {
             counts.put(constant, 0);
         }
         return counts;

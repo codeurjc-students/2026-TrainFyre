@@ -38,6 +38,8 @@ import java.util.Set;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class TransportMap {
 
+    private static final String MAP_METADATA_REQUIRED = "map metadata should not be null";
+
     @Identity
     @Getter
     @EqualsAndHashCode.Include
@@ -178,7 +180,7 @@ public class TransportMap {
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      */
     public void updateMetadata(MapMetadata mapMetadata, Instant now) {
-        Objects.requireNonNull(mapMetadata, "map metadata should not be null");
+        Objects.requireNonNull(mapMetadata, MAP_METADATA_REQUIRED);
         requireNotBeforeLastUpdate(now);
 
         this.mapMetadata = mapMetadata;
@@ -367,7 +369,7 @@ public class TransportMap {
      * @throws DuplicateLineException if two reported lines have the same external id
      */
     public boolean synchronizeWith(MapMetadata mapMetadata, MapBounds mapBounds, Collection<Line> reportedLines, Instant now) {
-        Objects.requireNonNull(mapMetadata, "map metadata should not be null");
+        Objects.requireNonNull(mapMetadata, MAP_METADATA_REQUIRED);
         Objects.requireNonNull(reportedLines, "reported lines should not be null");
         requireNotBeforeLastUpdate(now);
         List<Line> reported = List.copyOf(reportedLines);
@@ -390,7 +392,7 @@ public class TransportMap {
 
     private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
-        Objects.requireNonNull(mapMetadata, "map metadata should not be null");
+        Objects.requireNonNull(mapMetadata, MAP_METADATA_REQUIRED);
         Objects.requireNonNull(lastUpdatedAt, "last updated at should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
 

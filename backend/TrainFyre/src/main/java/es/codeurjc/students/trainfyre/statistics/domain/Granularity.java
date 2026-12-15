@@ -32,4 +32,8 @@ public enum Granularity {
             case YEAR -> anyDay.with(TemporalAdjusters.firstDayOfYear());
         };
     }
+
+    LocalDate periodEnd(LocalDate periodStart) {
+        return null;
+    }
 }

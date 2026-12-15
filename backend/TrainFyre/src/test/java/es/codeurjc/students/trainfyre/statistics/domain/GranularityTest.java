@@ -38,4 +38,31 @@ class GranularityTest {
     void shouldThrowNullPointerExceptionWhenDateIsNull(Granularity granularity) {
         assertThatThrownBy(() -> granularity.periodStart(null)).isInstanceOf(NullPointerException.class);
     }
+
+    @ParameterizedTest(name = "{0} of {1} ends on {2}")
+    @MethodSource("periodEnds")
+    void shouldReturnLastDayOfThePeriodContainingTheDate(Granularity granularity, LocalDate date, LocalDate expectedEnd) {
+        assertThat(granularity.periodEnd(date)).isEqualTo(expectedEnd);
+    }
+
+    static Stream<Arguments> periodEnds() {
+        return Stream.of(
+                Arguments.of(Granularity.DAY, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 3, 18)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 16), LocalDate.of(2026, 3, 22)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 18), LocalDate.of(2026, 3, 22)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 22), LocalDate.of(2026, 3, 22)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2025, 12, 29), LocalDate.of(2026, 1, 4)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 4, 18), LocalDate.of(2026, 4, 30)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 2, 10), LocalDate.of(2026, 2, 28)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2028, 2, 10), LocalDate.of(2028, 2, 29)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2026, 6, 18), LocalDate.of(2026, 12, 31)));
+    }
+
+    @ParameterizedTest(name = "{0} rejects a null date for the period end")
+    @EnumSource(Granularity.class)
+    void shouldThrowNullPointerExceptionWhenPeriodEndDateIsNull(Granularity granularity) {
+        assertThatThrownBy(() -> granularity.periodEnd(null)).isInstanceOf(NullPointerException.class);
+    }
 }

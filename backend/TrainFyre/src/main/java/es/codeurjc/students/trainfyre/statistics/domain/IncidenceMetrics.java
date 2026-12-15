@@ -4,6 +4,8 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Duration;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -101,7 +103,24 @@ public record IncidenceMetrics(
 
     /** The metrics of a period with no incidences. */
     public static IncidenceMetrics empty() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return new IncidenceMetrics(
+                0,
+                zeroedBy(Severity.values()),
+                zeroedBy(Cause.values()),
+                Collections.nCopies(HOURS_PER_DAY, 0),
+                Collections.nCopies(DAYS_PER_WEEK, 0),
+                0,
+                Duration.ZERO,
+                Duration.ZERO,
+                Duration.ZERO);
+    }
+
+    private static <E extends Enum<E>> Map<E, Integer> zeroedBy(E[] constants) {
+        Map<E, Integer> counts = new EnumMap<>(constants[0].getDeclaringClass());
+        for (E constant : constants) {
+            counts.put(constant, 0);
+        }
+        return counts;
     }
 
     private static void requireNoNulls(Collection<?> values, String name) {

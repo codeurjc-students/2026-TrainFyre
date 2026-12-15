@@ -115,6 +115,11 @@ public record IncidenceMetrics(
                 Duration.ZERO);
     }
 
+    /** The metrics of both periods together. */
+    public IncidenceMetrics merge(IncidenceMetrics other) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     private static <E extends Enum<E>> Map<E, Integer> zeroCounts(Class<E> type) {
         Map<E, Integer> counts = new EnumMap<>(type);
         for (E constant : type.getEnumConstants()) {

@@ -277,6 +277,132 @@ class IncidenceMetricsTest {
         assertThat(IncidenceMetrics.empty()).isEqualTo(zeroMetrics()).hasSameHashCodeAs(zeroMetrics());
     }
 
+    @Test
+    void shouldAddEveryCountWhenMerging() {
+        IncidenceMetrics merged = anIncidenceMetrics().build().merge(otherMetrics());
+
+        assertThat(merged.incidenceCount()).isEqualTo(8);
+        assertThat(merged.lastingIncidenceCount()).isEqualTo(7);
+        assertThat(merged.countBySeverity()).isEqualTo(Map.of(
+                Severity.CRITICAL, 1, Severity.HIGH, 1, Severity.MODERATE, 2, Severity.LOW, 3, Severity.INFORMATIONAL, 1));
+        assertThat(merged.countByCause()).isEqualTo(Map.of(
+                Cause.WEATHER, 1, Cause.MAINTENANCE, 1, Cause.TECHNICAL_PROBLEM, 2, Cause.STRIKE, 2,
+                Cause.MEDICAL_EMERGENCY, 0, Cause.POLICE_ACTION, 0, Cause.HOLIDAY, 1, Cause.OTHER, 1));
+        assertThat(merged.countByStartHour()).isEqualTo(
+                countsAt(HOURS_PER_DAY, Map.of(8, 3, 9, 1, 18, 1, 19, 1, 20, 1)));
+        assertThat(merged.countByWeekday()).isEqualTo(countsAt(DAYS_PER_WEEK, Map.of(0, 3, 4, 2, 6, 2)));
+    }
+
+    @Test
+    void shouldAddTotalDurationAndAffectedTimeWhenMerging() {
+        IncidenceMetrics merged = anIncidenceMetrics().build().merge(otherMetrics());
+
+        assertThat(merged.totalDuration()).isEqualTo(Duration.ofMinutes(220));
+        assertThat(merged.affectedTime()).isEqualTo(Duration.ofMinutes(170));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("longestIncidences")
+    void shouldKeepTheLongestIncidenceWhenMerging(String name, Duration first, Duration second, Duration expected) {
+        IncidenceMetrics merged = metricsWithLongest(first).merge(metricsWithLongest(second));
+
+        assertThat(merged.longestIncidence()).isEqualTo(expected);
+    }
+
+    static Stream<Arguments> longestIncidences() {
+        return Stream.of(
+                Arguments.of("the other is longer", Duration.ofMinutes(10), Duration.ofMinutes(20), Duration.ofMinutes(20)),
+                Arguments.of("this is longer", Duration.ofMinutes(20), Duration.ofMinutes(10), Duration.ofMinutes(20)),
+                Arguments.of("both are equal", Duration.ofMinutes(15), Duration.ofMinutes(15), Duration.ofMinutes(15)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("mergesWithEmpty")
+    void shouldReturnTheSameMetricsWhenMergingWithEmpty(String name, IncidenceMetrics first, IncidenceMetrics second) {
+        assertThat(first.merge(second)).isEqualTo(anIncidenceMetrics().build());
+    }
+
+    static Stream<Arguments> mergesWithEmpty() {
+        return Stream.of(
+                Arguments.of("metrics with empty", anIncidenceMetrics().build(), IncidenceMetrics.empty()),
+                Arguments.of("empty with metrics", IncidenceMetrics.empty(), anIncidenceMetrics().build()));
+    }
+
+    @Test
+    void shouldGiveTheSameResultWhateverTheOrderWhenMerging() {
+        IncidenceMetrics first = anIncidenceMetrics().build();
+        IncidenceMetrics second = otherMetrics();
+
+        assertThat(first.merge(second)).isEqualTo(second.merge(first));
+    }
+
+    @Test
+    void shouldGiveTheSameResultWhateverTheGroupingWhenMerging() {
+        IncidenceMetrics first = anIncidenceMetrics().build();
+        IncidenceMetrics second = otherMetrics();
+        IncidenceMetrics third = singleCriticalMetrics();
+
+        assertThat(first.merge(second).merge(third)).isEqualTo(first.merge(second.merge(third)));
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenMergingNull() {
+        IncidenceMetrics metrics = anIncidenceMetrics().build();
+
+        assertThatThrownBy(() -> metrics.merge(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    /** 3 incidences, all lasting, with 100 minutes in total, 80 of them affected and 70 the longest. */
+    private static IncidenceMetrics otherMetrics() {
+        Map<Severity, Integer> severities = zeroedBy(Severity.values());
+        severities.put(Severity.CRITICAL, 1);
+        severities.put(Severity.LOW, 2);
+        Map<Cause, Integer> causes = zeroedBy(Cause.values());
+        causes.put(Cause.STRIKE, 1);
+        causes.put(Cause.HOLIDAY, 1);
+        causes.put(Cause.OTHER, 1);
+
+        return anIncidenceMetrics().withIncidenceCount(3)
+                .withCountBySeverity(severities)
+                .withCountByCause(causes)
+                .withCountByStartHour(countsAt(HOURS_PER_DAY, Map.of(8, 2, 20, 1)))
+                .withCountByWeekday(countsAt(DAYS_PER_WEEK, Map.of(0, 1, 6, 2)))
+                .withLastingIncidenceCount(3)
+                .withTotalDuration(Duration.ofMinutes(100))
+                .withLongestIncidence(Duration.ofMinutes(70))
+                .withAffectedTime(Duration.ofMinutes(80))
+                .build();
+    }
+
+    /** One critical incidence with no duration. */
+    private static IncidenceMetrics singleCriticalMetrics() {
+        Map<Severity, Integer> severities = zeroedBy(Severity.values());
+        severities.put(Severity.CRITICAL, 1);
+        Map<Cause, Integer> causes = zeroedBy(Cause.values());
+        causes.put(Cause.OTHER, 1);
+
+        return anIncidenceMetrics().withIncidenceCount(1)
+                .withCountBySeverity(severities)
+                .withCountByCause(causes)
+                .withCountByStartHour(zeroes(HOURS_PER_DAY))
+                .withCountByWeekday(zeroes(DAYS_PER_WEEK))
+                .withLastingIncidenceCount(0)
+                .withTotalDuration(Duration.ZERO)
+                .withLongestIncidence(Duration.ZERO)
+                .withAffectedTime(Duration.ZERO)
+                .build();
+    }
+
+    private static IncidenceMetrics metricsWithLongest(Duration longest) {
+        return anIncidenceMetrics().withLongestIncidence(longest).withAffectedTime(longest).withTotalDuration(longest).build();
+    }
+
+    private static List<Integer> countsAt(int size, Map<Integer, Integer> counts) {
+        List<Integer> list = zeroes(size);
+        counts.forEach(list::set);
+        return list;
+    }
+
     private static IncidenceMetrics zeroMetrics() {
         return anIncidenceMetrics().withIncidenceCount(0)
                 .withCountBySeverity(zeroedBy(Severity.values()))

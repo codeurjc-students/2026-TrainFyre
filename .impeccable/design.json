@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T20:30:28.934Z",
+  "generatedAt": "2026-12-15T07:55:33.496Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -375,7 +375,7 @@
       },
       {
         "name": "The One Incident One Panel Rule",
-        "body": "An incident that touches many lines is one sign panel with the plates of its lines, not one panel per line; the rider's own lines keep a panel each.",
+        "body": "An incident that touches many lines is one sign panel with the plates of its lines, not one panel per line; the rider's own lines keep a panel each. Notices that share title, severity and end are the same incident even when the provider sends one per line.",
         "section": "components"
       },
       {
@@ -396,6 +396,21 @@
       {
         "name": "The Phone Opens The Map Rule",
         "body": "Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and \"Ver en el mapa\" on any panel unfolds it and scrolls to it.",
+        "section": "components"
+      },
+      {
+        "name": "The Quiet Rows Rule",
+        "body": "Lines with no incident are thin-bordered one-row entries, never sign panels; the whole row leads to the map. Past thirty they fold behind \"Ver las N líneas\" and a search by code, and the chosen line is always shown.",
+        "section": "components"
+      },
+      {
+        "name": "The Plate Is Not An Alert Rule",
+        "body": "A line colour that is a vivid red or yellow would read as severity, so its plate is ink on white with an ink border; the line itself keeps its colour on the map.",
+        "section": "components"
+      },
+      {
+        "name": "The Skips Come First Rule",
+        "body": "The keyboard skip links (to the map, to the quiet lines) are the first things in the page, before the refresh button and the map chooser.",
         "section": "components"
       }
     ],

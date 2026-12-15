@@ -254,17 +254,16 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
     return (
         <>
-            <div
+            <section
                 ref={container}
                 id="mapa"
                 className={styles.map}
-                role="region"
                 aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
             />
             {loaded && hidden > 0 && !zoomed && zoom < HINT_UNTIL_ZOOM && (
-                <p className={styles.hint} role="status" style={{ right: `${inset.right + FIT_MARGIN}px` }}>
+                <output className={styles.hint} style={{ right: `${inset.right + FIT_MARGIN}px` }}>
                     Acerca el mapa para ver más placas de línea.
-                </p>
+                </output>
             )}
         </>
     )

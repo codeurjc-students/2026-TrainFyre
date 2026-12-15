@@ -173,7 +173,7 @@
 
 /* El buscador y el tope de las líneas tranquilas. */
 .search { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-weight: 700; }
-.none { margin: var(--space-2) 0 0; color: var(--muted); }
+.none { display: block; margin: var(--space-2) 0 0; color: var(--muted); }
 .more {
     margin-top: var(--space-3);
     min-height: var(--target);

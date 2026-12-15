@@ -151,7 +151,23 @@ export function terminals(longName: string): [string, string] | undefined {
  * "Afectada línea 105 de EMT."): lo que dice sobre las líneas lo cuentan las placas, que son lo que de verdad hay.
  */
 export function displayName(name: string): string {
-    return name.replace(/\.?\s*Afectad[ao]s?\s+(?:\d+\s+líneas?|líneas?\s+\S+)\s+de\s+[^.]+\.?\s*$/i, '').trim() || name
+    const at = name.toLowerCase().lastIndexOf('afectad')
+
+    if (at < 0 || !COUNT_TAIL.test(name.slice(at).trim())) return name
+
+    return withoutFinalStop(name.slice(0, at)) || name
+}
+
+/** Lo que el proveedor añade: «Afectadas 3 líneas de EMT.» o «Afectada línea 105 de EMT.», en una sola frase. */
+const COUNT_TAIL = /^afectad[ao]s? (?:\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
+
+/** El texto sin espacios ni puntos al final. */
+export function withoutFinalStop(text: string): string {
+    let end = text.length
+
+    while (end > 0 && (text[end - 1] === '.' || text[end - 1].trim() === '')) end -= 1
+
+    return text.slice(0, end)
 }
 
 /** Una incidencia vigente con todas las líneas de un mapa a las que afecta. */

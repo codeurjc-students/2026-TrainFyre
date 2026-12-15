@@ -62,6 +62,7 @@ export {
     isActive,
     lineStatuses,
     displayName,
+    withoutFinalStop,
     routeName,
     severityOrder,
     severityRank,

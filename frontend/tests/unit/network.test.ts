@@ -11,6 +11,7 @@ import {
     isActive,
     describeNetwork,
     displayName,
+    withoutFinalStop,
     layoutLanes,
     routeName,
     lineStatuses,
@@ -272,6 +273,14 @@ describe('displayName', () => {
     it('deja el título como está si no lleva recuento o si solo era el recuento', () => {
         expect(displayName('Manifestación en Sol')).toBe('Manifestación en Sol')
         expect(displayName('Afectadas 3 líneas de EMT.')).toBe('Afectadas 3 líneas de EMT.')
+    })
+})
+
+describe('withoutFinalStop', () => {
+    it('quita los puntos y espacios del final y deja lo demás', () => {
+        expect(withoutFinalStop('Obras en Sol. . ')).toBe('Obras en Sol')
+        expect(withoutFinalStop('Sol. Centro')).toBe('Sol. Centro')
+        expect(withoutFinalStop('...')).toBe('')
     })
 })
 

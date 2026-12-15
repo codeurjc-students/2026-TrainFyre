@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, plateColors, routeName, severityLabels, timeLabel } from '../../model'
+import { displayName, plateColors, routeName, severityLabels, timeLabel, withoutFinalStop } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import linePanel from './LinePanel.module.css'
@@ -28,7 +28,8 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
     // Sin el punto final del título: el nombre accesible lleva sus propios puntos y no debe quedar «EMT.. Línea».
     const title = displayName(incidence.description.name)
-    const name = `${severityLabels[severity]}. ${title.replace(/[.\s]+$/, '')}`
+    const who = single ? `Línea ${lines[0].shortName}` : `${lines.length} líneas`
+    const name = `${severityLabels[severity]}. ${withoutFinalStop(title)}. ${who}`
     const locatable = onLocate && lines.some(line => line.hasGeometry)
 
     return (
@@ -36,7 +37,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
             data-lines={lines.map(line => line.id).join(' ')}
             className={classNames(linePanel.panel, linePanel[`tone-${severity}`], styles.group, single && styles.compact, selected && linePanel.selected)}
             // El nombre incluye la línea (o cuántas son): dos avisos con el mismo título no se confunden.
-            aria-label={`${name}. ${single ? `Línea ${lines[0].shortName}` : `${lines.length} líneas`}`}
+            aria-label={name}
             aria-current={selected || undefined}
         >
             <div className={linePanel.body}>

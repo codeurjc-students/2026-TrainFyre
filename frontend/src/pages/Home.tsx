@@ -200,7 +200,7 @@ function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
                 ))}
             </div>
 
-            {needle && matching.length === 0 && <p className={styles.none} role="status">Ninguna línea con ese código.</p>}
+            {needle && matching.length === 0 && <output className={styles.none}>Ninguna línea con ese código.</output>}
             {!all && !needle && quiet.length > shown.length && (
                 <button type="button" className={styles.more} onClick={() => setAll(true)}>
                     Ver las {quiet.length} líneas
@@ -314,6 +314,10 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
     )
 }
 
+function affectedLabel(count: number): string {
+    return count === 1 ? '1 línea con incidencia' : `${count} líneas con incidencia`
+}
+
 /**
  * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo, que ocupa
  * todo; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
@@ -348,7 +352,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
         return (
             <details id="mapa-red" className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
                 <summary className={classNames(shared.disclosure, styles.foldSummary)}>
-                    Mapa de la red{affected > 0 && ` · ${affected === 1 ? '1 línea con incidencia' : `${affected} líneas con incidencia`}`}
+                    Mapa de la red{affected > 0 && ` · ${affectedLabel(affected)}`}
                 </summary>
                 <div className={styles.foldBody}>{!folded && content}</div>
             </details>

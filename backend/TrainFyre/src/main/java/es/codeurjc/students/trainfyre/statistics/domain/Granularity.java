@@ -50,4 +50,9 @@ public enum Granularity {
             case YEAR -> anyDay.with(TemporalAdjusters.lastDayOfYear());
         };
     }
+
+    /** The granularity the statistics of this one are built from. */
+    Granularity source() {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 }

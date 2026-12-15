@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -64,5 +65,23 @@ class GranularityTest {
     @EnumSource(Granularity.class)
     void shouldThrowNullPointerExceptionWhenPeriodEndDateIsNull(Granularity granularity) {
         assertThatThrownBy(() -> granularity.periodEnd(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @ParameterizedTest(name = "{0} is built from {1}")
+    @MethodSource("sources")
+    void shouldReturnTheGranularityItIsBuiltFrom(Granularity granularity, Granularity expectedSource) {
+        assertThat(granularity.source()).isEqualTo(expectedSource);
+    }
+
+    static Stream<Arguments> sources() {
+        return Stream.of(
+                Arguments.of(Granularity.WEEK, Granularity.DAY),
+                Arguments.of(Granularity.MONTH, Granularity.DAY),
+                Arguments.of(Granularity.YEAR, Granularity.MONTH));
+    }
+
+    @Test
+    void shouldThrowIllegalStateExceptionWhenDayHasNoSource() {
+        assertThatThrownBy(Granularity.DAY::source).isInstanceOf(IllegalStateException.class);
     }
 }

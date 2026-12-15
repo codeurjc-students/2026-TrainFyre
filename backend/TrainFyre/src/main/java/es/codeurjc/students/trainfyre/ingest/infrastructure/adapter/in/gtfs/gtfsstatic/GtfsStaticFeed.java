@@ -34,6 +34,8 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     private static final String TRIPS_FILE = "trips.txt";
     private static final String SHAPES_FILE = "shapes.txt";
     private static final int MIN_POINTS_OF_A_PATH = 2;
+    private static final String ROUTE_ID = "route_id";
+    private static final String SHAPE_ID = "shape_id";
     private static final String BYTE_ORDER_MARK = "\uFEFF";
 
     public GtfsStaticFeed {
@@ -67,7 +69,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
                     case ROUTES_FILE -> routes = readRoutes(file);
                     case TRIPS_FILE -> shapeIdsByRoute = readShapeIdsByRoute(file);
                     case SHAPES_FILE -> pathsByShape = readPathsByShape(file);
-                    default -> { }
+                    default -> { /* the other files of the feed are not needed */ }
                 }
             }
         }
@@ -93,9 +95,9 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     private static Map<String, Set<String>> readShapeIdsByRoute(CsvRecords file) throws IOException {
         List<String> header = readHeader(file);
         Map<String, Set<String>> shapeIdsByRoute = new LinkedHashMap<>();
-        for (List<String> row = file.next(); row != null; row = file.next()) {
-            String routeId = value(header, row, "route_id");
-            String shapeId = value(header, row, "shape_id");
+        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
+            String routeId = value(header, row, ROUTE_ID);
+            String shapeId = value(header, row, SHAPE_ID);
             if (routeId != null && shapeId != null) {
                 shapeIdsByRoute.computeIfAbsent(routeId, ignored -> new LinkedHashSet<>()).add(shapeId);
             }
@@ -107,8 +109,8 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     private static Map<String, LinePath> readPathsByShape(CsvRecords file) throws IOException {
         List<String> header = readHeader(file);
         Map<String, List<SequencedPoint>> pointsByShape = new LinkedHashMap<>();
-        for (List<String> row = file.next(); row != null; row = file.next()) {
-            String shapeId = value(header, row, "shape_id");
+        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
+            String shapeId = value(header, row, SHAPE_ID);
             SequencedPoint point = pointOf(header, row);
             if (shapeId != null && point != null) {
                 pointsByShape.computeIfAbsent(shapeId, ignored -> new ArrayList<>()).add(point);
@@ -140,7 +142,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
 
     private static List<String> readHeader(CsvRecords file) throws IOException {
         List<String> header = file.next();
-        if (header == null) return List.of();
+        if (header.isEmpty()) return header;
 
         header.set(0, header.getFirst().replace(BYTE_ORDER_MARK, ""));
         header.replaceAll(String::strip);
@@ -163,13 +165,13 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
 
     private static List<GtfsRoute> readRoutes(CsvRecords file) throws IOException {
         List<String> header = file.next();
-        if (header == null) throw new IOException(ROUTES_FILE + " is empty");
+        if (header.isEmpty()) throw new IOException(ROUTES_FILE + " is empty");
         header.set(0, header.getFirst().replace(BYTE_ORDER_MARK, ""));
-        if (!header.contains("route_id")) throw new IOException(ROUTES_FILE + " has no route_id column");
+        if (!header.contains(ROUTE_ID)) throw new IOException(ROUTES_FILE + " has no " + ROUTE_ID + " column");
 
         List<GtfsRoute> routes = new ArrayList<>();
         Set<String> ids = new HashSet<>();
-        for (List<String> row = file.next(); row != null; row = file.next()) {
+        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
             GtfsRoute route = routeOf(header, row);
             if (route.routeId() != null && ids.add(route.routeId())) routes.add(route);
         }
@@ -178,7 +180,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
 
     private static GtfsRoute routeOf(List<String> header, List<String> row) {
         return new GtfsRoute(
-                value(header, row, "route_id"), value(header, row, "route_short_name"),
+                value(header, row, ROUTE_ID), value(header, row, "route_short_name"),
                 value(header, row, "route_long_name"), value(header, row, "route_type"),
                 value(header, row, "route_color"), value(header, row, "route_text_color"));
     }

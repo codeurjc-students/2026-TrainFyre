@@ -21,10 +21,10 @@ final class CsvRecords {
         this.reader = new BufferedReader(reader);
     }
 
-    /** The next record, or {@code null} at the end of the file. */
+    /** The next record, or an empty list at the end of the file (a blank line is a record with one empty value). */
     List<String> next() throws IOException {
         String line = reader.readLine();
-        if (line == null) return null;
+        if (line == null) return List.of();
 
         List<String> values = new ArrayList<>();
         StringBuilder value = new StringBuilder();
@@ -39,7 +39,8 @@ final class CsvRecords {
 
     /** Adds the values that end in the line to {@code values}; returns whether a quoted value stays open. */
     private static boolean parse(String line, List<String> values, StringBuilder value, boolean quoted) {
-        for (int i = 0; i < line.length(); i++) {
+        int i = 0;
+        while (i < line.length()) {
             char c = line.charAt(i);
             if (quoted && c == QUOTE && i + 1 < line.length() && line.charAt(i + 1) == QUOTE) {
                 value.append(QUOTE);
@@ -52,6 +53,7 @@ final class CsvRecords {
             } else {
                 value.append(c);
             }
+            i++;
         }
         return quoted;
     }

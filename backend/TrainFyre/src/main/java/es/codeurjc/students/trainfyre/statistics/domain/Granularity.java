@@ -51,7 +51,11 @@ public enum Granularity {
         };
     }
 
-    /** The granularity the statistics of this one are built from. */
+    /**
+     * The granularity the statistics of this one are built from: weeks and months from days, years from months.
+     *
+     * @throws IllegalStateException for {@link #DAY}, which is computed from incidences and not from other statistics
+     */
     Granularity source() {
         return switch (this) {
             case DAY -> throw new IllegalStateException("day statistics are not built from another granularity");

@@ -16,12 +16,13 @@ final class RenfeText {
 
     private static final String BILINGUAL_SEPARATOR = " // ";
     private static final Pattern SYMBOLS = Pattern.compile("[\\p{So}\\p{Cn}\\uFE0E\\uFE0F\\u200D]");
-    private static final Pattern HASHTAG = Pattern.compile("^(?:#(?:L[ií]nea\\s+)?\\S+\\s*)+");
+    private static final Pattern HASHTAG = Pattern.compile("^(?:#(?:L[ií]nea\\s++)?\\S++\\s*+)++");
     private static final Pattern LABEL = Pattern.compile("^(?:(?:ATENCI[OÓ]N|ACTUALIZACI[OÓ]N|IMPORTANTE)\\b[:.\\s-]*)+");
     private static final Pattern LINE_LABEL = Pattern.compile("^L[ií]nea\\s+[A-Z]{0,2}-?\\d+[a-z]?\\.\\s+");
     private static final Pattern TRAILING_MARK = Pattern.compile("\\s*\\(-\\)$");
-    private static final Pattern SECTION = Pattern.compile(
-            "\\bentre\\s+(?:las\\s+estaciones\\s+(?:de\\s+)?|los\\s+apeaderos\\s+de\\s+)?([^.,;]{2,40}?)\\s+y\\s+([^.,;]{2,40}?)(?=[.,;]|$)");
+    private static final Pattern BETWEEN = Pattern.compile("\\bentre\\s++");
+    private static final Pattern STATIONS_PREFIX = Pattern.compile("^(?:las\\s++estaciones\\s++(?:de\\s++)?|los\\s++apeaderos\\s++de\\s++)");
+    private static final Pattern SECTION = Pattern.compile("^([^.,;]{2,40}?)\\s++y\\s++([^.,;]{2,40}?)(?=[.,;]|$)");
 
     private RenfeText() {
     }
@@ -46,13 +47,25 @@ final class RenfeText {
      */
     static String title(String text, Severity severity, int maxLength) {
         if (severity.compareTo(Severity.HIGH) <= 0) {
-            Matcher section = SECTION.matcher(text);
-            if (section.find()) {
+            Matcher section = sectionIn(text);
+            if (section != null) {
                 return shorten("Sin servicio entre " + section.group(1) + " y " + section.group(2), maxLength);
             }
         }
 
         return shorten(firstSentence(text), maxLength);
+    }
+
+    /** The first "entre A y B" of the text, after the words that introduce the stations, or null if it has none. */
+    private static Matcher sectionIn(String text) {
+        Matcher between = BETWEEN.matcher(text);
+        while (between.find()) {
+            String stations = STATIONS_PREFIX.matcher(text.substring(between.end())).replaceFirst("");
+            Matcher section = SECTION.matcher(stations);
+            if (section.find()) return section;
+        }
+
+        return null;
     }
 
     /** At most {@code maxLength} characters, cut at a word and ending in an ellipsis when it was longer. */

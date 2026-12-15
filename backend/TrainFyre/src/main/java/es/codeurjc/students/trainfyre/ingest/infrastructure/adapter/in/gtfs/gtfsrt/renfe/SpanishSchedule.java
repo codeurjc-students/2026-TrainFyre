@@ -37,20 +37,21 @@ final class SpanishSchedule {
 
     private static final String DAY = "(\\d{1,2})";
     private static final String MONTH = "(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)";
-    private static final String YEAR = "(?:\\s+de\\s+(\\d{4}))?";
+    private static final String OF = "\\s+de\\s+";
+    private static final String YEAR = "(?:" + OF + "(\\d{4}))?";
     private static final String TIME = "(\\d{1,2})[:.](\\d{2})";
 
     private static final Pattern RANGE = Pattern.compile(
-            "\\bdel\\s+" + DAY + "(?:\\s+de\\s+" + MONTH + ")?\\s+al\\s+" + DAY + "\\s+de\\s+" + MONTH + YEAR);
+            "\\bdel\\s+" + DAY + "(?:" + OF + MONTH + ")?\\s+al\\s+" + DAY + OF + MONTH + YEAR);
     private static final Pattern LIST = Pattern.compile(
-            "\\b(?:los\\s+d[ií]as|el\\s+d[ií]a|el)\\s+(\\d{1,2}(?:\\s*(?:,|y|e)\\s*\\d{1,2})*)\\s+de\\s+" + MONTH + YEAR);
+            "\\b(?:los\\s++d[ií]as|el(?:\\s++d[ií]a)?+)\\s++(\\d{1,2}(?:\\s*+[,ye]\\s*+\\d{1,2})*+)" + OF + MONTH + YEAR);
     private static final Pattern OPENING = Pattern.compile(
-            "\\ba\\s+partir\\s+del?\\s+(?:d[ií]a\\s+)?" + DAY + "\\s+de\\s+" + MONTH + YEAR);
+            "\\ba\\s+partir\\s+del?\\s+(?:d[ií]a\\s+)?" + DAY + OF + MONTH + YEAR);
     private static final Pattern CLOSING = Pattern.compile(
-            "\\bhasta\\s+el\\s+(?:d[ií]a\\s+)?" + DAY + "\\s+de\\s+" + MONTH + YEAR);
+            "\\bhasta\\s+el\\s+(?:d[ií]a\\s+)?" + DAY + OF + MONTH + YEAR);
 
     private static final Pattern FROM_SERVICE_START = Pattern.compile("\\bdesde\\s+(?:el\\s+)?(?:inicio|comienzo)\\s+(?:del?\\s+)?servicio");
-    private static final Pattern BETWEEN_TIMES = Pattern.compile("\\bde\\s+" + TIME + "\\s*h?\\s+a\\s+(?:las\\s+)?" + TIME);
+    private static final Pattern BETWEEN_TIMES = Pattern.compile("\\bde\\s+" + TIME + "(?:\\s*+h)?+\\s++a\\s+(?:las\\s+)?" + TIME);
     private static final Pattern FROM_TIME = Pattern.compile("\\b(?:desde|a\\s+partir\\s+de)\\s+las\\s+" + TIME);
     private static final Pattern UNTIL_TIME = Pattern.compile("\\bhasta\\s+las\\s+" + TIME);
 

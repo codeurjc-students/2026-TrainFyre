@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 final class RenfeClassifier {
 
     private static final int SIGNIFICANT_DELAY_MINUTES = 15;
-    private static final Pattern DELAY_MINUTES = Pattern.compile("(\\d+)\\s*min");
+    private static final Pattern DELAY_MINUTES = Pattern.compile("(?<!\\d)(\\d++)\\s*+min");
 
     private static final List<String> INTERRUPTION = List.of(
             "no prestarán servicio", "no prestan servicio", "suspendid", "interrump", "interrupci", "sin servicio",
@@ -78,7 +78,7 @@ final class RenfeClassifier {
         Map<Cause, Pattern> words = new LinkedHashMap<>();
         words.put(Cause.STRIKE, Pattern.compile("huelga"));
         words.put(Cause.WEATHER, Pattern.compile("\\b(temporal(es)?|nieve|nevada|lluvias?|vientos?|meteorol\\w*|inundaci\\w*)\\b"));
-        words.put(Cause.TECHNICAL_PROBLEM, Pattern.compile("aver[ií]a|incidencia técnica|problema técnico|motivos técnicos|\\bfallo"));
+        words.put(Cause.TECHNICAL_PROBLEM, Pattern.compile("aver[ií]a|incidencia técnica|problema técnico|motivos técnicos|\\bfallo", Pattern.CANON_EQ));
         words.put(Cause.MEDICAL_EMERGENCY, Pattern.compile("asistencia sanitaria|enferm"));
         words.put(Cause.POLICE_ACTION, Pattern.compile("polic[ií]a"));
         words.put(Cause.MAINTENANCE, Pattern.compile("obras|mantenimiento|reforma|mejora de"));

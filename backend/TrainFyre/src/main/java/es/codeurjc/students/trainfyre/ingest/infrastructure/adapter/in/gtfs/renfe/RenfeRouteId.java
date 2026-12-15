@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
  */
 public record RenfeRouteId(String nucleus, String line) {
 
-    private static final Pattern ROUTE = Pattern.compile("^(\\d+)T\\d+(.+)$");
+    private static final Pattern ROUTE = Pattern.compile("^(\\d+)T\\d++(.+)$");
     private static final Pattern LINE_VARIANT = Pattern.compile("^(.*\\d)[a-z]$");
 
     /** The nucleus and line of the route id, or nothing if it does not follow Renfe's format. */

@@ -33,7 +33,14 @@ public enum Granularity {
         };
     }
 
-    LocalDate periodEnd(LocalDate periodStart) {
-        return null;
+    LocalDate periodEnd(LocalDate anyDay) {
+        Objects.requireNonNull(anyDay, "any day should not be null");
+
+        return switch (this) {
+            case DAY -> anyDay;
+            case WEEK -> anyDay.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+            case MONTH -> anyDay.with(TemporalAdjusters.lastDayOfMonth());
+            case YEAR -> anyDay.with(TemporalAdjusters.lastDayOfYear());
+        };
     }
 }

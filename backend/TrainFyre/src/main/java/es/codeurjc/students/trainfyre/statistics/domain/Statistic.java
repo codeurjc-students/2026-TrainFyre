@@ -6,8 +6,8 @@ import org.jmolecules.ddd.annotation.Identity;
 @AggregateRoot
 public record Statistic (
 
-        @Identity StatisticKey statisticKey,
-        IncidenceMetrics incidenceMetrics
+        @Identity StatisticKey key,
+        IncidenceMetrics metrics
 
 )
 

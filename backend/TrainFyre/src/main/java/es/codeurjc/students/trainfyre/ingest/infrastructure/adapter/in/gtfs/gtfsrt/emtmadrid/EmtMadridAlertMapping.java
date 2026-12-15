@@ -11,7 +11,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.FeedGtfsAlertMapping;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -22,7 +22,6 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -42,34 +41,14 @@ import java.util.Optional;
 @Component
 @Profile("dev")
 @PrimaryAdapter
-public class EmtMadridAlertMapping implements GtfsAlertMapping {
+public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 
     public static final String PROVIDER_ID = "emt-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL = "https://openapi.emtmadrid.es/v1/bus/servicealerts/proto";
 
-    private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
-    private static final String SPANISH = "es";
-    private static final int NAME_MAX_LENGTH = 100;
-    private static final int SUMMARY_MAX_LENGTH = 255;
-    private static final Duration ACTIVE_UNTIL_AFTER_THE_HOUR = Duration.ofHours(2);
-
-    private final Clock clock;
-    private final URI feedUri;
-
     public EmtMadridAlertMapping(Clock clock, @Value("${trainfyre.ingest.emt-madrid.alerts-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
-        this.clock = clock;
-        this.feedUri = URI.create(feedUrl);
-    }
-
-    @Override
-    public String provider() {
-        return PROVIDER_ID;
-    }
-
-    @Override
-    public URI feedUri() {
-        return feedUri;
+        super(PROVIDER_ID, clock, feedUrl);
     }
 
     @Override

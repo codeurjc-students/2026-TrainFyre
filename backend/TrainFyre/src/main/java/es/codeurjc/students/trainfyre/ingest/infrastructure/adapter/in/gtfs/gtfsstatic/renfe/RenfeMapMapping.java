@@ -8,7 +8,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsGeometry;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
-import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GeometryGtfsStaticMapMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.renfe.RenfeRouteId;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,36 +35,18 @@ import java.util.regex.Pattern;
 @Component
 @Profile("dev")
 @PrimaryAdapter
-public class RenfeMapMapping implements GtfsStaticMapMapping {
+public class RenfeMapMapping extends GeometryGtfsStaticMapMapping {
 
     public static final String PROVIDER_ID = "renfe";
     public static final String MADRID_NUCLEUS = "10";
     public static final String DEFAULT_FEED_URL = "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip";
 
-    private static final double SIMPLIFICATION_TOLERANCE_METERS = 5;
     private static final Pattern PADDED_DASH = Pattern.compile("\\s{2,}-\\s*");
     private static final MapDescription DESCRIPTION = new MapDescription(
             "Renfe Cercanías Madrid", ZoneId.of("Europe/Madrid"), "ES", URI.create("https://www.renfe.com/es/es/cercanias"));
 
-    private final URI feedUri;
-
     public RenfeMapMapping(@Value("${trainfyre.ingest.renfe.gtfs-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
-        this.feedUri = URI.create(feedUrl);
-    }
-
-    @Override
-    public String provider() {
-        return PROVIDER_ID;
-    }
-
-    @Override
-    public boolean readsGeometry() {
-        return true;
-    }
-
-    @Override
-    public URI feedUri() {
-        return feedUri;
+        super(PROVIDER_ID, feedUrl);
     }
 
     @Override

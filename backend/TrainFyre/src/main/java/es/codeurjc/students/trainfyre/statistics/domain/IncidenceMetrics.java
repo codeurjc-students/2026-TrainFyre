@@ -7,9 +7,11 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.IntStream;
 
 /**
  * What happened in a period, kept instead of the incidences once they expire. Every value is a count, a sum or a
@@ -117,7 +119,28 @@ public record IncidenceMetrics(
 
     /** The metrics of both periods together. */
     public IncidenceMetrics merge(IncidenceMetrics other) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(other, "other metrics should not be null");
+
+        return new IncidenceMetrics(
+                incidenceCount + other.incidenceCount,
+                sumByKey(countBySeverity, other.countBySeverity),
+                sumByKey(countByCause, other.countByCause),
+                sumByIndex(countByStartHour, other.countByStartHour),
+                sumByIndex(countByWeekday, other.countByWeekday),
+                lastingIncidenceCount + other.lastingIncidenceCount,
+                totalDuration.plus(other.totalDuration),
+                longestIncidence.compareTo(other.longestIncidence) >= 0 ? longestIncidence : other.longestIncidence,
+                affectedTime.plus(other.affectedTime));
+    }
+
+    private static <K> Map<K, Integer> sumByKey(Map<K, Integer> first, Map<K, Integer> second) {
+        Map<K, Integer> sums = new HashMap<>(first);
+        second.forEach((key, count) -> sums.merge(key, count, Integer::sum));
+        return sums;
+    }
+
+    private static List<Integer> sumByIndex(List<Integer> first, List<Integer> second) {
+        return IntStream.range(0, first.size()).mapToObj(index -> first.get(index) + second.get(index)).toList();
     }
 
     private static <E extends Enum<E>> Map<E, Integer> zeroCounts(Class<E> type) {

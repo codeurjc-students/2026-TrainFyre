@@ -29,7 +29,7 @@ public final class GeometrySimplifier {
      */
     public static LineGeometry simplify(LineGeometry geometry, double toleranceMeters) {
         Objects.requireNonNull(geometry, "geometry should not be null");
-        if (!(toleranceMeters > 0) || Double.isInfinite(toleranceMeters)) {
+        if (Double.isNaN(toleranceMeters) || toleranceMeters <= 0 || Double.isInfinite(toleranceMeters)) {
             throw new IllegalArgumentException("tolerance should be a positive number of meters");
         }
 

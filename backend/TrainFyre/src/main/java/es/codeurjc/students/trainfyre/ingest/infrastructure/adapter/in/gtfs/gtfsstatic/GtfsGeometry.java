@@ -65,7 +65,7 @@ public final class GtfsGeometry {
 
     /** Validates the tolerance even when there is nothing to simplify, so a wrong one never goes unnoticed. */
     private static LineGeometry checkedNull(double toleranceMeters) {
-        if (!(toleranceMeters > 0) || Double.isInfinite(toleranceMeters)) {
+        if (Double.isNaN(toleranceMeters) || toleranceMeters <= 0 || Double.isInfinite(toleranceMeters)) {
             throw new IllegalArgumentException("tolerance should be a positive number of meters");
         }
         return null;

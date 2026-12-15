@@ -76,6 +76,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     // Cambia cada vez que el mapa se mueve: las placas que caben dependen del encuadre.
     const [view, setView] = useState(0)
     const [zoom, setZoom] = useState(0)
+    // El viajero ya acercó el mapa por su cuenta: la pista de acercar sobra.
+    const [zoomed, setZoomed] = useState(false)
     const [shown, setShown] = useState<Plate[]>([])
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
     const decorated = useMemo(() => decorate(geometry, statuses, mine, neutral), [geometry, statuses, mine, neutral])
@@ -147,6 +149,13 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
         // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
         map.on('error', () => undefined)
+        map.on('zoomstart', (event: { originalEvent?: unknown }) => {
+            if (event.originalEvent) setZoomed(true)
+        })
+        // Solo cuenta el zoom que hace el viajero (rueda, pellizco o botones), no el encuadre automático.
+        map.on('zoomstart', (event: { originalEvent?: unknown }) => {
+            if (event.originalEvent) setZoomed(true)
+        })
         map.on('moveend', () => {
             setZoom(map.getZoom())
             setView(count => count + 1)
@@ -252,7 +261,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
                 role="region"
                 aria-label={`Mapa de ${name}. Las líneas y su estado también están en los paneles.`}
             />
-            {loaded && hidden > 0 && zoom < HINT_UNTIL_ZOOM && (
+            {loaded && hidden > 0 && !zoomed && zoom < HINT_UNTIL_ZOOM && (
                 <p className={styles.hint} role="status" style={{ right: `${inset.right + FIT_MARGIN}px` }}>
                     Acerca el mapa para ver más placas de línea.
                 </p>

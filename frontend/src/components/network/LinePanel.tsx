@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { routeName, severityLabels, timeLabel } from '../../model'
+import { displayName, routeName, severityLabels, timeLabel } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import styles from './LinePanel.module.css'
@@ -35,6 +35,21 @@ function Locate({ line, onLocate, row = false }: LocateProps) {
     )
 }
 
+/**
+ * El veredicto va primero: es lo que el viajero necesita leer. En la fila de una línea tranquila el título del
+ * bloque y la marca ya lo dicen, y solo lo oye el lector de pantalla.
+ */
+function Verdict({ status, hidden }: { readonly status: LineStatus, readonly hidden: boolean }) {
+    const { severity, incidence } = status
+
+    return (
+        <h3 className={classNames(styles.verdict, hidden && 'sr-only')}>
+            {severity && <><span className={styles.severity}>{severityLabels[severity]}.</span>{' '}</>}
+            {incidence ? displayName(incidence.description.name) : 'Sin incidencias'}
+        </h3>
+    )
+}
+
 export function LinePanel({ status, compact = false, selected = false, onLocate }: LinePanelProps) {
     const { line, severity, incidence, until } = status
     const tone = severity ?? 'OK'
@@ -51,11 +66,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
             </span>
 
             <div className={styles.body}>
-                {/* El veredicto va primero: es lo que el viajero necesita leer. */}
-                <h3 className={styles.verdict}>
-                    {severity && <><span className={styles.severity}>{severityLabels[severity]}.</span>{' '}</>}
-                    {incidence ? incidence.description.name : 'Sin incidencias'}
-                </h3>
+                <Verdict status={status} hidden={compact && !incidence} />
                 <p className={styles.route}>{routeName(line.longName)}</p>
                 {until && !instant && <p className={styles.until}>Hasta las {timeLabel(until)}</p>}
             </div>

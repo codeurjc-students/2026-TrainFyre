@@ -54,7 +54,7 @@
 .diagram { grid-area: diagram; min-width: 0; }
 
 @media (min-width: 1000px) {
-    .page {
+    .page:not(.floating) {
         grid-template-columns: minmax(0, 1fr) 26rem;
         grid-template-areas:
             "head head"
@@ -83,7 +83,7 @@
  * Con trazados reales y pantalla ancha, el mapa es el fondo de toda la zona y la cabecera y los paneles
  * flotan sobre él. Superficies planas con borde, sin sombra.
  */
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
     .floating {
         position: relative;
         display: block;
@@ -183,3 +183,18 @@
     border-radius: var(--radius-control);
     font-weight: 700;
 }
+
+/* La leyenda de las marcas: una fila, solo las gravedades que hay. */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+
+.legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.legend svg { color: var(--ink); --mark-ink: var(--surface); }

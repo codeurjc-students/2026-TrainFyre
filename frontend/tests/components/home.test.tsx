@@ -761,3 +761,23 @@ describe('muchas líneas sin incidencias', () => {
         expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     })
 })
+
+describe('leyenda de las marcas', () => {
+    it('nombra solo las gravedades que hay ahora en el mapa', () => {
+        loaded([metro], [delay, notice])
+
+        render(<Home />)
+
+        const legend = screen.getByRole('list', { name: 'Qué significa cada marca' })
+
+        expect(within(legend).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Moderada', 'Informativa'])
+    })
+
+    it('no hay leyenda si no hay incidencias', () => {
+        loaded([metro], [])
+
+        render(<Home />)
+
+        expect(screen.queryByRole('list', { name: 'Qué significa cada marca' })).not.toBeInTheDocument()
+    })
+})

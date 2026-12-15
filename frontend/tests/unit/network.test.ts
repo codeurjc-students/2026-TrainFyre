@@ -10,6 +10,7 @@ import {
     incidenceEnd,
     isActive,
     describeNetwork,
+    displayName,
     layoutLanes,
     routeName,
     lineStatuses,
@@ -259,6 +260,21 @@ describe('orden de las incidencias', () => {
     })
 })
 
+describe('displayName', () => {
+    it.each([
+        ['Obras: Marianistas. Afectadas 3 líneas de EMT.', 'Obras: Marianistas'],
+        ['Obras: Calle Ciclón. Afectada línea 105 de EMT.', 'Obras: Calle Ciclón'],
+        ['Gran Vía. Afectadas 12 líneas de EMT', 'Gran Vía'],
+    ])('quita el recuento que el proveedor pega al final de %s', (name, expected) => {
+        expect(displayName(name)).toBe(expected)
+    })
+
+    it('deja el título como está si no lleva recuento o si solo era el recuento', () => {
+        expect(displayName('Manifestación en Sol')).toBe('Manifestación en Sol')
+        expect(displayName('Afectadas 3 líneas de EMT.')).toBe('Afectadas 3 líneas de EMT.')
+    })
+})
+
 describe('incidenceGroups', () => {
     const at = (overrides: Parameters<typeof incidence>[0]) => incidence({ start: '2026-12-01T09:00:00Z', duration: 'PT3H', ...overrides })
     const idOf = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
@@ -285,6 +301,18 @@ describe('incidenceGroups', () => {
 
         expect(groups.map(group => group.lines.map(item => item.shortName))).toContainEqual(['L1', 'L2'])
         expect(groups).toHaveLength(2)
+    })
+
+    it('junta los avisos aunque el recuento de su título difiera y pone antes el que toca a más líneas', () => {
+        const statuses = lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], name: 'Obras. Afectadas 3 líneas de EMT.' }),
+            at({ id: idOf(2), lines: ['102'], name: 'Obras. Afectadas 2 líneas de EMT.' }),
+            at({ id: idOf(3), lines: ['103'], name: 'Corte' }),
+        ], NOW)
+
+        const groups = incidenceGroups(statuses)
+
+        expect(groups.map(group => group.lines.length)).toEqual([2, 1])
     })
 
     it('no incluye las líneas sin incidencia vigente y devuelve vacío si no hay ninguna', () => {

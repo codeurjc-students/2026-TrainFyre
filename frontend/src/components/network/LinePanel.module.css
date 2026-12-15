@@ -90,6 +90,7 @@
 
 /* Una línea que va bien es una fila discreta, no un panel de señal: borde fino y toda la fila lleva al mapa. */
 .compact.tone-OK { border-width: 2px; border-color: var(--line-strong); }
+.compact.tone-OK .route { font-size: var(--text-base); font-weight: 700; opacity: 1; }
 .compact .locateRow {
     position: absolute;
     inset: 0;

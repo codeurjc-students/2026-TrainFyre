@@ -138,7 +138,7 @@ describe('IncidencePanel: nombres y variante compacta', () => {
         render(<><IncidencePanel group={group([line(1, true)])} selected={false} onLocate={vi.fn()} /><IncidencePanel group={group()} selected={false} onLocate={vi.fn()} /></>)
 
         expect(screen.getByRole('button', { name: 'Ver en el mapa la línea L1' })).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Ver en el mapa las 2 líneas de esta incidencia' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Ver en el mapa las 2 líneas de Manifestación' })).toBeInTheDocument()
         expect(screen.getAllByRole('link', { name: 'Ver incidencia Manifestación' })).toHaveLength(2)
     })
 

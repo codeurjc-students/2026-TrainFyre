@@ -6,6 +6,7 @@ import { MapSearch } from '../components/MapSearch'
 import { IncidencePanel } from '../components/network/IncidencePanel'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkStage } from '../components/network/NetworkStage'
+import { SeverityMark } from '../components/network/SeverityMark'
 import { Notice } from '../components/Notice'
 import { DiagramSkeleton, FieldSkeleton, LinePanelsSkeleton, Loading, PendingText } from '../components/ui/Skeleton'
 import { Card } from '../components/ui/Card'
@@ -16,7 +17,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severitySections, subscribedLineIds, timeLabel } from '../model'
+import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds, timeLabel } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -32,7 +33,7 @@ interface Zone<T> {
 }
 
 /** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
-const WIDE = '(min-width: 1000px)'
+const WIDE = '(min-width: 1200px)'
 
 /** El panel de líneas: el mapa mide cuánto tapa para encuadrarse y colocar las placas en lo que queda libre. */
 const RAIL_ID = 'estado-lineas'
@@ -114,8 +115,28 @@ function SkipToMap() {
     )
 }
 
+/** Qué significa cada marca: solo las gravedades que hay ahora en este mapa, una línea. */
+function Legend({ ready, statuses }: { readonly ready: boolean, readonly statuses: readonly LineStatus[] }) {
+    const present = severityOrder.filter(severity => statuses.some(status => status.severity === severity))
+
+    if (!ready || present.length === 0) return null
+
+    return (
+        <ul className={styles.legend} aria-label="Qué significa cada marca">
+            {present.map(severity => (
+                <li key={severity}>
+                    <SeverityMark kind={severity} size={18} />
+                    {severityLabels[severity]}
+                </li>
+            ))}
+        </ul>
+    )
+}
+
 /** Los saltos del teclado, antes que el resto de la cabecera. */
-function SkipLinks({ toMap, toQuiet }: { readonly toMap: boolean, readonly toQuiet: boolean }) {
+function SkipLinks({ ready, toMap, toQuiet }: { readonly ready: boolean, readonly toMap: boolean, readonly toQuiet: boolean }) {
+    if (!ready) return null
+
     return (
         <>
             {toMap && <SkipToMap />}
@@ -395,7 +416,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
         <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
             <header id={HEAD_ID} className={styles.head}>
                 {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
-                {map && incidences.data && <SkipLinks toMap={floating && wide} toQuiet={skipQuiet} />}
+                <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
                 <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (
@@ -409,6 +430,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                     <span>Actualizado a las {timeLabel(now)}</span>
                     <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
                 </p>
+
+                <Legend ready={Boolean(map && incidences.data)} statuses={statuses} />
 
                 {catalog.loading && (
                     <div className={styles.chooser}>

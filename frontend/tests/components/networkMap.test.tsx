@@ -342,6 +342,17 @@ describe('placas fuera de lo visible y pista', () => {
         expect(screen.getByText('Acerca el mapa para ver más placas de línea.')).toBeInTheDocument()
     })
 
+    it('la pista se va cuando el viajero acerca el mapa, no cuando lo encuadra el programa', async () => {
+        renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
+        await load()
+
+        await act(async () => lib.handlers.get('zoomstart:')?.({}))
+        expect(screen.getByText(/Acerca el mapa/)).toBeInTheDocument()
+
+        await act(async () => lib.handlers.get('zoomstart:')?.({ originalEvent: {} }))
+        expect(screen.queryByText(/Acerca el mapa/)).not.toBeInTheDocument()
+    })
+
     it('si caben todas no hay pista', async () => {
         renderMap()
         await load()

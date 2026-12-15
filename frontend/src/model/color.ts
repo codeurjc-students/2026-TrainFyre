@@ -28,16 +28,17 @@ export interface PlateColors {
     readonly border?: string
 }
 
-/** El matiz (0 a 360) y la saturación (0 a 1) de un color de seis dígitos hexadecimales, sin `#`. */
-function hueAndSaturation(hex: string): { hue: number, saturation: number } {
+/** El matiz (0 a 360), la saturación y la luminosidad (0 a 1) de un color de seis dígitos hexadecimales, sin `#`. */
+function hsl(hex: string): { hue: number, saturation: number, lightness: number } {
     const [red, green, blue] = Array.from({ length: CHANNELS }, (_, index) => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255)
     const max = Math.max(red, green, blue)
     const min = Math.min(red, green, blue)
     const delta = max - min
 
-    if (delta === 0) return { hue: 0, saturation: 0 }
-
     const lightness = (max + min) / 2
+
+    if (delta === 0) return { hue: 0, saturation: 0, lightness }
+
     const saturation = delta / (1 - Math.abs(2 * lightness - 1))
     let hue: number
 
@@ -45,19 +46,26 @@ function hueAndSaturation(hex: string): { hue: number, saturation: number } {
     else if (max === green) hue = (blue - red) / delta + 2
     else hue = (red - green) / delta + 4
 
-    return { hue: hue * 60, saturation }
+    return { hue: hue * 60, saturation, lightness }
 }
 
 const RED_REACH = 25
 const YELLOW_FROM = 40
-const YELLOW_TO = 65
+const YELLOW_TO = 80
 const VIVID = 0.5
+const GREY = 0.12
+const GREY_FROM = 0.25
+const GREY_TO = 0.85
 
-/** El color de la línea se parece al rojo o al amarillo de la gravedad: una placa así parecería una alerta. */
+/**
+ * El color de la línea se parece al rojo o al amarillo (o al lima) de la gravedad, o es un gris liso que parece una
+ * placa apagada: una placa así se leería como una alerta o como algo desactivado.
+ */
 function looksLikeSeverity(color: string): boolean {
-    const { hue, saturation } = hueAndSaturation(color)
+    const { hue, saturation, lightness } = hsl(color)
+    const vivid = saturation >= VIVID && (hue <= RED_REACH || hue >= 360 - RED_REACH || (hue >= YELLOW_FROM && hue <= YELLOW_TO))
 
-    return saturation >= VIVID && (hue <= RED_REACH || hue >= 360 - RED_REACH || (hue >= YELLOW_FROM && hue <= YELLOW_TO))
+    return vivid || (saturation < GREY && lightness >= GREY_FROM && lightness <= GREY_TO)
 }
 
 /**

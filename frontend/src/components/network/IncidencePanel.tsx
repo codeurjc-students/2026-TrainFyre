@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { plateColors, routeName, severityLabels, timeLabel } from '../../model'
+import { displayName, plateColors, routeName, severityLabels, timeLabel } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import linePanel from './LinePanel.module.css'
@@ -27,7 +27,8 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
     const instant = incidence.occurrence.duration === 'PT0S'
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
     // Sin el punto final del título: el nombre accesible lleva sus propios puntos y no debe quedar «EMT.. Línea».
-    const name = `${severityLabels[severity]}. ${incidence.description.name.replace(/[.\s]+$/, '')}`
+    const title = displayName(incidence.description.name)
+    const name = `${severityLabels[severity]}. ${title.replace(/[.\s]+$/, '')}`
     const locatable = onLocate && lines.some(line => line.hasGeometry)
 
     return (
@@ -40,7 +41,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
         >
             <div className={linePanel.body}>
                 <h3 className={linePanel.verdict}>
-                    <span className={linePanel.severity}>{severityLabels[severity]}.</span>{' '}{incidence.description.name}
+                    <span className={linePanel.severity}>{severityLabels[severity]}.</span>{' '}{title}
                 </h3>
                 <p className={linePanel.route}>{count}</p>
                 {!instant && <p className={linePanel.until}>Hasta las {timeLabel(until)}</p>}
@@ -66,13 +67,13 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
 
             <div className={styles.actions}>
                 <Link className={linePanel.link} to={`/incidencias/${incidence.id}`}>
-                    Ver incidencia{' '}<span className="sr-only">{incidence.description.name}</span>
+                    Ver incidencia{' '}<span className="sr-only">{title}</span>
                 </Link>
 
                 {locatable && (
                     <button type="button" className={linePanel.locate} onClick={() => onLocate(lines.map(line => line.id))}>
                         Ver en el mapa{' '}
-                        <span className="sr-only">{single ? `la línea ${lines[0].shortName}` : `las ${lines.length} líneas de esta incidencia`}</span>
+                        <span className="sr-only">{single ? `la línea ${lines[0].shortName}` : `las ${lines.length} líneas de ${title}`}</span>
                     </button>
                 )}
             </div>

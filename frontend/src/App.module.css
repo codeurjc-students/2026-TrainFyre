@@ -36,6 +36,6 @@
 }
 
 /* La pantalla de inicio con mapa ocupa todo el ancho y sin relleno: el mapa es el fondo. */
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
     .main:has([data-stage="map"]) { width: 100%; padding: 0; }
 }

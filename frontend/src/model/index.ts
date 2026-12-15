@@ -61,6 +61,7 @@ export {
     incidenceEnd,
     isActive,
     lineStatuses,
+    displayName,
     routeName,
     severityOrder,
     severityRank,

@@ -146,6 +146,14 @@ export function terminals(longName: string): [string, string] | undefined {
     return parts.length === 2 && parts.every(Boolean) ? [parts[0], parts[1]] : undefined
 }
 
+/**
+ * El título de una incidencia sin el recuento que el proveedor le pega al final ("Afectadas 3 líneas de EMT.",
+ * "Afectada línea 105 de EMT."): lo que dice sobre las líneas lo cuentan las placas, que son lo que de verdad hay.
+ */
+export function displayName(name: string): string {
+    return name.replace(/\.?\s*Afectad[ao]s?\s+(?:\d+\s+líneas?|líneas?\s+\S+)\s+de\s+[^.]+\.?\s*$/i, '').trim() || name
+}
+
 /** Una incidencia vigente con todas las líneas de un mapa a las que afecta. */
 export interface IncidenceGroup {
     incidence: Incidence
@@ -158,7 +166,7 @@ export interface IncidenceGroup {
  * Las incidencias vigentes que afectan a estas líneas, cada una con sus líneas: una incidencia que toca a 17 líneas
  * es un solo aviso, no diecisiete. Las que comparten título, gravedad y fin son el mismo aviso aunque la API las dé
  * por separado, una por línea. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
- * Primero las más graves y, a igual gravedad, las que terminan más tarde.
+ * Primero las más graves y, a igual gravedad, las que tocan a más líneas y las que terminan más tarde.
  */
 export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
     const groups = new Map<string, IncidenceGroup>()
@@ -167,14 +175,14 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
         if (!incidence || !severity || !until) continue
 
         // Un mismo aviso puede llegar como una incidencia por línea (EMT lo hace): lleva el mismo título, gravedad y fin.
-        const key = `${severity}|${incidence.description.name}|${until.getTime()}`
+        const key = `${severity}|${displayName(incidence.description.name)}|${until.getTime()}`
         const group = groups.get(key)
 
         if (group) group.lines.push(line)
         else groups.set(key, { incidence, severity, until, lines: [line] })
     }
 
-    return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.until.getTime() - a.until.getTime())
+    return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.lines.length - a.lines.length || b.until.getTime() - a.until.getTime())
 }
 
 /** Las incidencias de una misma gravedad, para presentarlas en bloques que se pueden plegar. */

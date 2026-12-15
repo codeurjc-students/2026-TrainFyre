@@ -74,7 +74,7 @@ const scrollIntoView = vi.fn()
 function show(map: TransportMap, { wide }: { wide: boolean }) {
     Element.prototype.scrollIntoView = scrollIntoView
     vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: wide && query.includes('1000px'),
+        matches: wide && query.includes('1200px'),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     }))

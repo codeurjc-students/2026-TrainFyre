@@ -54,36 +54,23 @@ export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
                         ))}
                     </fieldset>
 
-                    <div className={styles.scroll}>
-                        <table className={styles.table}>
-                            <caption className="sr-only">Líneas ordenadas por {order === 'affected' ? 'tiempo afectado' : 'incidencias'}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Línea</th>
-                                    <th scope="col" className={styles.number}>Incidencias</th>
-                                    <th scope="col" className={styles.number}>Tiempo afectado</th>
-                                    <th scope="col"><span className="sr-only">Acción</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {shown.map(({ statistic, line }) => (
-                                    <tr key={line.id}>
-                                        <th scope="row" className={styles.line}>
-                                            <LinePlate line={line} />
-                                            <span>{routeName(line.longName)}</span>
-                                        </th>
-                                        <td className={styles.number}>{statistic.metrics.incidenceCount}</td>
-                                        <td className={styles.number}>{formatSeconds(statistic.metrics.affectedSeconds)}</td>
-                                        <td className={styles.action}>
-                                            <Button compact onClick={() => onOpen(line)} aria-label={`Ver las estadísticas de la línea ${line.shortName}`}>
-                                                Ver
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <ol className={styles.rows} aria-label={`Líneas ordenadas por ${order === 'affected' ? 'tiempo afectado' : 'incidencias'}`}>
+                        {shown.map(({ statistic, line }) => (
+                            <li key={line.id} className={styles.row}>
+                                <span className={styles.line}>
+                                    <LinePlate line={line} />
+                                    <span className={styles.name}>{routeName(line.longName)}</span>
+                                </span>
+                                <span className={styles.figures}>
+                                    <span><b>{statistic.metrics.incidenceCount}</b> {statistic.metrics.incidenceCount === 1 ? 'incidencia' : 'incidencias'}</span>
+                                    <span><b>{formatSeconds(statistic.metrics.affectedSeconds)}</b> afectados</span>
+                                </span>
+                                <Button compact onClick={() => onOpen(line)} aria-label={`Ver las estadísticas de la línea ${line.shortName}`}>
+                                    Ver
+                                </Button>
+                            </li>
+                        ))}
+                    </ol>
 
                     {ranked.length > RANKING_LIMIT && (
                         <Button onClick={() => setExpanded(value => !value)}>

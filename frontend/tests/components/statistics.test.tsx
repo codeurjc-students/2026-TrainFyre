@@ -377,8 +377,7 @@ describe('Página de estadísticas', () => {
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
 
-        const table = screen.getByRole('table')
-        const rows = within(table).getAllByRole('row').slice(1)
+        const rows = within(screen.getByRole('list', { name: /Líneas ordenadas por/ })).getAllByRole('listitem')
         expect(rows).toHaveLength(2)
         expect(within(rows[0]).getByText('L2')).toBeInTheDocument()
         expect(screen.getByText('Otra línea no tuvo incidencias.')).toBeInTheDocument()
@@ -386,7 +385,7 @@ describe('Página de estadísticas', () => {
         await user.click(screen.getByRole('button', { name: 'Ver las estadísticas de la línea L2' }))
 
         expect(sentence('En febrero de 2026, la línea L2 sumó').textContent).toContain('la línea L2')
-        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: /Líneas ordenadas por/ })).not.toBeInTheDocument()
     })
 
     it('cambia de mapa y quita la línea que estaba elegida', async () => {
@@ -472,6 +471,10 @@ describe('Breakdown', () => {
     })
 })
 
+function rankingList() {
+    return screen.getByRole('list', { name: /Líneas ordenadas por/ })
+}
+
 describe('LineRanking', () => {
     const many = Array.from({ length: RANKING_LIMIT + 3 }, (_, index) => line(index + 1, `X${index + 1}`))
     const statistics = many.map(entry => statistic({ lineId: entry.id }, { incidenceCount: entry.id, affectedSeconds: entry.id * 60 }))
@@ -480,15 +483,15 @@ describe('LineRanking', () => {
         const user = userEvent.setup()
         render(<LineRanking statistics={statistics} lines={many} onOpen={vi.fn()} />)
 
-        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 1)
+        expect(within(rankingList()).getAllByRole('listitem')).toHaveLength(RANKING_LIMIT)
 
         await user.click(screen.getByRole('button', { name: `Ver las ${RANKING_LIMIT + 3} líneas` }))
 
-        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 4)
+        expect(within(rankingList()).getAllByRole('listitem')).toHaveLength(RANKING_LIMIT + 3)
 
         await user.click(screen.getByRole('button', { name: 'Ver solo las primeras' }))
 
-        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 1)
+        expect(within(rankingList()).getAllByRole('listitem')).toHaveLength(RANKING_LIMIT)
     })
 
     it('cambia el criterio de orden', async () => {
@@ -499,18 +502,18 @@ describe('LineRanking', () => {
             statistic({ lineId: 2 }, { incidenceCount: 1, affectedSeconds: 6000 }),
         ]} />)
 
-        expect(within(within(screen.getByRole('table')).getAllByRole('row')[1]).getByText('B2')).toBeInTheDocument()
+        expect(within(within(rankingList()).getAllByRole('listitem')[0]).getByText('B2')).toBeInTheDocument()
 
         await user.click(screen.getByRole('radio', { name: 'Más incidencias' }))
 
-        expect(within(within(screen.getByRole('table')).getAllByRole('row')[1]).getByText('A1')).toBeInTheDocument()
+        expect(within(within(rankingList()).getAllByRole('listitem')[0]).getByText('A1')).toBeInTheDocument()
     })
 
     it('dice que ninguna línea tuvo incidencias cuando todas están limpias', () => {
         render(<LineRanking lines={[line(1, 'A1')]} onOpen={vi.fn()} statistics={[statistic({ lineId: 1 }, { incidenceCount: 0, affectedSeconds: 0 })]} />)
 
         expect(screen.getByText('Ninguna línea tuvo incidencias en este periodo.')).toBeInTheDocument()
-        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: /Líneas ordenadas por/ })).not.toBeInTheDocument()
     })
 
     it('cuenta en plural las líneas sin incidencias y deja fuera las que no están en el mapa', () => {
@@ -523,6 +526,6 @@ describe('LineRanking', () => {
         ]} />)
 
         expect(screen.getByText('Otras 4 líneas no tuvieron incidencias.')).toBeInTheDocument()
-        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+        expect(within(rankingList()).getAllByRole('listitem')).toHaveLength(1)
     })
 })

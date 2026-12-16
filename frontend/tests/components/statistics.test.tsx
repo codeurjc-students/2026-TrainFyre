@@ -525,6 +525,23 @@ describe('Página de estadísticas', () => {
         expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
     })
 
+    it('pliega la fecha en un desplegable en pantallas estrechas', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 40rem)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        const summary = screen.getByText('Ir a una fecha')
+        expect(summary.closest('details')).not.toHaveAttribute('open')
+
+        await user.click(summary)
+
+        expect(summary.closest('details')).toHaveAttribute('open')
+        fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2025-11-17' } })
+        expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
+        vi.unstubAllGlobals()
+    })
+
     it('no pide el periodo de una fecha a medio teclear, anterior al límite ni futura', async () => {
         provide()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })

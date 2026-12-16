@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { granularities, granularityLabels, routeName } from '../../model'
 import { Field } from '../Field'
 import { MapCatalog } from '../MapCatalog'
@@ -40,6 +41,8 @@ interface StatisticsControlsProps {
 /** Antes de esta fecha no hay estadísticas posibles; también corta los años a medio teclear («0002»). */
 export const MIN_DATE = '2000-01-01'
 const TYPING_PAUSE_MS = 500
+/** En pantallas estrechas la fecha va plegada: lo primero que se lee ha de ser el resultado, no los controles. */
+const NARROW = '(max-width: 40rem)'
 
 /** El selector de fecha (se vuelve a montar con cada periodo, para partir de su fecha): espera a que se deje de teclear para pedir el periodo y no acepta fechas absurdas. */
 function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly maxDate: string, readonly onDate: (date: string) => void }) {
@@ -53,10 +56,22 @@ function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly m
         return () => clearTimeout(timer)
     }, [draft, date, maxDate, onDate])
 
+    const folded = useMediaQuery(NARROW)
+    const input = <input type="date" value={draft} min={MIN_DATE} max={maxDate} aria-label="Fecha" onChange={event => setDraft(event.target.value)} />
+
+    if (folded) {
+        return (
+            <details className={styles.fold}>
+                <summary>Ir a una fecha</summary>
+                {input}
+            </details>
+        )
+    }
+
     return (
         <label className={styles.jump}>
             <span>Ir a una fecha</span>
-            <input type="date" value={draft} min={MIN_DATE} max={maxDate} onChange={event => setDraft(event.target.value)} />
+            {input}
         </label>
     )
 }

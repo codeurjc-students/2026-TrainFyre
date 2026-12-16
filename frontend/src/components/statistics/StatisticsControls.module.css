@@ -39,6 +39,11 @@
 .segmented label:has(input:checked:focus-visible) { outline-color: var(--warning); }
 
 .jump { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; }
+.fold { width: 100%; }
+.fold summary { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fold summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fold input { width: 100%; }
+
 .jump input { min-height: var(--target); padding: 0 var(--space-3); background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius-control); color: var(--ink); font: inherit; font-weight: 400; }
 .jump input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

@@ -1,0 +1,50 @@
+.controls { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); }
+
+.what {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    column-gap: var(--space-4);
+    align-items: start;
+}
+
+.when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-5); }
+
+.segmented {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+}
+
+.segmented label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.25rem;
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    background: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.segmented label + label { border-left: 2px solid var(--ink); }
+.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segmented label:has(input:checked) { background: var(--ink); color: var(--surface); }
+.segmented label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -6px; }
+.segmented label:has(input:checked:focus-visible) { outline-color: var(--warning); }
+
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+.period {
+    min-width: 12rem;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    text-align: center;
+    text-wrap: balance;
+}

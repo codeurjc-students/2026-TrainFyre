@@ -1,0 +1,528 @@
+// @vitest-environment jsdom
+import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Breakdown } from '../../src/components/statistics/Breakdown'
+import { ColumnChart } from '../../src/components/statistics/ColumnChart'
+import { LineRanking, RANKING_LIMIT } from '../../src/components/statistics/LineRanking'
+import { useResource } from '../../src/hooks/useResource'
+import { Statistics } from '../../src/pages/Statistics'
+import { render } from './render'
+
+import type { NetworkLine, Statistic, StatisticMetrics, TransportMap } from '../../src/model'
+
+vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
+
+const resource = vi.mocked(useResource)
+
+const MAP_ID = '00000000-0000-4000-8000-000000000001'
+
+function line(id: number, shortName: string): NetworkLine {
+    return { id, externalId: `10${id}`, shortName, longName: `Línea ${id}: Norte - Sur`, type: 'METRO', color: '004B8D', textColor: 'FFFFFF' }
+}
+
+const LINES = [line(1, 'L1'), line(2, 'L2'), line(3, 'L3')]
+const OTHER_ID = '00000000-0000-4000-8000-000000000002'
+const MAP: TransportMap = {
+    id: MAP_ID, provider: 'seed', externalId: '1', name: 'Metro de Madrid', timezone: 'Europe/Madrid',
+    country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', lines: LINES,
+}
+
+const OTHER: TransportMap = { ...MAP, id: OTHER_ID, name: 'Cercanías Madrid', externalId: '2', lines: [line(9, 'C9')] }
+
+function metrics(overrides: Partial<StatisticMetrics> = {}): StatisticMetrics {
+    return {
+        incidenceCount: 5,
+        countBySeverity: { CRITICAL: 0, HIGH: 2, MODERATE: 3, LOW: 0, INFORMATIONAL: 0 },
+        countByCause: {
+            WEATHER: 0, MAINTENANCE: 1, STRIKE: 0, TECHNICAL_PROBLEM: 4,
+            MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0,
+        },
+        countByStartHour: Array.from({ length: 24 }, (_, hour) => (hour === 8 ? 3 : 0)),
+        countByWeekday: [2, 0, 0, 0, 3, 0, 0],
+        lastingIncidenceCount: 5,
+        totalSeconds: 7200,
+        longestSeconds: 3600,
+        affectedSeconds: 5400,
+        ...overrides,
+    }
+}
+
+function statistic(overrides: Partial<Statistic> = {}, over: Partial<StatisticMetrics> = {}): Statistic {
+    return {
+        mapId: MAP_ID, lineId: null, granularity: 'MONTH', periodStart: '2026-02-01', periodEnd: '2026-02-28',
+        metrics: metrics(over), ...overrides,
+    }
+}
+
+interface Data {
+    readonly current?: Statistic | null
+    readonly previous?: Statistic | null
+    readonly lines?: Statistic[]
+    readonly error?: string
+    readonly loading?: boolean
+    readonly previousLoading?: boolean
+    readonly maps?: TransportMap[]
+    readonly noDetail?: boolean
+    readonly catalogError?: string
+    readonly series?: { readonly error?: string, readonly loading?: boolean }
+    readonly ranking?: { readonly error?: string, readonly loading?: boolean }
+}
+
+function provide({ current = statistic(), previous = statistic({ periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }), lines = [], error = '', loading = false, previousLoading = false, maps = [MAP, OTHER], noDetail = false, catalogError = '', series = {}, ranking = {} }: Data = {}) {
+    const reload = vi.fn()
+
+    resource.mockImplementation(((key: string) => {
+        const base = { error: '', loading: false, reload }
+
+        if (key === 'map-summaries') return { ...base, data: maps, error: catalogError }
+        if (key.startsWith('map:')) {
+            const found = key === `map:${OTHER_ID}` ? OTHER : MAP
+
+            return { ...base, data: noDetail ? undefined : found }
+        }
+        if (key.startsWith('line-statistics:')) return { ...base, data: lines, error: ranking.error ?? '', loading: ranking.loading ?? false }
+        if (key.startsWith('statistic-series:')) {
+            const start = key.split(':').slice(-2)[0]
+
+            return { ...base, data: [{ start: '2026-01-01', statistic: previous }, { start, statistic: current }], error: series.error ?? '', loading: series.loading ?? false }
+        }
+        if (key.startsWith('statistic:none')) return { ...base, data: undefined }
+
+        const [, , , granularity, start] = key.split(':')
+
+        if (start === '2026-01-01') return { ...base, data: previous, loading: previousLoading }
+
+        return { ...base, data: current && { ...current, granularity, periodStart: start }, error, loading }
+    }) as typeof useResource)
+
+    return reload
+}
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 23, 12))
+})
+
+afterEach(() => {
+    cleanup()
+    resource.mockReset()
+    vi.useRealTimers()
+})
+
+function sentence(start: string) {
+    return screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.startsWith(start)))
+}
+
+describe('Página de estadísticas', () => {
+    it('empieza por el último mes cerrado y dice cómo fue en una frase', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByRole('heading', { level: 1, name: 'Estadísticas' })).toBeInTheDocument()
+        expect(sentence('En febrero de 2026, Metro de Madrid sumó 5 incidencias').textContent)
+            .toBe('En febrero de 2026, Metro de Madrid sumó 5 incidencias, con 1 h 30 min de servicio afectado; ninguna pasó de 1 h en un día.')
+    })
+
+    it('avisa de que una incidencia de varios días cuenta cada día, salvo en un día', async () => {
+        provide()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).toBeInTheDocument()
+    })
+
+    it('dice que no hubo incidencias cuando el periodo está limpio', () => {
+        provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0, countBySeverity: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 } }) })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(sentence('En febrero de 2026, Metro de Madrid no tuvo incidencias.')).toBeInTheDocument()
+        expect(screen.getAllByText('No hubo incidencias.').length).toBeGreaterThan(0)
+    })
+
+    it('compara con el periodo anterior con palabras, nunca solo con un signo', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Frente a enero de 2026: 2 incidencias más y 1 h menos de servicio afectado.')).toBeInTheDocument()
+    })
+
+    it('no compara mientras el periodo anterior sigue cargando', () => {
+        provide({ previousLoading: true })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.queryByText(/Frente a|Sin estadísticas de enero/)).not.toBeInTheDocument()
+    })
+
+    it.each([
+        ['la evolución', { series: { error: 'Falló la evolución.' } }, 'Falló la evolución.'],
+        ['el ranking', { ranking: { error: 'Falló el ranking.' } }, 'Falló el ranking.'],
+    ])('ofrece reintentar %s sin perder el resto', (_name, data, message) => {
+        provide(data)
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText(message)).toBeInTheDocument()
+        expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
+    })
+
+    it.each([
+        ['la evolución', { series: { loading: true } }],
+        ['el ranking', { ranking: { loading: true } }],
+    ])('anuncia la carga de %s sin perder el resto', (_name, data) => {
+        provide(data)
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
+        expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
+    })
+
+    it('pide menos periodos de evolución en una pantalla estrecha', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const keys = resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic-series:'))
+        expect(keys.every(key => key.endsWith(':6'))).toBe(true)
+        vi.unstubAllGlobals()
+    })
+
+    it('dice que todavía no hay mapas cuando el catálogo está vacío', () => {
+        provide({ maps: [] })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Todavía no hay mapas')).toBeInTheDocument()
+    })
+
+    it('deja que los controles cuenten el error del catálogo en lugar de decir que no hay mapas', () => {
+        provide({ maps: [], catalogError: 'No se pudieron cargar los mapas.' })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('No se pudieron cargar los mapas.')).toBeInTheDocument()
+        expect(screen.queryByText('Todavía no hay mapas')).not.toBeInTheDocument()
+    })
+
+    it('habla del mapa sin nombre mientras no llegan sus líneas', () => {
+        provide({ noDetail: true })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(sentence('En febrero de 2026, el mapa sumó')).toBeInTheDocument()
+    })
+
+    it('dice que no hay con qué comparar si el periodo anterior no tiene estadísticas', () => {
+        provide({ previous: null })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Sin estadísticas de enero de 2026 para comparar.')).toBeInTheDocument()
+    })
+
+    it('muestra la gravedad con su palabra y las causas con su número', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const severity = screen.getByRole('list', { name: 'Incidencias por gravedad' })
+        expect(within(severity).getByText('Alta')).toBeInTheDocument()
+        expect(within(severity).getByText('Moderada')).toBeInTheDocument()
+        expect(within(severity).queryByText('Crítica')).not.toBeInTheDocument()
+        const causes = screen.getByRole('list', { name: 'Incidencias por causa' })
+        expect(within(causes).getByText('Problema técnico')).toBeInTheDocument()
+        expect(within(causes).getByText('4')).toBeInTheDocument()
+    })
+
+    it('da cada columna de las horas y de los días de la semana a los lectores de pantalla', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('08:00: 3')).toBeInTheDocument()
+        expect(screen.getByText('Lunes: 2')).toBeInTheDocument()
+        expect(screen.getByText('Viernes: 3')).toBeInTheDocument()
+    })
+
+    it('anda de periodo en periodo y no deja pasar a uno que no ha terminado', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
+        expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Periodo anterior' }))
+
+        expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeEnabled()
+    })
+
+    it('cambia el tamaño del periodo al último terminado de ese tamaño', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        await user.click(screen.getByRole('radio', { name: 'Semana' }))
+
+        expect(screen.getByText('semana del 16 al 22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
+
+        await user.click(screen.getByRole('radio', { name: 'Día' }))
+
+        expect(screen.getByText('22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
+        expect(screen.queryByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).not.toBeInTheDocument()
+    })
+
+    it('lee el periodo de la dirección y rechaza lo que no entiende', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas?periodo=anio&fecha=2025-06-18' })
+
+        expect(screen.getByText('2025', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('ignora una fecha o un tamaño que no son válidos', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas?periodo=decada&fecha=ayer' })
+
+        expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('abre un periodo de la evolución al elegirlo', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const evolution = screen.getByRole('list', { name: 'Incidencias por periodo' })
+        await user.click(within(evolution).getByRole('button', { name: /enero de 2026: 3/ }))
+
+        expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('mide la evolución en tiempo afectado si se pide', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        await user.click(screen.getByRole('radio', { name: 'Tiempo afectado' }))
+
+        expect(screen.getByRole('list', { name: 'Tiempo afectado por periodo' })).toBeInTheDocument()
+        expect(screen.getByText('enero de 2026: 2 h 30 min')).toBeInTheDocument()
+    })
+
+    it('marca como sin datos el periodo que no tiene estadística', () => {
+        provide({ previous: null })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('enero de 2026: sin datos')).toBeInTheDocument()
+    })
+
+    it('ofrece el último periodo terminado cuando se mira uno que no ha terminado', async () => {
+        provide({ current: null })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&fecha=2026-03-10' })
+
+        expect(screen.getByText('Este periodo aún no ha terminado: sus estadísticas se calculan cuando acaba.')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Ver el último periodo terminado' }))
+
+        expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('explica que un periodo cerrado sin estadísticas puede ser de antes de recoger datos', () => {
+        provide({ current: null })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&fecha=2025-01-10' })
+
+        expect(screen.getByText(/aún no estuviera recogiendo datos/)).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Ver el último periodo terminado' })).not.toBeInTheDocument()
+    })
+
+    it('ofrece reintentar cuando la estadística no carga', async () => {
+        const reload = provide({ error: 'No se pudo cargar.' })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('No se pudo cargar.')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(reload).toHaveBeenCalled()
+    })
+
+    it('anuncia la carga mientras llega la estadística', () => {
+        provide({ loading: true })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
+    })
+
+    it('enseña las líneas con más problemas y abre una al elegirla', async () => {
+        provide({
+            lines: [
+                statistic({ lineId: 1 }, { incidenceCount: 1, affectedSeconds: 600 }),
+                statistic({ lineId: 2 }, { incidenceCount: 4, affectedSeconds: 7200 }),
+                statistic({ lineId: 3 }, { incidenceCount: 0, affectedSeconds: 0 }),
+            ],
+        })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const table = screen.getByRole('table')
+        const rows = within(table).getAllByRole('row').slice(1)
+        expect(rows).toHaveLength(2)
+        expect(within(rows[0]).getByText('L2')).toBeInTheDocument()
+        expect(screen.getByText('Otra línea no tuvo incidencias.')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Ver las estadísticas de la línea L2' }))
+
+        expect(sentence('En febrero de 2026, la línea L2 sumó').textContent).toContain('la línea L2')
+        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    })
+
+    it('cambia de mapa y quita la línea que estaba elegida', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
+
+        expect(sentence('En febrero de 2026, la línea L2')).toBeInTheDocument()
+        expect(screen.queryByText(/cuenta una sola vez/)).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole('combobox', { name: /Mapa/ }))
+        await user.click(await screen.findByRole('option', { name: /Cercanías Madrid/ }))
+
+        expect(sentence('En febrero de 2026, Cercanías Madrid sumó')).toBeInTheDocument()
+    })
+
+    it('elige una línea desde el selector y la quita volviendo a todo el mapa', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        await user.selectOptions(screen.getByLabelText('Línea'), '3')
+
+        expect(sentence('En febrero de 2026, la línea L3').textContent).toContain('L3')
+
+        await user.selectOptions(screen.getByLabelText('Línea'), '')
+
+        expect(sentence('En febrero de 2026, Metro de Madrid')).toBeInTheDocument()
+    })
+})
+
+describe('ColumnChart', () => {
+    it('escribe a la vista el valor de la columna más alta y de la elegida, y a los lectores el de todas', () => {
+        render(
+            <ColumnChart
+                label="Prueba"
+                format={String}
+                columns={[
+                    { key: 'a', label: 'A', short: 'a', value: 1 },
+                    { key: 'b', label: 'B', short: 'b', value: 5 },
+                    { key: 'c', label: 'C', short: 'c', value: 2, selected: true },
+                ]}
+            />,
+        )
+
+        const items = within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')
+        expect(items).toHaveLength(3)
+        expect(items[0]).toHaveTextContent('A: 1')
+        expect(items[1]).toHaveTextContent('5')
+        expect(items[2]).toHaveTextContent('2')
+        expect(screen.getByText('A: 1')).toBeInTheDocument()
+    })
+
+    it('no marca ninguna columna como la más alta si todas son cero', () => {
+        render(<ColumnChart label="Vacía" format={String} columns={[{ key: 'a', label: 'A', short: '', value: 0 }]} />)
+
+        expect(screen.getByText('A: 0')).toBeInTheDocument()
+    })
+
+    it('hace de cada columna un botón cuando se puede elegir', async () => {
+        const onSelect = vi.fn()
+        const user = userEvent.setup()
+        render(<ColumnChart label="Elegible" format={String} onSelect={onSelect} columns={[{ key: 'a', label: 'A', short: 'a', value: 1, selected: true }, { key: 'b', label: 'B', short: 'b', value: null }]} />)
+
+        expect(screen.getByRole('button', { name: /A: 1/ })).toHaveAttribute('aria-pressed', 'true')
+
+        await user.click(screen.getByRole('button', { name: 'B: sin datos' }))
+
+        expect(onSelect).toHaveBeenCalledWith('b')
+    })
+})
+
+describe('Breakdown', () => {
+    it('solo enseña las filas con valor y dice que no hubo nada si todas son cero', () => {
+        const { rerender } = render(<Breakdown label="Filas" empty="Nada." rows={[{ key: 'a', label: 'Uno', value: 2 }, { key: 'b', label: 'Dos', value: 0 }]} />)
+
+        expect(screen.getByText('Uno')).toBeInTheDocument()
+        expect(screen.queryByText('Dos')).not.toBeInTheDocument()
+
+        rerender(<Breakdown label="Filas" empty="Nada." rows={[{ key: 'b', label: 'Dos', value: 0 }]} />)
+
+        expect(screen.getByText('Nada.')).toBeInTheDocument()
+    })
+})
+
+describe('LineRanking', () => {
+    const many = Array.from({ length: RANKING_LIMIT + 3 }, (_, index) => line(index + 1, `X${index + 1}`))
+    const statistics = many.map(entry => statistic({ lineId: entry.id }, { incidenceCount: entry.id, affectedSeconds: entry.id * 60 }))
+
+    it('enseña solo las primeras y las despliega todas a petición', async () => {
+        const user = userEvent.setup()
+        render(<LineRanking statistics={statistics} lines={many} onOpen={vi.fn()} />)
+
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 1)
+
+        await user.click(screen.getByRole('button', { name: `Ver las ${RANKING_LIMIT + 3} líneas` }))
+
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 4)
+
+        await user.click(screen.getByRole('button', { name: 'Ver solo las primeras' }))
+
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(RANKING_LIMIT + 1)
+    })
+
+    it('cambia el criterio de orden', async () => {
+        const two = [line(1, 'A1'), line(2, 'B2')]
+        const user = userEvent.setup()
+        render(<LineRanking lines={two} onOpen={vi.fn()} statistics={[
+            statistic({ lineId: 1 }, { incidenceCount: 9, affectedSeconds: 60 }),
+            statistic({ lineId: 2 }, { incidenceCount: 1, affectedSeconds: 6000 }),
+        ]} />)
+
+        expect(within(within(screen.getByRole('table')).getAllByRole('row')[1]).getByText('B2')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('radio', { name: 'Más incidencias' }))
+
+        expect(within(within(screen.getByRole('table')).getAllByRole('row')[1]).getByText('A1')).toBeInTheDocument()
+    })
+
+    it('dice que ninguna línea tuvo incidencias cuando todas están limpias', () => {
+        render(<LineRanking lines={[line(1, 'A1')]} onOpen={vi.fn()} statistics={[statistic({ lineId: 1 }, { incidenceCount: 0, affectedSeconds: 0 })]} />)
+
+        expect(screen.getByText('Ninguna línea tuvo incidencias en este periodo.')).toBeInTheDocument()
+        expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    })
+
+    it('cuenta en plural las líneas sin incidencias y deja fuera las que no están en el mapa', () => {
+        render(<LineRanking lines={[line(1, 'A1')]} onOpen={vi.fn()} statistics={[
+            statistic({ lineId: 1 }, { incidenceCount: 2, affectedSeconds: 60 }),
+            statistic({ lineId: 2 }, { incidenceCount: 0, affectedSeconds: 0 }),
+            statistic({ lineId: 3 }, { incidenceCount: 0, affectedSeconds: 0 }),
+            statistic({ lineId: 99 }, { incidenceCount: 8, affectedSeconds: 600 }),
+            statistic({ lineId: null }, { incidenceCount: 7, affectedSeconds: 600 }),
+        ]} />)
+
+        expect(screen.getByText('Otras 4 líneas no tuvieron incidencias.')).toBeInTheDocument()
+        expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+    })
+})

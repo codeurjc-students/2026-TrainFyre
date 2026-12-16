@@ -212,6 +212,34 @@ export function periodLabel(granularity: Granularity, start: string): string {
     }
 }
 
+/** El periodo como complemento de una frase: «el 18 de marzo de 2026», «la semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
+export function periodReference(granularity: Granularity, start: string): string {
+    const label = periodLabel(granularity, start)
+
+    switch (granularity) {
+        case 'DAY':
+            return `el ${label}`
+        case 'WEEK':
+            return `la ${label}`
+        default:
+            return label
+    }
+}
+
+/** El comienzo de una frase sobre el periodo: «El 18 de marzo de 2026», «En la semana del 16 al 22 de marzo de 2026», «En marzo de 2026», «En 2026». */
+export function periodPhrase(granularity: Granularity, start: string): string {
+    const label = periodLabel(granularity, start)
+
+    switch (granularity) {
+        case 'DAY':
+            return `El ${label}`
+        case 'WEEK':
+            return `En la ${label}`
+        default:
+            return `En ${label}`
+    }
+}
+
 /** El periodo en pocas letras, para el eje de una gráfica: «18 mar», «16 mar», «mar», «2026». */
 export function shortPeriodLabel(granularity: Granularity, start: string): string {
     const first = parseDate(start)

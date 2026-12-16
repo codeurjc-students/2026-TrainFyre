@@ -11,6 +11,8 @@ import {
     peakIndex,
     periodEndOf,
     periodLabel,
+    periodPhrase,
+    periodReference,
     periodsUntil,
     periodStartOf,
     rankLines,
@@ -173,6 +175,28 @@ describe('Etiquetas de periodo', () => {
     })
 })
 
+describe('Frase del periodo', () => {
+    it.each<[Granularity, string, string]>([
+        ['DAY', '2026-03-18', 'El 18 de marzo de 2026'],
+        ['WEEK', '2026-03-16', 'En la semana del 16 al 22 de marzo de 2026'],
+        ['MONTH', '2026-03-01', 'En marzo de 2026'],
+        ['YEAR', '2026-01-01', 'En 2026'],
+    ])('empieza una frase sobre el %s que empieza el %s', (granularity, start, expected) => {
+        expect(periodPhrase(granularity, start)).toBe(expected)
+    })
+})
+
+describe('Periodo como complemento', () => {
+    it.each<[Granularity, string, string]>([
+        ['DAY', '2026-03-18', 'el 18 de marzo de 2026'],
+        ['WEEK', '2026-03-16', 'la semana del 16 al 22 de marzo de 2026'],
+        ['MONTH', '2026-03-01', 'marzo de 2026'],
+        ['YEAR', '2026-01-01', '2026'],
+    ])('refiere el %s que empieza el %s', (granularity, start, expected) => {
+        expect(periodReference(granularity, start)).toBe(expected)
+    })
+})
+
 describe('Formato', () => {
     it.each([
         [0, '0 min'],
@@ -223,6 +247,12 @@ describe('Ranking y picos', () => {
         const ranked = rankLines([line(1, 2, 60), line(2, 9, 10), line(3, 2, 600)], 'incidences')
 
         expect(ranked.map(statistic => statistic.lineId)).toEqual([2, 3, 1])
+    })
+
+    it('pone al final lo que no es de una línea cuando todo lo demás empata', () => {
+        const ranked = rankLines([line(2, 1, 60), { ...line(1, 1, 60), lineId: null }, { ...line(3, 1, 60), lineId: null }], 'affected')
+
+        expect(ranked.map(statistic => statistic.lineId)).toEqual([null, null, 2])
     })
 
     it('no modifica la lista que recibe', () => {

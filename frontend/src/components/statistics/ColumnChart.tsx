@@ -1,0 +1,75 @@
+import { classNames } from '../../styles/classNames'
+import styles from './ColumnChart.module.css'
+
+export interface Column {
+    readonly key: string
+    /** Lo que se lee a los lectores de pantalla, completo: «08:00». */
+    readonly label: string
+    /** Lo que se ve bajo la columna; puede ir vacío para no saturar el eje. */
+    readonly short: string
+    /** `null` cuando no hay dato de esa columna. */
+    readonly value: number | null
+    readonly selected?: boolean
+}
+
+interface ColumnChartProps {
+    /** Qué muestra la gráfica; la lista la anuncia con este nombre. */
+    readonly label: string
+    readonly columns: readonly Column[]
+    /** El valor como texto: «3», «2 h 30 min». */
+    readonly format: (value: number) => string
+    /** Si todas las columnas llevan su valor escrito encima, o solo la más alta y la elegida. */
+    readonly showValues?: boolean
+    /** Hace de cada columna un botón que elige ese periodo. */
+    readonly onSelect?: (key: string) => void
+}
+
+const MIN_VISIBLE_PERCENT = 3
+
+function peakKey(columns: readonly Column[]): string | undefined {
+    const peak = Math.max(0, ...columns.map(column => column.value ?? 0))
+
+    return peak > 0 ? columns.find(column => column.value === peak)?.key : undefined
+}
+
+function spoken(column: Column, format: (value: number) => string): string {
+    return `${column.label}: ${column.value === null ? 'sin datos' : format(column.value)}`
+}
+
+/**
+ * Columnas planas sobre una línea base. Cada columna lleva su valor para lectores de pantalla y la más alta
+ * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra.
+ */
+export function ColumnChart({ label, columns, format, showValues = false, onSelect }: ColumnChartProps) {
+    const max = Math.max(1, ...columns.map(column => column.value ?? 0))
+    const peak = peakKey(columns)
+
+    return (
+        <ol className={styles.chart} aria-label={label} style={{ '--columns': columns.length } as React.CSSProperties}>
+            {columns.map(column => {
+                const visible = column.value !== null && (showValues || column.key === peak || column.selected)
+                const percent = column.value ? Math.max(MIN_VISIBLE_PERCENT, (column.value / max) * 100) : 0
+                const cell = (
+                    <>
+                        <span className={styles.value} aria-hidden="true">{visible && column.value !== null ? format(column.value) : ''}</span>
+                        <span className={styles.track} aria-hidden="true">
+                            {column.value === null
+                                ? <span className={styles.missing} />
+                                : <span className={classNames(styles.bar, column.value === 0 && styles.empty)} style={{ height: `${percent}%` }} />}
+                        </span>
+                        <span className={styles.axis} aria-hidden="true">{column.short}</span>
+                        <span className="sr-only">{spoken(column, format)}</span>
+                    </>
+                )
+
+                return (
+                    <li key={column.key} className={classNames(styles.column, column.selected && styles.selected)}>
+                        {onSelect
+                            ? <button type="button" className={styles.cell} aria-pressed={Boolean(column.selected)} onClick={() => onSelect(column.key)}>{cell}</button>
+                            : <div className={styles.cell}>{cell}</div>}
+                    </li>
+                )
+            })}
+        </ol>
+    )
+}

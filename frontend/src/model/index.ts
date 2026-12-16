@@ -14,6 +14,8 @@ export {
     peakIndex,
     periodEndOf,
     periodLabel,
+    periodPhrase,
+    periodReference,
     periodsUntil,
     periodStartOf,
     rankLines,

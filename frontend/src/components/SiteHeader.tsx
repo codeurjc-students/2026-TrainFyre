@@ -31,6 +31,7 @@ export function SiteHeader() {
                 <nav className={styles.nav} aria-label="Navegación principal">
                     <NavLink to="/" end>Mi red</NavLink>
                     <NavLink to="/incidencias">Incidencias</NavLink>
+                    <NavLink to="/estadisticas">Estadísticas</NavLink>
                     {admin && <Link to="/admin/usuarios" aria-current={inAdmin ? 'page' : undefined}>Administración</Link>}
                 </nav>
 

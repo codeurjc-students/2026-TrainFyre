@@ -64,7 +64,7 @@ export async function getLineStatistics(query: LineStatisticsQuery, signal?: Abo
     if (known) return known
 
     const found = (await request<StatisticResponse[]>(`${STATISTICS_PATH}/lines?${paramsOf(query)}`, { signal, public: true }))
-        .map(toStatistic)
+        .map(response => toStatistic(response))
 
     if (found.length > 0) lineStatistics.set(key, found)
 

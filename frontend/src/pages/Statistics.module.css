@@ -1,0 +1,13 @@
+.summary { margin-bottom: var(--space-2); }
+
+.pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.chartTitle { margin: var(--space-5) 0 var(--space-3); font-size: var(--text-base); }
+.chartTitle:first-of-type { margin-top: var(--space-3); }
+
+.note { margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--text-sm); }

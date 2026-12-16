@@ -8,6 +8,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * What happened in a period as the API shows it. The durations are ISO-8601 and the lists start at hour 0 and on
+ * Monday.
+ */
 public record IncidenceMetricsResponse(
         int incidenceCount,
         Map<Severity, Integer> countBySeverity,

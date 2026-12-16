@@ -9,6 +9,10 @@ import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/**
+ * A statistic as the API shows it. The line id is {@code null} for a whole map, and the period goes from its first
+ * to its last day, both included.
+ */
 public record StatisticResponse(
         UUID mapId,
         Long lineId,

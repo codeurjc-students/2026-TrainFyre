@@ -23,6 +23,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * A stored statistic. The lists are arrays and the maps are JSON, keyed by the name of the severity or the cause.
+ */
 @Entity
 @Table(name = "statistic")
 @Getter

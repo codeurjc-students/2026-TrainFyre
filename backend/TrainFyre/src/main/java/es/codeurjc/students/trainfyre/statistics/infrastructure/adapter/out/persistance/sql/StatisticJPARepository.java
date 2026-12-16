@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
+/**
+ * Stores statistics in the relational database. Every statistic is a row whose primary key is its target, granularity
+ * and period start, so a key can be stored only once.
+ */
 @AllArgsConstructor
 @SecondaryAdapter
 @Repository
@@ -50,6 +54,9 @@ public class StatisticJPARepository implements StatisticPort {
                 .orElseThrow(() -> new NoSuchElementException("Statistic not found: " + key));
     }
 
+    /**
+     * @throws NullPointerException if an argument is {@code null}
+     */
     @Override
     public List<Statistic> findAllByTargetAndGranularityBetween(StatisticTarget target, Granularity granularity, LocalDate from, LocalDate to) {
         Objects.requireNonNull(target, "target should not be null");

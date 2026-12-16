@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
@@ -43,7 +44,10 @@ public class StatisticController {
             @RequestParam("granularity") Granularity granularity,
             @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return getLineStatisticsUseCase.execute(new GetLineStatisticsQuery(mapId, granularity, date))
+                .stream()
+                .map(StatisticResponse::from)
+                .toList();
     }
 
     /**

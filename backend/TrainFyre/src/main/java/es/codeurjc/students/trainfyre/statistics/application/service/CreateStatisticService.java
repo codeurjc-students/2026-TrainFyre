@@ -15,6 +15,11 @@ public class CreateStatisticService implements CreateStatisticUseCase {
     @CommandHandler
     @Override
     public Statistic execute(CreateStatisticCommand input) {
-        throw new UnsupportedOperationException("not implemented yet");
+
+        Statistic statistic = new Statistic(input.key(), input.metrics());
+
+        statisticPort.save(statistic);
+
+        return statistic;
     }
 }

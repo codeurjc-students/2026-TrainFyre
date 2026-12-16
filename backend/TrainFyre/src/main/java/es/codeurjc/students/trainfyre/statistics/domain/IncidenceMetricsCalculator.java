@@ -5,12 +5,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Computes what happened in a day from the incidences that touched it, following these rules:
@@ -58,11 +60,11 @@ public final class IncidenceMetricsCalculator {
         return !start.isBefore(dayStart) && start.isBefore(dayEnd);
     }
 
-    private static java.util.Optional<Span> clip(Occurrence occurrence, ZonedDateTime dayStart, ZonedDateTime dayEnd) {
+    private static Optional<Span> clip(Occurrence occurrence, ZonedDateTime dayStart, ZonedDateTime dayEnd) {
         ZonedDateTime from = latest(occurrence.timestamp(), dayStart);
         ZonedDateTime to = earliest(occurrence.endsAt(), dayEnd);
 
-        return from.isBefore(to) ? java.util.Optional.of(new Span(from, to)) : java.util.Optional.empty();
+        return from.isBefore(to) ? Optional.of(new Span(from, to)) : Optional.empty();
     }
 
     private static ZonedDateTime latest(ZonedDateTime first, ZonedDateTime second) {
@@ -119,7 +121,7 @@ public final class IncidenceMetricsCalculator {
         }
 
         private static List<Integer> toList(int[] counts) {
-            return java.util.Arrays.stream(counts).boxed().toList();
+            return Arrays.stream(counts).boxed().toList();
         }
 
         private static Duration unionLength(List<Span> spans) {

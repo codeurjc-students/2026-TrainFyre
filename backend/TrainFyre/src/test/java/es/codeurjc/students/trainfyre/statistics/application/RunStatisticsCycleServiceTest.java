@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.anIncidenceMetrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -72,6 +73,7 @@ class RunStatisticsCycleServiceTest {
     void setUp() {
         runStatisticsCycleUseCase = new RunStatisticsCycleService(
                 trackedMapPort, statisticPort, generateDayStatisticsUseCase, compactStatisticUseCase);
+        lenient().when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenReturn(0);
     }
 
     private void givenMaps(TrackedMap... maps) {
@@ -182,7 +184,6 @@ class RunStatisticsCycleServiceTest {
     @Test
     void shouldNotCompactAPeriodThatIsAlreadyStored() {
         givenMaps(MAP);
-        givenStoredChildren();
         when(statisticPort.existsByKey(any(StatisticKey.class))).thenReturn(true);
 
         runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));

@@ -12,7 +12,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -27,11 +26,13 @@ import java.util.List;
  * because the system only generates the last days. The first time it learns of a map, this fills the last months,
  * weeks and the last year of the map and each of its lines with made-up metrics ({@link DemoMetrics}). The last days
  * are left to the real cycle, which computes them from the real incidences.
+ * <p>
+ * It is a development tool and not an adapter of the system, so it carries no hexagonal annotation: it reads the
+ * statistics port directly, which a primary adapter must not do.
  */
 @Slf4j
 @Component
 @Profile("dev")
-@PrimaryAdapter
 @AllArgsConstructor
 public class DevStatisticsSeeder {
 

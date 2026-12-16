@@ -91,6 +91,14 @@ class MapChangeAnnouncerTest {
     }
 
     @Test
+    void shouldPublishTheGivenMapWithItsLineIdsWithoutReadingItAgain() {
+        announcer.announceChangeOf(stored());
+
+        verify(mapChangePublisherPort).publishSynchronized(EXPECTED);
+        verifyNoInteractions(transportMapPort);
+    }
+
+    @Test
     void shouldPublishTheRemovalOfTheMap() {
         announcer.announceRemovalOf(ID);
 
@@ -101,6 +109,7 @@ class MapChangeAnnouncerTest {
     void shouldThrowNullPointerExceptionAndPublishNothingWhenTheArgumentIsNull() {
         assertThatThrownBy(() -> announcer.announceChangeOf((UUID) null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> announcer.announceChangeOf((DataSource) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> announcer.announceChangeOf((TransportMap) null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> announcer.announceRemovalOf(null)).isInstanceOf(NullPointerException.class);
 
         verifyNoInteractions(mapChangePublisherPort);

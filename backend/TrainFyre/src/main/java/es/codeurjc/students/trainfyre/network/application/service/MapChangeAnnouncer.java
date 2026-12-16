@@ -49,6 +49,10 @@ public class MapChangeAnnouncer {
                 .orElseThrow(() -> new MapNotFoundException("no map has the source " + source)));
     }
 
+    public void announceChangeOf(TransportMap map) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     /**
      * @throws NullPointerException if {@code mapId} is {@code null}
      */

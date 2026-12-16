@@ -3,3 +3,6 @@ trainfyre:
     jwt:
       private-key: classpath:jwt/test-private.pem
       public-key: classpath:jwt/test-public.pem
+  statistics:
+    cycle:
+      enabled: false

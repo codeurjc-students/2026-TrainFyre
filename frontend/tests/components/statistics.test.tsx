@@ -573,6 +573,15 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
     })
 
+    it('la barra fija dice que está cargando mientras no llega el mapa', () => {
+        viewport(NARROW)
+        provide({ noDetail: true })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        expect(screen.getByRole('button', { name: /Ahora: Cargando…, febrero de 2026/ })).toBeInTheDocument()
+    })
+
     it('en el móvil responde en dos cifras y guarda el resto tras «Más datos»', async () => {
         viewport(NARROW)
         provide()
@@ -614,6 +623,20 @@ describe('Página de estadísticas', () => {
         await user.click(when)
 
         expect(screen.queryByRole('list', { name: 'Incidencias por hora de inicio' })).not.toBeInTheDocument()
+    })
+
+    it('en el móvil, al llegar el mapa la sección de cuándo empiezan vuelve a cerrarse y se abre la de líneas', () => {
+        viewport(NARROW)
+        provide({ noDetail: true })
+        const { rerender } = render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByRole('button', { name: /¿Cuándo empiezan?/ })).toHaveAttribute('aria-expanded', 'true')
+
+        provide()
+        rerender(<Statistics />)
+
+        expect(screen.getByRole('button', { name: /¿Cuándo empiezan?/ })).toHaveAttribute('aria-expanded', 'false')
+        expect(screen.getByRole('button', { name: /¿Qué líneas fallan más?/ })).toHaveAttribute('aria-expanded', 'true')
     })
 
     it('en el móvil, al mirar una línea abre «¿Cuándo empiezan?» y no ofrece el ranking', () => {
@@ -737,6 +760,119 @@ describe('Página de estadísticas', () => {
 
         const items = within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')
         expect(items.map(item => item.getAttribute('data-tip'))).toEqual(['00:00: 1', '01:00: sin datos', '02:00: 3'])
+    })
+
+    it.each([
+        ['en escritorio', []],
+        ['en el móvil', [NARROW]],
+    ])('al mirar una línea ofrece volver a todo el mapa %s', async (_name, queries) => {
+        viewport(...queries)
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
+
+        await user.click(screen.getByRole('button', { name: 'Ver todo el mapa' }))
+
+        expect(screen.queryByRole('button', { name: 'Ver todo el mapa' })).not.toBeInTheDocument()
+        expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
+    })
+
+    it('no ofrece volver a todo el mapa cuando ya se mira el mapa', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.queryByRole('button', { name: 'Ver todo el mapa' })).not.toBeInTheDocument()
+    })
+
+    describe('cuando un toque cambia el resumen desde abajo', () => {
+        const scroll = vi.fn()
+        let rect: ReturnType<typeof vi.spyOn>
+
+        function aboveTheScreen(top: number) {
+            rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect)
+        }
+
+        beforeEach(() => {
+            scroll.mockReset()
+            Element.prototype.scrollIntoView = scroll
+        })
+
+        afterEach(() => {
+            rect?.mockRestore()
+            delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+        })
+
+        it('lleva la vista al resumen al abrir una línea si el resumen queda por encima', async () => {
+            viewport(NARROW)
+            provide({ lines: [statistic({ lineId: 2 }, { incidenceCount: 4, affectedSeconds: 7200 })] })
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas' })
+            aboveTheScreen(-50)
+
+            await user.click(screen.getByRole('button', { name: 'Ver las estadísticas de la línea L2' }))
+
+            expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+        })
+
+        it('lleva la vista al resumen al elegir un periodo de la evolución', async () => {
+            provide()
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+            aboveTheScreen(-50)
+
+            await user.click(within(screen.getByRole('list', { name: 'Incidencias por periodo' })).getByRole('button', { name: /enero de 2026: 3/ }))
+
+            expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+        })
+
+        it('en el móvil, elegir un periodo de la evolución lo abre y lleva la vista al resumen', async () => {
+            viewport(NARROW)
+            provide()
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas' })
+            await user.click(screen.getByRole('button', { name: /¿Cómo ha ido hasta ahora?/ }))
+            aboveTheScreen(-50)
+
+            await user.click(within(screen.getByRole('list', { name: 'Incidencias por periodo' })).getByRole('button', { name: /enero de 2026: 3/ }))
+
+            expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+            expect(scroll).toHaveBeenCalledWith({ block: 'start' })
+        })
+
+        it('no se mueve si el resumen ya se ve', async () => {
+            provide()
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+            aboveTheScreen(0)
+
+            await user.click(within(screen.getByRole('list', { name: 'Incidencias por periodo' })).getByRole('button', { name: /enero de 2026: 3/ }))
+
+            expect(scroll).not.toHaveBeenCalled()
+        })
+
+        it('no se mueve por cambios que no piden verlo, como cambiar de pestaña', async () => {
+            provide()
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas' })
+            aboveTheScreen(-50)
+
+            await user.click(screen.getByRole('tab', { name: 'Evolución' }))
+
+            expect(scroll).not.toHaveBeenCalled()
+        })
+
+        it('no falla en un navegador sin desplazamiento suave', async () => {
+            delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+            provide()
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+            aboveTheScreen(-50)
+
+            await user.click(within(screen.getByRole('list', { name: 'Incidencias por periodo' })).getByRole('button', { name: /enero de 2026: 3/ }))
+
+            expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+        })
     })
 
     it('titula como sin incidencias un periodo limpio y no compara', () => {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { averageOf, formatSeconds, formatSecondsShort, periodLabel, shortPeriodLabel } from '../../model'
+import { ChoiceSwitch } from './ChoiceSwitch'
 import { ColumnChart } from './ColumnChart'
 import { Frame } from './Frame'
 import styles from './Evolution.module.css'
@@ -53,15 +54,7 @@ export function Evolution({ series, granularity, selected, onSelect, bare }: Evo
 
     return (
         <Frame title="Evolución" bare={bare}>
-            <fieldset className={styles.choice}>
-                <legend className="sr-only">Qué se mide</legend>
-                {METRICS.map(option => (
-                    <label key={option.value} className={styles.option}>
-                        <input type="radio" name="evolucion" checked={metric === option.value} onChange={() => setMetric(option.value)} />
-                        {option.label}
-                    </label>
-                ))}
-            </fieldset>
+            <ChoiceSwitch label="Qué se mide" name="evolucion" options={METRICS} value={metric} onChange={setMetric} />
             <ColumnChart
                 label={metric === 'incidences' ? 'Incidencias por periodo' : 'Tiempo afectado por periodo'}
                 columns={columns}

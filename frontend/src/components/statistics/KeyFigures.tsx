@@ -1,5 +1,4 @@
-import { useId, useState } from 'react'
-
+import { useDisclosure } from '../../hooks/useDisclosure'
 import { compareMetrics, describeChange, formatSeconds, periodReference, shiftPeriod } from '../../model'
 import { Chevron } from './Chevron'
 import styles from './KeyFigures.module.css'
@@ -81,16 +80,15 @@ function FigureList({ figures, previous, reference }: FigureListProps) {
 
 /** «Más datos»: lo que no hace falta para saber cómo fue, con la explicación de cada cifra. */
 function MoreData({ figures, previous, reference, children }: FigureListProps & { readonly children?: ReactNode }) {
-    const [open, setOpen] = useState(false)
-    const panel = useId()
+    const { open, panelId, toggle } = useDisclosure()
 
     return (
         <div className={styles.more}>
-            <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
+            <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={panelId} onClick={toggle}>
                 Más datos
                 <Chevron direction={open ? 'up' : 'down'} />
             </button>
-            <div id={panel} className={styles.moreBody} hidden={!open}>
+            <div id={panelId} className={styles.moreBody} hidden={!open}>
                 {open && (
                     <>
                         <FigureList figures={figures} previous={previous} reference={reference} />

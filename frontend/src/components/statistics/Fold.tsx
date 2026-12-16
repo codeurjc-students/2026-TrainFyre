@@ -1,5 +1,4 @@
-import { useId, useState } from 'react'
-
+import { useDisclosure } from '../../hooks/useDisclosure'
 import { Chevron } from './Chevron'
 import styles from './Fold.module.css'
 
@@ -16,13 +15,12 @@ interface FoldProps {
 
 /** Una sección que se pliega: el contenido solo se monta (y pide sus datos) cuando se abre. */
 export function Fold({ title, hint, defaultOpen = false, children }: FoldProps) {
-    const [open, setOpen] = useState(defaultOpen)
-    const panel = useId()
+    const { open, panelId, toggle } = useDisclosure(defaultOpen)
 
     return (
         <section className={styles.fold}>
             <h2 className={styles.title}>
-                <button type="button" className={styles.header} aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
+                <button type="button" className={styles.header} aria-expanded={open} aria-controls={panelId} onClick={toggle}>
                     <span className={styles.text}>
                         <span className={styles.name}>{title}</span>
                         {hint && <span className={styles.hint}>{hint}</span>}
@@ -30,7 +28,7 @@ export function Fold({ title, hint, defaultOpen = false, children }: FoldProps) 
                     <Chevron direction={open ? 'up' : 'down'} />
                 </button>
             </h2>
-            <div id={panel} className={styles.panel} hidden={!open}>
+            <div id={panelId} className={styles.panel} hidden={!open}>
                 {open && children}
             </div>
         </section>

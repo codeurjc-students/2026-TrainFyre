@@ -316,12 +316,12 @@
       "css": ".ds-br{display:grid;gap:12px;margin:0;padding:0;list-style:none;width:340px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-br li{display:grid;grid-template-columns:8.5rem 1fr 2.5rem;align-items:center;gap:12px;min-height:44px}.ds-br-n{font-size:.9375rem;font-weight:700}.ds-br-badge{display:inline-flex;padding:4px 12px;border-radius:999px;background:#ffd400;border:2px solid #ffd400;font:700 .8125rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-br-t{display:block;height:1rem;border-bottom:2px solid #12263a}.ds-br-b{display:block;height:100%;background:#004b8d;border-radius:0 2px 2px 0}.ds-br-c{font:800 1.25rem/1 'Overpass Variable',sans-serif;text-align:right}"
     },
     {
-      "name": "Verdict Sentence",
+      "name": "Verdict Headline and Figures",
       "kind": "custom",
       "refersTo": "body",
-      "description": "The period in one Overpass sentence with bold inline figures, then the comparison in words.",
-      "html": "<div class=\"ds-vs\"><p class=\"ds-vs-s\">En octubre de 2026, Metro Norte sumó <strong>12 incidencias</strong>, con <strong>4 h</strong> de servicio afectado.</p><p class=\"ds-vs-c\">Frente a septiembre: 3 incidencias más y 1 h más de servicio afectado.</p></div>",
-      "css": ".ds-vs{display:grid;gap:12px;max-width:46rem;color:#12263a}.ds-vs-s{margin:0;font:600 1.5625rem/1.35 'Overpass Variable',sans-serif;text-wrap:balance}.ds-vs-s strong{font-weight:800}.ds-vs-c{margin:0;font:700 1.25rem/1.35 'Overpass Variable',sans-serif}"
+      "description": "The headline says what is compared (less or more affected time, or fewer or more incidences, than the period before), a bordered row of key figures gives each value with its change in words, and the one-sentence verdict follows at body size.",
+      "html": "<div class=\"ds-vs\"><p class=\"ds-vs-h\">Menos tiempo afectado que septiembre de 2026</p><dl class=\"ds-vs-f\"><div><dt>Incidencias</dt><dd>12</dd><dd class=\"ds-vs-c\">3 más que septiembre de 2026</dd></div><div><dt>Tiempo afectado</dt><dd>4 h</dd><dd class=\"ds-vs-c\">1 h menos que septiembre de 2026</dd></div></dl><p class=\"ds-vs-s\">En octubre de 2026, Metro Norte sumó <strong>12 incidencias</strong>, con <strong>4 h</strong> de servicio afectado.</p></div>",
+      "css": ".ds-vs{display:grid;gap:12px;max-width:46rem;color:#12263a}.ds-vs-h{margin:0;font:800 2.441rem/1.1 'Overpass Variable',sans-serif;text-wrap:balance}.ds-vs-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:0;background:#d5dce4;border:2px solid #12263a;border-radius:14px;overflow:hidden}.ds-vs-f>div{display:grid;gap:4px;padding:16px 24px;background:#fff}.ds-vs-f dt{color:#46586a;font:700 .875rem/1.3 'Atkinson Hyperlegible Next Variable',sans-serif}.ds-vs-f dd{margin:0;font:800 1.953rem/1.1 'Overpass Variable',sans-serif}.ds-vs-f dd.ds-vs-c{font:400 .875rem/1.3 'Atkinson Hyperlegible Next Variable',sans-serif}.ds-vs-s{margin:0;font:400 1rem/1.5 'Atkinson Hyperlegible Next Variable',sans-serif}.ds-vs-s strong{font-weight:800}"
     },
     {
       "name": "Segmented Switch and Period Stepper",

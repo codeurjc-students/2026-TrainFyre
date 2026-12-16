@@ -1,5 +1,4 @@
-import { useId, useState } from 'react'
-
+import { useDisclosure } from '../../hooks/useDisclosure'
 import { Button } from '../ui/Button'
 import { Chevron } from './Chevron'
 import styles from './ContextBar.module.css'
@@ -22,8 +21,7 @@ interface ContextBarProps {
  * controles. Así, mire donde mire en la página, se sabe qué es y se puede cambiar sin volver arriba.
  */
 export function ContextBar({ subject, period, canNext, onStep, children }: ContextBarProps) {
-    const [open, setOpen] = useState(false)
-    const panel = useId()
+    const { open, panelId, toggle, close } = useDisclosure()
 
     return (
         <div className={styles.bar}>
@@ -31,7 +29,7 @@ export function ContextBar({ subject, period, canNext, onStep, children }: Conte
                 <button type="button" className={styles.step} aria-label="Periodo anterior" onClick={() => onStep(-1)}>
                     <Chevron direction="left" />
                 </button>
-                <button type="button" className={styles.context} aria-expanded={open} aria-controls={panel} aria-label={`Cambiar mapa, línea o periodo. Ahora: ${subject}, ${period}`} onClick={() => setOpen(value => !value)}>
+                <button type="button" className={styles.context} aria-expanded={open} aria-controls={panelId} aria-label={`Cambiar mapa, línea o periodo. Ahora: ${subject}, ${period}`} onClick={toggle}>
                     <span className={styles.text}>
                         <span className={styles.subject}>{subject}</span>
                         <output className={styles.period}>{period}</output>
@@ -42,11 +40,11 @@ export function ContextBar({ subject, period, canNext, onStep, children }: Conte
                     <Chevron direction="right" />
                 </button>
             </div>
-            <div id={panel} className={styles.panel} hidden={!open}>
+            <div id={panelId} className={styles.panel} hidden={!open}>
                 {open && (
                     <>
                         {children}
-                        <Button onClick={() => setOpen(false)}>Ver las estadísticas</Button>
+                        <Button onClick={close}>Ver las estadísticas</Button>
                     </>
                 )}
             </div>

@@ -16,6 +16,7 @@ import { MIN_DATE, StatisticsControls } from '../components/statistics/Statistic
 import { TabPanel, Tabs } from '../components/statistics/Tabs'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useReveal } from '../hooks/useReveal'
 import { useLineStatistics, useStatistic, useStatisticSeries } from '../hooks/useStatistics'
 import {
     granularities,
@@ -80,10 +81,22 @@ function validDate(value: string | null): string | undefined {
     return value && ISO_DATE.test(value) && value >= MIN_DATE && !Number.isNaN(Date.parse(value)) ? value : undefined
 }
 
-function Summary({ statistic, subject, previous, compact }: { readonly statistic: Statistic, readonly subject: string, readonly previous: Statistic | null | undefined, readonly compact: boolean }) {
+interface SummaryProps {
+    readonly statistic: Statistic
+    readonly subject: string
+    readonly previous: Statistic | null | undefined
+    readonly compact: boolean
+    /** Si se mira una línea, cómo volver a todo el mapa. */
+    readonly onAll?: () => void
+    /** La referencia que lleva la vista hasta el resumen cuando un toque lo cambia desde abajo. */
+    readonly attach: (element: HTMLElement | null) => void
+}
+
+function Summary({ statistic, subject, previous, compact, onAll, attach }: SummaryProps) {
     return (
-        <section aria-labelledby="statistics-summary" className={styles.summary}>
+        <section ref={attach} aria-labelledby="statistics-summary" className={styles.summary}>
             <h2 id="statistics-summary" className="sr-only">Resumen de {periodLabel(statistic.granularity, statistic.periodStart)}</h2>
+            {onAll && <Button compact onClick={onAll}>Ver todo el mapa</Button>}
             <StatisticVerdict subject={subject} statistic={statistic} previous={previous} compact={compact} />
         </section>
     )
@@ -193,7 +206,14 @@ function Ranking({ query, lines, onOpen, bare }: RankingProps) {
     return <LineRanking statistics={ranking.data} lines={lines} onOpen={onOpen} bare={bare} />
 }
 
-type Change = (updates: Record<string, string | undefined>, replace?: boolean) => void
+interface ChangeOptions {
+    /** Sustituye la entrada del historial en lugar de añadir otra. */
+    readonly replace?: boolean
+    /** Lleva la vista al resumen cuando llegue lo nuevo, si ha quedado por encima. */
+    readonly reveal?: boolean
+}
+
+type Change = (updates: Record<string, string | undefined>, options?: ChangeOptions) => void
 
 /** Lo que dice la dirección de la página: tamaño y día del periodo, mapa y línea, con valores por defecto sensatos. */
 function useView() {
@@ -204,7 +224,11 @@ function useView() {
     const start = periodStartOf(granularity, validDate(params.get('fecha')) ?? lastClosedPeriod(granularity, today))
     const mapParam = params.get('mapa')
 
-    const change: Change = (updates, replace = false) => {
+    const reveal = useReveal()
+
+    const change: Change = (updates, { replace = false, reveal: wantsReveal = false } = {}) => {
+        if (wantsReveal) reveal.request()
+
         const next = new URLSearchParams(params)
 
         for (const [key, value] of Object.entries(updates)) {
@@ -223,6 +247,7 @@ function useView() {
         mapId: mapParam && isUuid(mapParam) ? mapParam : undefined,
         lineParam: Number(params.get('linea')),
         change,
+        attach: reveal.attach,
     }
 }
 
@@ -236,12 +261,13 @@ interface ContentProps {
     /** Una pantalla estrecha: resumen corto y secciones plegables en lugar de pestañas. */
     readonly narrow: boolean
     readonly change: Change
+    readonly attach: (element: HTMLElement | null) => void
     /** El listado de mapas: mientras carga no se sabe si hay alguno, y si falla ya lo dicen los controles. */
     readonly catalog: { readonly loading: boolean, readonly error: string }
 }
 
 /** Lo que se ve bajo los controles: la estadística del periodo y, si la hay, su evolución y el ranking de líneas. */
-function Content({ query, subject, line, lines, today, view, narrow, change, catalog }: ContentProps) {
+function Content({ query, subject, line, lines, today, view, narrow, change, attach, catalog }: ContentProps) {
     const current = useStatistic(query)
     const previous = useStatistic(query && { ...query, date: shiftPeriod(query.granularity, query.date, -1) })
 
@@ -271,6 +297,7 @@ function Content({ query, subject, line, lines, today, view, narrow, change, cat
             view={view}
             narrow={narrow}
             change={change}
+            attach={attach}
         />
     )
 }
@@ -285,31 +312,33 @@ interface LoadedProps {
     readonly view: View
     readonly narrow: boolean
     readonly change: Change
+    readonly attach: (element: HTMLElement | null) => void
 }
 
 /** En una pantalla estrecha: la respuesta y, debajo, secciones con forma de pregunta que se despliegan. */
-function Sections({ query, statistic, previous, subject, line, lines, change }: Omit<LoadedProps, 'view' | 'narrow'>) {
+function Sections({ query, statistic, previous, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
     const { metrics } = statistic
     const showRanking = !line && Boolean(lines)
 
     return (
         <>
-            <Summary statistic={statistic} subject={subject} previous={previous} compact />
+            <Summary statistic={statistic} subject={subject} previous={previous} compact onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
                 {showRanking && lines && (
                     <Fold title="¿Qué líneas fallan más?" hint="Ordenadas por tiempo afectado" defaultOpen>
-                        <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} bare />
+                        <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
                     </Fold>
                 )}
-                <Fold title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!showRanking}>
+                {/* La clave hace que, al saberse si es un mapa o una línea, la sección vuelva a su estado por defecto en lugar de heredar el de antes. */}
+                <Fold key={showRanking ? 'map' : 'line'} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!showRanking}>
                     <When metrics={metrics} />
                 </Fold>
                 <Fold title="¿Por qué ocurren?" hint={whySummary(metrics)}>
                     <Why metrics={metrics} hasLine={Boolean(line)} limit={NARROW_ROWS} />
                 </Fold>
                 <Fold title="¿Cómo ha ido hasta ahora?" hint="Los últimos periodos">
-                    <Trend query={query} onSelect={date => change({ fecha: date })} bare />
+                    <Trend query={query} onSelect={date => change({ fecha: date }, { reveal: true })} bare />
                 </Fold>
             </div>
         </>
@@ -317,25 +346,25 @@ function Sections({ query, statistic, previous, subject, line, lines, change }: 
 }
 
 /** La estadística del periodo con su resumen y, bajo él, la vista elegida: el detalle, la evolución o el ranking de líneas. */
-function Loaded({ query, statistic, previous, subject, line, lines, view, narrow, change }: LoadedProps) {
+function Loaded({ query, statistic, previous, subject, line, lines, view, narrow, change, attach }: LoadedProps) {
     const showRanking = !line && Boolean(lines)
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
         .filter(id => id !== 'lineas' || showRanking)
         .map(id => ({ id, label: VIEWS[id] }))
     const selected = tabs.some(tab => tab.id === view) ? view : DEFAULT_VIEW
 
-    if (narrow) return <Sections query={query} statistic={statistic} previous={previous} subject={subject} line={line} lines={lines} change={change} />
+    if (narrow) return <Sections query={query} statistic={statistic} previous={previous} subject={subject} line={line} lines={lines} change={change} attach={attach} />
 
     return (
         <>
-            <Summary statistic={statistic} subject={subject} previous={previous} compact={false} />
+            <Summary statistic={statistic} subject={subject} previous={previous} compact={false} onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
-                <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, true)} />
+                <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, { replace: true })} />
                 <TabPanel tab={selected} className={shared.stack}>
                     {selected === 'detalle' && <Detail statistic={statistic} hasLine={Boolean(line)} />}
-                    {selected === 'evolucion' && <Trend query={query} onSelect={date => change({ fecha: date })} />}
-                    {selected === 'lineas' && lines && <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} />}
+                    {selected === 'evolucion' && <Trend query={query} onSelect={date => change({ fecha: date }, { reveal: true })} />}
+                    {selected === 'lineas' && lines && <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
                 </TabPanel>
             </div>
         </>
@@ -343,7 +372,7 @@ function Loaded({ query, statistic, previous, subject, line, lines, view, narrow
 }
 
 export function Statistics() {
-    const { today, granularity, start, view, mapId: chosenMap, lineParam, change } = useView()
+    const { today, granularity, start, view, mapId: chosenMap, lineParam, change, attach } = useView()
     const catalog = useMapSummaries()
     const mapId = chosenMap ?? catalog.data?.[0]?.id
     const detail = useMap(mapId)
@@ -372,7 +401,7 @@ export function Statistics() {
             stepper={!narrow}
             date={start}
             maxDate={today}
-            onDate={date => change({ fecha: periodStartOf(granularity, date) }, true)}
+            onDate={date => change({ fecha: periodStartOf(granularity, date) }, { replace: true })}
         />
     )
 
@@ -387,7 +416,7 @@ export function Statistics() {
             ) : controls}
 
             <div className={shared.stack}>
-                <Content query={query} subject={subject} line={line} lines={lines} today={today} view={view} narrow={narrow} change={change} catalog={catalog} />
+                <Content query={query} subject={subject} line={line} lines={lines} today={today} view={view} narrow={narrow} change={change} attach={attach} catalog={catalog} />
             </div>
         </>
     )

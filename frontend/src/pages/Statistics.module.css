@@ -1,4 +1,5 @@
-.summary { margin-bottom: var(--space-2); }
+.summary { display: grid; justify-items: start; gap: var(--space-3); margin-bottom: var(--space-2); scroll-margin-top: 5rem; }
+.summary > :not(button) { justify-self: stretch; }
 
 .pair {
     display: grid;

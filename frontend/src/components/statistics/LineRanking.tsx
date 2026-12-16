@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { formatSeconds, rankLines, routeName } from '../../model'
 import { LinePlate } from '../LineChoice'
 import { Button } from '../ui/Button'
+import { ChoiceSwitch } from './ChoiceSwitch'
 import { Frame } from './Frame'
 import styles from './LineRanking.module.css'
 
@@ -50,15 +51,7 @@ export function LineRanking({ statistics, lines, onOpen, bare }: LineRankingProp
                 <p className={styles.quiet}>Ninguna línea tuvo incidencias en este periodo.</p>
             ) : (
                 <>
-                    <fieldset className={styles.choice}>
-                        <legend className="sr-only">Ordenar por</legend>
-                        {ORDERS.map(option => (
-                            <label key={option.value} className={styles.option}>
-                                <input type="radio" name="ranking" checked={order === option.value} onChange={() => setOrder(option.value)} />
-                                {option.label}
-                            </label>
-                        ))}
-                    </fieldset>
+                    <ChoiceSwitch label="Ordenar por" name="ranking" options={ORDERS} value={order} onChange={setOrder} />
 
                     <ol className={styles.rows} aria-label={`Líneas ordenadas por ${order === 'affected' ? 'tiempo afectado' : 'incidencias'}`}>
                         {shown.map(({ statistic, line }) => (

@@ -58,6 +58,8 @@ test.describe('en el móvil', () => {
         await expect(bar).toBeVisible()
         await expect(page.getByRole('tab')).toHaveCount(0)
 
+        // El ranking de la sección abierta carga solo: se espera a que acabe para que nada se desplace bajo el dedo.
+        await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
         await page.getByRole('button', { name: /¿Cuándo empiezan\?/ }).tap()
         await expect(page.getByRole('list', { name: 'Incidencias por hora de inicio' })).toBeVisible()
 

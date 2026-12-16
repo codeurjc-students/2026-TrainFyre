@@ -40,6 +40,27 @@ function intendedMap(results: readonly TransportMapSummary[], query: string | un
     return results.find(map => normalizeText(map.name) === typed) ?? (results.length === 1 ? results[0] : undefined)
 }
 
+/**
+ * Lo que el usuario escribió sobre el nombre mostrado, sin ese nombre: «Metro de Madrid» más una «c» al final
+ * da «c»; borrar una letra da vacío. Así lo primero que se escribe sustituye al mapa elegido sin tener que
+ * seleccionar el texto antes.
+ */
+function typedOver(shown: string, next: string): string {
+    let start = 0
+
+    while (start < shown.length && start < next.length && shown[start] === next[start]) start++
+
+    let shownEnd = shown.length
+    let nextEnd = next.length
+
+    while (shownEnd > start && nextEnd > start && shown[shownEnd - 1] === next[nextEnd - 1]) {
+        shownEnd--
+        nextEnd--
+    }
+
+    return next.slice(start, nextEnd)
+}
+
 interface ResultsProps {
     readonly label: string
     readonly listId: string
@@ -213,9 +234,10 @@ export function MapSearch({
                     // Un clic reabre la lista aunque el campo ya tuviera el foco (p. ej. tras elegir un mapa).
                     onClick={() => setOpen(true)}
                     // Tabular hasta el campo no abre la lista: se abre con un clic, al escribir o con la flecha.
-                    onFocus={event => event.target.select()}
+                    // Enfocar o pulsar no selecciona el texto (en el móvil sacaba la barra de selección sobre un
+                    // campo que es, ante todo, un selector): lo primero que se escribe sustituye al mapa mostrado.
                     onChange={event => {
-                        const value = event.target.value
+                        const value = query === undefined && selected ? typedOver(selected.name, event.target.value) : event.target.value
 
                         setQuery(value)
                         setOpen(true)

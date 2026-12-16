@@ -24,6 +24,8 @@ const BASE_SECURITY_HEADERS = {
  * es válido como cabecera HTTP, no en una etiqueta <meta>.
  */
 function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean): string {
+    // A same-origin path such as /api/v2 is already covered by 'self'.
+    const apiSource = apiBaseUrl.startsWith('/') ? '' : ` ${new URL(apiBaseUrl).origin}`
     const directives = [
         "default-src 'self'",
         "script-src 'self'",
@@ -33,7 +35,7 @@ function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean):
         "worker-src 'self' blob:",
         "child-src 'self' blob:",
         "font-src 'self' data:",
-        `connect-src 'self' ${new URL(apiBaseUrl).origin}`,
+        `connect-src 'self'${apiSource}`,
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

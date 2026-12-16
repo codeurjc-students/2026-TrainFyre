@@ -141,6 +141,31 @@ components:
     rounded: "{rounded.control}"
     height: "44px"
     padding: "8px 12px"
+  chart-column:
+    backgroundColor: "{colors.signal}"
+    height: "200px"
+  chart-column-hover:
+    backgroundColor: "{colors.signal-deep}"
+  chart-column-selected:
+    backgroundColor: "{colors.ink}"
+  breakdown-bar:
+    backgroundColor: "{colors.signal}"
+    height: "16px"
+  segmented-option:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "0 16px"
+  segmented-option-checked:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+  choice-chip-checked:
+    backgroundColor: "{colors.surface-quiet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "0 16px"
 ---
 
 # Design System: TrainFyre
@@ -175,6 +200,20 @@ Rules:
 - The Compact Single Line Rule. An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with "Ver incidencia" and "Ver en el mapa"; it takes about half the height of the long panel.
 - The Phone Opens The Map Rule. Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and "Ver en el mapa" on any panel unfolds it and scrolls to it.
 - The Typed Name Rule. Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.
+- The Verdict Sentence Rule. The statistics page opens with one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) that carries the figures inline in Overpass 800 ("sumó 12 incidencias, con 4 h de servicio afectado"); the change against the previous period is a second sentence in words, Overpass 700 at 1.25rem ("Frente a ...: ... y ... de servicio afectado", or "Igual que ..."), never a delta badge or arrow.
+- The No Hero Number Rule. A figure is never a big stat tile or a lone giant number; it lives inside the verdict sentence, on a column, or at the end of a row.
+- The Flat Columns Rule. A chart is flat columns on a 2px ink baseline: signal blue (#004b8d) bars with a 2px top radius, no gridlines, no frame, 12.5rem tall, a column with a value keeps at least 3% height and a zero column draws no bar. Hover devices darken a selectable column to signal-deep.
+- The Written Value Rule. Height is never the only carrier of a number: the value is written in Overpass 800 above the column (every column on the few-column charts such as weekdays and the incidences evolution, otherwise only the peak and the selected one) and the same list repeats for screen readers.
+- The Selected Column Rule. The chosen period is a darker bar (ink), a 6px baseline and a bold underlined axis label, so it is found without colour.
+- The Dashed Gap Rule. A period with no statistics is a short dashed column (2px dashed #98a6b5, 0.75rem), never a zero bar: absence of data is not zero incidents. The chart's hint says so in words.
+- The Chart Is A List Rule. Every chart is an ordered list with an aria-label; each column carries a screen-reader line "label: value" or "label: sin datos", and the drawn column is aria-hidden. Breakdowns are lists of rows with the name and number visible.
+- The Short Axis Rule. Axis labels and values on charts are short: every third hour (0, 3, 6, ...), three-letter weekdays, short period labels, and durations in their short form; at 26rem or less the time chart writes only the peak and the selected value.
+- The Breakdown Row Rule. A breakdown row is the name (the severity badge for severity, so mark and word stay), a flat signal-blue bar (1rem, 2px ink baseline) proportional to the largest row, and the count in Overpass 800 at 1.25rem; rows at zero are left out, and below 30rem the bar drops under the name. The bar measures count, not severity: blue here is never a severity signal.
+- The Each Day Rule. An incidence that lasts several days is counted on each day it occupies in week, month and year periods, and says so in a note; the by-hour and by-weekday charts count only incidences with a duration, on the day and hour they start.
+- The Segmented Switch Rule. A choice among few sizes of the same thing (Día, Semana, Mes, Año) is one 2px ink bordered switch with 10px outer corners, 44px cells divided by 2px ink rules; the checked cell is solid ink with white text (the focus ring turns yellow on it), and on a phone it fills the row.
+- The Period Stepper Rule. Moving through time is "Anterior" and "Siguiente" buttons around the period written in Overpass 800 at 1.25rem; "Siguiente" is disabled past the last closed period, and below 22rem the written period goes above the buttons.
+- The Choice Chip Rule. A choice between metrics or orders is a row of 44px radio chips with a 2px #66788a border; the checked one has an ink border, a quiet fill and bold text. It is a different thing from the segmented switch: chips pick what is measured, the switch picks the period.
+- The Ranking Row Rule. Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact "Ver" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone the plate row takes the full width and the figures wrap under it.
 Don't:
 - Don't use shadows.
 - Don't use orange, or colour alone, for status.
@@ -188,6 +227,8 @@ Don't:
 - Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark.
 - Don't use the text face for line codes or headings.
 - Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.
+- Don't show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.
+- Don't draw a missing period as a zero column, and don't use a table for the ranking of lines.
 Do:
 - Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
 - Do keep orange to the brand flame.
@@ -199,5 +240,6 @@ Do:
 - Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
 - Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
 - Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
+- Do write a period's verdict as a sentence with its figures inside and its comparison in words, and give every chart a list equivalent for screen readers.
 - Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
 Full: .impeccable/design-full.md (read a section when you need its detail)

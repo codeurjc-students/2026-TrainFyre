@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T08:31:43.685Z",
+  "generatedAt": "2026-12-16T14:58:55.090Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -298,6 +298,46 @@
       "description": "44px swatch with Overpass \"Aa\" on the colour pair; the chosen one carries a 3px ink outline.",
       "html": "<div class=\"ds-cp\"><button style=\"background:#004B8D;color:#fff\" aria-pressed=\"true\">Aa</button><button style=\"background:#C8102E;color:#fff\" aria-pressed=\"false\">Aa</button><button style=\"background:#FFD400;color:#121212\" aria-pressed=\"false\">Aa</button></div>",
       "css": ".ds-cp{display:flex;gap:8px}.ds-cp button{min-width:44px;min-height:44px;font-family:\"Overpass Variable\",sans-serif;font-weight:800;border:1px solid #d5dce4;border-radius:10px;cursor:pointer}.ds-cp button[aria-pressed=\"true\"]{outline:3px solid #12263a;outline-offset:2px}.ds-cp button:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Column Chart",
+      "kind": "custom",
+      "refersTo": "chart-column",
+      "description": "Flat signal-blue columns on a 2px ink baseline with the value written above; the selected column is ink with a 6px baseline and a bold underlined label; a period without data is a dashed stub.",
+      "html": "<ol class=\"ds-cc\"><li><span class=\"ds-cc-v\"></span><span class=\"ds-cc-t\"><span class=\"ds-cc-b\" style=\"height:40%\"></span></span><span class=\"ds-cc-a\">ago</span></li><li><span class=\"ds-cc-v\">5</span><span class=\"ds-cc-t\"><span class=\"ds-cc-b\" style=\"height:100%\"></span></span><span class=\"ds-cc-a\">sep</span></li><li class=\"ds-cc-sel\"><span class=\"ds-cc-v\">3</span><span class=\"ds-cc-t\"><span class=\"ds-cc-b\" style=\"height:60%\"></span></span><span class=\"ds-cc-a\">oct</span></li><li><span class=\"ds-cc-v\"></span><span class=\"ds-cc-t\"><span class=\"ds-cc-m\"></span></span><span class=\"ds-cc-a\">nov</span></li></ol>",
+      "css": ".ds-cc{display:grid;grid-template-columns:repeat(4,1fr);height:200px;width:320px;margin:0;padding:0;list-style:none;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-cc li{display:flex;flex-direction:column;text-align:center}.ds-cc-v{min-height:1.4rem;font:800 .8125rem/1.4rem 'Overpass Variable',sans-serif}.ds-cc-t{flex:1;display:flex;align-items:flex-end;padding:0 1px;border-bottom:2px solid #12263a}.ds-cc-b{display:block;width:100%;background:#004b8d;border-radius:2px 2px 0 0}.ds-cc-a{padding-top:4px;min-height:1.4rem;color:#46586a;font-size:.8125rem;line-height:1.2}.ds-cc-sel .ds-cc-b{background:#12263a}.ds-cc-sel .ds-cc-t{border-bottom-width:6px}.ds-cc-sel .ds-cc-a{font-weight:800;text-decoration:underline;text-underline-offset:3px;color:#12263a}.ds-cc-m{display:block;width:100%;height:.75rem;border:2px dashed #98a6b5;border-bottom:0}"
+    },
+    {
+      "name": "Breakdown Row",
+      "kind": "custom",
+      "refersTo": "breakdown-bar",
+      "description": "Name (the severity badge for severity), flat signal-blue bar on an ink baseline, and the count in Overpass 800.",
+      "html": "<ul class=\"ds-br\"><li><span class=\"ds-br-n\"><span class=\"ds-br-badge\">Moderada</span></span><span class=\"ds-br-t\"><span class=\"ds-br-b\" style=\"width:100%\"></span></span><span class=\"ds-br-c\">8</span></li><li><span class=\"ds-br-n\">Avería técnica</span><span class=\"ds-br-t\"><span class=\"ds-br-b\" style=\"width:50%\"></span></span><span class=\"ds-br-c\">4</span></li></ul>",
+      "css": ".ds-br{display:grid;gap:12px;margin:0;padding:0;list-style:none;width:340px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-br li{display:grid;grid-template-columns:8.5rem 1fr 2.5rem;align-items:center;gap:12px;min-height:44px}.ds-br-n{font-size:.9375rem;font-weight:700}.ds-br-badge{display:inline-flex;padding:4px 12px;border-radius:999px;background:#ffd400;border:2px solid #ffd400;font:700 .8125rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-br-t{display:block;height:1rem;border-bottom:2px solid #12263a}.ds-br-b{display:block;height:100%;background:#004b8d;border-radius:0 2px 2px 0}.ds-br-c{font:800 1.25rem/1 'Overpass Variable',sans-serif;text-align:right}"
+    },
+    {
+      "name": "Verdict Sentence",
+      "kind": "custom",
+      "refersTo": "body",
+      "description": "The period in one Overpass sentence with bold inline figures, then the comparison in words.",
+      "html": "<div class=\"ds-vs\"><p class=\"ds-vs-s\">En octubre de 2026, Metro Norte sumó <strong>12 incidencias</strong>, con <strong>4 h</strong> de servicio afectado.</p><p class=\"ds-vs-c\">Frente a septiembre: 3 incidencias más y 1 h más de servicio afectado.</p></div>",
+      "css": ".ds-vs{display:grid;gap:12px;max-width:46rem;color:#12263a}.ds-vs-s{margin:0;font:600 1.5625rem/1.35 'Overpass Variable',sans-serif;text-wrap:balance}.ds-vs-s strong{font-weight:800}.ds-vs-c{margin:0;font:700 1.25rem/1.35 'Overpass Variable',sans-serif}"
+    },
+    {
+      "name": "Segmented Switch and Period Stepper",
+      "kind": "custom",
+      "refersTo": "segmented-option",
+      "description": "Period size as one ink-bordered switch with a solid ink checked cell; the period written between Anterior and Siguiente.",
+      "html": "<div class=\"ds-sw\"><div class=\"ds-sw-g\"><label>Día</label><label>Semana</label><label class=\"ds-sw-on\">Mes</label><label>Año</label></div><div class=\"ds-sw-s\"><button>Anterior</button><output>octubre de 2026</output><button>Siguiente</button></div></div>",
+      "css": ".ds-sw{display:grid;gap:16px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:#12263a;width:340px}.ds-sw-g{display:inline-flex;border:2px solid #12263a;border-radius:10px;overflow:hidden}.ds-sw-g label{display:flex;align-items:center;justify-content:center;min-width:4.25rem;min-height:44px;padding:0 16px;background:#fff;font-size:.9375rem;font-weight:700;cursor:pointer}.ds-sw-g label+label{border-left:2px solid #12263a}.ds-sw-on{background:#12263a!important;color:#fff}.ds-sw-s{display:flex;align-items:center;gap:12px}.ds-sw-s output{flex:1;text-align:center;font:800 1.25rem/1.2 'Overpass Variable',sans-serif}.ds-sw-s button{min-height:44px;padding:8px 16px;background:#fff;color:#12263a;border:2px solid #12263a;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}"
+    },
+    {
+      "name": "Ranking Row",
+      "kind": "custom",
+      "refersTo": "line-plate",
+      "description": "A line's plate and route, its two figures with tabular numerals and a compact Ver button, between ink and hairline rules.",
+      "html": "<ol class=\"ds-rk\"><li><span class=\"ds-rk-l\"><span class=\"ds-rk-p\">C4</span><span>Centro - Norte</span></span><span class=\"ds-rk-f\"><span><b>5</b> incidencias</span><span><b>2 h</b> afectados</span></span><button>Ver</button></li></ol>",
+      "css": ".ds-rk{margin:0;padding:0;list-style:none;border-top:2px solid #12263a;width:360px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-rk li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:12px 0;border-bottom:1px solid #d5dce4}.ds-rk-l{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:.9375rem}.ds-rk-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border:3px solid #12263a;border-radius:8px;background:#fff;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-rk-f{display:flex;gap:16px;font-size:.9375rem;font-variant-numeric:tabular-nums}.ds-rk-f b{font:800 1.0625rem/1.2 'Overpass Variable',sans-serif}.ds-rk button{min-height:44px;padding:8px 16px;background:#fff;color:#12263a;border:2px solid #12263a;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}"
     }
   ],
   "narrative": {
@@ -310,7 +350,8 @@
       "44px minimum targets, 3:1 control borders, visible 3px focus ring.",
       "One authored motion moment, off under reduced motion.",
       "Mobile first: panels first, diagram below, bottom navigation.",
-      "The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates."
+      "The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.",
+      "Statistics are read as a sentence first, then flat columns on an ink baseline with every number written."
     ],
     "rules": [
       {
@@ -422,6 +463,76 @@
         "name": "The Marks Are Named Rule",
         "body": "The head card carries a one-row legend naming only the severity marks present now.",
         "section": "components"
+      },
+      {
+        "name": "The Verdict Sentence Rule",
+        "body": "The statistics page opens with one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) that carries the figures inline in Overpass 800 (\"sumó 12 incidencias, con 4 h de servicio afectado\"); the change against the previous period is a second sentence in words, Overpass 700 at 1.25rem (\"Frente a ...: ... y ... de servicio afectado\", or \"Igual que ...\"), never a delta badge or arrow.",
+        "section": "components"
+      },
+      {
+        "name": "The No Hero Number Rule",
+        "body": "A figure is never a big stat tile or a lone giant number; it lives inside the verdict sentence, on a column, or at the end of a row.",
+        "section": "components"
+      },
+      {
+        "name": "The Flat Columns Rule",
+        "body": "A chart is flat columns on a 2px ink baseline: signal blue (#004b8d) bars with a 2px top radius, no gridlines, no frame, 12.5rem tall, a column with a value keeps at least 3% height and a zero column draws no bar. Hover devices darken a selectable column to signal-deep.",
+        "section": "components"
+      },
+      {
+        "name": "The Written Value Rule",
+        "body": "Height is never the only carrier of a number: the value is written in Overpass 800 above the column (every column on the few-column charts such as weekdays and the incidences evolution, otherwise only the peak and the selected one) and the same list repeats for screen readers.",
+        "section": "components"
+      },
+      {
+        "name": "The Selected Column Rule",
+        "body": "The chosen period is a darker bar (ink), a 6px baseline and a bold underlined axis label, so it is found without colour.",
+        "section": "components"
+      },
+      {
+        "name": "The Dashed Gap Rule",
+        "body": "A period with no statistics is a short dashed column (2px dashed #98a6b5, 0.75rem), never a zero bar: absence of data is not zero incidents. The chart's hint says so in words.",
+        "section": "components"
+      },
+      {
+        "name": "The Chart Is A List Rule",
+        "body": "Every chart is an ordered list with an aria-label; each column carries a screen-reader line \"label: value\" or \"label: sin datos\", and the drawn column is aria-hidden. Breakdowns are lists of rows with the name and number visible.",
+        "section": "components"
+      },
+      {
+        "name": "The Short Axis Rule",
+        "body": "Axis labels and values on charts are short: every third hour (0, 3, 6, ...), three-letter weekdays, short period labels, and durations in their short form; at 26rem or less the time chart writes only the peak and the selected value.",
+        "section": "components"
+      },
+      {
+        "name": "The Breakdown Row Rule",
+        "body": "A breakdown row is the name (the severity badge for severity, so mark and word stay), a flat signal-blue bar (1rem, 2px ink baseline) proportional to the largest row, and the count in Overpass 800 at 1.25rem; rows at zero are left out, and below 30rem the bar drops under the name. The bar measures count, not severity: blue here is never a severity signal.",
+        "section": "components"
+      },
+      {
+        "name": "The Each Day Rule",
+        "body": "An incidence that lasts several days is counted on each day it occupies in week, month and year periods, and says so in a note; the by-hour and by-weekday charts count only incidences with a duration, on the day and hour they start.",
+        "section": "components"
+      },
+      {
+        "name": "The Segmented Switch Rule",
+        "body": "A choice among few sizes of the same thing (Día, Semana, Mes, Año) is one 2px ink bordered switch with 10px outer corners, 44px cells divided by 2px ink rules; the checked cell is solid ink with white text (the focus ring turns yellow on it), and on a phone it fills the row.",
+        "section": "components"
+      },
+      {
+        "name": "The Period Stepper Rule",
+        "body": "Moving through time is \"Anterior\" and \"Siguiente\" buttons around the period written in Overpass 800 at 1.25rem; \"Siguiente\" is disabled past the last closed period, and below 22rem the written period goes above the buttons.",
+        "section": "components"
+      },
+      {
+        "name": "The Choice Chip Rule",
+        "body": "A choice between metrics or orders is a row of 44px radio chips with a 2px #66788a border; the checked one has an ink border, a quiet fill and bold text. It is a different thing from the segmented switch: chips pick what is measured, the switch picks the period.",
+        "section": "components"
+      },
+      {
+        "name": "The Ranking Row Rule",
+        "body": "Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact \"Ver\" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone the plate row takes the full width and the figures wrap under it.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -436,7 +547,8 @@
       "Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.",
       "Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer \"Crear y añadir otra\" that keeps type and colours, and ask before discarding typed changes.",
       "Do put line codes in Overpass 800 on a bordered plate, also on the map.",
-      "Do highlight the whole line under the pointer and keep the chosen line ringed in ink."
+      "Do highlight the whole line under the pointer and keep the chosen line ringed in ink.",
+      "Do write a period's verdict as a sentence with its figures inside and its comparison in words, and give every chart a list equivalent for screen readers."
     ],
     "donts": [
       "Don't use shadows.",
@@ -453,7 +565,9 @@
       "Don't dock a fixed column beside the map; panels float over it and size to their content.",
       "Don't repeat one incident as many identical panels.",
       "Don't list every incident open: fold the less severe blocks.",
-      "Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark."
+      "Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark.",
+      "Don't show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.",
+      "Don't draw a missing period as a zero column, and don't use a table for the ranking of lines."
     ]
   }
 }

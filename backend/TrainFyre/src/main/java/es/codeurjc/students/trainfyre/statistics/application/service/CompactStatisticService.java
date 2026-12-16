@@ -12,6 +12,10 @@ import org.jmolecules.architecture.cqrs.CommandHandler;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Builds the statistic of a week, a month or a year from the stored statistics of its days or months, never from
+ * incidences. Days that have no statistic are skipped.
+ */
 @AllArgsConstructor
 public class CompactStatisticService implements CompactStatisticUseCase {
 

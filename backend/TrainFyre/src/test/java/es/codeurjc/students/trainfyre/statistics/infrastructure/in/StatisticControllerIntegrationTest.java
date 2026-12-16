@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
+import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
@@ -13,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -48,6 +50,18 @@ class StatisticControllerIntegrationTest {
                 .andExpect(jsonPath("$.mapId").value(MAP_ID.toString()))
                 .andExpect(jsonPath("$.periodStart").value("2026-03-01"))
                 .andExpect(jsonPath("$.metrics.incidenceCount").value(5));
+    }
+
+    @Test
+    void shouldReadTheStatisticsOfTheLinesOfAMapWithoutLoggingIn() throws Exception {
+        StatisticKey key = new StatisticKey(new LineTarget(MAP_ID, 7L), Granularity.MONTH, LocalDate.of(2026, 3, 1));
+        when(statisticPort.findAllLinesOfMap(MAP_ID, Granularity.MONTH, LocalDate.of(2026, 3, 18)))
+                .thenReturn(List.of(new Statistic(key, anIncidenceMetrics().build())));
+
+        mockMvc.perform(get(URL + "/lines").param("mapId", MAP_ID.toString()).param("granularity", "MONTH").param("date", "2026-03-18"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lineId").value(7))
+                .andExpect(jsonPath("$[0].metrics.incidenceCount").value(5));
     }
 
     @Test

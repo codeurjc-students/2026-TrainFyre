@@ -56,3 +56,9 @@
     .segmented { width: 100%; }
     .segmented label { flex: 1; min-width: 0; padding: 0 var(--space-2); }
 }
+
+/* A 320 px no caben los dos botones y la etiqueta en una fila: la etiqueta va encima. */
+@media (max-width: 22rem) {
+    .stepper { flex-wrap: wrap; }
+    .period { order: -1; flex: 0 0 100%; text-align: left; }
+}

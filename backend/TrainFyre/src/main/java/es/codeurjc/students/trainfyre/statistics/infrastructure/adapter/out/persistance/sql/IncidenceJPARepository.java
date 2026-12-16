@@ -90,9 +90,20 @@ public class IncidenceJPARepository implements IncidencePort {
         return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
     }
 
+    /**
+     * Incidences expire after a short time, so the ones that start before the instant are few and the caller can
+     * filter them by the period it needs.
+     */
     @Override
     public List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(provider, "provider should not be null");
+        Objects.requireNonNull(mapExternalId, "map external id should not be null");
+        Objects.requireNonNull(before, "before should not be null");
+
+        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBefore(provider, mapExternalId, before)
+                .stream()
+                .map(IncidenceEntity::toDomain)
+                .toList();
     }
 
     /**

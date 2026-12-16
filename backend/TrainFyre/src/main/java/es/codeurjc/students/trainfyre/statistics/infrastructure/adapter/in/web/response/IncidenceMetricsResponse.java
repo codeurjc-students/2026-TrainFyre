@@ -21,6 +21,15 @@ public record IncidenceMetricsResponse(
 ) {
 
     public static IncidenceMetricsResponse from(IncidenceMetrics metrics) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return new IncidenceMetricsResponse(
+                metrics.incidenceCount(),
+                metrics.countBySeverity(),
+                metrics.countByCause(),
+                metrics.countByStartHour(),
+                metrics.countByWeekday(),
+                metrics.lastingIncidenceCount(),
+                metrics.totalDuration(),
+                metrics.longestIncidence(),
+                metrics.affectedTime());
     }
 }

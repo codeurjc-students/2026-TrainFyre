@@ -218,6 +218,14 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, el mapa sumó')).toBeInTheDocument()
     })
 
+    it('junta la preposición con el artículo al comparar un día con el anterior', () => {
+        provide({ current: statistic({ granularity: 'DAY', periodStart: '2026-01-02' }), previous: statistic({ granularity: 'DAY', periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }) })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-01-02' })
+
+        expect(screen.getByText(/^Frente al 1 de enero de 2026: /)).toBeInTheDocument()
+    })
+
     it('dice que no hay con qué comparar si el periodo anterior no tiene estadísticas', () => {
         provide({ previous: null })
 

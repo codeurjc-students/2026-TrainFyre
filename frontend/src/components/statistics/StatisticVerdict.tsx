@@ -40,6 +40,11 @@ function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' 
     )
 }
 
+/** «Frente a la semana…», «Frente a marzo de 2026» y «Frente al 14 de diciembre…»: la preposición se junta con «el». */
+function against(reference: string): string {
+    return reference.startsWith('el ') ? `al ${reference.slice(3)}` : `a ${reference}`
+}
+
 function comparison(statistic: Statistic, previous: Statistic): string {
     const { granularity, periodStart } = statistic
     const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
@@ -50,7 +55,7 @@ function comparison(statistic: Statistic, previous: Statistic): string {
     const incidences = change.incidences === 0 ? 'las mismas incidencias' : describeChange(change.incidences, incidencesText)
     const time = change.affectedSeconds === 0 ? 'el mismo tiempo' : describeChange(change.affectedSeconds, formatSeconds)
 
-    return `Frente a ${reference}: ${incidences} y ${time} de servicio afectado.`
+    return `Frente ${against(reference)}: ${incidences} y ${time} de servicio afectado.`
 }
 
 /** La frase que dice cómo fue el periodo, con las cifras dentro, y lo que cambió respecto al anterior. */

@@ -8,6 +8,12 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
+/**
+ * Publishes the changes of the maps as Spring events, which the listeners of the other modules receive in the
+ * thread and the transaction of the caller.
+ */
 @Component
 @SecondaryAdapter
 @AllArgsConstructor
@@ -17,11 +23,13 @@ public class SpringMapChangePublisher implements MapChangePublisherPort {
 
     @Override
     public void publishSynchronized(TransportMapSynchronized event) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(event, "synchronized map should not be null");
+        eventPublisher.publishEvent(event);
     }
 
     @Override
     public void publishRemoved(TransportMapRemoved event) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(event, "removed map should not be null");
+        eventPublisher.publishEvent(event);
     }
 }

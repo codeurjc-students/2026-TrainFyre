@@ -27,6 +27,9 @@
     border-bottom: 1px solid var(--line);
 }
 
+.track { grid-column: 1 / -1; display: block; height: 0.5rem; border-bottom: 2px solid var(--ink); }
+.bar { display: block; height: 100%; background: var(--signal); border-radius: 0 2px 2px 0; }
+
 .line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .name { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
 

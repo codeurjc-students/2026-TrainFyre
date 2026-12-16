@@ -342,28 +342,47 @@ export function peakIndex(counts: readonly number[]): number {
 
 /** Una hora como «08:00». */
 const DAYPARTS = [
-    { name: 'la madrugada', hours: 'de 0 a 6 h', from: 0, to: 6 },
-    { name: 'la mañana', hours: 'de 6 a 12 h', from: 6, to: 12 },
-    { name: 'la tarde', hours: 'de 12 a 18 h', from: 12, to: 18 },
-    { name: 'la noche', hours: 'de 18 a 24 h', from: 18, to: 24 },
+    { name: 'la madrugada', title: 'Madrugada', hours: 'de 0 a 6 h', range: '0–6 h', from: 0, to: 6 },
+    { name: 'la mañana', title: 'Mañana', hours: 'de 6 a 12 h', range: '6–12 h', from: 6, to: 12 },
+    { name: 'la tarde', title: 'Tarde', hours: 'de 12 a 18 h', range: '12–18 h', from: 12, to: 18 },
+    { name: 'la noche', title: 'Noche', hours: 'de 18 a 24 h', range: '18–24 h', from: 18, to: 24 },
 ] as const
 
 export interface Daypart {
+    /** Con artículo, para una frase: «la mañana». */
     readonly name: string
+    /** Solo el nombre, para un rótulo: «Mañana». */
+    readonly title: string
+    /** En una frase: «de 6 a 12 h». */
     readonly hours: string
+    /** En un rótulo: «6–12 h». */
+    readonly range: string
     readonly count: number
 }
 
-/** La franja del día (madrugada, mañana, tarde o noche) en la que más incidencias empiezan; la primera si empatan; nada si no hay. */
-export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
-    const parts = DAYPARTS.map(part => ({
-        name: part.name,
-        hours: part.hours,
-        count: countByStartHour.slice(part.from, part.to).reduce((sum, count) => sum + count, 0),
+/** Cuántas incidencias empiezan en cada franja del día: madrugada, mañana, tarde y noche. */
+export function daypartCounts(countByStartHour: readonly number[]): Daypart[] {
+    return DAYPARTS.map(({ name, title, hours, range, from, to }) => ({
+        name,
+        title,
+        hours,
+        range,
+        count: countByStartHour.slice(from, to).reduce((sum, count) => sum + count, 0),
     }))
-    const peak = parts.reduce((best, part) => (part.count > best.count ? part : best))
+}
+
+/** La franja del día en la que más incidencias empiezan; la primera si empatan; nada si no hay. */
+export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
+    const peak = daypartCounts(countByStartHour).reduce((best, part) => (part.count > best.count ? part : best))
 
     return peak.count > 0 ? peak : undefined
+}
+
+/** La media de los valores que existen, o nada si no hay ninguno. */
+export function averageOf(values: readonly (number | null)[]): number | undefined {
+    const present = values.filter((value): value is number => value !== null)
+
+    return present.length === 0 ? undefined : present.reduce((sum, value) => sum + value, 0) / present.length
 }
 
 export function hourLabel(hour: number): string {

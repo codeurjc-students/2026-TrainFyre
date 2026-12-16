@@ -23,6 +23,8 @@ export {
     shiftPeriod,
     shortPeriodLabel,
     peakDaypart,
+    averageOf,
+    daypartCounts,
     toStatistic,
     trendOf,
 } from './statistics'

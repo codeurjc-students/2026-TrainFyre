@@ -11,6 +11,9 @@ import type { NetworkLine, RankingOrder, Statistic } from '../../model'
 /** Cuántas líneas se ven de entrada: más que esto no se lee de un vistazo. */
 export const RANKING_LIMIT = 10
 
+/** Una línea con incidencias nunca se queda sin barra, aunque sea mucho menor que la primera. */
+const MIN_BAR_PERCENT = 2
+
 interface LineRankingProps {
     readonly statistics: readonly Statistic[]
     readonly lines: readonly NetworkLine[]
@@ -35,6 +38,8 @@ export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
         })
     const quiet = statistics.length - ranked.length
     const shown = expanded ? ranked : ranked.slice(0, RANKING_LIMIT)
+    const measure = (statistic: Statistic) => (order === 'affected' ? statistic.metrics.affectedSeconds : statistic.metrics.incidenceCount)
+    const largest = Math.max(1, ...ranked.map(({ statistic }) => measure(statistic)))
 
     return (
         <Card as="section">
@@ -68,6 +73,9 @@ export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
                                 <Button compact onClick={() => onOpen(line)} aria-label={`Ver las estadísticas de la línea ${line.shortName}`}>
                                     Ver
                                 </Button>
+                                <span className={styles.track} aria-hidden="true">
+                                    <span className={styles.bar} style={{ width: `${Math.max(MIN_BAR_PERCENT, (measure(statistic) / largest) * 100)}%` }} />
+                                </span>
                             </li>
                         ))}
                     </ol>

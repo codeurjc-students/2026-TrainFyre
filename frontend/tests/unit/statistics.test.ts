@@ -19,6 +19,8 @@ import {
     rankLines,
     shiftPeriod,
     shortPeriodLabel,
+    averageOf,
+    daypartCounts,
     peakDaypart,
     toStatistic,
     trendOf,
@@ -272,7 +274,13 @@ describe('Franja del día', () => {
         [{ 18: 1, 23: 4 }, 'la noche', 'de 18 a 24 h', 5],
         [{ 3: 2, 9: 2 }, 'la madrugada', 'de 0 a 6 h', 2],
     ])('da la franja con más incidencias en %j', (counts, name, range, count) => {
-        expect(peakDaypart(hours(counts))).toEqual({ name, hours: range, count })
+        expect(peakDaypart(hours(counts))).toMatchObject({ name, hours: range, count })
+    })
+
+    it('suma las incidencias de cada franja con su rótulo', () => {
+        expect(daypartCounts(hours({ 0: 1, 5: 1, 6: 2, 12: 3, 23: 4 })).map(part => [part.title, part.range, part.count])).toEqual([
+            ['Madrugada', '0–6 h', 2], ['Mañana', '6–12 h', 2], ['Tarde', '12–18 h', 3], ['Noche', '18–24 h', 4],
+        ])
     })
 
     it('no da franja si no empezó ninguna incidencia', () => {
@@ -310,5 +318,16 @@ describe('Ranking y picos', () => {
     it('encuentra el valor más alto o ninguno si todo es cero', () => {
         expect(peakIndex([0, 3, 1, 3])).toBe(1)
         expect(peakIndex([0, 0, 0])).toBe(-1)
+    })
+})
+
+describe('Media', () => {
+    it('promedia los valores que existen y no cuenta los que faltan', () => {
+        expect(averageOf([2, null, 4, 6])).toBe(4)
+    })
+
+    it('no da media si no hay ningún valor', () => {
+        expect(averageOf([])).toBeUndefined()
+        expect(averageOf([null, null])).toBeUndefined()
     })
 })

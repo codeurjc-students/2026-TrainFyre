@@ -9,6 +9,7 @@ import { Card } from '../components/ui/Card'
 import { Bar, Loading } from '../components/ui/Skeleton'
 import { Breakdown } from '../components/statistics/Breakdown'
 import { ColumnChart } from '../components/statistics/ColumnChart'
+import { DaypartBands } from '../components/statistics/DaypartBands'
 import { Evolution } from '../components/statistics/Evolution'
 import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
@@ -107,6 +108,7 @@ function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonl
                         }))}
                         format={String}
                     />
+                    <DaypartBands counts={metrics.countByStartHour} />
                     <h3 className={styles.chartTitle}>Por día de la semana</h3>
                     <ColumnChart
                         label="Incidencias por día de la semana de inicio"

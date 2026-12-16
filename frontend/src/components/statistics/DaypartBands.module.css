@@ -1,0 +1,27 @@
+.bands {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.band, .peak {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2) var(--space-1);
+    border-top: 4px solid var(--line-strong);
+}
+
+.peak { border-top-color: var(--ink); }
+
+.title { font-size: var(--text-xs); font-weight: 700; line-height: 1.25; }
+.range { display: block; color: var(--muted); font-weight: 400; }
+
+.count { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; line-height: 1; }
+
+@media (max-width: 22rem) {
+    .range { display: none; }
+}

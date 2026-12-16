@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { formatSeconds, formatSecondsShort, periodLabel, shortPeriodLabel } from '../../model'
+import { averageOf, formatSeconds, formatSecondsShort, periodLabel, shortPeriodLabel } from '../../model'
 import { Card } from '../ui/Card'
 import { ColumnChart } from './ColumnChart'
 import styles from './Evolution.module.css'
@@ -45,6 +45,10 @@ export function Evolution({ series, granularity, selected, onSelect }: Evolution
         selected: point.start === selected,
     }))
 
+    const format = metric === 'incidences' ? String : formatSeconds
+    const average = averageOf(columns.map(column => column.value))
+    const shownAverage = columns.filter(column => column.value !== null).length > 1 ? average : undefined
+
     return (
         <Card as="section">
             <h2>Evolución</h2>
@@ -60,12 +64,16 @@ export function Evolution({ series, granularity, selected, onSelect }: Evolution
             <ColumnChart
                 label={metric === 'incidences' ? 'Incidencias por periodo' : 'Tiempo afectado por periodo'}
                 columns={columns}
-                format={metric === 'incidences' ? String : formatSeconds}
+                format={format}
+                reference={shownAverage}
                 formatShort={metric === 'incidences' ? String : formatSecondsShort}
                 showValues={metric === 'incidences' || !tight}
                 onSelect={onSelect}
             />
-            <p className={styles.hint}>Elige un periodo para verlo. Una columna discontinua es un periodo sin estadísticas.</p>
+            <p className={styles.hint}>
+                {shownAverage !== undefined && `La línea discontinua es la media de estos periodos: ${format(Math.round(shownAverage))}. `}
+                Elige un periodo para verlo. Una columna discontinua es un periodo sin estadísticas.
+            </p>
         </Card>
     )
 }

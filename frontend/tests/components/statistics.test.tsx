@@ -510,6 +510,41 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
+    it('reparte las incidencias por franja del día bajo la gráfica por horas', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const bands = within(screen.getByRole('list', { name: 'Incidencias por franja del día' })).getAllByRole('listitem')
+        expect(bands.map(band => band.textContent)).toEqual(['Madrugada 0–6 h0', 'Mañana 6–12 h3', 'Tarde 12–18 h0', 'Noche 18–24 h0'])
+    })
+
+    it('dibuja la media en la evolución y la explica', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        expect(screen.getByText(/La línea discontinua es la media de estos periodos: 4./)).toBeInTheDocument()
+    })
+
+    it('no dibuja la media con un solo periodo con datos', () => {
+        provide({ previous: null })
+
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        expect(screen.queryByText(/media de estos periodos/)).not.toBeInTheDocument()
+    })
+
+    it('dibuja una barra en cada columna a la altura de la media', () => {
+        const { container } = render(<ColumnChart label="Prueba" reference={2} columns={[
+            { key: 'a', label: 'a', short: 'a', value: 4 },
+            { key: 'b', label: 'b', short: 'b', value: 1 },
+        ]} format={String} />)
+
+        const lines = [...container.querySelectorAll('[class*="reference"]')] as HTMLElement[]
+        expect(lines.map(line => line.style.bottom)).toEqual(['50%', '50%'])
+    })
+
     it('escribe el valor completo de cada columna en su globo', () => {
         render(<ColumnChart label="Prueba" columns={[
             { key: 'a', label: '00:00', short: '0', value: 1 },

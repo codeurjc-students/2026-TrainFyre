@@ -24,6 +24,8 @@ interface ColumnChartProps {
     readonly showValues?: boolean
     /** Hace de cada columna un botón que elige ese periodo. */
     readonly onSelect?: (key: string) => void
+    /** Un valor de referencia, como la media, que se dibuja como una línea discontinua a su altura. */
+    readonly reference?: number
 }
 
 const MIN_VISIBLE_PERCENT = 3
@@ -49,8 +51,9 @@ function edgeOf(index: number, count: number): string | undefined {
  * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra. Al pasar el
  * ratón o enfocar una columna aparece un globo con su valor completo y la columna se resalta como guía.
  */
-export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect }: ColumnChartProps) {
-    const max = Math.max(1, ...columns.map(column => column.value ?? 0))
+export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect, reference }: ColumnChartProps) {
+    const max = Math.max(1, reference ?? 0, ...columns.map(column => column.value ?? 0))
+    const referencePercent = reference === undefined ? undefined : (reference / max) * 100
     const peak = peakKey(columns)
 
     return (
@@ -62,6 +65,7 @@ export function ColumnChart({ label, columns, format, formatShort = format, show
                     <>
                         <span className={styles.value} aria-hidden="true">{visible && column.value !== null ? formatShort(column.value) : ''}</span>
                         <span className={styles.track} aria-hidden="true">
+                            {referencePercent !== undefined && <span className={styles.reference} style={{ bottom: `${referencePercent}%` }} />}
                             {column.value === null
                                 ? <span className={styles.missing} />
                                 : <span className={classNames(styles.bar, column.value === 0 && styles.empty)} style={{ height: `${percent}%` }} />}

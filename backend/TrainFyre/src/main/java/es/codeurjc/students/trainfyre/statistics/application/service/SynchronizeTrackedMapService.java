@@ -7,6 +7,10 @@ import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
+/**
+ * Keeps what statistics know about a map of the network up to date: the map as the network module describes it
+ * replaces the one that was stored.
+ */
 @Service
 @AllArgsConstructor
 public class SynchronizeTrackedMapService implements SynchronizeTrackedMapUseCase {
@@ -16,6 +20,8 @@ public class SynchronizeTrackedMapService implements SynchronizeTrackedMapUseCas
     @CommandHandler
     @Override
     public Void execute(SynchronizeTrackedMapCommand input) {
-        throw new UnsupportedOperationException("not implemented yet");
+        trackedMapPort.save(input.map());
+
+        return null;
     }
 }

@@ -124,15 +124,44 @@ class IncidenceMetricsCalculatorTest {
     }
 
     @Test
-    void shouldCountTheTimeButNotTheIncidenceOfAnIncidenceThatStartedTheDayBefore() {
-        IncidenceMetrics metrics = calculate(lasting("2026-03-17T22:00:00+01:00", 240));
+    void shouldCountAnIncidenceThatStartedTheDayBeforeButNotInTheHistogramsOfTheStart() {
+        IncidenceMetrics metrics = calculate(incidence("2026-03-17T22:00:00+01:00", 240, Severity.HIGH, Cause.STRIKE));
 
-        assertThat(metrics.incidenceCount()).isZero();
-        assertThat(metrics.lastingIncidenceCount()).isZero();
+        assertThat(metrics.incidenceCount()).isEqualTo(1);
+        assertThat(metrics.lastingIncidenceCount()).isEqualTo(1);
+        assertThat(metrics.countBySeverity()).containsEntry(Severity.HIGH, 1);
+        assertThat(metrics.countByCause()).containsEntry(Cause.STRIKE, 1);
         assertThat(metrics.countByStartHour().stream().mapToInt(Integer::intValue).sum()).isZero();
+        assertThat(metrics.countByWeekday().stream().mapToInt(Integer::intValue).sum()).isZero();
         assertThat(metrics.totalDuration()).isEqualTo(Duration.ofHours(2));
         assertThat(metrics.longestIncidence()).isEqualTo(Duration.ofHours(2));
         assertThat(metrics.affectedTime()).isEqualTo(Duration.ofHours(2));
+    }
+
+    @Test
+    void shouldCountAnIncidenceOnEveryDayItOccupiesAndItsStartOnlyOnTheDayItStarts() {
+        IncidenceDetails threeDays = lasting("2026-03-17T20:00:00+01:00", 3 * 24 * 60);
+
+        IncidenceMetrics firstDay = IncidenceMetricsCalculator.calculate(List.of(threeDays), LocalDate.of(2026, 3, 17), MADRID);
+        IncidenceMetrics secondDay = IncidenceMetricsCalculator.calculate(List.of(threeDays), LocalDate.of(2026, 3, 18), MADRID);
+        IncidenceMetrics lastDay = IncidenceMetricsCalculator.calculate(List.of(threeDays), LocalDate.of(2026, 3, 20), MADRID);
+        IncidenceMetrics afterwards = IncidenceMetricsCalculator.calculate(List.of(threeDays), LocalDate.of(2026, 3, 21), MADRID);
+
+        assertThat(firstDay.incidenceCount()).isEqualTo(1);
+        assertThat(firstDay.countByStartHour().get(20)).isEqualTo(1);
+        assertThat(secondDay.incidenceCount()).isEqualTo(1);
+        assertThat(secondDay.lastingIncidenceCount()).isEqualTo(1);
+        assertThat(secondDay.countByStartHour().stream().mapToInt(Integer::intValue).sum()).isZero();
+        assertThat(lastDay.incidenceCount()).isEqualTo(1);
+        assertThat(lastDay.totalDuration()).isEqualTo(Duration.ofHours(20));
+        assertThat(afterwards.incidenceCount()).isZero();
+    }
+
+    @Test
+    void shouldNotCountANoticeWithoutDurationOnTheDaysAfterItStarted() {
+        IncidenceDetails notice = incidence("2026-03-17T10:00:00+01:00", 0, Severity.INFORMATIONAL, Cause.OTHER);
+
+        assertThat(calculate(notice).incidenceCount()).isZero();
     }
 
     @Test
@@ -169,6 +198,7 @@ class IncidenceMetricsCalculatorTest {
     void shouldNotCountAnIncidenceThatEndsExactlyWhenTheDayStarts() {
         IncidenceMetrics metrics = calculate(lasting("2026-03-17T23:00:00+01:00", 60));
 
+        assertThat(metrics.incidenceCount()).isZero();
         assertThat(metrics.totalDuration()).isEqualTo(Duration.ZERO);
     }
 

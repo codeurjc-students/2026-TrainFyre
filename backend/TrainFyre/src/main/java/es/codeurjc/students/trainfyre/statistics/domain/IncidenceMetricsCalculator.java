@@ -19,8 +19,10 @@ import java.util.Optional;
  * <ul>
  *   <li>The day is the one of the zone of the map: from its midnight to the next one, so a day can last 23 or 25
  *   hours when the clocks change.</li>
- *   <li>An incidence is counted, by severity and cause, on the day it starts. If it has a duration it is also counted
- *   as lasting and on the hour and weekday it starts; one without duration, such as a notice, is not.</li>
+ *   <li>An incidence is counted, by severity and cause, on every day it occupies: the day it starts, and each later
+ *   day it is still going on. If it has a duration it is also counted as lasting. One without duration, such as a
+ *   notice, is counted only on the day it starts.</li>
+ *   <li>The hour and the weekday it starts are counted only on the day it starts, because they say when it began.</li>
  *   <li>Durations only count the time that falls inside the day, whatever the incidence lasts or when it started, so a
  *   day never holds more time than it has and only what already happened is kept. The affected time counts the time
  *   of several incidences at once only once.</li>
@@ -47,8 +49,12 @@ public final class IncidenceMetricsCalculator {
         List<Span> spans = new ArrayList<>();
 
         for (IncidenceDetails incidence : checked) {
-            if (startsInside(incidence, dayStart, dayEnd)) tally.add(incidence);
-            clip(incidence.occurrence(), dayStart, dayEnd).ifPresent(spans::add);
+            boolean startsToday = startsInside(incidence, dayStart, dayEnd);
+            Optional<Span> span = clip(incidence.occurrence(), dayStart, dayEnd);
+
+            if (span.isPresent() || startsToday) tally.addOccupying(incidence);
+            if (startsToday && !incidence.occurrence().isInstantaneous()) tally.addStart(incidence);
+            span.ifPresent(spans::add);
         }
 
         return tally.toMetrics(spans);
@@ -83,7 +89,7 @@ public final class IncidenceMetricsCalculator {
         }
     }
 
-    /** The counters of the incidences that start on the day. */
+    /** The counters of the incidences that occupy the day. */
     private static final class Tally {
 
         private final ZoneId zone;
@@ -100,14 +106,15 @@ public final class IncidenceMetricsCalculator {
             for (Cause cause : Cause.values()) byCause.put(cause, 0);
         }
 
-        void add(IncidenceDetails incidence) {
+        void addOccupying(IncidenceDetails incidence) {
             incidenceCount++;
             bySeverity.merge(incidence.classification().severity(), 1, Integer::sum);
             byCause.merge(incidence.classification().cause(), 1, Integer::sum);
-            if (incidence.occurrence().isInstantaneous()) return;
+            if (!incidence.occurrence().isInstantaneous()) lastingCount++;
+        }
 
+        void addStart(IncidenceDetails incidence) {
             ZonedDateTime start = incidence.occurrence().timestamp().withZoneSameInstant(zone);
-            lastingCount++;
             byStartHour[start.getHour()]++;
             byWeekday[start.getDayOfWeek().getValue() - 1]++;
         }

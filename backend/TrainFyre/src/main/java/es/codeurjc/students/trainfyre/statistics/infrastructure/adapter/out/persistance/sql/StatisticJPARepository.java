@@ -54,6 +54,11 @@ public class StatisticJPARepository implements StatisticPort {
                 .orElseThrow(() -> new NoSuchElementException("Statistic not found: " + key));
     }
 
+    @Override
+    public boolean existsByKey(StatisticKey key) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
     /**
      * @throws NullPointerException if an argument is {@code null}
      */

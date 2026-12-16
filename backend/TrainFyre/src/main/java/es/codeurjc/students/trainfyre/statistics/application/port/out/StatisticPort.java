@@ -17,6 +17,12 @@ import java.util.List;
 public interface StatisticPort extends EntityPort<Statistic, StatisticKey> {
 
     /**
+     * @return whether a statistic with the key is stored
+     * @throws NullPointerException if {@code key} is {@code null}
+     */
+    boolean existsByKey(StatisticKey key);
+
+    /**
      * Finds the statistics of a target and granularity whose period starts between two days, both included.
      *
      * @return the statistics found, in no particular order, or an empty list if there are none

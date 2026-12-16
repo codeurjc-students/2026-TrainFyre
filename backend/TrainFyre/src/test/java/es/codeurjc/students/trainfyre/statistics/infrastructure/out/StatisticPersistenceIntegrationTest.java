@@ -104,6 +104,22 @@ class StatisticPersistenceIntegrationTest {
     }
 
     @Test
+    void shouldKnowWhetherAStatisticWithTheKeyIsStored() {
+        adapter.save(day(MAP, MARCH_FIRST));
+        flushAndClear();
+
+        assertThat(adapter.existsByKey(new StatisticKey(MAP, Granularity.DAY, MARCH_FIRST))).isTrue();
+        assertThat(adapter.existsByKey(new StatisticKey(MAP, Granularity.DAY, MARCH_FIRST.plusDays(1)))).isFalse();
+        assertThat(adapter.existsByKey(new StatisticKey(LINE, Granularity.DAY, MARCH_FIRST))).isFalse();
+        assertThat(adapter.existsByKey(new StatisticKey(MAP, Granularity.MONTH, MARCH_FIRST))).isFalse();
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenAskingWhetherANullKeyIsStored() {
+        assertThatThrownBy(() -> adapter.existsByKey(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void shouldFindTheStatisticsOfTheTargetAndGranularityWhoseDayIsInTheRangeBothIncluded() {
         Statistic first = day(MAP, MARCH_FIRST);
         Statistic middle = day(MAP, MARCH_FIRST.plusDays(14));

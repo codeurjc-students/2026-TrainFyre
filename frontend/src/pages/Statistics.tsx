@@ -26,6 +26,7 @@ import {
     isClosed,
     isUuid,
     lastClosedPeriod,
+    peakDaypart,
     periodLabel,
     periodStartOf,
     severityOrder,
@@ -75,6 +76,18 @@ function Summary({ statistic, subject, previous }: { readonly statistic: Statist
     )
 }
 
+function DaypartNote({ counts }: { readonly counts: readonly number[] }) {
+    const peak = peakDaypart(counts)
+
+    if (!peak) return null
+
+    return (
+        <p className={styles.daypart}>
+            Empiezan sobre todo por <strong>{peak.name}</strong> ({peak.hours}): {peak.count} de {counts.reduce((sum, count) => sum + count, 0)}.
+        </p>
+    )
+}
+
 function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonly hasLine: boolean }) {
     const { metrics } = statistic
 
@@ -106,6 +119,7 @@ function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonl
                         format={String}
                         showValues
                     />
+                    <DaypartNote counts={metrics.countByStartHour} />
                     <p className={styles.note}>Solo cuentan las incidencias con duración, en el día en que empiezan.</p>
                 </Card>
 
@@ -353,6 +367,9 @@ export function Statistics() {
                 period={periodLabel(granularity, start)}
                 canNext={isClosed(granularity, shiftPeriod(granularity, start, 1), today)}
                 onStep={steps => change({ fecha: shiftPeriod(granularity, start, steps) })}
+                date={start}
+                maxDate={today}
+                onDate={date => change({ fecha: periodStartOf(granularity, date) })}
             />
 
             <div className={shared.stack}>

@@ -8,7 +8,38 @@
     list-style: none;
 }
 
-.column { min-width: 0; height: 100%; }
+.column { position: relative; min-width: 0; height: 100%; }
+
+/* El globo y la columna resaltada: planos, con el valor completo escrito. Los lectores de pantalla leen el valor oculto de cada columna. */
+.column::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    z-index: 2;
+    display: none;
+    padding: var(--space-1) var(--space-3);
+    background: var(--ink);
+    border-radius: var(--radius-control);
+    color: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+.first::after { left: 0; transform: none; }
+.last::after { right: 0; left: auto; transform: none; }
+
+.column:focus-within { background: var(--surface-quiet); }
+.column:focus-within::after { display: block; }
+
+@media (hover: hover) {
+    .column:hover { background: var(--surface-quiet); }
+    .column:hover::after { display: block; }
+}
 
 .cell {
     display: flex;

@@ -38,9 +38,16 @@ function spoken(column: Column, format: (value: number) => string): string {
     return `${column.label}: ${column.value === null ? 'sin datos' : format(column.value)}`
 }
 
+/** Las columnas de los extremos abren su globo hacia dentro para que no se salga de la gráfica. */
+function edgeOf(index: number, count: number): string | undefined {
+    if (index === 0) return styles.first
+    return index === count - 1 ? styles.last : undefined
+}
+
 /**
  * Columnas planas sobre una línea base. Cada columna lleva su valor para lectores de pantalla y la más alta
- * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra.
+ * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra. Al pasar el
+ * ratón o enfocar una columna aparece un globo con su valor completo y la columna se resalta como guía.
  */
 export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect }: ColumnChartProps) {
     const max = Math.max(1, ...columns.map(column => column.value ?? 0))
@@ -48,7 +55,7 @@ export function ColumnChart({ label, columns, format, formatShort = format, show
 
     return (
         <ol className={styles.chart} aria-label={label} style={{ '--columns': columns.length } as React.CSSProperties}>
-            {columns.map(column => {
+            {columns.map((column, index) => {
                 const visible = column.value !== null && (showValues || column.key === peak || column.selected)
                 const percent = column.value ? Math.max(MIN_VISIBLE_PERCENT, (column.value / max) * 100) : 0
                 const cell = (
@@ -65,7 +72,11 @@ export function ColumnChart({ label, columns, format, formatShort = format, show
                 )
 
                 return (
-                    <li key={column.key} className={classNames(styles.column, column.selected && styles.selected)}>
+                    <li
+                        key={column.key}
+                        className={classNames(styles.column, column.selected && styles.selected, edgeOf(index, columns.length))}
+                        data-tip={spoken(column, format)}
+                    >
                         {onSelect
                             ? <button type="button" className={styles.cell} aria-pressed={Boolean(column.selected)} onClick={() => onSelect(column.key)}>{cell}</button>
                             : <div className={styles.cell}>{cell}</div>}

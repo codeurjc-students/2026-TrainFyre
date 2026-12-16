@@ -28,11 +28,16 @@ interface StatisticsControlsProps {
     readonly period: string
     readonly canNext: boolean
     readonly onStep: (steps: -1 | 1) => void
+    /** Un día cualquiera del periodo que se ve, para el selector de fecha. */
+    readonly date: string
+    /** El último día que se puede elegir: hoy. */
+    readonly maxDate: string
+    readonly onDate: (date: string) => void
 }
 
 /** Qué ver: mapa, línea opcional, tamaño del periodo y cuál. Cada cambio de estos queda en la dirección. */
 export function StatisticsControls(props: StatisticsControlsProps) {
-    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep } = props
+    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, date, maxDate, onDate } = props
 
     return (
         <div className={styles.controls}>
@@ -73,6 +78,11 @@ export function StatisticsControls(props: StatisticsControlsProps) {
                     <output className={styles.period}>{period}</output>
                     <Button onClick={() => onStep(1)} disabled={!canNext} aria-label="Periodo siguiente">Siguiente</Button>
                 </div>
+
+                <label className={styles.jump}>
+                    <span>Ir a una fecha</span>
+                    <input type="date" value={date} max={maxDate} onChange={event => event.target.value && onDate(event.target.value)} />
+                </label>
             </div>
         </div>
     )

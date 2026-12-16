@@ -19,6 +19,7 @@ import {
     rankLines,
     shiftPeriod,
     shortPeriodLabel,
+    peakDaypart,
     toStatistic,
     trendOf,
 } from '../../src/model'
@@ -258,6 +259,24 @@ describe('Tendencia', () => {
         [metrics(8, 600), metrics(5, 600), 'worse'],
     ])('compara dos periodos y da %#: %s', (current, previous, expected) => {
         expect(trendOf(current, previous)).toBe(expected)
+    })
+})
+
+describe('Franja del día', () => {
+    const hours = (counts: Record<number, number>) => Array.from({ length: 24 }, (_, hour) => counts[hour] ?? 0)
+
+    it.each([
+        [{ 2: 4, 8: 1 }, 'la madrugada', 'de 0 a 6 h', 4],
+        [{ 7: 2, 11: 3, 13: 1 }, 'la mañana', 'de 6 a 12 h', 5],
+        [{ 12: 2, 17: 2, 18: 1 }, 'la tarde', 'de 12 a 18 h', 4],
+        [{ 18: 1, 23: 4 }, 'la noche', 'de 18 a 24 h', 5],
+        [{ 3: 2, 9: 2 }, 'la madrugada', 'de 0 a 6 h', 2],
+    ])('da la franja con más incidencias en %j', (counts, name, range, count) => {
+        expect(peakDaypart(hours(counts))).toEqual({ name, hours: range, count })
+    })
+
+    it('no da franja si no empezó ninguna incidencia', () => {
+        expect(peakDaypart(hours({}))).toBeUndefined()
     })
 })
 

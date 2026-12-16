@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -470,6 +470,55 @@ describe('Página de estadísticas', () => {
         render(<Statistics />, { route: '/estadisticas?vista=otra' })
 
         expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('dice en qué franja del día empiezan más incidencias', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText(/Empiezan sobre todo por/).textContent).toBe('Empiezan sobre todo por la mañana (de 6 a 12 h): 3 de 3.')
+    })
+
+    it('no habla de franjas si no empezó ninguna incidencia', () => {
+        provide({ current: statistic({}, { countByStartHour: Array.from({ length: 24 }, () => 0) }) })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.queryByText(/Empiezan sobre todo/)).not.toBeInTheDocument()
+    })
+
+    it('salta al periodo que contiene la fecha elegida y no deja elegir una futura', () => {
+        provide()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        const picker = screen.getByLabelText('Ir a una fecha')
+        expect(picker).toHaveAttribute('max', '2026-03-23')
+        expect(picker).toHaveValue('2026-02-01')
+
+        fireEvent.change(picker, { target: { value: '2025-11-17' } })
+
+        expect(screen.getByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('ignora que se borre la fecha del selector', () => {
+        provide()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        fireEvent.change(screen.getByLabelText('Ir a una fecha'), { target: { value: '' } })
+
+        expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('escribe el valor completo de cada columna en su globo', () => {
+        render(<ColumnChart label="Prueba" columns={[
+            { key: 'a', label: '00:00', short: '0', value: 1 },
+            { key: 'b', label: '01:00', short: '', value: null },
+            { key: 'c', label: '02:00', short: '2', value: 3 },
+        ]} format={String} />)
+
+        const items = within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')
+        expect(items.map(item => item.getAttribute('data-tip'))).toEqual(['00:00: 1', '01:00: sin datos', '02:00: 3'])
     })
 
     it('titula como sin incidencias un periodo limpio y no compara', () => {

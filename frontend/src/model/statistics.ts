@@ -341,6 +341,31 @@ export function peakIndex(counts: readonly number[]): number {
 }
 
 /** Una hora como «08:00». */
+const DAYPARTS = [
+    { name: 'la madrugada', hours: 'de 0 a 6 h', from: 0, to: 6 },
+    { name: 'la mañana', hours: 'de 6 a 12 h', from: 6, to: 12 },
+    { name: 'la tarde', hours: 'de 12 a 18 h', from: 12, to: 18 },
+    { name: 'la noche', hours: 'de 18 a 24 h', from: 18, to: 24 },
+] as const
+
+export interface Daypart {
+    readonly name: string
+    readonly hours: string
+    readonly count: number
+}
+
+/** La franja del día (madrugada, mañana, tarde o noche) en la que más incidencias empiezan; la primera si empatan; nada si no hay. */
+export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
+    const parts = DAYPARTS.map(part => ({
+        name: part.name,
+        hours: part.hours,
+        count: countByStartHour.slice(part.from, part.to).reduce((sum, count) => sum + count, 0),
+    }))
+    const peak = parts.reduce((best, part) => (part.count > best.count ? part : best))
+
+    return peak.count > 0 ? peak : undefined
+}
+
 export function hourLabel(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`
 }

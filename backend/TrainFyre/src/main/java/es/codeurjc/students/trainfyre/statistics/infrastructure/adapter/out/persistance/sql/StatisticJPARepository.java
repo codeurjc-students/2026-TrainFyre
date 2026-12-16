@@ -56,7 +56,9 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public boolean existsByKey(StatisticKey key) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(key, "key should not be null");
+
+        return repository.existsById(StatisticEntityId.of(key));
     }
 
     /**

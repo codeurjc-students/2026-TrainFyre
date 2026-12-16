@@ -66,7 +66,7 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
                 .sum();
 
         for (Granularity granularity : COMPACTED) {
-            LocalDate start = lastPeriodOver(granularity, today);
+            LocalDate start = granularity.lastPeriodOver(today);
             for (StatisticTarget target : targetsOf(map)) {
                 stored += compact(new StatisticKey(target, granularity, start));
             }
@@ -87,12 +87,6 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
         compactStatisticUseCase.execute(new CompactStatisticCommand(key));
 
         return 1;
-    }
-
-    private static LocalDate lastPeriodOver(Granularity granularity, LocalDate today) {
-        LocalDate start = granularity.periodStart(today.minusDays(1));
-
-        return granularity.periodEnd(start).isBefore(today) ? start : granularity.periodStart(start.minusDays(1));
     }
 
     private static List<StatisticTarget> targetsOf(TrackedMap map) {

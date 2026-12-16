@@ -67,6 +67,29 @@ class GranularityTest {
         assertThatThrownBy(() -> granularity.periodEnd(null)).isInstanceOf(NullPointerException.class);
     }
 
+    @ParameterizedTest(name = "on {1} the last {0} over starts on {2}")
+    @MethodSource("lastPeriodsOver")
+    void shouldReturnTheFirstDayOfTheLastPeriodThatIsOver(Granularity granularity, LocalDate today, LocalDate expectedStart) {
+        assertThat(granularity.lastPeriodOver(today)).isEqualTo(expectedStart);
+    }
+
+    static Stream<Arguments> lastPeriodsOver() {
+        return Stream.of(
+                Arguments.of(Granularity.DAY, LocalDate.of(2026, 3, 23), LocalDate.of(2026, 3, 22)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 23), LocalDate.of(2026, 3, 16)),
+                Arguments.of(Granularity.WEEK, LocalDate.of(2026, 3, 22), LocalDate.of(2026, 3, 9)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 3, 1)),
+                Arguments.of(Granularity.MONTH, LocalDate.of(2026, 3, 31), LocalDate.of(2026, 2, 1)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2026, 1, 1), LocalDate.of(2025, 1, 1)),
+                Arguments.of(Granularity.YEAR, LocalDate.of(2025, 12, 31), LocalDate.of(2024, 1, 1)));
+    }
+
+    @ParameterizedTest(name = "{0} rejects a null day for the last period over")
+    @EnumSource(Granularity.class)
+    void shouldThrowNullPointerExceptionWhenLastPeriodOverDayIsNull(Granularity granularity) {
+        assertThatThrownBy(() -> granularity.lastPeriodOver(null)).isInstanceOf(NullPointerException.class);
+    }
+
     @ParameterizedTest(name = "{0} is built from {1}")
     @MethodSource("sources")
     void shouldReturnTheGranularityItIsBuiltFrom(Granularity granularity, Granularity expectedSource) {

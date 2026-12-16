@@ -52,6 +52,20 @@ public enum Granularity {
     }
 
     /**
+     * The first day of the last period of this granularity that is over on the given day, which is the most recent
+     * one that can have a statistic: the day before, the week, month or year before the one the day belongs to.
+     *
+     * @throws NullPointerException if the day is {@code null}
+     */
+    public LocalDate lastPeriodOver(LocalDate today) {
+        Objects.requireNonNull(today, DAY_REQUIRED);
+
+        LocalDate start = periodStart(today.minusDays(1));
+
+        return periodEnd(start).isBefore(today) ? start : periodStart(start.minusDays(1));
+    }
+
+    /**
      * The granularity the statistics of this one are built from: weeks and months from days, years from months.
      *
      * @throws IllegalStateException for {@link #DAY}, which is computed from incidences and not from other statistics

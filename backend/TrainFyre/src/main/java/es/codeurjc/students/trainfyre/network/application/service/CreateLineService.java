@@ -15,6 +15,7 @@ public class CreateLineService implements CreateLineUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override

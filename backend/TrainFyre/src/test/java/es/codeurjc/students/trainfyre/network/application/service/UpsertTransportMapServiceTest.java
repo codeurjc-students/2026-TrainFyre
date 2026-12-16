@@ -46,7 +46,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,11 +69,13 @@ class UpsertTransportMapServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private UpsertTransportMapUseCase upsertTransportMapUseCase;
 
     @BeforeEach
     void setUp() {
-        upsertTransportMapUseCase = new UpsertTransportMapService(transportMapPort);
+        upsertTransportMapUseCase = new UpsertTransportMapService(transportMapPort, mapChangeAnnouncer);
     }
 
     private static Line reported(String externalId) {
@@ -277,5 +281,33 @@ class UpsertTransportMapServiceTest {
         return Stream.of(
                 Arguments.of("the map was created by another report", new MapAlreadyExistsException("already exists")),
                 Arguments.of("the map was changed by another report", new ConcurrentMapUpdateException("changed")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("announcedResults")
+    void shouldAnnounceTheChangeOfTheMapWhateverTheResult(String scenario, UpsertResult expected, MapMetadata metadata, boolean stored) {
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(stored ? Optional.of(stored()) : Optional.empty());
+
+        UpsertResult result = upsertTransportMapUseCase.execute(command(metadata, "027"));
+
+        assertThat(result).isEqualTo(expected);
+        verify(mapChangeAnnouncer).announceChangeOf(SOURCE);
+    }
+
+    static Stream<Arguments> announcedResults() {
+        return Stream.of(
+                Arguments.of("created", UpsertResult.CREATED, METADATA, false),
+                Arguments.of("updated", UpsertResult.UPDATED, NEW_METADATA, true),
+                Arguments.of("unchanged", UpsertResult.UNCHANGED, METADATA, true));
+    }
+
+    @Test
+    void shouldNotAnnounceAnythingWhenSavingFails() {
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.empty());
+        doThrow(new RuntimeException("Could not save transport map")).when(transportMapPort).save(any(TransportMap.class));
+
+        assertThatThrownBy(() -> upsertTransportMapUseCase.execute(command(METADATA, "027"))).isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

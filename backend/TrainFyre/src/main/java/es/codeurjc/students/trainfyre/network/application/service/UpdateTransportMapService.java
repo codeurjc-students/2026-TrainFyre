@@ -16,6 +16,7 @@ public class UpdateTransportMapService implements UpdateTransportMapUseCase {
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
     private final MapSourcePolicy mapSourcePolicy;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override

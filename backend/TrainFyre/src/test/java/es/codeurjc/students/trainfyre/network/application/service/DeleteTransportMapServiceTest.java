@@ -29,7 +29,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +43,8 @@ class DeleteTransportMapServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private DeleteTransportMapUseCase deleteTransportMapUseCase;
     private TransportMap existingMap;
     private UUID mapId;
@@ -48,7 +52,7 @@ class DeleteTransportMapServiceTest {
     @BeforeEach
     void setUp() {
         deleteTransportMapUseCase = new DeleteTransportMapService(
-                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
+                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)), mapChangeAnnouncer);
         existingMap = TransportMap.createTransportMap(METADATA, CREATED_AT);
         mapId = existingMap.getId().value();
     }
@@ -106,5 +110,29 @@ class DeleteTransportMapServiceTest {
         InOrder inOrder = inOrder(transportMapPort);
         verifyLookedUp(inOrder, transportMapPort, ref);
         inOrder.verify(transportMapPort).delete(mapId);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("es.codeurjc.students.trainfyre.network.application.service.MapRefFixtures#mapRefs")
+    void shouldAnnounceTheRemovalOfTheMapAfterDeletingIt(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+
+        deleteTransportMapUseCase.execute(new DeleteTransportMapCommand(ref));
+
+        var order = inOrder(transportMapPort, mapChangeAnnouncer);
+        order.verify(transportMapPort).delete(mapId);
+        order.verify(mapChangeAnnouncer).announceRemovalOf(mapId);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("es.codeurjc.students.trainfyre.network.application.service.MapRefFixtures#mapRefs")
+    void shouldNotAnnounceAnythingWhenDeletingFails(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+        when(transportMapPort.delete(mapId)).thenThrow(new RuntimeException("Could not delete transport map"));
+
+        assertThatThrownBy(() -> deleteTransportMapUseCase.execute(new DeleteTransportMapCommand(ref)))
+                .isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

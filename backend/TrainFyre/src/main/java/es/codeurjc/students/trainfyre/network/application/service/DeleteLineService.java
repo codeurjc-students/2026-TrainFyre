@@ -16,6 +16,7 @@ public class DeleteLineService implements DeleteLineUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override

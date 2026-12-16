@@ -36,6 +36,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateTransportMapServiceTest {
@@ -51,6 +52,8 @@ class UpdateTransportMapServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private UpdateTransportMapUseCase updateTransportMapUseCase;
     private TransportMap existingMap;
 
@@ -58,7 +61,7 @@ class UpdateTransportMapServiceTest {
     void setUp() {
         MapSourcePolicy mapSourcePolicy = new MapSourcePolicy(transportMapPort);
         updateTransportMapUseCase = new UpdateTransportMapService(
-                transportMapPort, new MapResolver(transportMapPort, mapSourcePolicy), mapSourcePolicy);
+                transportMapPort, new MapResolver(transportMapPort, mapSourcePolicy), mapSourcePolicy, mapChangeAnnouncer);
         existingMap = TransportMap.createTransportMap(CURRENT_METADATA, CREATED_AT);
     }
 
@@ -176,5 +179,29 @@ class UpdateTransportMapServiceTest {
         ArgumentCaptor<TransportMap> captor = ArgumentCaptor.forClass(TransportMap.class);
         verify(transportMapPort).save(captor.capture());
         return captor.getValue();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("es.codeurjc.students.trainfyre.network.application.service.MapRefFixtures#mapRefs")
+    void shouldAnnounceTheChangeOfTheMapAfterSavingIt(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+
+        updateTransportMapUseCase.execute(commandWith(ref, NEW_METADATA, NOW));
+
+        var order = inOrder(transportMapPort, mapChangeAnnouncer);
+        order.verify(transportMapPort).save(existingMap);
+        order.verify(mapChangeAnnouncer).announceChangeOf(existingMap.getId().value());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("es.codeurjc.students.trainfyre.network.application.service.MapRefFixtures#mapRefs")
+    void shouldNotAnnounceAnythingWhenSavingFails(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+        doThrow(new RuntimeException("Could not save transport map")).when(transportMapPort).save(any(TransportMap.class));
+
+        assertThatThrownBy(() -> updateTransportMapUseCase.execute(commandWith(ref, NEW_METADATA, NOW)))
+                .isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

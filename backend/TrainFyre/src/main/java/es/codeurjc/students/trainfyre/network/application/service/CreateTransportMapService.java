@@ -16,6 +16,7 @@ public class CreateTransportMapService implements CreateTransportMapUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapSourcePolicy mapSourcePolicy;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 public class UpsertTransportMapService implements UpsertTransportMapUseCase {
 
     private final TransportMapPort transportMapPort;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override

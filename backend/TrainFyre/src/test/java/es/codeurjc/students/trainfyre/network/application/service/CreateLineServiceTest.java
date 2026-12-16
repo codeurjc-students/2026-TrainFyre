@@ -39,6 +39,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class CreateLineServiceTest {
@@ -55,13 +56,15 @@ class CreateLineServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private CreateLineUseCase createLineUseCase;
     private TransportMap existingMap;
 
     @BeforeEach
     void setUp() {
         createLineUseCase = new CreateLineService(
-                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
+                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)), mapChangeAnnouncer);
         existingMap = TransportMap.createTransportMap(METADATA, CREATED_AT);
     }
 
@@ -169,5 +172,28 @@ class CreateLineServiceTest {
         ArgumentCaptor<TransportMap> captor = ArgumentCaptor.forClass(TransportMap.class);
         verify(transportMapPort).save(captor.capture());
         return captor.getValue();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource(SOURCE_METHOD)
+    void shouldAnnounceTheChangeOfTheMapAfterSavingTheLine(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+
+        createLineUseCase.execute(commandWith(ref, COLORS, NOW));
+
+        var order = inOrder(transportMapPort, mapChangeAnnouncer);
+        order.verify(transportMapPort).save(existingMap);
+        order.verify(mapChangeAnnouncer).announceChangeOf(existingMap.getId().value());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource(SOURCE_METHOD)
+    void shouldNotAnnounceAnythingWhenSavingFails(String scenario, MapRef ref) {
+        givenMapFound(transportMapPort, ref, existingMap);
+        doThrow(new RuntimeException("Could not save transport map")).when(transportMapPort).save(any(TransportMap.class));
+
+        assertThatThrownBy(() -> createLineUseCase.execute(commandWith(ref, COLORS, NOW))).isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

@@ -1,5 +1,28 @@
 export { causeLabels, dayLabels, lineTypeLabels, severityLabels } from './labels'
 export {
+    compareMetrics,
+    DAYS_PER_WEEK,
+    describeChange,
+    formatSeconds,
+    granularities,
+    granularityLabels,
+    HOURS_PER_DAY,
+    hourLabel,
+    incidencesText,
+    isClosed,
+    lastClosedPeriod,
+    peakIndex,
+    periodEndOf,
+    periodLabel,
+    periodsUntil,
+    periodStartOf,
+    rankLines,
+    shiftPeriod,
+    shortPeriodLabel,
+    toStatistic,
+} from './statistics'
+export type { Change, Granularity, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
+export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,
     AVATAR_TYPES,

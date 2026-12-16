@@ -46,6 +46,26 @@ function edgeOf(index: number, count: number): string | undefined {
     return index === count - 1 ? styles.last : undefined
 }
 
+/** Todos los valores de la gráfica en una tabla, para quien no puede pasar el ratón: táctil, teclado y lectores de pantalla. */
+function ValuesTable({ label, columns, format }: Pick<ColumnChartProps, 'label' | 'columns' | 'format'>) {
+    return (
+        <details className={styles.values}>
+            <summary>Ver los valores</summary>
+            <table>
+                <caption className="sr-only">{label}</caption>
+                <tbody>
+                    {columns.map(column => (
+                        <tr key={column.key}>
+                            <th scope="row">{column.label}</th>
+                            <td>{column.value === null ? 'sin datos' : format(column.value)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </details>
+    )
+}
+
 /**
  * Columnas planas sobre una línea base. Cada columna lleva su valor para lectores de pantalla y la más alta
  * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra. Al pasar el
@@ -57,6 +77,7 @@ export function ColumnChart({ label, columns, format, formatShort = format, show
     const peak = peakKey(columns)
 
     return (
+        <>
         <ol className={styles.chart} aria-label={label} style={{ '--columns': columns.length } as React.CSSProperties}>
             {columns.map((column, index) => {
                 const visible = column.value !== null && (showValues || column.key === peak || column.selected)
@@ -88,5 +109,7 @@ export function ColumnChart({ label, columns, format, formatShort = format, show
                 )
             })}
         </ol>
+        <ValuesTable label={label} columns={columns} format={format} />
+        </>
     )
 }

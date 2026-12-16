@@ -23,7 +23,7 @@ import {
     daypartCounts,
     peakDaypart,
     toStatistic,
-    trendOf,
+    comparisonHeadline,
 } from '../../src/model'
 
 import type { Granularity, Statistic, StatisticMetrics, StatisticResponse } from '../../src/model'
@@ -252,15 +252,15 @@ describe('Comparación', () => {
     })
 })
 
-describe('Tendencia', () => {
+describe('Titular de la comparación', () => {
     it.each([
-        [metrics(5, 600), metrics(9, 6000), 'better'],
-        [metrics(9, 6000), metrics(5, 600), 'worse'],
-        [metrics(5, 600), metrics(5, 600), 'same'],
-        [metrics(3, 600), metrics(5, 600), 'better'],
-        [metrics(8, 600), metrics(5, 600), 'worse'],
-    ])('compara dos periodos y da %#: %s', (current, previous, expected) => {
-        expect(trendOf(current, previous)).toBe(expected)
+        [metrics(9, 600), metrics(5, 6000), 'Menos tiempo afectado que'],
+        [metrics(5, 6000), metrics(9, 600), 'Más tiempo afectado que'],
+        [metrics(3, 600), metrics(5, 600), 'Menos incidencias que'],
+        [metrics(8, 600), metrics(5, 600), 'Más incidencias que'],
+        [metrics(5, 600), metrics(5, 600), 'Igual que'],
+    ])('dice qué se compara y da %#: %s', (current, previous, expected) => {
+        expect(comparisonHeadline(current, previous)).toBe(expected)
     })
 })
 

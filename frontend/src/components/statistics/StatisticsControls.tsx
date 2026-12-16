@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import { granularities, granularityLabels, routeName } from '../../model'
 import { Field } from '../Field'
 import { MapCatalog } from '../MapCatalog'
@@ -33,6 +35,30 @@ interface StatisticsControlsProps {
     /** El último día que se puede elegir: hoy. */
     readonly maxDate: string
     readonly onDate: (date: string) => void
+}
+
+/** Antes de esta fecha no hay estadísticas posibles; también corta los años a medio teclear («0002»). */
+export const MIN_DATE = '2000-01-01'
+const TYPING_PAUSE_MS = 500
+
+/** El selector de fecha (se vuelve a montar con cada periodo, para partir de su fecha): espera a que se deje de teclear para pedir el periodo y no acepta fechas absurdas. */
+function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly maxDate: string, readonly onDate: (date: string) => void }) {
+    const [draft, setDraft] = useState(date)
+
+    useEffect(() => {
+        if (draft === date || draft < MIN_DATE || draft > maxDate) return
+
+        const timer = setTimeout(() => onDate(draft), TYPING_PAUSE_MS)
+
+        return () => clearTimeout(timer)
+    }, [draft, date, maxDate, onDate])
+
+    return (
+        <label className={styles.jump}>
+            <span>Ir a una fecha</span>
+            <input type="date" value={draft} min={MIN_DATE} max={maxDate} onChange={event => setDraft(event.target.value)} />
+        </label>
+    )
 }
 
 /** Qué ver: mapa, línea opcional, tamaño del periodo y cuál. Cada cambio de estos queda en la dirección. */
@@ -79,10 +105,7 @@ export function StatisticsControls(props: StatisticsControlsProps) {
                     <Button onClick={() => onStep(1)} disabled={!canNext} aria-label="Periodo siguiente">Siguiente</Button>
                 </div>
 
-                <label className={styles.jump}>
-                    <span>Ir a una fecha</span>
-                    <input type="date" value={date} max={maxDate} onChange={event => event.target.value && onDate(event.target.value)} />
-                </label>
+                <DateJump key={date} date={date} maxDate={maxDate} onDate={onDate} />
             </div>
         </div>
     )

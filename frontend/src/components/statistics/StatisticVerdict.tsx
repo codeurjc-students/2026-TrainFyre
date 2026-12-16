@@ -5,7 +5,7 @@ import {
     periodPhrase,
     periodReference,
     shiftPeriod,
-    trendOf,
+    comparisonHeadline,
 } from '../../model'
 import { KeyFigures } from './KeyFigures'
 import styles from './StatisticVerdict.module.css'
@@ -19,8 +19,6 @@ interface StatisticVerdictProps {
     /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
     readonly previous: Statistic | null | undefined
 }
-
-const TREND_WORDS = { better: 'Mejor que', worse: 'Peor que', same: 'Igual que' } as const
 
 function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' | 'statistic'>) {
     const { granularity, periodStart, metrics } = statistic
@@ -56,7 +54,7 @@ function headline(statistic: Statistic, previous: Statistic | null | undefined):
 
     const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
 
-    return `${TREND_WORDS[trendOf(metrics, previous.metrics)]} ${reference}`
+    return `${comparisonHeadline(metrics, previous.metrics)} ${reference}`
 }
 
 /** Cómo fue el periodo: el titular, las cifras clave con su cambio y, más abajo, la frase que lo cuenta entero. */

@@ -147,7 +147,7 @@ describe('Página de estadísticas', () => {
 
         render(<Statistics />, { route: '/estadisticas' })
 
-        expect(screen.getByText('Mejor que enero de 2026')).toBeInTheDocument()
+        expect(screen.getByText('Menos tiempo afectado que enero de 2026')).toBeInTheDocument()
         expect(screen.getByText('2 más que enero de 2026')).toBeInTheDocument()
         expect(screen.getByText('1 h menos que enero de 2026')).toBeInTheDocument()
     })
@@ -186,13 +186,26 @@ describe('Página de estadísticas', () => {
     })
 
     it('pide menos periodos de evolución en una pantalla estrecha', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 40rem)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        const keys = resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic-series:'))
+        expect(keys.length).toBeGreaterThan(0)
+        expect(keys.every(key => key.endsWith(':6'))).toBe(true)
+        vi.unstubAllGlobals()
+    })
+
+    it('pide aún menos periodos a 320 px para que cada columna siga midiendo 44 px', () => {
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         provide()
 
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
         const keys = resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic-series:'))
-        expect(keys.every(key => key.endsWith(':6'))).toBe(true)
+        expect(keys.length).toBeGreaterThan(0)
+        expect(keys.every(key => key.endsWith(':5'))).toBe(true)
         vi.unstubAllGlobals()
     })
 
@@ -226,7 +239,7 @@ describe('Página de estadísticas', () => {
 
         render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-01-02' })
 
-        expect(screen.getByText('Mejor que el 1 de enero de 2026')).toBeInTheDocument()
+        expect(screen.getByText('Menos tiempo afectado que el 1 de enero de 2026')).toBeInTheDocument()
     })
 
     it('dice que no hay con qué comparar si el periodo anterior no tiene estadísticas', () => {
@@ -275,19 +288,29 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeEnabled()
     })
 
-    it('cambia el tamaño del periodo al último terminado de ese tamaño', async () => {
+    it('al cambiar el tamaño del periodo se queda en la misma fecha', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
 
         await user.click(screen.getByRole('radio', { name: 'Semana' }))
 
-        expect(screen.getByText('semana del 16 al 22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
+        expect(screen.getByText('semana del 26 de enero al 1 de febrero de 2026', { selector: 'output' })).toBeInTheDocument()
 
         await user.click(screen.getByRole('radio', { name: 'Día' }))
 
-        expect(screen.getByText('22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
+        expect(screen.getByText('26 de enero de 2026', { selector: 'output' })).toBeInTheDocument()
         expect(screen.queryByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).not.toBeInTheDocument()
+    })
+
+    it('al cambiar el tamaño salta al último periodo terminado si el de esa fecha no ha terminado', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-03-23' })
+
+        await user.click(screen.getByRole('radio', { name: 'Semana' }))
+
+        expect(screen.getByText('semana del 16 al 22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
     it('lee el periodo de la dirección y rechaza lo que no entiende', () => {
@@ -488,17 +511,40 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText(/Empiezan sobre todo/)).not.toBeInTheDocument()
     })
 
-    it('salta al periodo que contiene la fecha elegida y no deja elegir una futura', () => {
+    it('salta al periodo que contiene la fecha elegida cuando se deja de teclear', async () => {
         provide()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
         const picker = screen.getByLabelText('Ir a una fecha')
         expect(picker).toHaveAttribute('max', '2026-03-23')
+        expect(picker).toHaveAttribute('min', '2000-01-01')
         expect(picker).toHaveValue('2026-02-01')
 
         fireEvent.change(picker, { target: { value: '2025-11-17' } })
 
-        expect(screen.getByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
+        expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('no pide el periodo de una fecha a medio teclear, anterior al límite ni futura', async () => {
+        provide()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+        const picker = screen.getByLabelText('Ir a una fecha')
+
+        for (const value of ['0002-01-01', '2030-01-01']) fireEvent.change(picker, { target: { value } })
+        await new Promise(resolve => setTimeout(resolve, 700))
+
+        expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
+    })
+
+    it('da todos los valores de una gráfica en una tabla para quien no puede pasar el ratón', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        await user.click(screen.getByText('Ver los valores'))
+
+        const table = screen.getByRole('table', { name: 'Incidencias por periodo' })
+        expect(within(table).getByRole('row', { name: 'enero de 2026 3' })).toBeInTheDocument()
     })
 
     it('ignora que se borre la fecha del selector', () => {

@@ -14,6 +14,8 @@ interface Figure {
     readonly value: string
     /** El cambio en palabras frente al periodo anterior, si hay con qué comparar. */
     readonly change?: string
+    /** Si esta cifra lleva cambio cuando llega el periodo anterior: mientras tanto se le reserva el sitio. */
+    readonly pending?: boolean
 }
 
 function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
@@ -23,11 +25,13 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
         {
             label: 'Incidencias',
             value: String(metrics.incidenceCount),
+            pending: true,
             change: change && describeChange(change.incidences, amount => String(amount)),
         },
         {
             label: 'Tiempo afectado',
             value: formatSeconds(metrics.affectedSeconds),
+            pending: true,
             change: change && describeChange(change.affectedSeconds, formatSeconds),
         },
         {
@@ -35,7 +39,7 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
             value: formatSeconds(metrics.longestSeconds),
         },
         {
-            label: 'Con duración',
+            label: 'Con duración conocida',
             value: `${metrics.lastingIncidenceCount} de ${metrics.incidenceCount}`,
         },
     ]
@@ -52,6 +56,7 @@ export function KeyFigures({ statistic, previous }: KeyFiguresProps) {
                 <div key={figure.label} className={styles.figure}>
                     <dt className={styles.label}>{figure.label}</dt>
                     <dd className={styles.value}>{figure.value}</dd>
+                    {previous === undefined && figure.pending && <dd className={styles.change} aria-hidden="true">&nbsp;</dd>}
                     {figure.change && (
                         <dd className={styles.change}>
                             {figure.change === 'igual' ? 'Igual' : figure.change} que {reference}

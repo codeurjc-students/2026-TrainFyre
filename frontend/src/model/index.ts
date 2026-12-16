@@ -26,9 +26,9 @@ export {
     averageOf,
     daypartCounts,
     toStatistic,
-    trendOf,
+    comparisonHeadline,
 } from './statistics'
-export type { Change, Daypart, Granularity, Trend, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
+export type { Change, Daypart, Granularity, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
 export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,

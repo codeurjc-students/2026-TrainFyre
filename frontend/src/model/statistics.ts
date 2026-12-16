@@ -305,16 +305,14 @@ export function describeChange(delta: number, format: (amount: number) => string
     return `${format(Math.abs(delta))} ${delta > 0 ? 'más' : 'menos'}`
 }
 
-export type Trend = 'better' | 'worse' | 'same'
-
-/** Si el periodo fue mejor, peor o igual que otro: manda el tiempo afectado y, a igualdad, las incidencias. */
-export function trendOf(current: StatisticMetrics, previous: StatisticMetrics): Trend {
+/** Cómo fue un periodo frente a otro, diciendo qué se compara: manda el tiempo afectado y, a igualdad, las incidencias. */
+export function comparisonHeadline(current: StatisticMetrics, previous: StatisticMetrics): string {
     const change = compareMetrics(current, previous)
-    const delta = change.affectedSeconds || change.incidences
 
-    if (delta === 0) return 'same'
+    if (change.affectedSeconds !== 0) return change.affectedSeconds < 0 ? 'Menos tiempo afectado que' : 'Más tiempo afectado que'
+    if (change.incidences !== 0) return change.incidences < 0 ? 'Menos incidencias que' : 'Más incidencias que'
 
-    return delta < 0 ? 'better' : 'worse'
+    return 'Igual que'
 }
 
 export type RankingOrder = 'affected' | 'incidences'

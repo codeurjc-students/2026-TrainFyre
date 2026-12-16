@@ -13,7 +13,7 @@ import { DaypartBands } from '../components/statistics/DaypartBands'
 import { Evolution } from '../components/statistics/Evolution'
 import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
-import { StatisticsControls } from '../components/statistics/StatisticsControls'
+import { MIN_DATE, StatisticsControls } from '../components/statistics/StatisticsControls'
 import { TabPanel, Tabs } from '../components/statistics/Tabs'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -44,7 +44,10 @@ const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK:
 const DEFAULT_GRANULARITY: Granularity = 'MONTH'
 const SERIES_WIDE = 12
 const SERIES_NARROW = 6
+/** A 320 px seis columnas quedarían por debajo de los 44 px de lado. */
+const SERIES_TINY = 5
 const NARROW = '(max-width: 40rem)'
+const TINY = '(max-width: 22rem)'
 const HOUR_AXIS_EVERY = 3
 const WEEKDAY_AXIS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -60,12 +63,19 @@ function isoToday(): string {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+/** Al cambiar el tamaño se queda en la misma fecha; solo si ese periodo aún no ha terminado salta al último que sí. */
+function sameDateIn(granularity: Granularity, date: string, today: string): string {
+    const start = periodStartOf(granularity, date)
+
+    return isClosed(granularity, start, today) ? start : lastClosedPeriod(granularity, today)
+}
+
 function granularityOf(value: string | null): Granularity {
     return granularities.find(granularity => PERIOD_PARAMS[granularity] === value) ?? DEFAULT_GRANULARITY
 }
 
 function validDate(value: string | null): string | undefined {
-    return value && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) ? value : undefined
+    return value && ISO_DATE.test(value) && value >= MIN_DATE && !Number.isNaN(Date.parse(value)) ? value : undefined
 }
 
 function Summary({ statistic, subject, previous }: { readonly statistic: Statistic, readonly subject: string, readonly previous: Statistic | null | undefined }) {
@@ -199,33 +209,48 @@ function NoMaps() {
 }
 
 interface TrendProps {
-    readonly series: ReturnType<typeof useStatisticSeries>
-    readonly granularity: Granularity
-    readonly start: string
+    readonly query: StatisticQuery
     readonly onSelect: (date: string) => void
 }
 
-function Trend({ series, granularity, start, onSelect }: TrendProps) {
+/** Cuántos periodos caben en la evolución según el ancho de la pantalla. */
+function useSeriesLength(): number {
+    const narrow = useMediaQuery(NARROW)
+    const tiny = useMediaQuery(TINY)
+
+    if (tiny) return SERIES_TINY
+
+    return narrow ? SERIES_NARROW : SERIES_WIDE
+}
+
+/** La evolución: pide sus periodos solo cuando se abre su pestaña. */
+function Trend({ query, onSelect }: TrendProps) {
+    const periods = useSeriesLength()
+    const series = useStatisticSeries(query, periods)
+
     if (series.error) return <Retry error={series.error} retry={series.reload} />
     if (series.loading || !series.data) return <Skeleton />
 
-    return <Evolution series={series.data} granularity={granularity} selected={start} onSelect={onSelect} />
+    return <Evolution series={series.data} granularity={query.granularity} selected={query.date} onSelect={onSelect} />
 }
 
 interface RankingProps {
-    readonly ranking: ReturnType<typeof useLineStatistics>
+    readonly query: StatisticQuery
     readonly lines: readonly NetworkLine[]
     readonly onOpen: (line: NetworkLine) => void
 }
 
-function Ranking({ ranking, lines, onOpen }: RankingProps) {
+/** El ranking de líneas: pide las estadísticas de todas solo cuando se abre su pestaña. */
+function Ranking({ query, lines, onOpen }: RankingProps) {
+    const ranking = useLineStatistics({ mapId: query.mapId, granularity: query.granularity, date: query.date })
+
     if (ranking.error) return <Retry error={ranking.error} retry={ranking.reload} />
     if (ranking.loading || !ranking.data) return <Skeleton />
 
     return <LineRanking statistics={ranking.data} lines={lines} onOpen={onOpen} />
 }
 
-type Change = (updates: Record<string, string | undefined>) => void
+type Change = (updates: Record<string, string | undefined>, replace?: boolean) => void
 
 /** Lo que dice la dirección de la página: tamaño y día del periodo, mapa y línea, con valores por defecto sensatos. */
 function useView() {
@@ -236,7 +261,7 @@ function useView() {
     const start = periodStartOf(granularity, validDate(params.get('fecha')) ?? lastClosedPeriod(granularity, today))
     const mapParam = params.get('mapa')
 
-    const change: Change = updates => {
+    const change: Change = (updates, replace = false) => {
         const next = new URLSearchParams(params)
 
         for (const [key, value] of Object.entries(updates)) {
@@ -244,7 +269,7 @@ function useView() {
             else next.set(key, value)
         }
 
-        setParams(next)
+        setParams(next, { replace })
     }
 
     return {
@@ -317,9 +342,6 @@ interface LoadedProps {
 
 /** La estadística del periodo con su resumen y, bajo él, la vista elegida: el detalle, la evolución o el ranking de líneas. */
 function Loaded({ query, statistic, previous, subject, line, lines, view, change }: LoadedProps) {
-    const narrow = useMediaQuery(NARROW)
-    const series = useStatisticSeries(query, narrow ? SERIES_NARROW : SERIES_WIDE)
-    const ranking = useLineStatistics(!line ? { mapId: query.mapId, granularity: query.granularity, date: query.date } : undefined)
     const showRanking = !line && Boolean(lines)
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
         .filter(id => id !== 'lineas' || showRanking)
@@ -331,11 +353,11 @@ function Loaded({ query, statistic, previous, subject, line, lines, view, change
             <Summary statistic={statistic} subject={subject} previous={previous} />
 
             <div>
-                <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id })} />
+                <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, true)} />
                 <TabPanel tab={selected} className={shared.stack}>
                     {selected === 'detalle' && <Detail statistic={statistic} hasLine={Boolean(line)} />}
-                    {selected === 'evolucion' && <Trend series={series} granularity={query.granularity} start={query.date} onSelect={date => change({ fecha: date })} />}
-                    {selected === 'lineas' && lines && <Ranking ranking={ranking} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} />}
+                    {selected === 'evolucion' && <Trend query={query} onSelect={date => change({ fecha: date })} />}
+                    {selected === 'lineas' && lines && <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} />}
                 </TabPanel>
             </div>
         </>
@@ -365,13 +387,13 @@ export function Statistics() {
                 lineId={line?.id}
                 onLine={id => change({ linea: id === undefined ? undefined : String(id) })}
                 granularity={granularity}
-                onGranularity={value => change({ periodo: PERIOD_PARAMS[value], fecha: lastClosedPeriod(value, today) })}
+                onGranularity={value => change({ periodo: PERIOD_PARAMS[value], fecha: sameDateIn(value, start, today) })}
                 period={periodLabel(granularity, start)}
                 canNext={isClosed(granularity, shiftPeriod(granularity, start, 1), today)}
                 onStep={steps => change({ fecha: shiftPeriod(granularity, start, steps) })}
                 date={start}
                 maxDate={today}
-                onDate={date => change({ fecha: periodStartOf(granularity, date) })}
+                onDate={date => change({ fecha: periodStartOf(granularity, date) }, true)}
             />
 
             <div className={shared.stack}>

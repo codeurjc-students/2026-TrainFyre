@@ -1,6 +1,6 @@
 .figures {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 2px;
     margin: 0;
     background: var(--line);
@@ -22,3 +22,8 @@
 }
 
 .change { margin: 0; font-size: var(--text-sm); }
+
+@media (max-width: 30rem) {
+    .figure { padding: var(--space-3) var(--space-4); }
+    .value { font-size: var(--text-xl); }
+}

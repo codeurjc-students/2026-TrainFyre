@@ -1,7 +1,12 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
+import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.StatisticResponse;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -29,6 +34,8 @@ public class StatisticController {
             @RequestParam("granularity") Granularity granularity,
             @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
-        throw new UnsupportedOperationException("not implemented yet");
+        StatisticTarget target = lineId == null ? new MapTarget(mapId) : new LineTarget(mapId, lineId);
+
+        return StatisticResponse.from(getStatisticUseCase.execute(new GetStatisticQuery(new StatisticKey(target, granularity, date))));
     }
 }

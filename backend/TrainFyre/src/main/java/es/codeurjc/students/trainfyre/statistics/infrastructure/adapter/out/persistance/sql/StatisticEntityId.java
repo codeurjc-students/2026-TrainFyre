@@ -1,6 +1,9 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
+import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -42,4 +45,16 @@ public class StatisticEntityId implements Serializable {
 
     @Column(name = "period_start", nullable = false)
     private LocalDate periodStart;
+
+    /** The line id stored for a statistic of a whole map, which has no line. */
+    private static final Long WHOLE_MAP_LINE_ID = 0L;
+
+    public static StatisticEntityId of(StatisticKey key) {
+        return switch (key.target()) {
+            case MapTarget map -> new StatisticEntityId(
+                    StatisticTargetType.MAP, map.mapId(), WHOLE_MAP_LINE_ID, key.granularity(), key.periodStart());
+            case LineTarget line -> new StatisticEntityId(
+                    StatisticTargetType.LINE, line.mapId(), line.lineId(), key.granularity(), key.periodStart());
+        };
+    }
 }

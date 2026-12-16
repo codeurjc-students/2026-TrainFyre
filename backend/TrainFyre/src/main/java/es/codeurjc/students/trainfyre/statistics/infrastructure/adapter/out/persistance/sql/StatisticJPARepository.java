@@ -3,14 +3,18 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.per
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Objects;
 
 @AllArgsConstructor
 @SecondaryAdapter
@@ -19,18 +23,46 @@ public class StatisticJPARepository implements StatisticPort {
 
     private final SpringDataStatisticRepository repository;
 
+    /**
+     * Only inserts, and flushes so a stored key surfaces here, not at commit.
+     *
+     * @throws StatisticAlreadyExistsException if a statistic with the same key is already stored
+     */
     @Override
     public void save(Statistic statistic) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(statistic, "statistic should not be null");
+        try {
+            repository.saveAndFlush(new StatisticEntity(statistic));
+        } catch (DataIntegrityViolationException e) {
+            throw new StatisticAlreadyExistsException("a statistic already exists with key " + statistic.key());
+        }
     }
 
+    /**
+     * @throws NoSuchElementException if no statistic has the key
+     */
     @Override
     public Statistic findById(StatisticKey key, Class<Statistic> statisticClass) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(key, "key should not be null");
+
+        return repository.findById(StatisticEntityId.of(key))
+                .map(StatisticEntity::toDomain)
+                .orElseThrow(() -> new NoSuchElementException("Statistic not found: " + key));
     }
 
     @Override
     public List<Statistic> findAllByTargetAndGranularityBetween(StatisticTarget target, Granularity granularity, LocalDate from, LocalDate to) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(target, "target should not be null");
+        Objects.requireNonNull(granularity, "granularity should not be null");
+        Objects.requireNonNull(from, "from should not be null");
+        Objects.requireNonNull(to, "to should not be null");
+
+        StatisticEntityId id = StatisticEntityId.of(new StatisticKey(target, granularity, from));
+
+        return repository.findAllByTargetAndGranularityBetween(
+                        id.getTargetType(), id.getMapId(), id.getLineId(), granularity, from, to)
+                .stream()
+                .map(StatisticEntity::toDomain)
+                .toList();
     }
 }

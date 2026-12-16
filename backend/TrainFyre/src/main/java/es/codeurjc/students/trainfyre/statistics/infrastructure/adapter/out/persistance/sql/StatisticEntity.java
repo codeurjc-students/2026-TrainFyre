@@ -29,8 +29,6 @@ import java.util.Map;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class StatisticEntity implements Persistable<StatisticEntityId> {
 
-    /** The line id stored for a statistic of a whole map, which has no line. */
-    private static final Long WHOLE_MAP_LINE_ID = 0L;
 
     @EmbeddedId
     private StatisticEntityId id;
@@ -69,7 +67,7 @@ public class StatisticEntity implements Persistable<StatisticEntityId> {
     public StatisticEntity(Statistic statistic) {
         IncidenceMetrics metrics = statistic.metrics();
 
-        this.id = idOf(statistic.key());
+        this.id = StatisticEntityId.of(statistic.key());
         this.incidenceCount = metrics.incidenceCount();
         this.countBySeverity = metrics.countBySeverity();
         this.countByCause = metrics.countByCause();
@@ -94,15 +92,6 @@ public class StatisticEntity implements Persistable<StatisticEntityId> {
                         totalDuration,
                         longestIncidence,
                         affectedTime));
-    }
-
-    private static StatisticEntityId idOf(StatisticKey key) {
-        return switch (key.target()) {
-            case MapTarget map -> new StatisticEntityId(
-                    StatisticTargetType.MAP, map.mapId(), WHOLE_MAP_LINE_ID, key.granularity(), key.periodStart());
-            case LineTarget line -> new StatisticEntityId(
-                    StatisticTargetType.LINE, line.mapId(), line.lineId(), key.granularity(), key.periodStart());
-        };
     }
 
     private static StatisticTarget targetOf(StatisticEntityId id) {

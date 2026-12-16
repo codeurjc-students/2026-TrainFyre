@@ -49,8 +49,15 @@ public class MapChangeAnnouncer {
                 .orElseThrow(() -> new MapNotFoundException("no map has the source " + source)));
     }
 
+    /**
+     * Announces a map that was just loaded, so it is not read again.
+     *
+     * @throws NullPointerException if {@code map} is {@code null}
+     */
     public void announceChangeOf(TransportMap map) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(map, "map should not be null");
+
+        announce(map);
     }
 
     /**

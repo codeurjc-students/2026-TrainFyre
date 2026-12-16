@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * Reads the statistics of all the lines of a map for a period that were stored earlier; it does not compute anything.
+ */
 @Service
 @AllArgsConstructor
 public class GetLineStatisticsService implements GetLineStatisticsUseCase {
@@ -17,6 +20,6 @@ public class GetLineStatisticsService implements GetLineStatisticsUseCase {
 
     @Override
     public List<Statistic> execute(GetLineStatisticsQuery input) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return statisticPort.findAllLinesOfMap(input.mapId(), input.granularity(), input.date());
     }
 }

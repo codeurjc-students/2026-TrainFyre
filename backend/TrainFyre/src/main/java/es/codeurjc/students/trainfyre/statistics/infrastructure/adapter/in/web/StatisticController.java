@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/**
+ * Reads statistics. They are only computed by the system, so there is no way to create or change one here.
+ */
 @AllArgsConstructor
 @PrimaryAdapter
 @RestController
@@ -27,6 +30,10 @@ public class StatisticController {
 
     private final GetStatisticUseCase getStatisticUseCase;
 
+    /**
+     * The statistic of a map, or of one of its lines if {@code lineId} is given, for the period of the granularity that
+     * contains {@code date}: any day of a month gives that month.
+     */
     @GetMapping
     public StatisticResponse getStatistic(
             @RequestParam("mapId") UUID mapId,

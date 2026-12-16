@@ -551,7 +551,7 @@
       },
       {
         "name": "The Date Jump Rule",
-        "body": "Beside the stepper a native date input labelled \"Ir a una fecha\" (minimum 2000-01-01, maximum today) jumps to the period that holds that day; it waits 500ms after typing and ignores out-of-range dates. Changing the period size keeps the date. Tab and date changes replace the history entry, and the evolution and lines views request their data only when their tab opens.",
+        "body": "Beside the stepper a native date input labelled \"Ir a una fecha\" (minimum 2000-01-01, maximum today) jumps to the period that holds that day; at 40rem and below it folds into a native details disclosure (summary \"Ir a una fecha\": bold, underlined, 44px high; the input inside, full width) so the headline and key figures come sooner; it waits 500ms after typing and ignores out-of-range dates. Changing the period size keeps the date. Tab and date changes replace the history entry, and the evolution and lines views request their data only when their tab opens.",
         "section": "components"
       },
       {

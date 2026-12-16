@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.List;
  * Builds the statistic of a week, a month or a year from the stored statistics of its days or months, never from
  * incidences. Days that have no statistic are skipped.
  */
+@Service
 @AllArgsConstructor
 public class CompactStatisticService implements CompactStatisticUseCase {
 

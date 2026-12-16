@@ -24,7 +24,7 @@ public enum Granularity {
      *
      * @throws NullPointerException if the day is {@code null}
      */
-    LocalDate periodStart(LocalDate anyDay) {
+    public LocalDate periodStart(LocalDate anyDay) {
         Objects.requireNonNull(anyDay, DAY_REQUIRED);
 
         return switch (this) {
@@ -40,7 +40,7 @@ public enum Granularity {
      *
      * @throws NullPointerException if the day is {@code null}
      */
-    LocalDate periodEnd(LocalDate anyDay) {
+    public LocalDate periodEnd(LocalDate anyDay) {
         Objects.requireNonNull(anyDay, DAY_REQUIRED);
 
         return switch (this) {
@@ -56,7 +56,7 @@ public enum Granularity {
      *
      * @throws IllegalStateException for {@link #DAY}, which is computed from incidences and not from other statistics
      */
-    Granularity source() {
+    public Granularity source() {
         return switch (this) {
             case DAY -> throw new IllegalStateException("day statistics are not built from another granularity");
             case WEEK, MONTH -> DAY;

@@ -3,7 +3,6 @@
     gap: var(--space-1);
     margin-bottom: var(--space-5);
     border-bottom: 2px solid var(--ink);
-    overflow-x: auto;
 }
 
 .tab {

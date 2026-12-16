@@ -1,5 +1,10 @@
+import { useId, useState } from 'react'
+
 import { compareMetrics, describeChange, formatSeconds, periodReference, shiftPeriod } from '../../model'
+import { Chevron } from './Chevron'
 import styles from './KeyFigures.module.css'
+
+import type { ReactNode } from 'react'
 
 import type { Change, Statistic } from '../../model'
 
@@ -7,6 +12,10 @@ interface KeyFiguresProps {
     readonly statistic: Statistic
     /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
     readonly previous: Statistic | null | undefined
+    /** En el móvil solo van a la vista las dos cifras que cuentan; el resto, y las notas, tras «Más datos». */
+    readonly compact?: boolean
+    /** Las notas que acompañan a las cifras; en modo compacto se guardan tras «Más datos». */
+    readonly children?: ReactNode
 }
 
 interface Figure {
@@ -45,14 +54,16 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
     ]
 }
 
-/** Las cifras que más cuentan del periodo, una junto a otra, con lo que cambiaron frente al periodo anterior. */
-export function KeyFigures({ statistic, previous }: KeyFiguresProps) {
-    const change = previous ? compareMetrics(statistic.metrics, previous.metrics) : undefined
-    const reference = periodReference(statistic.granularity, shiftPeriod(statistic.granularity, statistic.periodStart, -1))
+interface FigureListProps {
+    readonly figures: readonly Figure[]
+    readonly previous: Statistic | null | undefined
+    readonly reference: string
+}
 
+function FigureList({ figures, previous, reference }: FigureListProps) {
     return (
         <dl className={styles.figures}>
-            {figuresOf(statistic, change).map(figure => (
+            {figures.map(figure => (
                 <div key={figure.label} className={styles.figure}>
                     <dt className={styles.label}>{figure.label}</dt>
                     <dd className={styles.value}>{figure.value}</dd>
@@ -65,5 +76,45 @@ export function KeyFigures({ statistic, previous }: KeyFiguresProps) {
                 </div>
             ))}
         </dl>
+    )
+}
+
+/** «Más datos»: lo que no hace falta para saber cómo fue, con la explicación de cada cifra. */
+function MoreData({ figures, previous, reference, children }: FigureListProps & { readonly children?: ReactNode }) {
+    const [open, setOpen] = useState(false)
+    const panel = useId()
+
+    return (
+        <div className={styles.more}>
+            <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
+                Más datos
+                <Chevron direction={open ? 'up' : 'down'} />
+            </button>
+            <div id={panel} className={styles.moreBody} hidden={!open}>
+                {open && (
+                    <>
+                        <FigureList figures={figures} previous={previous} reference={reference} />
+                        <p className={styles.gloss}>Las incidencias informativas no tienen duración, así que no suman tiempo afectado.</p>
+                        {children}
+                    </>
+                )}
+            </div>
+        </div>
+    )
+}
+
+/** Las cifras que más cuentan del periodo, una junto a otra, con lo que cambiaron frente al periodo anterior. */
+export function KeyFigures({ statistic, previous, compact = false, children }: KeyFiguresProps) {
+    const change = previous ? compareMetrics(statistic.metrics, previous.metrics) : undefined
+    const reference = periodReference(statistic.granularity, shiftPeriod(statistic.granularity, statistic.periodStart, -1))
+    const figures = figuresOf(statistic, change)
+
+    if (!compact) return <FigureList figures={figures} previous={previous} reference={reference} />
+
+    return (
+        <>
+            <FigureList figures={figures.slice(0, 2)} previous={previous} reference={reference} />
+            <MoreData figures={figures.slice(2)} previous={previous} reference={reference}>{children}</MoreData>
+        </>
     )
 }

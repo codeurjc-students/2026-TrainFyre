@@ -47,3 +47,24 @@ test('un periodo sin estadísticas lo dice y ofrece volver', async ({ page }) =>
 
     await expect(page.getByText(/no tiene estadísticas/)).toBeVisible()
 })
+
+test.describe('en el móvil', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+    test('una barra fija dice qué se mira y las secciones responden a las preguntas', async ({ page }) => {
+        await page.goto('/estadisticas')
+
+        const bar = page.getByRole('button', { name: /Cambiar mapa, línea o periodo/ })
+        await expect(bar).toBeVisible()
+        await expect(page.getByRole('tab')).toHaveCount(0)
+
+        await page.getByRole('button', { name: /¿Cuándo empiezan\?/ }).tap()
+        await expect(page.getByRole('list', { name: 'Incidencias por hora de inicio' })).toBeVisible()
+
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+        await expect(bar).toBeInViewport()
+
+        await page.getByRole('button', { name: 'Periodo anterior' }).tap()
+        await expect(page).toHaveURL(/fecha=2026-10-01/)
+    })
+})

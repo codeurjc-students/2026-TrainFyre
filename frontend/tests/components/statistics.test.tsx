@@ -106,10 +106,19 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    vi.unstubAllGlobals()
     cleanup()
     resource.mockReset()
     vi.useRealTimers()
 })
+
+/** Simula una pantalla estrecha: solo se cumplen las consultas de medios que se dan. */
+function viewport(...matching: string[]) {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: matching.includes(query), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+}
+
+const NARROW = '(max-width: 40rem)'
+const TINY = '(max-width: 22rem)'
 
 function sentence(start: string) {
     return screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.startsWith(start)))
@@ -185,28 +194,30 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
     })
 
-    it('pide menos periodos de evolución en una pantalla estrecha', () => {
-        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 40rem)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    it('pide menos periodos de evolución en una pantalla estrecha', async () => {
+        viewport(NARROW)
         provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
 
-        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+        await user.click(screen.getByRole('button', { name: /¿Cómo ha ido hasta ahora\?/ }))
 
         const keys = resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic-series:'))
         expect(keys.length).toBeGreaterThan(0)
         expect(keys.every(key => key.endsWith(':6'))).toBe(true)
-        vi.unstubAllGlobals()
     })
 
-    it('pide aún menos periodos a 320 px para que cada columna siga midiendo 44 px', () => {
-        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    it('pide aún menos periodos a 320 px para que cada columna siga midiendo 44 px', async () => {
+        viewport(NARROW, TINY)
         provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
 
-        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+        await user.click(screen.getByRole('button', { name: /¿Cómo ha ido hasta ahora\?/ }))
 
         const keys = resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic-series:'))
         expect(keys.length).toBeGreaterThan(0)
         expect(keys.every(key => key.endsWith(':5'))).toBe(true)
-        vi.unstubAllGlobals()
     })
 
     it('dice que todavía no hay mapas cuando el catálogo está vacío', () => {
@@ -352,16 +363,16 @@ describe('Página de estadísticas', () => {
     })
 
     it('en una pantalla muy estrecha escribe sobre las columnas de tiempo solo las cifras cortas de la más alta y la elegida', async () => {
-        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        viewport(NARROW, TINY)
         provide()
         const user = userEvent.setup()
-        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+        render(<Statistics />, { route: '/estadisticas' })
+        await user.click(screen.getByRole('button', { name: /¿Cómo ha ido hasta ahora\?/ }))
 
         await user.click(screen.getByRole('radio', { name: 'Tiempo afectado', exact: true }))
 
         const written = [...screen.getByRole('list', { name: 'Tiempo afectado por periodo' }).querySelectorAll('[class*="value"]')].map(element => element.textContent).filter(Boolean)
         expect(written).toEqual(['2,5 h', '1,5 h'])
-        vi.unstubAllGlobals()
     })
 
     it('marca como sin datos el periodo que no tiene estadística', () => {
@@ -525,21 +536,130 @@ describe('Página de estadísticas', () => {
         expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('pliega la fecha en un desplegable en pantallas estrechas', async () => {
-        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 40rem)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    it('deja una barra fija con lo que se mira y abre el resto de controles desde ella', async () => {
+        viewport(NARROW)
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
-        const summary = screen.getByText('Ir a una fecha')
-        expect(summary.closest('details')).not.toHaveAttribute('open')
+        const bar = screen.getByRole('button', { name: /Cambiar mapa, línea o periodo\. Ahora: Metro de Madrid, febrero de 2026/ })
+        expect(bar).toHaveAttribute('aria-expanded', 'false')
+        expect(screen.queryByLabelText('Ir a una fecha')).not.toBeInTheDocument()
 
-        await user.click(summary)
+        await user.click(bar)
 
-        expect(summary.closest('details')).toHaveAttribute('open')
-        fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2025-11-17' } })
+        expect(bar).toHaveAttribute('aria-expanded', 'true')
+        fireEvent.change(screen.getByLabelText('Ir a una fecha'), { target: { value: '2025-11-17' } })
         expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
-        vi.unstubAllGlobals()
+
+        await user.click(screen.getByRole('button', { name: 'Ver las estadísticas' }))
+
+        expect(bar).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('pasa de periodo desde la barra fija y no deja ir a uno que no ha terminado', async () => {
+        viewport(NARROW)
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        await user.click(screen.getByRole('button', { name: 'Periodo anterior' }))
+
+        expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Periodo siguiente' }))
+        await user.click(screen.getByRole('button', { name: 'Periodo siguiente' }))
+
+        expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
+    })
+
+    it('en el móvil responde en dos cifras y guarda el resto tras «Más datos»', async () => {
+        viewport(NARROW)
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Incidencias')).toBeInTheDocument()
+        expect(screen.getByText('Tiempo afectado')).toBeInTheDocument()
+        expect(screen.queryByText('Con duración conocida')).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Más datos' }))
+
+        expect(screen.getByText('Con duración conocida')).toBeInTheDocument()
+        expect(screen.getByText('Máximo en un día')).toBeInTheDocument()
+        expect(screen.getByText(/no tienen duración/)).toBeInTheDocument()
+        expect(screen.getByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).toBeInTheDocument()
+    })
+
+    it('en el móvil reparte el detalle en secciones con forma de pregunta y la de líneas va abierta en un mapa', async () => {
+        viewport(NARROW)
+        provide({ lines: [statistic({ lineId: 2 }, { incidenceCount: 4, affectedSeconds: 7200 })] })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /¿Qué líneas fallan más\?/ })).toHaveAttribute('aria-expanded', 'true')
+        expect(screen.getByRole('list', { name: /Líneas ordenadas por/ })).toBeInTheDocument()
+
+        const when = screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })
+        expect(when).toHaveAttribute('aria-expanded', 'false')
+        expect(when).toHaveTextContent('Sobre todo por la mañana: 3 de 3')
+        expect(screen.getByRole('button', { name: /¿Por qué ocurren\?/ })).toHaveTextContent('Problema técnico: 4 de 5')
+        expect(screen.queryByRole('list', { name: 'Incidencias por hora de inicio' })).not.toBeInTheDocument()
+
+        await user.click(when)
+
+        expect(screen.getByRole('list', { name: 'Incidencias por hora de inicio' })).toBeInTheDocument()
+
+        await user.click(when)
+
+        expect(screen.queryByRole('list', { name: 'Incidencias por hora de inicio' })).not.toBeInTheDocument()
+    })
+
+    it('en el móvil, al mirar una línea abre «¿Cuándo empiezan?» y no ofrece el ranking', () => {
+        viewport(NARROW)
+        provide()
+
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
+
+        expect(screen.queryByRole('button', { name: /¿Qué líneas fallan más\?/ })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('en el móvil dice con todas las letras que no hubo incidencias en una sección', async () => {
+        viewport(NARROW)
+        provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0, countByStartHour: Array.from({ length: 24 }, () => 0), countBySeverity: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 }, countByCause: { WEATHER: 0, MAINTENANCE: 0, STRIKE: 0, TECHNICAL_PROBLEM: 0, MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0 } }) })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByRole('button', { name: /¿Por qué ocurren\?/ })).toHaveTextContent('No hubo incidencias')
+        expect(screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })).toHaveTextContent('Ninguna empezó con duración')
+    })
+
+    it('enseña solo las filas que más valen y el resto a petición cuando hay tope', async () => {
+        const user = userEvent.setup()
+        render(<Breakdown label="Prueba" empty="Nada" limit={2} rows={[
+            { key: 'a', label: 'A', value: 1 },
+            { key: 'b', label: 'B', value: 5 },
+            { key: 'c', label: 'C', value: 3 },
+            { key: 'd', label: 'D', value: 0 },
+        ]} />)
+
+        expect(within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['B5', 'C3'])
+
+        await user.click(screen.getByRole('button', { name: 'Ver las 3' }))
+
+        expect(within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')).toHaveLength(3)
+
+        await user.click(screen.getByRole('button', { name: 'Ver menos' }))
+
+        expect(within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')).toHaveLength(2)
+    })
+
+    it('no ofrece ver más cuando caben todas las filas', () => {
+        render(<Breakdown label="Prueba" empty="Nada" limit={5} rows={[{ key: 'a', label: 'A', value: 1 }]} />)
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
     it('no pide el periodo de una fecha a medio teclear, anterior al límite ni futura', async () => {

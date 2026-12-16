@@ -1,5 +1,7 @@
 import { durationSeconds } from './datetime'
 
+import { causeLabels } from './labels'
+
 import type { Cause, Severity } from './types'
 
 export type Granularity = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR'
@@ -367,6 +369,37 @@ export function daypartCounts(countByStartHour: readonly number[]): Daypart[] {
         range,
         count: countByStartHour.slice(from, to).reduce((sum, count) => sum + count, 0),
     }))
+}
+
+export interface TopCause {
+    readonly cause: Cause
+    readonly count: number
+    readonly total: number
+}
+
+/** La causa con más incidencias y cuántas hubo en total; la primera si empatan; nada si no hubo ninguna. */
+export function topCause(countByCause: Record<Cause, number>): TopCause | undefined {
+    const entries = Object.entries(countByCause) as [Cause, number][]
+    const total = entries.reduce((sum, [, count]) => sum + count, 0)
+    const [cause, count] = entries.reduce((best, entry) => (entry[1] > best[1] ? entry : best))
+
+    return count > 0 ? { cause, count, total } : undefined
+}
+
+/** Lo esencial de «cuándo empiezan», en una línea para leerla con la sección cerrada. */
+export function whenSummary(metrics: StatisticMetrics): string {
+    const peak = peakDaypart(metrics.countByStartHour)
+
+    if (!peak) return 'Ninguna empezó con duración'
+
+    return `Sobre todo por ${peak.name}: ${peak.count} de ${metrics.countByStartHour.reduce((sum, count) => sum + count, 0)}`
+}
+
+/** Lo esencial de «por qué ocurren», en una línea para leerla con la sección cerrada. */
+export function whySummary(metrics: StatisticMetrics): string {
+    const top = topCause(metrics.countByCause)
+
+    return top ? `${causeLabels[top.cause]}: ${top.count} de ${top.total}` : 'No hubo incidencias'
 }
 
 /** La franja del día en la que más incidencias empiezan; la primera si empatan; nada si no hay. */

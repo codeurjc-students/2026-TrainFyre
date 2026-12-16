@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { granularities, granularityLabels, routeName } from '../../model'
 import { Field } from '../Field'
 import { MapCatalog } from '../MapCatalog'
@@ -31,6 +30,8 @@ interface StatisticsControlsProps {
     readonly period: string
     readonly canNext: boolean
     readonly onStep: (steps: -1 | 1) => void
+    /** Si lleva las flechas de periodo; en el móvil van en la barra fija y aquí sobran. */
+    readonly stepper?: boolean
     /** Un día cualquiera del periodo que se ve, para el selector de fecha. */
     readonly date: string
     /** El último día que se puede elegir: hoy. */
@@ -41,8 +42,6 @@ interface StatisticsControlsProps {
 /** Antes de esta fecha no hay estadísticas posibles; también corta los años a medio teclear («0002»). */
 export const MIN_DATE = '2000-01-01'
 const TYPING_PAUSE_MS = 500
-/** En pantallas estrechas la fecha va plegada: lo primero que se lee ha de ser el resultado, no los controles. */
-const NARROW = '(max-width: 40rem)'
 
 /** El selector de fecha (se vuelve a montar con cada periodo, para partir de su fecha): espera a que se deje de teclear para pedir el periodo y no acepta fechas absurdas. */
 function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly maxDate: string, readonly onDate: (date: string) => void }) {
@@ -56,29 +55,18 @@ function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly m
         return () => clearTimeout(timer)
     }, [draft, date, maxDate, onDate])
 
-    const folded = useMediaQuery(NARROW)
-    const input = <input type="date" value={draft} min={MIN_DATE} max={maxDate} aria-label="Fecha" onChange={event => setDraft(event.target.value)} />
-
-    if (folded) {
-        return (
-            <details className={styles.fold}>
-                <summary>Ir a una fecha</summary>
-                {input}
-            </details>
-        )
-    }
 
     return (
         <label className={styles.jump}>
             <span>Ir a una fecha</span>
-            {input}
+            <input type="date" value={draft} min={MIN_DATE} max={maxDate} onChange={event => setDraft(event.target.value)} />
         </label>
     )
 }
 
 /** Qué ver: mapa, línea opcional, tamaño del periodo y cuál. Cada cambio de estos queda en la dirección. */
 export function StatisticsControls(props: StatisticsControlsProps) {
-    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, date, maxDate, onDate } = props
+    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, stepper = true, date, maxDate, onDate } = props
 
     return (
         <div className={styles.controls}>
@@ -114,11 +102,11 @@ export function StatisticsControls(props: StatisticsControlsProps) {
                     ))}
                 </fieldset>
 
-                <div className={styles.stepper}>
+                {stepper && <div className={styles.stepper}>
                     <Button onClick={() => onStep(-1)} aria-label="Periodo anterior">Anterior</Button>
                     <output className={styles.period}>{period}</output>
                     <Button onClick={() => onStep(1)} disabled={!canNext} aria-label="Periodo siguiente">Siguiente</Button>
-                </div>
+                </div>}
 
                 <DateJump key={date} date={date} maxDate={maxDate} onDate={onDate} />
             </div>

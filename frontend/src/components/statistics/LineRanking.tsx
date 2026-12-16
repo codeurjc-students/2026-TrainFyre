@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { formatSeconds, rankLines, routeName } from '../../model'
 import { LinePlate } from '../LineChoice'
 import { Button } from '../ui/Button'
-import { Card } from '../ui/Card'
+import { Frame } from './Frame'
 import styles from './LineRanking.module.css'
 
 import type { NetworkLine, RankingOrder, Statistic } from '../../model'
@@ -18,6 +18,8 @@ interface LineRankingProps {
     readonly statistics: readonly Statistic[]
     readonly lines: readonly NetworkLine[]
     readonly onOpen: (line: NetworkLine) => void
+    /** Sin tarjeta ni título propios: dentro de una sección plegable. */
+    readonly bare?: boolean
 }
 
 const ORDERS: readonly { readonly value: RankingOrder, readonly label: string }[] = [
@@ -26,7 +28,7 @@ const ORDERS: readonly { readonly value: RankingOrder, readonly label: string }[
 ]
 
 /** Las líneas del mapa con más problemas en el periodo; las que no tuvieron ninguna solo se cuentan. */
-export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
+export function LineRanking({ statistics, lines, onOpen, bare }: LineRankingProps) {
     const [order, setOrder] = useState<RankingOrder>('affected')
     const [expanded, setExpanded] = useState(false)
     const byId = new Map(lines.map(line => [line.id, line]))
@@ -42,8 +44,7 @@ export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
     const largest = Math.max(1, ...ranked.map(({ statistic }) => measure(statistic)))
 
     return (
-        <Card as="section">
-            <h2>Líneas con más problemas</h2>
+        <Frame title="Líneas con más problemas" bare={bare}>
 
             {ranked.length === 0 ? (
                 <p className={styles.quiet}>Ninguna línea tuvo incidencias en este periodo.</p>
@@ -90,6 +91,6 @@ export function LineRanking({ statistics, lines, onOpen }: LineRankingProps) {
                     )}
                 </>
             )}
-        </Card>
+        </Frame>
     )
 }

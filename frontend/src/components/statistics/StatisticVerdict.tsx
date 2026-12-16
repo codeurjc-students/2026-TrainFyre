@@ -1,11 +1,11 @@
 import {
+    comparisonHeadline,
     formatSeconds,
     incidencesText,
     periodLabel,
     periodPhrase,
     periodReference,
     shiftPeriod,
-    comparisonHeadline,
 } from '../../model'
 import { KeyFigures } from './KeyFigures'
 import styles from './StatisticVerdict.module.css'
@@ -18,6 +18,8 @@ interface StatisticVerdictProps {
     readonly statistic: Statistic
     /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
     readonly previous: Statistic | null | undefined
+    /** En el móvil: dos cifras a la vista y el resto tras «Más datos»; la frase solo la leen los lectores de pantalla. */
+    readonly compact?: boolean
 }
 
 function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' | 'statistic'>) {
@@ -57,20 +59,11 @@ function headline(statistic: Statistic, previous: Statistic | null | undefined):
     return `${comparisonHeadline(metrics, previous.metrics)} ${reference}`
 }
 
-/** Cómo fue el periodo: el titular, las cifras clave con su cambio y, más abajo, la frase que lo cuenta entero. */
-export function StatisticVerdict({ subject, statistic, previous }: StatisticVerdictProps) {
+function Notes({ statistic, previous }: Pick<StatisticVerdictProps, 'statistic' | 'previous'>) {
     const { granularity, periodStart } = statistic
 
     return (
-        <div className={styles.verdict}>
-            <p className={styles.headline}>{headline(statistic, previous)}</p>
-
-            <KeyFigures statistic={statistic} previous={previous} />
-
-            <p className={styles.sentence}>
-                <Sentence subject={subject} statistic={statistic} />
-            </p>
-
+        <>
             {previous === null && (
                 <p className={styles.note}>
                     Sin estadísticas de {periodReference(granularity, shiftPeriod(granularity, periodStart, -1))} para comparar.
@@ -79,6 +72,25 @@ export function StatisticVerdict({ subject, statistic, previous }: StatisticVerd
             {granularity !== 'DAY' && (
                 <p className={styles.note}>Una incidencia que dura varios días se cuenta en cada uno de ellos.</p>
             )}
+        </>
+    )
+}
+
+/** Cómo fue el periodo: el titular, las cifras clave con su cambio y, más abajo, la frase que lo cuenta entero. */
+export function StatisticVerdict({ subject, statistic, previous, compact = false }: StatisticVerdictProps) {
+    return (
+        <div className={styles.verdict}>
+            <p className={styles.headline}>{headline(statistic, previous)}</p>
+
+            <KeyFigures statistic={statistic} previous={previous} compact={compact}>
+                {compact && <Notes statistic={statistic} previous={previous} />}
+            </KeyFigures>
+
+            <p className={compact ? 'sr-only' : styles.sentence}>
+                <Sentence subject={subject} statistic={statistic} />
+            </p>
+
+            {!compact && <Notes statistic={statistic} previous={previous} />}
         </div>
     )
 }

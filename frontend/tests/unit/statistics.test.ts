@@ -23,6 +23,9 @@ import {
     daypartCounts,
     peakDaypart,
     toStatistic,
+    topCause,
+    whenSummary,
+    whySummary,
     comparisonHeadline,
 } from '../../src/model'
 
@@ -318,6 +321,35 @@ describe('Ranking y picos', () => {
     it('encuentra el valor más alto o ninguno si todo es cero', () => {
         expect(peakIndex([0, 3, 1, 3])).toBe(1)
         expect(peakIndex([0, 0, 0])).toBe(-1)
+    })
+})
+
+describe('Causa principal y resúmenes', () => {
+    const causes = (overrides: Record<string, number> = {}) => ({ WEATHER: 0, MAINTENANCE: 0, STRIKE: 0, TECHNICAL_PROBLEM: 0, MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0, ...overrides })
+
+    it('da la causa con más incidencias y el total', () => {
+        expect(topCause(causes({ STRIKE: 2, TECHNICAL_PROBLEM: 5, OTHER: 1 }))).toEqual({ cause: 'TECHNICAL_PROBLEM', count: 5, total: 8 })
+    })
+
+    it('da la primera causa si empatan y ninguna si no hubo', () => {
+        expect(topCause(causes({ STRIKE: 2, WEATHER: 2 }))?.cause).toBe('WEATHER')
+        expect(topCause(causes())).toBeUndefined()
+    })
+
+    it('resume en una línea cuándo empiezan y por qué ocurren', () => {
+        const hours = Array.from({ length: 24 }, () => 0)
+        hours[15] = 4
+        hours[3] = 1
+
+        expect(whenSummary({ ...metrics(5, 600), countByStartHour: hours })).toBe('Sobre todo por la tarde: 4 de 5')
+        expect(whySummary({ ...metrics(5, 600), countByCause: causes({ MAINTENANCE: 3, WEATHER: 2 }) })).toBe('Mantenimiento: 3 de 5')
+    })
+
+    it('dice que no hay datos cuando no hubo nada', () => {
+        const none = { ...metrics(0, 0), countByStartHour: Array.from({ length: 24 }, () => 0), countByCause: causes() }
+
+        expect(whenSummary(none)).toBe('Ninguna empezó con duración')
+        expect(whySummary(none)).toBe('No hubo incidencias')
     })
 })
 

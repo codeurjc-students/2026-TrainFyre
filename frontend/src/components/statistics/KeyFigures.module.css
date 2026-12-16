@@ -27,3 +27,29 @@
     .figure { padding: var(--space-3) var(--space-4); }
     .value { font-size: var(--text-xl); }
 }
+
+.more { display: grid; gap: var(--space-3); }
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target);
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    justify-self: start;
+}
+
+.toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.moreBody { display: grid; gap: var(--space-3); }
+.moreBody[hidden] { display: none; }
+.gloss { margin: 0; color: var(--muted); font-size: var(--text-sm); }

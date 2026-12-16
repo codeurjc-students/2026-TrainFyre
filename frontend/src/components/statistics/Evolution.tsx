@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { averageOf, formatSeconds, formatSecondsShort, periodLabel, shortPeriodLabel } from '../../model'
-import { Card } from '../ui/Card'
 import { ColumnChart } from './ColumnChart'
+import { Frame } from './Frame'
 import styles from './Evolution.module.css'
 
 import type { SeriesPoint } from '../../hooks/useStatistics'
@@ -17,6 +17,8 @@ interface EvolutionProps {
     /** Primer día del periodo que se está viendo. */
     readonly selected: string
     readonly onSelect: (start: string) => void
+    /** Sin tarjeta ni título propios: dentro de una sección plegable. */
+    readonly bare?: boolean
 }
 
 /** Por debajo de este ancho las columnas son tan estrechas que solo caben las cifras cortas. */
@@ -34,7 +36,7 @@ function valueOf(point: SeriesPoint, metric: Metric): number | null {
 }
 
 /** Los periodos más recientes del mismo mapa o línea, para ver si mejora o empeora; elegir uno lo abre. */
-export function Evolution({ series, granularity, selected, onSelect }: EvolutionProps) {
+export function Evolution({ series, granularity, selected, onSelect, bare }: EvolutionProps) {
     const [metric, setMetric] = useState<Metric>('incidences')
     const tight = useMediaQuery(TIGHT)
     const columns = series.map(point => ({
@@ -50,8 +52,7 @@ export function Evolution({ series, granularity, selected, onSelect }: Evolution
     const shownAverage = columns.filter(column => column.value !== null).length > 1 ? average : undefined
 
     return (
-        <Card as="section">
-            <h2>Evolución</h2>
+        <Frame title="Evolución" bare={bare}>
             <fieldset className={styles.choice}>
                 <legend className="sr-only">Qué se mide</legend>
                 {METRICS.map(option => (
@@ -74,6 +75,6 @@ export function Evolution({ series, granularity, selected, onSelect }: Evolution
                 {shownAverage !== undefined && `La línea discontinua es la media de estos periodos: ${format(Math.round(shownAverage))}. `}
                 Elige un periodo para verlo. Una columna discontinua es un periodo sin estadísticas.
             </p>
-        </Card>
+        </Frame>
     )
 }

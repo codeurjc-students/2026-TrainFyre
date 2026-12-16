@@ -9,6 +9,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Where statistics are stored. They are only inserted, never updated.
@@ -21,6 +22,15 @@ public interface StatisticPort extends EntityPort<Statistic, StatisticKey> {
      * @throws NullPointerException if {@code key} is {@code null}
      */
     boolean existsByKey(StatisticKey key);
+
+    /**
+     * Finds the statistics of every line of a map for the period of the granularity that contains the day. The
+     * statistic of the whole map is not included.
+     *
+     * @return the statistics found, in no particular order, or an empty list if there are none
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    List<Statistic> findAllLinesOfMap(UUID mapId, Granularity granularity, LocalDate day);
 
     /**
      * Finds the statistics of a target and granularity whose period starts between two days, both included.

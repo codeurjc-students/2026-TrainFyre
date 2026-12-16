@@ -104,6 +104,45 @@ class StatisticPersistenceIntegrationTest {
     }
 
     @Test
+    void shouldFindTheStatisticsOfTheLinesOfTheMapForThePeriodWithoutTheRest() {
+        LineTarget secondLine = new LineTarget(MAP_ID, 8L);
+        Statistic first = day(LINE, MARCH_FIRST);
+        Statistic second = day(secondLine, MARCH_FIRST);
+        adapter.save(first);
+        adapter.save(second);
+        adapter.save(day(MAP, MARCH_FIRST));
+        adapter.save(day(LINE, MARCH_FIRST.plusDays(1)));
+        adapter.save(day(new LineTarget(OTHER_MAP_ID, 7L), MARCH_FIRST));
+        adapter.save(new Statistic(new StatisticKey(LINE, Granularity.MONTH, MARCH_FIRST), anIncidenceMetrics().build()));
+        flushAndClear();
+
+        List<Statistic> found = adapter.findAllLinesOfMap(MAP_ID, Granularity.DAY, MARCH_FIRST);
+
+        assertThat(found).containsExactlyInAnyOrder(first, second);
+    }
+
+    @Test
+    void shouldFindTheLinesOfThePeriodGivenAnyDayOfIt() {
+        Statistic month = new Statistic(new StatisticKey(LINE, Granularity.MONTH, MARCH_FIRST), anIncidenceMetrics().build());
+        adapter.save(month);
+        flushAndClear();
+
+        assertThat(adapter.findAllLinesOfMap(MAP_ID, Granularity.MONTH, MARCH_LAST)).containsExactly(month);
+    }
+
+    @Test
+    void shouldFindNoLinesWhenTheMapHasNoStatisticsForThePeriod() {
+        assertThat(adapter.findAllLinesOfMap(MAP_ID, Granularity.DAY, MARCH_FIRST)).isEmpty();
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenLookingForTheLinesOfAMapWithANullArgument() {
+        assertThatThrownBy(() -> adapter.findAllLinesOfMap(null, Granularity.DAY, MARCH_FIRST)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> adapter.findAllLinesOfMap(MAP_ID, null, MARCH_FIRST)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> adapter.findAllLinesOfMap(MAP_ID, Granularity.DAY, null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void shouldKnowWhetherAStatisticWithTheKeyIsStored() {
         adapter.save(day(MAP, MARCH_FIRST));
         flushAndClear();

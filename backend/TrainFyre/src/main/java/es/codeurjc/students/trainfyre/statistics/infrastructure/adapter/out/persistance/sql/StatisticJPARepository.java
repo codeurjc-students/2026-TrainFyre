@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Stores statistics in the relational database. Every statistic is a row whose primary key is its target, granularity
@@ -52,6 +53,11 @@ public class StatisticJPARepository implements StatisticPort {
         return repository.findById(StatisticEntityId.of(key))
                 .map(StatisticEntity::toDomain)
                 .orElseThrow(() -> new NoSuchElementException("Statistic not found: " + key));
+    }
+
+    @Override
+    public List<Statistic> findAllLinesOfMap(UUID mapId, Granularity granularity, LocalDate day) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     @Override

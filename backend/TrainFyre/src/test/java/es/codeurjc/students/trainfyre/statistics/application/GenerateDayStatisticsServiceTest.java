@@ -159,8 +159,8 @@ class GenerateDayStatisticsServiceTest {
     @Test
     void shouldLeaveAsTheyAreTheStatisticsThatAlreadyExistAndStoreTheOthers() {
         givenIncidences();
-        when(statisticPort.existsByKey(MAP_KEY)).thenReturn(true);
-        when(statisticPort.existsByKey(SECOND_LINE_KEY)).thenReturn(true);
+        when(statisticPort.existsByKey(any(StatisticKey.class)))
+                .thenAnswer(call -> call.getArgument(0).equals(MAP_KEY) || call.getArgument(0).equals(SECOND_LINE_KEY));
 
         Integer stored = generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(MAP_ID, DAY));
 

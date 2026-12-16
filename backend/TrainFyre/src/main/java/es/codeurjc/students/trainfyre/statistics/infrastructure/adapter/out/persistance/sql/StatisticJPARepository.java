@@ -57,7 +57,15 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public List<Statistic> findAllLinesOfMap(UUID mapId, Granularity granularity, LocalDate day) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(mapId, "map id should not be null");
+        Objects.requireNonNull(granularity, "granularity should not be null");
+        Objects.requireNonNull(day, "day should not be null");
+
+        return repository.findAllByIdTargetTypeAndIdMapIdAndIdGranularityAndIdPeriodStart(
+                        StatisticTargetType.LINE, mapId, granularity, granularity.periodStart(day))
+                .stream()
+                .map(StatisticEntity::toDomain)
+                .toList();
     }
 
     @Override

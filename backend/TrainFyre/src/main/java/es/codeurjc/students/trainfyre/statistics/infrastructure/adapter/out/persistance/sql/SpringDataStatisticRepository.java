@@ -11,6 +11,9 @@ import java.util.UUID;
 
 public interface SpringDataStatisticRepository extends JpaRepository<StatisticEntity, StatisticEntityId> {
 
+    List<StatisticEntity> findAllByIdTargetTypeAndIdMapIdAndIdGranularityAndIdPeriodStart(
+            StatisticTargetType targetType, UUID mapId, Granularity granularity, LocalDate periodStart);
+
     @Query("""
         SELECT s
         FROM StatisticEntity s

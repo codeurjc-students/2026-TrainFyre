@@ -1,0 +1,228 @@
+package es.codeurjc.students.trainfyre.statistics.application;
+
+import es.codeurjc.students.trainfyre.statistics.application.port.in.CompactStatisticUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisticsCycleUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CompactStatisticCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.GenerateDayStatisticsCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.RunStatisticsCycleCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
+import es.codeurjc.students.trainfyre.statistics.application.service.RunStatisticsCycleService;
+import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
+import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.TrackedLine;
+import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.anIncidenceMetrics;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class RunStatisticsCycleServiceTest {
+
+    private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID OTHER_MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
+    private static final ZoneId CANARY = ZoneId.of("Atlantic/Canary");
+    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID,
+            List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")));
+    private static final StatisticTarget MAP_TARGET = new MapTarget(MAP_ID);
+    private static final StatisticTarget FIRST_LINE = new LineTarget(MAP_ID, 1L);
+    private static final StatisticTarget SECOND_LINE = new LineTarget(MAP_ID, 2L);
+    private static final Instant MONDAY = Instant.parse("2026-03-23T09:00:00Z");
+    private static final Instant NEW_YEAR_WEEK = Instant.parse("2026-01-05T09:00:00Z");
+
+    @Mock
+    private TrackedMapPort trackedMapPort;
+    @Mock
+    private StatisticPort statisticPort;
+    @Mock
+    private GenerateDayStatisticsUseCase generateDayStatisticsUseCase;
+    @Mock
+    private CompactStatisticUseCase compactStatisticUseCase;
+    private RunStatisticsCycleUseCase runStatisticsCycleUseCase;
+
+    @BeforeEach
+    void setUp() {
+        runStatisticsCycleUseCase = new RunStatisticsCycleService(
+                trackedMapPort, statisticPort, generateDayStatisticsUseCase, compactStatisticUseCase);
+    }
+
+    private void givenMaps(TrackedMap... maps) {
+        when(trackedMapPort.findAllActive()).thenReturn(List.of(maps));
+    }
+
+    private void givenStoredChildren() {
+        Statistic child = new Statistic(new StatisticKey(MAP_TARGET, Granularity.DAY, LocalDate.of(2026, 1, 1)), anIncidenceMetrics().build());
+        when(statisticPort.findAllByTargetAndGranularityBetween(any(), any(), any(), any())).thenReturn(List.of(child));
+    }
+
+    private List<GenerateDayStatisticsCommand> generatedDays(int times) {
+        ArgumentCaptor<GenerateDayStatisticsCommand> captor = ArgumentCaptor.forClass(GenerateDayStatisticsCommand.class);
+        verify(generateDayStatisticsUseCase, times(times)).execute(captor.capture());
+        return captor.getAllValues();
+    }
+
+    private List<StatisticKey> compactedKeys(int times) {
+        ArgumentCaptor<CompactStatisticCommand> captor = ArgumentCaptor.forClass(CompactStatisticCommand.class);
+        verify(compactStatisticUseCase, times(times)).execute(captor.capture());
+        return captor.getAllValues().stream().map(CompactStatisticCommand::parentKey).toList();
+    }
+
+    @Test
+    void shouldGenerateTheSevenDaysBeforeTodayOfEveryActiveMap() {
+        givenMaps(MAP);
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        assertThat(generatedDays(7)).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 7)
+                .mapToObj(back -> new GenerateDayStatisticsCommand(MAP_ID, LocalDate.of(2026, 3, 23).minusDays(back))).toList());
+    }
+
+    @Test
+    void shouldDecideWhichDaysAreOverInTheZoneOfEachMap() {
+        TrackedMap canary = TrackedMap.of(OTHER_MAP_ID, "renfe", "canarias", CANARY, List.of());
+        givenMaps(MAP, canary);
+        Instant instant = Instant.parse("2026-03-22T23:30:00Z");
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(instant));
+
+        List<GenerateDayStatisticsCommand> commands = generatedDays(14);
+        assertThat(commands).contains(
+                new GenerateDayStatisticsCommand(MAP_ID, LocalDate.of(2026, 3, 22)),
+                new GenerateDayStatisticsCommand(OTHER_MAP_ID, LocalDate.of(2026, 3, 21)));
+        assertThat(commands).doesNotContain(
+                new GenerateDayStatisticsCommand(MAP_ID, LocalDate.of(2026, 3, 23)),
+                new GenerateDayStatisticsCommand(OTHER_MAP_ID, LocalDate.of(2026, 3, 22)));
+    }
+
+    @Test
+    void shouldReturnHowManyStatisticsWereStored() {
+        givenMaps(MAP);
+        when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenReturn(3);
+
+        Integer stored = runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        assertThat(stored).isEqualTo(21);
+    }
+
+    @Test
+    void shouldCompactTheLastWeekMonthAndYearThatAreOverForTheMapAndEachLine() {
+        givenMaps(MAP);
+        givenStoredChildren();
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
+
+        List<StatisticKey> expected = Stream.of(MAP_TARGET, FIRST_LINE, SECOND_LINE).flatMap(target -> Stream.of(
+                new StatisticKey(target, Granularity.WEEK, LocalDate.of(2025, 12, 29)),
+                new StatisticKey(target, Granularity.MONTH, LocalDate.of(2025, 12, 1)),
+                new StatisticKey(target, Granularity.YEAR, LocalDate.of(2025, 1, 1)))).toList();
+        assertThat(compactedKeys(9)).containsExactlyInAnyOrderElementsOf(expected);
+    }
+
+    @Test
+    void shouldCompactFromTheChildrenOfTheSourceGranularityInsideThePeriod() {
+        givenMaps(MAP);
+        givenStoredChildren();
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
+
+        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.DAY, LocalDate.of(2025, 12, 29), LocalDate.of(2026, 1, 4));
+        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.DAY, LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31));
+        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.MONTH, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31));
+    }
+
+    @ParameterizedTest(name = "on {0} the last {1} that is over starts on {2}")
+    @MethodSource("lastPeriodsThatAreOver")
+    void shouldCompactOnlyThePeriodsThatAreAlreadyOver(String today, Granularity granularity, String start) {
+        givenMaps(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of()));
+        givenStoredChildren();
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(Instant.parse(today + "T09:00:00Z")));
+
+        assertThat(compactedKeys(3)).contains(new StatisticKey(MAP_TARGET, granularity, LocalDate.parse(start)));
+    }
+
+    static Stream<Arguments> lastPeriodsThatAreOver() {
+        return Stream.of(
+                Arguments.of("2026-03-23", Granularity.WEEK, "2026-03-16"),
+                Arguments.of("2026-03-22", Granularity.WEEK, "2026-03-09"),
+                Arguments.of("2026-04-01", Granularity.MONTH, "2026-03-01"),
+                Arguments.of("2026-03-31", Granularity.MONTH, "2026-02-01"),
+                Arguments.of("2026-01-01", Granularity.YEAR, "2025-01-01"),
+                Arguments.of("2025-12-31", Granularity.YEAR, "2024-01-01"));
+    }
+
+    @Test
+    void shouldNotCompactAPeriodThatIsAlreadyStored() {
+        givenMaps(MAP);
+        givenStoredChildren();
+        when(statisticPort.existsByKey(any(StatisticKey.class))).thenReturn(true);
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
+
+        verify(compactStatisticUseCase, never()).execute(any(CompactStatisticCommand.class));
+    }
+
+    @Test
+    void shouldNotCompactAPeriodWithoutChildren() {
+        givenMaps(MAP);
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
+
+        verify(compactStatisticUseCase, never()).execute(any(CompactStatisticCommand.class));
+    }
+
+    @Test
+    void shouldGoOnWithTheOtherMapsWhenOneFails() {
+        TrackedMap other = TrackedMap.of(OTHER_MAP_ID, "metro", "madrid", MADRID, List.of());
+        givenMaps(MAP, other);
+        when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenAnswer(call ->
+                ((GenerateDayStatisticsCommand) call.getArgument(0)).mapId().equals(MAP_ID)
+                        ? failWith("the map failed") : 1);
+
+        Integer stored = runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        assertThat(stored).isEqualTo(7);
+        assertThat(generatedDays(8)).extracting(GenerateDayStatisticsCommand::mapId).contains(OTHER_MAP_ID);
+    }
+
+    @Test
+    void shouldDoNothingWhenThereAreNoActiveMaps() {
+        givenMaps();
+
+        Integer stored = runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        assertThat(stored).isZero();
+    }
+
+    private static Integer failWith(String message) {
+        throw new IllegalStateException(message);
+    }
+}

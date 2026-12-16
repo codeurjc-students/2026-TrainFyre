@@ -13,6 +13,6 @@ public class GetStatisticService implements GetStatisticUseCase {
 
     @Override
     public Statistic execute(GetStatisticQuery input) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return statisticPort.findById(input.key(), Statistic.class);
     }
 }

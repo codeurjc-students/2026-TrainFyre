@@ -17,25 +17,24 @@ const MAP = {
     country: 'ES', website: null, lastUpdatedAt: '2026-12-01T00:00:00Z', lines: LINES,
 }
 
-const SEVERITY = { CRITICAL: 0, HIGH: 3, MODERATE: 6, LOW: 2, INFORMATIONAL: 1 }
-const CAUSE = {
-    WEATHER: 1, MAINTENANCE: 3, STRIKE: 0, TECHNICAL_PROBLEM: 6, MEDICAL_EMERGENCY: 1, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 1,
-}
+const MONTHLY_INCIDENCES = [14, 0, 31, 22, 58, 40, 12, 27, 35, 19, 44, 58]
 
-function metrics(seed: number) {
-    const hours = Array.from({ length: 24 }, (_, hour) => Math.max(0, Math.round(4 * Math.sin(((hour - 6) / 24) * Math.PI * 2 * (seed % 2 ? 1 : 1.2)) + 2)))
-    const total = hours.reduce((sum, value) => sum + value, 0)
+function metrics(seed: number, month: number) {
+    const count = MONTHLY_INCIDENCES[(month - 1) % 12] + (seed % 3)
+    const quiet = count === 0
+    const hours = Array.from({ length: 24 }, (_, hour) => (quiet ? 0 : Math.max(0, Math.round((count / 9) * Math.sin(((hour - 5) / 24) * Math.PI * 2) + count / 24))))
+    const lasting = quiet ? 0 : Math.max(1, Math.round(count * 0.8))
 
     return {
-        incidenceCount: total || 1,
-        countBySeverity: SEVERITY,
-        countByCause: CAUSE,
+        incidenceCount: count,
+        countBySeverity: quiet ? { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 } : { CRITICAL: Math.floor(count / 30), HIGH: Math.floor(count / 5), MODERATE: Math.floor(count / 2.2), LOW: Math.floor(count / 4), INFORMATIONAL: count - Math.floor(count / 30) - Math.floor(count / 5) - Math.floor(count / 2.2) - Math.floor(count / 4) },
+        countByCause: quiet ? { WEATHER: 0, MAINTENANCE: 0, STRIKE: 0, TECHNICAL_PROBLEM: 0, MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0 } : { WEATHER: Math.floor(count / 12), MAINTENANCE: Math.floor(count / 4), STRIKE: 0, TECHNICAL_PROBLEM: Math.floor(count / 2), MEDICAL_EMERGENCY: 1, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: count - Math.floor(count / 12) - Math.floor(count / 4) - Math.floor(count / 2) - 1 },
         countByStartHour: hours,
-        countByWeekday: [4, 5, 3, 6, 9, 2, 1].map(value => value + (seed % 3)),
-        lastingIncidenceCount: total,
-        totalDuration: `PT${20 + seed}H15M`,
-        longestIncidence: 'PT3H10M',
-        affectedTime: `PT${14 + seed}H30M`,
+        countByWeekday: quiet ? [0, 0, 0, 0, 0, 0, 0] : [4, 5, 3, 6, 9, 2, 1].map(value => Math.round((value * count) / 30)),
+        lastingIncidenceCount: lasting,
+        totalDuration: quiet ? "PT0S" : `PT${count * 2 + 3}H15M`,
+        longestIncidence: quiet ? "PT0S" : "PT3H10M",
+        affectedTime: quiet ? "PT0S" : `PT${count + 8}H30M`,
     }
 }
 
@@ -61,7 +60,9 @@ function startOf(granularity: string, date: string): string {
 
 /** Periodos que existen: nada anterior a 2025-11, y nada a partir de diciembre de 2026. */
 function exists(granularity: string, start: string): boolean {
-    return start >= '2025-11-01' && start < '2026-12-01' && granularity !== 'DAY' || (granularity === 'DAY' && start >= '2026-12-01' && start < '2026-12-16')
+    if (granularity === 'DAY') return start >= '2026-12-01' && start < '2026-12-16'
+
+    return start >= '2025-11-01' && start < '2026-12-01' && start !== '2026-07-01'
 }
 
 function statistic(granularity: string, date: string, lineId: number | null) {
@@ -73,7 +74,7 @@ function statistic(granularity: string, date: string, lineId: number | null) {
         granularity,
         periodStart: start,
         periodEnd: periodEnd(granularity, start),
-        metrics: metrics(Number(start.slice(5, 7)) + (lineId ?? 0)),
+        metrics: metrics(lineId ?? 0, Number(start.slice(5, 7))),
     }
 }
 

@@ -18,6 +18,8 @@ interface ColumnChartProps {
     readonly columns: readonly Column[]
     /** El valor como texto: «3», «2 h 30 min». */
     readonly format: (value: number) => string
+    /** El valor en pocas letras, para escribirlo sobre la columna; si no se da, el mismo texto. */
+    readonly formatShort?: (value: number) => string
     /** Si todas las columnas llevan su valor escrito encima, o solo la más alta y la elegida. */
     readonly showValues?: boolean
     /** Hace de cada columna un botón que elige ese periodo. */
@@ -40,7 +42,7 @@ function spoken(column: Column, format: (value: number) => string): string {
  * Columnas planas sobre una línea base. Cada columna lleva su valor para lectores de pantalla y la más alta
  * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra.
  */
-export function ColumnChart({ label, columns, format, showValues = false, onSelect }: ColumnChartProps) {
+export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect }: ColumnChartProps) {
     const max = Math.max(1, ...columns.map(column => column.value ?? 0))
     const peak = peakKey(columns)
 
@@ -51,7 +53,7 @@ export function ColumnChart({ label, columns, format, showValues = false, onSele
                 const percent = column.value ? Math.max(MIN_VISIBLE_PERCENT, (column.value / max) * 100) : 0
                 const cell = (
                     <>
-                        <span className={styles.value} aria-hidden="true">{visible && column.value !== null ? format(column.value) : ''}</span>
+                        <span className={styles.value} aria-hidden="true">{visible && column.value !== null ? formatShort(column.value) : ''}</span>
                         <span className={styles.track} aria-hidden="true">
                             {column.value === null
                                 ? <span className={styles.missing} />

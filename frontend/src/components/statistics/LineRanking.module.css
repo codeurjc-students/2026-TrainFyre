@@ -30,13 +30,24 @@
 .line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .name { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
 
-.figures { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); font-size: var(--text-sm); white-space: nowrap; }
+.figures {
+    display: grid;
+    grid-template-columns: 8rem 11rem;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
 .figures b { font-family: var(--font-display); font-size: var(--text-base); font-weight: 800; }
 
 @media (max-width: 40rem) {
     .row { grid-template-columns: minmax(0, 1fr) auto; }
     .line { grid-column: 1 / -1; }
+    .figures { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); text-align: left; }
 }
+
+.rows:last-child { margin-bottom: 0; }
 
 .quiet, .note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .note { margin-top: var(--space-3); }

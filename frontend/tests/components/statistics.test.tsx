@@ -317,6 +317,19 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('enero de 2026: 2 h 30 min')).toBeInTheDocument()
     })
 
+    it('en una pantalla muy estrecha escribe sobre las columnas de tiempo solo las cifras cortas de la más alta y la elegida', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        await user.click(screen.getByRole('radio', { name: 'Tiempo afectado', exact: true }))
+
+        const written = [...screen.getByRole('list', { name: 'Tiempo afectado por periodo' }).querySelectorAll('[class*="value"]')].map(element => element.textContent).filter(Boolean)
+        expect(written).toEqual(['2,5 h', '1,5 h'])
+        vi.unstubAllGlobals()
+    })
+
     it('marca como sin datos el periodo que no tiene estadística', () => {
         provide({ previous: null })
 

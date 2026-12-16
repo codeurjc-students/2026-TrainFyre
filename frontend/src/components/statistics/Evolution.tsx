@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { formatSeconds, periodLabel, shortPeriodLabel } from '../../model'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { formatSeconds, formatSecondsShort, periodLabel, shortPeriodLabel } from '../../model'
 import { Card } from '../ui/Card'
 import { ColumnChart } from './ColumnChart'
 import styles from './Evolution.module.css'
@@ -18,6 +19,9 @@ interface EvolutionProps {
     readonly onSelect: (start: string) => void
 }
 
+/** Por debajo de este ancho las columnas son tan estrechas que solo caben las cifras cortas. */
+const TIGHT = '(max-width: 26rem)'
+
 const METRICS: readonly { readonly value: Metric, readonly label: string }[] = [
     { value: 'incidences', label: 'Incidencias' },
     { value: 'affected', label: 'Tiempo afectado' },
@@ -32,6 +36,7 @@ function valueOf(point: SeriesPoint, metric: Metric): number | null {
 /** Los periodos más recientes del mismo mapa o línea, para ver si mejora o empeora; elegir uno lo abre. */
 export function Evolution({ series, granularity, selected, onSelect }: EvolutionProps) {
     const [metric, setMetric] = useState<Metric>('incidences')
+    const tight = useMediaQuery(TIGHT)
     const columns = series.map(point => ({
         key: point.start,
         label: periodLabel(granularity, point.start),
@@ -56,7 +61,8 @@ export function Evolution({ series, granularity, selected, onSelect }: Evolution
                 label={metric === 'incidences' ? 'Incidencias por periodo' : 'Tiempo afectado por periodo'}
                 columns={columns}
                 format={metric === 'incidences' ? String : formatSeconds}
-                showValues
+                formatShort={metric === 'incidences' ? String : formatSecondsShort}
+                showValues={metric === 'incidences' || !tight}
                 onSelect={onSelect}
             />
             <p className={styles.hint}>Elige un periodo para verlo. Una columna discontinua es un periodo sin estadísticas.</p>

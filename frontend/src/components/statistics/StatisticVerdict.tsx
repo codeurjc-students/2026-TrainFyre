@@ -63,16 +63,16 @@ export function StatisticVerdict({ subject, statistic, previous }: StatisticVerd
                 <Sentence subject={subject} statistic={statistic} />
             </p>
 
-            {granularity !== 'DAY' && (
-                <p className={styles.note}>Una incidencia que dura varios días se cuenta en cada uno de ellos.</p>
-            )}
-
             {previous === null && (
                 <p className={styles.comparison}>
                     Sin estadísticas de {periodReference(granularity, shiftPeriod(granularity, periodStart, -1))} para comparar.
                 </p>
             )}
             {previous && <p className={styles.comparison}>{comparison(statistic, previous)}</p>}
+
+            {granularity !== 'DAY' && (
+                <p className={styles.note}>Una incidencia que dura varios días se cuenta en cada uno de ellos.</p>
+            )}
         </div>
     )
 }

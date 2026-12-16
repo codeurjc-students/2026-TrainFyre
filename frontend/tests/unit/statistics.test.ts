@@ -4,6 +4,7 @@ import {
     compareMetrics,
     describeChange,
     formatSeconds,
+    formatSecondsShort,
     hourLabel,
     incidencesText,
     isClosed,
@@ -208,6 +209,17 @@ describe('Formato', () => {
         [360_000, '100 h'],
     ])('da %i segundos como «%s»', (seconds, expected) => {
         expect(formatSeconds(seconds)).toBe(expected)
+    })
+
+    it.each([
+        [0, '0 min'],
+        [2700, '45 min'],
+        [3600, '1 h'],
+        [7200, '2 h'],
+        [91_800, '25,5 h'],
+        [3700, '1 h'],
+    ])('da %i segundos en pocas letras como «%s»', (seconds, expected) => {
+        expect(formatSecondsShort(seconds)).toBe(expected)
     })
 
     it('escribe incidencias en singular y plural', () => {

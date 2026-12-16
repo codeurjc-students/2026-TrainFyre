@@ -18,6 +18,8 @@ export const DAYS_PER_WEEK = 7
 
 const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
+/** Una hora corta se redondea a décimas: seis minutos. */
+const SHORT_HOUR_STEP = 6
 const MS_PER_DAY = 86_400_000
 const DAYS_IN_A_WEEK = 7
 const MONTHS_IN_A_YEAR = 12
@@ -266,6 +268,15 @@ export function formatSeconds(seconds: number): string {
     const rest = minutes % MINUTES_PER_HOUR
 
     return [hours ? `${hours} h` : '', rest ? `${rest} min` : ''].filter(Boolean).join(' ')
+}
+
+/** Una duración en segundos en pocas letras, para el eje de una gráfica: «45 min», «2 h», «25,5 h». */
+export function formatSecondsShort(seconds: number): string {
+    const minutes = Math.round(seconds / SECONDS_PER_MINUTE)
+
+    if (minutes < MINUTES_PER_HOUR) return `${minutes} min`
+
+    return `${String(Math.round(minutes / SHORT_HOUR_STEP) / (MINUTES_PER_HOUR / SHORT_HOUR_STEP)).replace(".", ",")} h`
 }
 
 /** «1 incidencia» o «3 incidencias». */

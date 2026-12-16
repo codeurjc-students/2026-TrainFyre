@@ -1,8 +1,8 @@
-.controls { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
 
 .what {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     column-gap: var(--space-4);
     align-items: start;
 }
@@ -38,13 +38,21 @@
 .segmented label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -6px; }
 .segmented label:has(input:checked:focus-visible) { outline-color: var(--warning); }
 
-.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.stepper { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 
 .period {
-    min-width: 12rem;
+    flex: 1;
+    min-width: 9rem;
     font-family: var(--font-display);
     font-size: var(--text-lg);
     font-weight: 800;
     text-align: center;
     text-wrap: balance;
+}
+
+@media (max-width: 40rem) {
+    .when, .stepper { width: 100%; }
+    .period { min-width: 0; font-size: var(--text-base); }
+    .segmented { width: 100%; }
+    .segmented label { flex: 1; min-width: 0; padding: 0 var(--space-2); }
 }

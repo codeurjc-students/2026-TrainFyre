@@ -4,6 +4,7 @@ export {
     DAYS_PER_WEEK,
     describeChange,
     formatSeconds,
+    formatSecondsShort,
     granularities,
     granularityLabels,
     HOURS_PER_DAY,

@@ -4,7 +4,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
     gap: var(--space-5);
-    align-items: start;
 }
 
 .chartTitle { margin: var(--space-5) 0 var(--space-3); font-size: var(--text-base); }

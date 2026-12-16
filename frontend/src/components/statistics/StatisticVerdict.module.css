@@ -12,4 +12,4 @@
 .sentence strong { font-weight: 800; }
 
 .note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.comparison { margin: 0; font-size: var(--text-base); font-weight: 700; }
+.comparison { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.35; }

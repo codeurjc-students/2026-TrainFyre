@@ -48,7 +48,8 @@ button.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3p
 .empty { height: 0; }
 
 .selected .bar { background: var(--ink); }
-.selected .axis { font-weight: 800; }
+.selected .track { border-bottom: 6px solid var(--ink); }
+.selected .axis { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 
 .missing {
     display: block;

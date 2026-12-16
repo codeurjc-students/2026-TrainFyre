@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
@@ -23,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -46,13 +49,15 @@ class StatisticControllerTest {
 
     @Mock
     private GetStatisticUseCase getStatisticUseCase;
+    @Mock
+    private GetLineStatisticsUseCase getLineStatisticsUseCase;
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new StatisticController(getStatisticUseCase))
+                .standaloneSetup(new StatisticController(getStatisticUseCase, getLineStatisticsUseCase))
                 .setControllerAdvice(new StatisticExceptionHandler())
                 .build();
     }
@@ -137,5 +142,54 @@ class StatisticControllerTest {
                 Arguments.of("a line id that is not a number", MAP_ID, "line", "MONTH", "2026-03-18"),
                 Arguments.of("an unknown granularity", MAP_ID, null, "DECADE", "2026-03-18"),
                 Arguments.of("a date that is not ISO", MAP_ID, null, "MONTH", "18/03/2026"));
+    }
+
+    @Test
+    void shouldReturnTheStatisticsOfTheLinesOfAMapForThePeriodContainingTheDate() throws Exception {
+        UUID mapId = UUID.fromString(MAP_ID);
+        StatisticKey first = new StatisticKey(new LineTarget(mapId, 1L), Granularity.MONTH, DAY);
+        StatisticKey second = new StatisticKey(new LineTarget(mapId, 2L), Granularity.MONTH, DAY);
+        when(getLineStatisticsUseCase.execute(new GetLineStatisticsQuery(mapId, Granularity.MONTH, LocalDate.of(2026, 3, 20))))
+                .thenReturn(List.of(new Statistic(first, anIncidenceMetrics().build()), new Statistic(second, anIncidenceMetrics().build())));
+
+        mockMvc.perform(get(URL + "/lines").param("mapId", MAP_ID).param("granularity", "MONTH").param("date", "2026-03-20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].lineId").value(1))
+                .andExpect(jsonPath("$[1].lineId").value(2))
+                .andExpect(jsonPath("$[0].periodStart").value("2026-03-01"))
+                .andExpect(jsonPath("$[0].metrics.incidenceCount").value(5));
+    }
+
+    @Test
+    void shouldReturnAnEmptyListWhenTheLinesHaveNoStatisticsForThePeriod() throws Exception {
+        when(getLineStatisticsUseCase.execute(any(GetLineStatisticsQuery.class))).thenReturn(List.of());
+
+        mockMvc.perform(get(URL + "/lines").param("mapId", MAP_ID).param("granularity", "YEAR").param("date", "2026-03-20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidLineRequests")
+    void shouldAnswerBadRequestWhenAParameterOfTheLinesIsMissingOrInvalid(String name, String mapId, String granularity, String date) throws Exception {
+        var request = get(URL + "/lines");
+        if (mapId != null) request = request.param("mapId", mapId);
+        if (granularity != null) request = request.param("granularity", granularity);
+        if (date != null) request = request.param("date", date);
+
+        mockMvc.perform(request).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(getLineStatisticsUseCase);
+    }
+
+    static Stream<Arguments> invalidLineRequests() {
+        return Stream.of(
+                Arguments.of("no map id", null, "MONTH", "2026-03-18"),
+                Arguments.of("no granularity", MAP_ID, null, "2026-03-18"),
+                Arguments.of("no date", MAP_ID, "MONTH", null),
+                Arguments.of("a map id that is not a UUID", "map-1", "MONTH", "2026-03-18"),
+                Arguments.of("an unknown granularity", MAP_ID, "DECADE", "2026-03-18"),
+                Arguments.of("a date that is not ISO", MAP_ID, "MONTH", "18/03/2026"));
     }
 }

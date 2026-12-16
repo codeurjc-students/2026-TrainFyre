@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,20 @@ import java.util.UUID;
 public class StatisticController {
 
     private final GetStatisticUseCase getStatisticUseCase;
+    private final GetLineStatisticsUseCase getLineStatisticsUseCase;
+
+    /**
+     * The statistics of every line of a map for the period of the granularity that contains {@code date}. A period
+     * without statistics gives an empty list.
+     */
+    @GetMapping("/lines")
+    public List<StatisticResponse> getLineStatistics(
+            @RequestParam("mapId") UUID mapId,
+            @RequestParam("granularity") Granularity granularity,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 
     /**
      * The statistic of a map, or of one of its lines if {@code lineId} is given, for the period of the granularity that

@@ -13,6 +13,7 @@ import { Evolution } from '../components/statistics/Evolution'
 import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
 import { StatisticsControls } from '../components/statistics/StatisticsControls'
+import { TabPanel, Tabs } from '../components/statistics/Tabs'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useLineStatistics, useStatistic, useStatisticSeries } from '../hooks/useStatistics'
@@ -33,6 +34,7 @@ import {
 import shared from '../styles/shared.module.css'
 import styles from './Statistics.module.css'
 
+import type { TabItem } from '../components/statistics/Tabs'
 import type { Granularity, NetworkLine, Statistic, StatisticQuery } from '../model'
 
 /** Cómo se nombra cada tamaño de periodo en la dirección de la página. */
@@ -44,6 +46,11 @@ const NARROW = '(max-width: 40rem)'
 const HOUR_AXIS_EVERY = 3
 const WEEKDAY_AXIS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Las vistas de la página: qué se muestra bajo el resumen. */
+const VIEWS = { detalle: 'Cuándo y por qué', evolucion: 'Evolución', lineas: 'Líneas' } as const
+type View = keyof typeof VIEWS
+const DEFAULT_VIEW: View = 'detalle'
 
 function isoToday(): string {
     const now = new Date()
@@ -59,16 +66,20 @@ function validDate(value: string | null): string | undefined {
     return value && ISO_DATE.test(value) && !Number.isNaN(Date.parse(value)) ? value : undefined
 }
 
-function Loaded({ statistic, subject, previous, hasLine }: { readonly statistic: Statistic, readonly subject: string, readonly previous: Statistic | null | undefined, readonly hasLine: boolean }) {
+function Summary({ statistic, subject, previous }: { readonly statistic: Statistic, readonly subject: string, readonly previous: Statistic | null | undefined }) {
+    return (
+        <section aria-labelledby="statistics-summary" className={styles.summary}>
+            <h2 id="statistics-summary" className="sr-only">Resumen de {periodLabel(statistic.granularity, statistic.periodStart)}</h2>
+            <StatisticVerdict subject={subject} statistic={statistic} previous={previous} />
+        </section>
+    )
+}
+
+function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonly hasLine: boolean }) {
     const { metrics } = statistic
 
     return (
         <>
-            <section aria-labelledby="statistics-summary" className={styles.summary}>
-                <h2 id="statistics-summary" className="sr-only">Resumen de {periodLabel(statistic.granularity, statistic.periodStart)}</h2>
-                <StatisticVerdict subject={subject} statistic={statistic} previous={previous} />
-            </section>
-
             <div className={styles.pair}>
                 <Card as="section">
                     <h2>Cuándo empiezan</h2>
@@ -204,6 +215,7 @@ type Change = (updates: Record<string, string | undefined>) => void
 function useView() {
     const [params, setParams] = useSearchParams()
     const [today] = useState(isoToday)
+    const viewParam = params.get('vista')
     const granularity = granularityOf(params.get('periodo'))
     const start = periodStartOf(granularity, validDate(params.get('fecha')) ?? lastClosedPeriod(granularity, today))
     const mapParam = params.get('mapa')
@@ -223,6 +235,7 @@ function useView() {
         today,
         granularity,
         start,
+        view: (Object.keys(VIEWS) as View[]).find(candidate => candidate === viewParam) ?? DEFAULT_VIEW,
         mapId: mapParam && isUuid(mapParam) ? mapParam : undefined,
         lineParam: Number(params.get('linea')),
         change,
@@ -235,18 +248,16 @@ interface ContentProps {
     readonly line: NetworkLine | undefined
     readonly lines: readonly NetworkLine[] | undefined
     readonly today: string
+    readonly view: View
     readonly change: Change
     /** El listado de mapas: mientras carga no se sabe si hay alguno, y si falla ya lo dicen los controles. */
     readonly catalog: { readonly loading: boolean, readonly error: string }
 }
 
 /** Lo que se ve bajo los controles: la estadística del periodo y, si la hay, su evolución y el ranking de líneas. */
-function Content({ query, subject, line, lines, today, change, catalog }: ContentProps) {
-    const narrow = useMediaQuery(NARROW)
+function Content({ query, subject, line, lines, today, view, change, catalog }: ContentProps) {
     const current = useStatistic(query)
     const previous = useStatistic(query && { ...query, date: shiftPeriod(query.granularity, query.date, -1) })
-    const series = useStatisticSeries(query, narrow ? SERIES_NARROW : SERIES_WIDE)
-    const ranking = useLineStatistics(query && !line ? { mapId: query.mapId, granularity: query.granularity, date: query.date } : undefined)
 
     if (!query && !catalog.loading) return catalog.error ? null : <NoMaps />
     if (current.error) return <Retry error={current.error} retry={current.reload} />
@@ -264,16 +275,59 @@ function Content({ query, subject, line, lines, today, change, catalog }: Conten
     }
 
     return (
+        <Loaded
+            query={query}
+            statistic={current.data}
+            previous={previous.loading ? undefined : previous.data}
+            subject={subject}
+            line={line}
+            lines={lines}
+            view={view}
+            change={change}
+        />
+    )
+}
+
+interface LoadedProps {
+    readonly query: StatisticQuery
+    readonly statistic: Statistic
+    readonly previous: Statistic | null | undefined
+    readonly subject: string
+    readonly line: NetworkLine | undefined
+    readonly lines: readonly NetworkLine[] | undefined
+    readonly view: View
+    readonly change: Change
+}
+
+/** La estadística del periodo con su resumen y, bajo él, la vista elegida: el detalle, la evolución o el ranking de líneas. */
+function Loaded({ query, statistic, previous, subject, line, lines, view, change }: LoadedProps) {
+    const narrow = useMediaQuery(NARROW)
+    const series = useStatisticSeries(query, narrow ? SERIES_NARROW : SERIES_WIDE)
+    const ranking = useLineStatistics(!line ? { mapId: query.mapId, granularity: query.granularity, date: query.date } : undefined)
+    const showRanking = !line && Boolean(lines)
+    const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
+        .filter(id => id !== 'lineas' || showRanking)
+        .map(id => ({ id, label: VIEWS[id] }))
+    const selected = tabs.some(tab => tab.id === view) ? view : DEFAULT_VIEW
+
+    return (
         <>
-            <Loaded statistic={current.data} subject={subject} previous={previous.loading ? undefined : previous.data} hasLine={Boolean(line)} />
-            <Trend series={series} granularity={query.granularity} start={query.date} onSelect={date => change({ fecha: date })} />
-            {!line && lines && <Ranking ranking={ranking} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} />}
+            <Summary statistic={statistic} subject={subject} previous={previous} />
+
+            <div>
+                <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id })} />
+                <TabPanel tab={selected} className={shared.stack}>
+                    {selected === 'detalle' && <Detail statistic={statistic} hasLine={Boolean(line)} />}
+                    {selected === 'evolucion' && <Trend series={series} granularity={query.granularity} start={query.date} onSelect={date => change({ fecha: date })} />}
+                    {selected === 'lineas' && lines && <Ranking ranking={ranking} lines={lines} onOpen={opened => change({ linea: String(opened.id) })} />}
+                </TabPanel>
+            </div>
         </>
     )
 }
 
 export function Statistics() {
-    const { today, granularity, start, mapId: chosenMap, lineParam, change } = useView()
+    const { today, granularity, start, view, mapId: chosenMap, lineParam, change } = useView()
     const catalog = useMapSummaries()
     const mapId = chosenMap ?? catalog.data?.[0]?.id
     const detail = useMap(mapId)
@@ -302,7 +356,7 @@ export function Statistics() {
             />
 
             <div className={shared.stack}>
-                <Content query={query} subject={subject} line={line} lines={lines} today={today} change={change} catalog={catalog} />
+                <Content query={query} subject={subject} line={line} lines={lines} today={today} view={view} change={change} catalog={catalog} />
             </div>
         </>
     )

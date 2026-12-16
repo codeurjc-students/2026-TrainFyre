@@ -1,12 +1,13 @@
 import {
-    compareMetrics,
-    describeChange,
     formatSeconds,
     incidencesText,
+    periodLabel,
     periodPhrase,
     periodReference,
     shiftPeriod,
+    trendOf,
 } from '../../model'
+import { KeyFigures } from './KeyFigures'
 import styles from './StatisticVerdict.module.css'
 
 import type { Statistic } from '../../model'
@@ -18,6 +19,8 @@ interface StatisticVerdictProps {
     /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
     readonly previous: Statistic | null | undefined
 }
+
+const TREND_WORDS = { better: 'Mejor que', worse: 'Peor que', same: 'Igual que' } as const
 
 function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' | 'statistic'>) {
     const { granularity, periodStart, metrics } = statistic
@@ -40,41 +43,41 @@ function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' 
     )
 }
 
-/** «Frente a la semana…», «Frente a marzo de 2026» y «Frente al 14 de diciembre…»: la preposición se junta con «el». */
-function against(reference: string): string {
-    return reference.startsWith('el ') ? `al ${reference.slice(3)}` : `a ${reference}`
+function capitalized(text: string): string {
+    return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-function comparison(statistic: Statistic, previous: Statistic): string {
-    const { granularity, periodStart } = statistic
+/** El titular: cómo fue frente al periodo anterior, o el periodo mismo si no hay con qué comparar. */
+function headline(statistic: Statistic, previous: Statistic | null | undefined): string {
+    const { granularity, periodStart, metrics } = statistic
+
+    if (metrics.incidenceCount === 0 && metrics.affectedSeconds === 0) return 'Sin incidencias'
+    if (!previous) return capitalized(periodLabel(granularity, periodStart))
+
     const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
-    const change = compareMetrics(statistic.metrics, previous.metrics)
 
-    if (change.incidences === 0 && change.affectedSeconds === 0) return `Igual que ${reference}.`
-
-    const incidences = change.incidences === 0 ? 'las mismas incidencias' : describeChange(change.incidences, incidencesText)
-    const time = change.affectedSeconds === 0 ? 'el mismo tiempo' : describeChange(change.affectedSeconds, formatSeconds)
-
-    return `Frente ${against(reference)}: ${incidences} y ${time} de servicio afectado.`
+    return `${TREND_WORDS[trendOf(metrics, previous.metrics)]} ${reference}`
 }
 
-/** La frase que dice cómo fue el periodo, con las cifras dentro, y lo que cambió respecto al anterior. */
+/** Cómo fue el periodo: el titular, las cifras clave con su cambio y, más abajo, la frase que lo cuenta entero. */
 export function StatisticVerdict({ subject, statistic, previous }: StatisticVerdictProps) {
     const { granularity, periodStart } = statistic
 
     return (
         <div className={styles.verdict}>
+            <p className={styles.headline}>{headline(statistic, previous)}</p>
+
+            <KeyFigures statistic={statistic} previous={previous} />
+
             <p className={styles.sentence}>
                 <Sentence subject={subject} statistic={statistic} />
             </p>
 
             {previous === null && (
-                <p className={styles.comparison}>
+                <p className={styles.note}>
                     Sin estadísticas de {periodReference(granularity, shiftPeriod(granularity, periodStart, -1))} para comparar.
                 </p>
             )}
-            {previous && <p className={styles.comparison}>{comparison(statistic, previous)}</p>}
-
             {granularity !== 'DAY' && (
                 <p className={styles.note}>Una incidencia que dura varios días se cuenta en cada uno de ellos.</p>
             )}

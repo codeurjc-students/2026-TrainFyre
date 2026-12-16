@@ -147,7 +147,9 @@ describe('Página de estadísticas', () => {
 
         render(<Statistics />, { route: '/estadisticas' })
 
-        expect(screen.getByText('Frente a enero de 2026: 2 incidencias más y 1 h menos de servicio afectado.')).toBeInTheDocument()
+        expect(screen.getByText('Mejor que enero de 2026')).toBeInTheDocument()
+        expect(screen.getByText('2 más que enero de 2026')).toBeInTheDocument()
+        expect(screen.getByText('1 h menos que enero de 2026')).toBeInTheDocument()
     })
 
     it('no compara mientras el periodo anterior sigue cargando', () => {
@@ -155,16 +157,17 @@ describe('Página de estadísticas', () => {
 
         render(<Statistics />, { route: '/estadisticas' })
 
-        expect(screen.queryByText(/Frente a|Sin estadísticas de enero/)).not.toBeInTheDocument()
+        expect(screen.getByText('Febrero de 2026')).toBeInTheDocument()
+        expect(screen.queryByText(/que enero de 2026|Sin estadísticas de enero/)).not.toBeInTheDocument()
     })
 
     it.each([
         ['la evolución', { series: { error: 'Falló la evolución.' } }, 'Falló la evolución.'],
         ['el ranking', { ranking: { error: 'Falló el ranking.' } }, 'Falló el ranking.'],
-    ])('ofrece reintentar %s sin perder el resto', (_name, data, message) => {
+    ])('ofrece reintentar %s sin perder el resto', (name, data, message) => {
         provide(data)
 
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: name === 'la evolución' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
 
         expect(screen.getByText(message)).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
@@ -173,10 +176,10 @@ describe('Página de estadísticas', () => {
     it.each([
         ['la evolución', { series: { loading: true } }],
         ['el ranking', { ranking: { loading: true } }],
-    ])('anuncia la carga de %s sin perder el resto', (_name, data) => {
+    ])('anuncia la carga de %s sin perder el resto', (name, data) => {
         provide(data)
 
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: name === 'la evolución' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
 
         expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
@@ -218,12 +221,12 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, el mapa sumó')).toBeInTheDocument()
     })
 
-    it('junta la preposición con el artículo al comparar un día con el anterior', () => {
+    it('nombra con su artículo el día con el que compara', () => {
         provide({ current: statistic({ granularity: 'DAY', periodStart: '2026-01-02' }), previous: statistic({ granularity: 'DAY', periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }) })
 
         render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-01-02' })
 
-        expect(screen.getByText(/^Frente al 1 de enero de 2026: /)).toBeInTheDocument()
+        expect(screen.getByText('Mejor que el 1 de enero de 2026')).toBeInTheDocument()
     })
 
     it('dice que no hay con qué comparar si el periodo anterior no tiene estadísticas', () => {
@@ -306,7 +309,7 @@ describe('Página de estadísticas', () => {
     it('abre un periodo de la evolución al elegirlo', async () => {
         provide()
         const user = userEvent.setup()
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
         const evolution = screen.getByRole('list', { name: 'Incidencias por periodo' })
         await user.click(within(evolution).getByRole('button', { name: /enero de 2026: 3/ }))
@@ -317,7 +320,7 @@ describe('Página de estadísticas', () => {
     it('mide la evolución en tiempo afectado si se pide', async () => {
         provide()
         const user = userEvent.setup()
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
         await user.click(screen.getByRole('radio', { name: 'Tiempo afectado' }))
 
@@ -329,7 +332,7 @@ describe('Página de estadísticas', () => {
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         provide()
         const user = userEvent.setup()
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
         await user.click(screen.getByRole('radio', { name: 'Tiempo afectado', exact: true }))
 
@@ -341,7 +344,7 @@ describe('Página de estadísticas', () => {
     it('marca como sin datos el periodo que no tiene estadística', () => {
         provide({ previous: null })
 
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
         expect(screen.getByText('enero de 2026: sin datos')).toBeInTheDocument()
     })
@@ -396,7 +399,7 @@ describe('Página de estadísticas', () => {
             ],
         })
         const user = userEvent.setup()
-        render(<Statistics />, { route: '/estadisticas' })
+        render(<Statistics />, { route: '/estadisticas?vista=lineas' })
 
         const rows = within(screen.getByRole('list', { name: /Líneas ordenadas por/ })).getAllByRole('listitem')
         expect(rows).toHaveLength(2)
@@ -407,6 +410,74 @@ describe('Página de estadísticas', () => {
 
         expect(sentence('En febrero de 2026, la línea L2 sumó').textContent).toContain('la línea L2')
         expect(screen.queryByRole('list', { name: /Líneas ordenadas por/ })).not.toBeInTheDocument()
+    })
+
+    it('reparte el detalle, la evolución y las líneas en pestañas y empieza por el detalle', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        const tabs = screen.getAllByRole('tab')
+        expect(tabs.map(tab => tab.textContent)).toEqual(['Cuándo y por qué', 'Evolución', 'Líneas'])
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
+        expect(screen.getByRole('heading', { name: 'Gravedad y causa' })).toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: 'Incidencias por periodo' })).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole('tab', { name: 'Evolución' }))
+
+        expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Evolución')
+        expect(screen.getByRole('list', { name: 'Incidencias por periodo' })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'Gravedad y causa' })).not.toBeInTheDocument()
+    })
+
+    it('mueve las pestañas con las flechas, inicio y fin, y solo la elegida entra con el tabulador', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        screen.getByRole('tab', { name: 'Cuándo y por qué' }).focus()
+        expect(screen.getByRole('tab', { name: 'Evolución' })).toHaveAttribute('tabindex', '-1')
+
+        await user.keyboard('{ArrowRight}')
+        expect(screen.getByRole('tab', { name: 'Evolución' })).toHaveFocus()
+        expect(screen.getByRole('tab', { name: 'Evolución' })).toHaveAttribute('aria-selected', 'true')
+
+        await user.keyboard('{End}')
+        expect(screen.getByRole('tab', { name: 'Líneas' })).toHaveFocus()
+
+        await user.keyboard('{ArrowRight}')
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveFocus()
+
+        await user.keyboard('{ArrowLeft}')
+        expect(screen.getByRole('tab', { name: 'Líneas' })).toHaveFocus()
+
+        await user.keyboard('{Home}{a}')
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveFocus()
+    })
+
+    it('no ofrece la pestaña de líneas cuando ya se mira una línea y vuelve al detalle si la vista no existe', () => {
+        provide()
+
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2&vista=lineas` })
+
+        expect(screen.queryByRole('tab', { name: 'Líneas' })).not.toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('ignora una vista que no existe', () => {
+        provide()
+
+        render(<Statistics />, { route: '/estadisticas?vista=otra' })
+
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('titula como sin incidencias un periodo limpio y no compara', () => {
+        provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0 }) })
+
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Sin incidencias')).toBeInTheDocument()
     })
 
     it('cambia de mapa y quita la línea que estaba elegida', async () => {

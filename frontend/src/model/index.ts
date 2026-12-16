@@ -23,8 +23,9 @@ export {
     shiftPeriod,
     shortPeriodLabel,
     toStatistic,
+    trendOf,
 } from './statistics'
-export type { Change, Granularity, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
+export type { Change, Granularity, Trend, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
 export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,

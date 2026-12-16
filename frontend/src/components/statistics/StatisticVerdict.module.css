@@ -1,15 +1,15 @@
-.verdict { display: grid; gap: var(--space-3); max-width: 46rem; }
+.verdict { display: grid; gap: var(--space-4); }
 
-.sentence {
+.headline {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: 1.35;
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    line-height: 1.1;
     text-wrap: balance;
 }
 
+.sentence { max-width: 46rem; margin: 0; font-size: var(--text-base); line-height: 1.5; }
 .sentence strong { font-weight: 800; }
 
 .note { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.comparison { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.35; }

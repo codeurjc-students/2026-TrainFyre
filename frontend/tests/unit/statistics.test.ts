@@ -20,6 +20,7 @@ import {
     shiftPeriod,
     shortPeriodLabel,
     toStatistic,
+    trendOf,
 } from '../../src/model'
 
 import type { Granularity, Statistic, StatisticMetrics, StatisticResponse } from '../../src/model'
@@ -245,6 +246,18 @@ describe('Comparación', () => {
         [0, 'igual'],
     ])('describe un cambio de %i como «%s»', (delta, expected) => {
         expect(describeChange(delta, amount => String(amount))).toBe(expected)
+    })
+})
+
+describe('Tendencia', () => {
+    it.each([
+        [metrics(5, 600), metrics(9, 6000), 'better'],
+        [metrics(9, 6000), metrics(5, 600), 'worse'],
+        [metrics(5, 600), metrics(5, 600), 'same'],
+        [metrics(3, 600), metrics(5, 600), 'better'],
+        [metrics(8, 600), metrics(5, 600), 'worse'],
+    ])('compara dos periodos y da %#: %s', (current, previous, expected) => {
+        expect(trendOf(current, previous)).toBe(expected)
     })
 })
 

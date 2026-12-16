@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -87,6 +88,11 @@ public class IncidenceJPARepository implements IncidencePort {
         Objects.requireNonNull(externalId, "external id should not be null");
 
         return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
+    }
+
+    @Override
+    public List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     /**

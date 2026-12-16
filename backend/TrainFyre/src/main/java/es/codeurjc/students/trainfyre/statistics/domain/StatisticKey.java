@@ -12,9 +12,9 @@ import java.util.Objects;
  * @throws NullPointerException if the target, the granularity or the period start is {@code null}
  */
 @ValueObject
-record StatisticKey(StatisticTarget target, Granularity granularity, LocalDate periodStart) {
+public record StatisticKey(StatisticTarget target, Granularity granularity, LocalDate periodStart) {
 
-    StatisticKey {
+    public StatisticKey {
         Objects.requireNonNull(target, "target should not be null");
         Objects.requireNonNull(granularity, "granularity should not be null");
         Objects.requireNonNull(periodStart, "period start should not be null");

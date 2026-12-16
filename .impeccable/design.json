@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T15:53:51.554Z",
+  "generatedAt": "2026-12-16T16:23:10.047Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -338,6 +338,22 @@
       "description": "A line's plate and route, its two figures with tabular numerals and a compact Ver button, between ink and hairline rules. A flat signal-blue bar under the row shows its share of the largest.",
       "html": "<ol class=\"ds-rk\"><li><span class=\"ds-rk-l\"><span class=\"ds-rk-p\">C4</span><span>Centro - Norte</span></span><span class=\"ds-rk-f\"><span><b>5</b> incidencias</span><span><b>2 h</b> afectados</span></span><button>Ver</button></li></ol>",
       "css": ".ds-rk{margin:0;padding:0;list-style:none;border-top:2px solid #12263a;width:360px;color:#12263a;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-rk li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:12px 0;border-bottom:1px solid #d5dce4}.ds-rk-l{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:.9375rem}.ds-rk-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border:3px solid #12263a;border-radius:8px;background:#fff;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-rk-f{display:flex;gap:16px;font-size:.9375rem;font-variant-numeric:tabular-nums}.ds-rk-f b{font:800 1.0625rem/1.2 'Overpass Variable',sans-serif}.ds-rk button{min-height:44px;padding:8px 16px;background:#fff;color:#12263a;border:2px solid #12263a;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}"
+    },
+    {
+      "name": "Context Bar",
+      "kind": "nav",
+      "refersTo": "context-bar",
+      "description": "Phone-only sticky bar: previous, the map and period with a chevron that opens the controls, next.",
+      "html": "<div class=\"ds-cb\"><button class=\"ds-cb-step\" aria-label=\"Periodo anterior\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg></button><button class=\"ds-cb-main\"><span class=\"ds-cb-t\"><span class=\"ds-cb-s\">Metro Norte · C4</span><span class=\"ds-cb-p\">Octubre de 2026</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 7.5 10 13l5.5-5.5\"/></svg></button><button class=\"ds-cb-step\" disabled aria-label=\"Periodo siguiente\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 4.5 13 10l-5.5 5.5\"/></svg></button></div>",
+      "css": ".ds-cb{display:flex;align-items:center;gap:4px;padding:4px;max-width:24rem;background:#fff;border:2px solid #12263a;border-radius:10px;color:#12263a}.ds-cb-step{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:#fff;border:2px solid #12263a;border-radius:10px;color:#12263a;cursor:pointer}.ds-cb-step:disabled{border-color:#98a6b5;color:#46586a;cursor:not-allowed}.ds-cb-step:hover:not(:disabled){background:#eef1f4}.ds-cb-main{display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;padding:0 8px;background:none;border:0;color:#12263a;font:inherit;text-align:left;cursor:pointer}.ds-cb-t{display:grid;min-width:0}.ds-cb-s{overflow:hidden;color:#46586a;font-size:.9375rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.ds-cb-p{font:800 1.0625rem/1.2 'Overpass Variable',sans-serif}.ds-cb button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}"
+    },
+    {
+      "name": "Fold Section",
+      "kind": "custom",
+      "refersTo": "fold-header",
+      "description": "Phone-only flat section titled as a question, with a one-line hint visible when closed.",
+      "html": "<section class=\"ds-fold\"><button class=\"ds-fold-h\" aria-expanded=\"false\"><span class=\"ds-fold-t\"><span class=\"ds-fold-n\">¿Cuándo empiezan?</span><span class=\"ds-fold-hint\">Sobre todo por la mañana, de 6 a 12 h</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 7.5 10 13l5.5-5.5\"/></svg></button></section>",
+      "css": ".ds-fold{max-width:24rem;border-top:2px solid #12263a;border-bottom:2px solid #12263a}.ds-fold-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:3.5rem;padding:12px 4px;background:none;border:0;color:#12263a;font:inherit;text-align:left;cursor:pointer}.ds-fold-h:hover{background:#eef1f4}.ds-fold-h:focus-visible{outline:3px solid #12263a;outline-offset:-3px}.ds-fold-t{display:grid;gap:2px;min-width:0}.ds-fold-n{font:800 1.25rem/1.2 'Overpass Variable',sans-serif}.ds-fold-hint{color:#46586a;font-size:.9375rem;line-height:1.3}"
     }
   ],
   "narrative": {
@@ -471,12 +487,12 @@
       },
       {
         "name": "The Verdict Sentence Rule",
-        "body": "Under the key figures one sentence at body size (max 46rem) carries the figures inline in Overpass 800 (\"sumó 12 incidencias, con 4 h de servicio afectado\"); the change against the previous period is written in words in the key figures, never as a delta badge or arrow.",
+        "body": "Under the key figures one sentence at body size (max 46rem) carries the figures inline in Overpass 800 (\"sumó 12 incidencias, con 4 h de servicio afectado\"); the change against the previous period is written in words in the key figures, never as a delta badge or arrow. On a phone the sentence is read by screen readers only (see The Short Answer Rule).",
         "section": "components"
       },
       {
         "name": "The Key Figures Rule",
-        "body": "The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 9.5rem, so 2 by 2 on a phone) of four figures, Incidencias, Tiempo afectado, Máximo en un día (La más larga on a day) and Con duración conocida (\"3 de 12\"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words (\"... que el 14 de diciembre\").",
+        "body": "The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 9.5rem) of four figures, Incidencias, Tiempo afectado, Máximo en un día (La más larga on a day) and Con duración conocida (\"3 de 12\"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words (\"... que el 14 de diciembre\"). On a phone only the first two show (see The Short Answer Rule).",
         "section": "components"
       },
       {
@@ -486,7 +502,7 @@
       },
       {
         "name": "The Tabs Rule",
-        "body": "Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are \"Cuándo y por qué\", \"Evolución\" and \"Líneas\" (only on a whole map); the view lives in the address as `vista`, default \"detalle\" (left out), and below 30rem the tabs share the row.",
+        "body": "Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are \"Cuándo y por qué\", \"Evolución\" and \"Líneas\" (only on a whole map); the view lives in the address as `vista`, default \"detalle\" (left out), and below 30rem the tabs share the row. Tabs are for wide screens only; at 40rem and below the views are Fold sections (see The Fold Section Rule).",
         "section": "components"
       },
       {
@@ -531,7 +547,7 @@
       },
       {
         "name": "The Breakdown Row Rule",
-        "body": "A breakdown row is the name (the severity badge for severity, so mark and word stay), a flat signal-blue bar (1rem, 2px ink baseline) proportional to the largest row, and the count in Overpass 800 at 1.25rem; rows at zero are left out, and below 30rem the bar drops under the name. The bar measures count, not severity: blue here is never a severity signal.",
+        "body": "A breakdown row is the name (the severity badge for severity, so mark and word stay), a flat signal-blue bar (1rem, 2px ink baseline) proportional to the largest row, and the count in Overpass 800 at 1.25rem; rows at zero are left out, and below 30rem the bar drops under the name; on a phone only the 4 largest rows show, with \"Ver las N\" and \"Ver menos\". The bar measures count, not severity: blue here is never a severity signal.",
         "section": "components"
       },
       {
@@ -546,12 +562,12 @@
       },
       {
         "name": "The Period Stepper Rule",
-        "body": "Moving through time is \"Anterior\" and \"Siguiente\" buttons around the period written in Overpass 800 at 1.25rem; \"Siguiente\" is disabled past the last closed period, and below 22rem the written period goes above the buttons.",
+        "body": "Moving through time is \"Anterior\" and \"Siguiente\" buttons around the period written in Overpass 800 at 1.25rem; \"Siguiente\" is disabled past the last closed period, and below 22rem the written period goes above the buttons. At 40rem and below the stepper is the pair of 44px arrow buttons of the Context Bar (see The Context Bar Rule).",
         "section": "components"
       },
       {
         "name": "The Date Jump Rule",
-        "body": "Beside the stepper a native date input labelled \"Ir a una fecha\" (minimum 2000-01-01, maximum today) jumps to the period that holds that day; at 40rem and below it folds into a native details disclosure (summary \"Ir a una fecha\": bold, underlined, 44px high; the input inside, full width) so the headline and key figures come sooner; it waits 500ms after typing and ignores out-of-range dates. Changing the period size keeps the date. Tab and date changes replace the history entry, and the evolution and lines views request their data only when their tab opens.",
+        "body": "A native date input labelled \"Ir a una fecha\" (minimum 2000-01-01, maximum today) always shows as a labelled field, beside the stepper on wide screens and inside the Context Bar panel on a phone (the panel itself is the fold, so the field has no disclosure of its own); it jumps to the period that holds that day, waits 500ms after typing and ignores out-of-range dates. Changing the period size keeps the date. Tab and date changes replace the history entry, and the evolution and lines views request their data only when they open.",
         "section": "components"
       },
       {
@@ -561,7 +577,22 @@
       },
       {
         "name": "The Ranking Row Rule",
-        "body": "Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact \"Ver\" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone the plate row takes the full width and the figures wrap under it.",
+        "body": "Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact \"Ver\" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone (40rem and below) a row is the plate and name with the \"Ver\" button on the first line, the two figures on one line and then the proportional bar, about 104px per row; inside a Fold section the list is bare.",
+        "section": "components"
+      },
+      {
+        "name": "The Context Bar Rule",
+        "body": "At 40rem and below the controls collapse into one sticky bar at the top of the page (flat, 2px ink border, 10px corners, 8px from the top, below the fixed bottom navigation in z-order): a 44px previous button, a central button that shows the map (and the line) in small bold muted text over the period in Overpass 800 with a drawn chevron, and a 44px next button, disabled when the next period is not closed. The central button opens a panel under the bar with the map, the line, the Día/Semana/Mes/Año switch and the date jump, closed by a \"Ver las estadísticas\" button; the panel scrolls inside itself. Choosing a chart column or \"Ver\" on a line is reflected in the bar, which stays in view while the page scrolls, so the rider always knows what is being read and can step without going back up.",
+        "section": "components"
+      },
+      {
+        "name": "The Fold Section Rule",
+        "body": "On a phone the tabs give way to flat sections titled as questions (\"¿Qué líneas fallan más?\", \"¿Cuándo empiezan?\", \"¿Por qué ocurren?\", \"¿Cómo ha ido hasta ahora?\"): a 2px ink rule above, the question in Overpass 800 at the large size, a one-line muted hint with the essence of the answer that stays visible when the section is closed, and a drawn SVG chevron (2.5px stroke, round caps) at the right, in a header button at least 3.5rem high with a 3px focus ring drawn inside. A section mounts its content, and fetches its data, only when opened. The line ranking is open by default on a whole map and absent when a line is chosen; \"¿Cuándo empiezan?\" is open by default when a line is chosen. Content inside a section is bare: no card, no frame, no title of its own, never a box in a box.",
+        "section": "components"
+      },
+      {
+        "name": "The Short Answer Rule",
+        "body": "On a phone the answer comes first and the rest on request: the headline and only two key figures (Incidencias, Tiempo afectado, each with its change in words) are shown; the other two figures, the gloss \"Las incidencias informativas no tienen duración, así que no suman tiempo afectado.\" and the notes sit behind a \"Más datos\" toggle (44px, bold, drawn chevron) that mounts them only when opened; the verdict sentence is kept for screen readers only. The page's lead sentence under \"Estadísticas\" is also left out on a phone. Breakdown lists show their 4 largest rows with \"Ver las N\" and \"Ver menos\".",
         "section": "components"
       }
     ],
@@ -579,9 +610,12 @@
       "Do put line codes in Overpass 800 on a bordered plate, also on the map.",
       "Do highlight the whole line under the pointer and keep the chosen line ringed in ink.",
       "Do write a period's verdict as a headline, key figures with a label and a written change, and a sentence with its figures inside, and give every chart a list equivalent for screen readers.",
-      "Do keep the statistics views in tabs that are kept in the address, with the keyboard of a tablist.",
+      "Do keep the statistics views in tabs on wide screens, kept in the address, with the keyboard of a tablist; on a phone give them as Fold sections titled as questions, each with a one-line hint visible when closed.",
       "Do give every column chart its values table and let the tooltip repeat a value, never be its only place.",
-      "Do name in the headline what the period is compared on (affected time or incidences) and with which period."
+      "Do name in the headline what the period is compared on (affected time or incidences) and with which period.",
+      "Do keep the period and what is being read in the sticky Context Bar on a phone, with 44px previous and next buttons.",
+      "Do answer first on a phone: the headline and two key figures, the rest behind \"Más datos\".",
+      "Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page."
     ],
     "donts": [
       "Don't use shadows.",
@@ -602,6 +636,10 @@
       "Don't show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.",
       "Don't draw a missing period as a zero column, and don't use a table for the ranking of lines.",
       "Don't show a lone giant number or a change by colour, sign or arrow alone; key figures keep their label and their words.",
+      "Don't nest a card, frame or second title inside a Fold section: its content is bare under the question.",
+      "Don't mount a closed Fold section or fetch its data before it is opened.",
+      "Don't make the Context Bar a card or stack it above the fixed bottom navigation: it is flat with a 2px ink border.",
+      "Don't show all four key figures, the gloss and the notes on a phone before the rider asks for \"Más datos\".",
       "Don't headline a period as \"Mejor\" or \"Peor\", or with colour, an arrow or a score: the headline names what it compares."
     ]
   }

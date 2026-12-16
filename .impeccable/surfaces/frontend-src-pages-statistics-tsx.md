@@ -5,13 +5,6 @@ primary_target: "frontend/src/pages/Statistics.tsx"
 related_targets: []
 ---
 
----
-version: 1
-slug: "frontend-src-pages-statistics-tsx"
-primary_target: "frontend/src/pages/Statistics.tsx"
-related_targets: []
----
-
 # Surface brief: statistics page
 
 Scope: new route `/estadisticas` inside the established Signal Board world. Visitor mode: Operate. Public, no sign-in; linked from the header after "Incidencias".
@@ -28,7 +21,7 @@ OWN-WORLD: The existing Signal Board: flat bordered surfaces, Overpass for figur
 
 STORY: The visitor chooses what to look at, reads "N incidencias, X h afectadas, la más larga Y" in the first screen, learns whether it had more or less affected time (or more or fewer incidences) than the period before, sees when (hour and weekday) and why (severity, cause) it happens, steps through time, and opens the worst lines.
 
-FIRST VIEWPORT: Heading "Estadísticas"; a control strip (map combobox, line select, a four-way granularity switch, previous / period / next, and a date jump, folded into a disclosure on narrow screens); below it a headline (less or more affected time, or fewer or more incidences, than the previous period, or the same), a bordered row of four key figures with their change in words, the verdict sentence with its figures in bold Overpass, and a muted note about multi-day incidences. Under that, the views sit in tabs (when and why, evolution, lines). On wide screens the hour chart sits beside the severity and cause rows below the verdict; on a phone everything stacks. Primary action: change the period.
+FIRST VIEWPORT: Heading "Estadísticas". On wide screens: a control strip (map combobox, line select, a four-way granularity switch, previous / period / next, and the labelled date jump), a headline (less or more affected time, or fewer or more incidences, than the previous period, or the same), a bordered row of four key figures with their change in words, the verdict sentence with its figures in bold Overpass, and a muted note about multi-day incidences; under that, the views in tabs (when and why, evolution, lines), with the hour chart beside severity and cause. On a phone (40rem and below): a sticky context bar (previous, map and period with a chevron that opens map, line, size and date, next), then the answer first (the headline and two key figures, the rest behind "Más datos"; the sentence only for screen readers), then fold sections titled as questions with a hint visible when closed ("¿Qué líneas fallan más?" open on a map, "¿Cuándo empiezan?" open on a line, "¿Por qué ocurren?", "¿Cómo ha ido hasta ahora?"), each loading only when opened. Primary action: change the period.
 
 FORM: Extension of the established Signal Board world; the composition was derived from the confirmed brief and no concept roll was run. The author accepted it in his own words: "Me parecen bien tus propuestas. También acepto el brief." The first thing to understand, as confirmed: "Cómo ha ido esta línea o mapa". seed: none (pinned) — the author asked for "una página nueva para poder ver las estadísticas" in the existing app, so the established Signal Board world stands, and accepted the composition with "Me parecen bien tus propuestas. También acepto el brief."
 

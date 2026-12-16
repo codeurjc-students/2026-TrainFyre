@@ -25,6 +25,7 @@ public class CreateLineService implements CreateLineUseCase {
 
         transportMap.addLine(line, input.now());
         transportMapPort.save(transportMap);
+        mapChangeAnnouncer.announceChangeOf(transportMap.getId().value());
 
         return null;
     }

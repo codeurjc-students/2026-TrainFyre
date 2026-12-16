@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 @AllArgsConstructor
 public class DeleteTransportMapService implements DeleteTransportMapUseCase {
@@ -18,7 +20,10 @@ public class DeleteTransportMapService implements DeleteTransportMapUseCase {
     @CommandHandler
     @Override
     public Void execute(DeleteTransportMapCommand input) {
-        transportMapPort.delete(mapResolver.require(input.map()).getId().value());
+        UUID mapId = mapResolver.require(input.map()).getId().value();
+
+        transportMapPort.delete(mapId);
+        mapChangeAnnouncer.announceRemovalOf(mapId);
 
         return null;
     }

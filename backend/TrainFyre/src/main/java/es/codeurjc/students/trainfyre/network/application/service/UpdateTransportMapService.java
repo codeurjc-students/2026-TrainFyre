@@ -30,6 +30,7 @@ public class UpdateTransportMapService implements UpdateTransportMapUseCase {
 
         transportMap.updateMetadata(input.mapMetadata(), input.now());
         transportMapPort.save(transportMap);
+        mapChangeAnnouncer.announceChangeOf(transportMap.getId().value());
 
         return null;
     }

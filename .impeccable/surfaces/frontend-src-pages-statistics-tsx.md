@@ -22,13 +22,13 @@ Task and states: pick a map, optionally one line, a granularity (day, week, mont
 
 ## Direction contract
 
-THESIS: One plain sentence says how the period went, and a few drawn marks prove it; the page refuses a dashboard of tile cards, hero numbers and sparklines.
+THESIS: One plain sentence says how the period went, and a few drawn marks prove it; the page refuses a dashboard of tile cards, lone hero numbers and sparklines; key figures are allowed only as a labelled row with their change in words.
 
 OWN-WORLD: The existing Signal Board: flat bordered surfaces, Overpass for figures, headings and codes, Atkinson for text, `--signal` blue for data marks, severity always as panel colour plus fixed mark plus Spanish word, lines always as code plates, orange never. Bars are solid flat strips on a hairline baseline with their value written at the end, never decoration; every chart has a table equivalent for screen readers.
 
 STORY: The visitor chooses what to look at, reads "N incidencias, X h afectadas, la más larga Y" in the first screen, learns whether it was better or worse than the period before, sees when (hour and weekday) and why (severity, cause) it happens, steps through time, and opens the worst lines.
 
-FIRST VIEWPORT: Heading "Estadísticas"; a control strip (map combobox, line select, a four-way granularity switch, previous / period / next); below it the verdict sentence at the large text size with the key figures set inline in bold Overpass, a muted note about multi-day incidences, and the comparison with the previous period as text. On wide screens the hour chart sits beside the severity and cause rows below the verdict; on a phone everything stacks. Primary action: change the period.
+FIRST VIEWPORT: Heading "Estadísticas"; a control strip (map combobox, line select, a four-way granularity switch, previous / period / next); below it a headline (better, worse or the same as the previous period), a bordered row of four key figures with their change in words, the verdict sentence with its figures in bold Overpass, and a muted note about multi-day incidences. Under that, the views sit in tabs (when and why, evolution, lines). On wide screens the hour chart sits beside the severity and cause rows below the verdict; on a phone everything stacks. Primary action: change the period.
 
 FORM: Extension of the established Signal Board world; the composition was derived from the confirmed brief and no concept roll was run. The author accepted it in his own words: "Me parecen bien tus propuestas. También acepto el brief." The first thing to understand, as confirmed: "Cómo ha ido esta línea o mapa". seed: none (pinned) — the author asked for "una página nueva para poder ver las estadísticas" in the existing app, so the established Signal Board world stands, and accepted the composition with "Me parecen bien tus propuestas. También acepto el brief."
 

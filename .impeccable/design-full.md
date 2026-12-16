@@ -307,12 +307,21 @@ Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and
 White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs and the account at the right. The current tab is a solid ink block with white text that merges with the 3px ink rule; hover is a quiet-surface block. The focus ring is drawn inside the tab (offset -6px, white on the current tab). At 720px and below the tabs move to a fixed bottom bar using the same solid block.
 
 ### Statistics page
-A verdict first, then evidence: one sentence for the period, a pair of cards (when incidences start, severity and cause), the evolution of recent periods and, for a whole map, the lines with most trouble. Controls come first: map combobox, optional line select, the period size switch and the period stepper; every choice lives in the address.
+A verdict first, then evidence: a headline, the key figures and one sentence for the period, then the views in tabs: "Cuándo y por qué" (when incidences start, severity and cause), "Evolución" (recent periods) and, for a whole map only, "Líneas" (the lines with most trouble). Controls come first: map combobox, optional line select, the period size switch and the period stepper; every choice, the view included (`vista`, default "detalle"), lives in the address.
 
-### Verdict sentence
-The period in one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) with the figures inline in Overpass 800; below it the comparison with the previous period in words, Overpass 700 at 1.25rem ("Frente a ...: ... y ... de servicio afectado", or "Igual que ..."). Where a week, month or year is shown, a muted note says that an incidence lasting several days counts on each of them.
-**The Verdict Sentence Rule.** The statistics page opens with one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) that carries the figures inline in Overpass 800 ("sumó 12 incidencias, con 4 h de servicio afectado"); the change against the previous period is a second sentence in words, Overpass 700 at 1.25rem ("Frente a ...: ... y ... de servicio afectado", or "Igual que ..."), never a delta badge or arrow.
-**The No Hero Number Rule.** A figure is never a big stat tile or a lone giant number; it lives inside the verdict sentence, on a column, or at the end of a row.
+### Verdict
+The headline is Overpass 800 at the display size (clamp 2rem to 2.75rem, balanced): "Mejor que / Peor que / Igual que" the previous period, the period's own name when there is nothing to compare, or "Sin incidencias". Then the key figures, then the sentence at body size (max 46rem) with the figures inline in Overpass 800, then muted notes (no previous statistics to compare; an incidence lasting several days counts on each day of a week, month or year).
+**The Verdict Headline Rule.** The statistics page opens with a headline in Overpass 800 at the display size, balanced: "Mejor que / Peor que / Igual que" the previous period, the period's own name when there is nothing to compare, or "Sin incidencias"; the key figures follow, then the verdict sentence, then muted notes.
+**The Verdict Sentence Rule.** Under the key figures one sentence at body size (max 46rem) carries the figures inline in Overpass 800 ("sumó 12 incidencias, con 4 h de servicio afectado"); the change against the previous period is written in words in the key figures, never as a delta badge or arrow.
+
+### Key figures
+One 2px ink bordered grid (14px corners, 2px hairline dividers on a white field, auto-fit cells of at least 12rem) of four figures: Incidencias, Tiempo afectado, Máximo en un día (La más larga when the period is a day) and Con duración ("3 de 12"). Each cell is a bold muted label (0.9375rem), the value in Overpass 800 at 1.953rem and, for the first two when a previous period exists, the change in words ("... que el 14 de diciembre", "Igual que ...").
+**The Key Figures Rule.** The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 12rem that wrap) of four figures, Incidencias, Tiempo afectado, Máximo en un día (La más larga on a day) and Con duración ("3 de 12"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words ("... que el 14 de diciembre").
+**The No Hero Number Rule.** Key figures are allowed only as that labelled row with a written change; a figure is never a lone decorative hero number, and a change is never carried by colour, sign or arrow alone.
+
+### Tabs
+A flat tablist under the summary. Each tab is 44px high with a 2px hairline (#d5dce4) border, 10px top corners and 24px side padding (8px and 0.9375rem below 30rem, where tabs share the row), bold, over a 2px ink bottom rule; the selected tab is solid ink with white text, overlaps the rule so they merge, and its focus ring turns yellow; the 3px focus ring sits inside the tab. Hover devices tint an unselected tab quiet. Arrow keys, Home and End move and activate, only the selected tab takes Tab (roving tabindex), and the panel (role tabpanel, focusable) is labelled by its tab.
+**The Tabs Rule.** Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are "Cuándo y por qué", "Evolución" and "Líneas" (only on a whole map); the view lives in the address as `vista`, default "detalle" (left out), and below 30rem the tabs share the row.
 
 ### Column chart
 Flat columns, no gridlines or frame, 12.5rem tall, equal-width cells. Each cell is the written value (Overpass 800, 0.8125rem), a track with a 2px ink baseline holding a signal-blue (#004b8d) bar with a 2px top radius, and the short axis label (muted, 0.8125rem). A column with a value keeps at least 3% height; a zero column draws no bar. When the chart chooses a period, each column is a button (aria-pressed) with a 3px inset focus ring and, on hover devices, a signal-deep bar and an underlined label. The by-hour chart labels every third hour; the weekday chart uses three-letter days; the evolution shows the last 12 periods (6 on a phone) and switches between incidences and affected time.
@@ -356,7 +365,8 @@ An ordered list of the lines with most trouble, never a table: a 2px ink rule op
 - **Do** load each part of a screen on its own and give it a skeleton with the shape of its final content (flat tinted grey, final radii, no shadow); never claim a state that is not known yet: the diagram draws in neutral grey until the incidences arrive.
 - **Do** say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
 - **Do** keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
-- **Do** write a period's verdict as a sentence with its figures inside and its comparison in words, and give every chart a list equivalent for screen readers.
+- **Do** write a period's verdict as a headline, key figures with a label and a written change, and a sentence with its figures inside, and give every chart a list equivalent for screen readers.
+- **Do** keep the statistics views in tabs that are kept in the address, with the keyboard of a tablist.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -375,3 +385,4 @@ An ordered list of the lines with most trouble, never a table: a 2px ink rule op
 - **Don't** underline the current tab.
 - **Don't** show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.
 - **Don't** draw a missing period as a zero column, and don't use a table for the ranking of lines.
+- **Don't** show a lone giant number or a change by colour, sign or arrow alone; key figures keep their label and their words.

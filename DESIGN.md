@@ -160,6 +160,19 @@ components:
   segmented-option-checked:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.surface}"
+  key-figure:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "16px 24px"
+  stats-tab:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "0 24px"
+  stats-tab-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
   choice-chip-checked:
     backgroundColor: "{colors.surface-quiet}"
     textColor: "{colors.ink}"
@@ -200,8 +213,11 @@ Rules:
 - The Compact Single Line Rule. An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with "Ver incidencia" and "Ver en el mapa"; it takes about half the height of the long panel.
 - The Phone Opens The Map Rule. Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and "Ver en el mapa" on any panel unfolds it and scrolls to it.
 - The Typed Name Rule. Deleting something that takes other data with it (a map with its lines) asks for its name to be typed; a single line only asks to confirm.
-- The Verdict Sentence Rule. The statistics page opens with one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) that carries the figures inline in Overpass 800 ("sumó 12 incidencias, con 4 h de servicio afectado"); the change against the previous period is a second sentence in words, Overpass 700 at 1.25rem ("Frente a ...: ... y ... de servicio afectado", or "Igual que ..."), never a delta badge or arrow.
-- The No Hero Number Rule. A figure is never a big stat tile or a lone giant number; it lives inside the verdict sentence, on a column, or at the end of a row.
+- The Verdict Headline Rule. The statistics page opens with a headline in Overpass 800 at the display size, balanced: "Mejor que / Peor que / Igual que" the previous period, the period's own name when there is nothing to compare, or "Sin incidencias"; the key figures follow, then the verdict sentence, then muted notes.
+- The Verdict Sentence Rule. Under the key figures one sentence at body size (max 46rem) carries the figures inline in Overpass 800 ("sumó 12 incidencias, con 4 h de servicio afectado"); the change against the previous period is written in words in the key figures, never as a delta badge or arrow.
+- The Key Figures Rule. The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 12rem that wrap) of four figures, Incidencias, Tiempo afectado, Máximo en un día (La más larga on a day) and Con duración ("3 de 12"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words ("... que el 14 de diciembre").
+- The No Hero Number Rule. Key figures are allowed only as that labelled row with a written change; a figure is never a lone decorative hero number, and a change is never carried by colour, sign or arrow alone.
+- The Tabs Rule. Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are "Cuándo y por qué", "Evolución" and "Líneas" (only on a whole map); the view lives in the address as `vista`, default "detalle" (left out), and below 30rem the tabs share the row.
 - The Flat Columns Rule. A chart is flat columns on a 2px ink baseline: signal blue (#004b8d) bars with a 2px top radius, no gridlines, no frame, 12.5rem tall, a column with a value keeps at least 3% height and a zero column draws no bar. Hover devices darken a selectable column to signal-deep.
 - The Written Value Rule. Height is never the only carrier of a number: the value is written in Overpass 800 above the column (every column on the few-column charts such as weekdays and the incidences evolution, otherwise only the peak and the selected one) and the same list repeats for screen readers.
 - The Selected Column Rule. The chosen period is a darker bar (ink), a 6px baseline and a bold underlined axis label, so it is found without colour.
@@ -229,6 +245,7 @@ Don't:
 - Don't put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 - Don't show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.
 - Don't draw a missing period as a zero column, and don't use a table for the ranking of lines.
+- Don't show a lone giant number or a change by colour, sign or arrow alone; key figures keep their label and their words.
 Do:
 - Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
 - Do keep orange to the brand flame.
@@ -240,6 +257,7 @@ Do:
 - Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
 - Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
 - Do mark the active tab as a solid ink block that merges with the header rule, not an underline.
-- Do write a period's verdict as a sentence with its figures inside and its comparison in words, and give every chart a list equivalent for screen readers.
+- Do write a period's verdict as a headline, key figures with a label and a written change, and a sentence with its figures inside, and give every chart a list equivalent for screen readers.
+- Do keep the statistics views in tabs that are kept in the address, with the keyboard of a tablist.
 - Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
 Full: .impeccable/design-full.md (read a section when you need its detail)

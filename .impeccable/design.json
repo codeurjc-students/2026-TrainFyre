@@ -465,13 +465,28 @@
         "section": "components"
       },
       {
+        "name": "The Verdict Headline Rule",
+        "body": "The statistics page opens with a headline in Overpass 800 at the display size, balanced: \"Mejor que / Peor que / Igual que\" the previous period, the period's own name when there is nothing to compare, or \"Sin incidencias\"; the key figures follow, then the verdict sentence, then muted notes.",
+        "section": "components"
+      },
+      {
         "name": "The Verdict Sentence Rule",
-        "body": "The statistics page opens with one sentence in Overpass 600 at 1.5625rem (max 46rem, balanced) that carries the figures inline in Overpass 800 (\"sumó 12 incidencias, con 4 h de servicio afectado\"); the change against the previous period is a second sentence in words, Overpass 700 at 1.25rem (\"Frente a ...: ... y ... de servicio afectado\", or \"Igual que ...\"), never a delta badge or arrow.",
+        "body": "Under the key figures one sentence at body size (max 46rem) carries the figures inline in Overpass 800 (\"sumó 12 incidencias, con 4 h de servicio afectado\"); the change against the previous period is written in words in the key figures, never as a delta badge or arrow.",
+        "section": "components"
+      },
+      {
+        "name": "The Key Figures Rule",
+        "body": "The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 12rem that wrap) of four figures, Incidencias, Tiempo afectado, Máximo en un día (La más larga on a day) and Con duración (\"3 de 12\"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words (\"... que el 14 de diciembre\").",
         "section": "components"
       },
       {
         "name": "The No Hero Number Rule",
-        "body": "A figure is never a big stat tile or a lone giant number; it lives inside the verdict sentence, on a column, or at the end of a row.",
+        "body": "Key figures are allowed only as that labelled row with a written change; a figure is never a lone decorative hero number, and a change is never carried by colour, sign or arrow alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Tabs Rule",
+        "body": "Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are \"Cuándo y por qué\", \"Evolución\" and \"Líneas\" (only on a whole map); the view lives in the address as `vista`, default \"detalle\" (left out), and below 30rem the tabs share the row.",
         "section": "components"
       },
       {
@@ -548,7 +563,8 @@
       "Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer \"Crear y añadir otra\" that keeps type and colours, and ask before discarding typed changes.",
       "Do put line codes in Overpass 800 on a bordered plate, also on the map.",
       "Do highlight the whole line under the pointer and keep the chosen line ringed in ink.",
-      "Do write a period's verdict as a sentence with its figures inside and its comparison in words, and give every chart a list equivalent for screen readers."
+      "Do write a period's verdict as a headline, key figures with a label and a written change, and a sentence with its figures inside, and give every chart a list equivalent for screen readers.",
+      "Do keep the statistics views in tabs that are kept in the address, with the keyboard of a tablist."
     ],
     "donts": [
       "Don't use shadows.",
@@ -567,7 +583,8 @@
       "Don't list every incident open: fold the less severe blocks.",
       "Don't let a plate without an incident share the colours of severity: it has an ink border, the affected ones a white border and their mark.",
       "Don't show a bare chart: no column without its written value or screen-reader line, and no chart whose only reading is bar height or colour.",
-      "Don't draw a missing period as a zero column, and don't use a table for the ranking of lines."
+      "Don't draw a missing period as a zero column, and don't use a table for the ranking of lines.",
+      "Don't show a lone giant number or a change by colour, sign or arrow alone; key figures keep their label and their words."
     ]
   }
 }

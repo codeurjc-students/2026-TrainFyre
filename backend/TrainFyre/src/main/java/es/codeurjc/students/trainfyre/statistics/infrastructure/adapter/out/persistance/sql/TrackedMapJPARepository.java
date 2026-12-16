@@ -7,9 +7,13 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Keeps the tracked maps in the relational database, one row per map.
+ */
 @AllArgsConstructor
 @SecondaryAdapter
 @Repository
@@ -19,21 +23,28 @@ public class TrackedMapJPARepository implements TrackedMapPort {
 
     @Override
     public void save(TrackedMap map) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(map, "map should not be null");
+
+        repository.saveAndFlush(new TrackedMapEntity(map));
     }
 
     @Override
     public Optional<TrackedMap> findById(UUID mapId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(mapId, "map id should not be null");
+
+        return repository.findById(mapId).map(TrackedMapEntity::toDomain);
     }
 
     @Override
     public Optional<TrackedMap> findActiveBySource(String provider, String externalId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(provider, "provider should not be null");
+        Objects.requireNonNull(externalId, "external id should not be null");
+
+        return repository.findByProviderAndExternalIdAndActiveTrue(provider, externalId).map(TrackedMapEntity::toDomain);
     }
 
     @Override
     public List<TrackedMap> findAllActive() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return repository.findAllByActiveTrue().stream().map(TrackedMapEntity::toDomain).toList();
     }
 }

@@ -208,6 +208,14 @@ components:
     rounded: "{rounded.control}"
     height: "44px"
     padding: "0 16px"
+  progress-bar:
+    backgroundColor: "{colors.surface-quiet}"
+    rounded: "{rounded.pill}"
+    height: "0.75rem"
+  progress-bar-done:
+    backgroundColor: "{colors.signal}"
+    rounded: "{rounded.pill}"
+    height: "0.75rem"
 ---
 
 # Design System: TrainFyre
@@ -274,7 +282,8 @@ Rules:
 - **The Bottom Navigation Rule.** At 720px and below the section links leave the header and become a fixed bottom bar (flat, white, 3px ink top rule, links at least 3.5rem high, z-index 10), each a drawn SVG icon above its Spanish label at --text-xs: network is two stops joined by a route, incidences a list (never the warning triangle, which is the severity mark), statistics three columns, admin sliders; 24px, 2.5px stroke, round caps, currentColor, aria-hidden, the label names the section. The place the rider is in is ONE solid ink block (nav::before, 1/N of the width, translateX(index * 100%), --count and --index set from the active route) that slides between sections with --duration-base and --ease-out and fades out when no section is active; the active link is transparent with surface text over it, so there is one indicator, never one per link. The bar hides (translateY(100%)) when the page scrolls down past 80px and returns on scrolling up (a gesture counts after 8px of accumulated movement; always visible at the top and at the bottom of the page), and it always stays visible while it contains focus (:focus-within). On wide screens navigation stays the text-only top nav, the current tab a solid ink block merged with the 3px header rule.
 - **The Fine Pointer Hover Rule.** Every :hover rule lives inside @media (hover: hover) and (pointer: fine), so a touch screen never keeps a stuck hover; :focus-visible and :active rules stay outside it. Hover only refines: nothing is reachable or readable only on hover.
 - **The Share Preview Rule.** index.html carries og:type (website), og:site_name, og:locale (es_ES), og:title, og:description and twitter:card summary_large_image; the socialImage plugin in vite.config.ts adds og:image (with width 1200, height 630 and alt) and twitter:image from public/og-image.png, an absolute URL built from VITE_SITE_URL (relative when it is unset; deployment must set VITE_SITE_URL). The image is flat, 1200x630: the logo and "TrainFyre" in Overpass 800 with "Información para moverte mejor." on paper over an ink rule; no shadow, no screenshot.
-- **The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen heights use svh, never vh, so a phone's browser bars do not cut the page.
+- **The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen and scrollable-panel heights (the Context Bar panel, the admin side panel, the diagram) use svh, never vh or dvh, so a phone's browser bars do not cut the page and a panel does not jump when the bar folds.
+- **The Progress Bar Rule.** A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role="progressbar" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): "6 de 12 caracteres como mínimo." while short, "Ya cumple el mínimo de 12 caracteres." when reached; the live feedback comes before and instead of scolding.
 Don't:
 - Don't use shadows.
 - Don't put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.
@@ -303,6 +312,7 @@ Don't:
 - Don't use the warning triangle as a navigation icon: it is the severity mark.
 - Don't animate an entrance from scale 0.
 - Don't leave :hover outside @media (hover: hover) and (pointer: fine).
+- Don't draw a progress bar in severity colours, or show progress with no words beside it.
 Do:
 - Do build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.
 - Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion.
@@ -328,4 +338,5 @@ Do:
 - Do say when live data is from, and keep the old data on screen with its age when a refresh fails.
 - Do keep one sliding indicator in the bottom navigation, drawn as its own ink block, and keep the bar visible whenever it has focus.
 - Do enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton.
+- Do show progress toward a goal with the Progress Bar: the fill grows and changes to the brand blue on reaching it, while the words beside it say the same.
 Full: .impeccable/design-full.md (read a section when you need its detail)

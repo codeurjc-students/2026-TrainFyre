@@ -489,6 +489,14 @@
       "description": "Phone-only flat section titled as a question, with a one-line hint visible when closed.",
       "html": "<section class=\"ds-fold\"><button class=\"ds-fold-h\" aria-expanded=\"false\"><span class=\"ds-fold-t\"><span class=\"ds-fold-n\">¿Cuándo empiezan?</span><span class=\"ds-fold-hint\">Sobre todo por la mañana, de 6 a 12 h</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 7.5 10 13l5.5-5.5\"/></svg></button></section>",
       "css": ".ds-fold{max-width:24rem;border-top:2px solid #12263a;border-bottom:2px solid #12263a}.ds-fold-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:3.5rem;padding:12px 4px;background:none;border:0;color:#12263a;font:inherit;text-align:left;cursor:pointer}.ds-fold-h:hover{background:#eef1f4}.ds-fold-h:focus-visible{outline:3px solid #12263a;outline-offset:-3px}.ds-fold-t{display:grid;gap:2px;min-width:0}.ds-fold-n{font:800 1.25rem/1.2 'Overpass Variable',sans-serif}.ds-fold-hint{color:#46586a;font-size:.9375rem;line-height:1.3}"
+    },
+    {
+      "name": "Progress Bar",
+      "kind": "custom",
+      "refersTo": "progress-bar",
+      "description": "Flat pill track with a fill that grows and turns brand blue on reaching the goal; always written next to its words.",
+      "html": "<div class=\"ds-pb\"><div class=\"ds-pb-t\" role=\"progressbar\" aria-label=\"Longitud de la contraseña\" aria-valuemin=\"0\" aria-valuemax=\"12\" aria-valuenow=\"6\"><span class=\"ds-pb-f\" style=\"width:50%\"></span></div><small>6 de 12 caracteres como mínimo.</small></div>",
+      "css": ".ds-pb{max-width:20rem;display:grid;gap:6px}.ds-pb-t{height:.75rem;overflow:hidden;background:#eef1f4;border:2px solid #66788a;border-radius:999px}.ds-pb-f{display:block;height:100%;background:#46586a;border-radius:inherit}.ds-pb small{color:#46586a;font-size:.9375rem}"
     }
   ],
   "narrative": {
@@ -778,7 +786,12 @@
       },
       {
         "name": "The Balanced Label Rule",
-        "body": "Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen heights use svh, never vh, so a phone's browser bars do not cut the page.",
+        "body": "Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen and scrollable-panel heights (the Context Bar panel, the admin side panel, the diagram) use svh, never vh or dvh, so a phone's browser bars do not cut the page and a panel does not jump when the bar folds.",
+        "section": "components"
+      },
+      {
+        "name": "The Progress Bar Rule",
+        "body": "A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role=\"progressbar\" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): \"6 de 12 caracteres como mínimo.\" while short, \"Ya cumple el mínimo de 12 caracteres.\" when reached; the live feedback comes before and instead of scolding.",
         "section": "components"
       }
     ],
@@ -807,7 +820,8 @@
       "Do say in the error what to fix and the number needed (\"Escribe al menos 12 caracteres (llevas 5)\"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus.",
       "Do say when live data is from, and keep the old data on screen with its age when a refresh fails.",
       "Do keep one sliding indicator in the bottom navigation, drawn as its own ink block, and keep the bar visible whenever it has focus.",
-      "Do enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton."
+      "Do enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton.",
+      "Do show progress toward a goal with the Progress Bar: the fill grows and changes to the brand blue on reaching it, while the words beside it say the same."
     ],
     "donts": [
       "Don't use shadows.",
@@ -839,7 +853,8 @@
       "Don't replace data with a blank skeleton or a bare error when an update fails, and never present old data as current.",
       "Don't use the warning triangle as a navigation icon: it is the severity mark.",
       "Don't animate an entrance from scale 0.",
-      "Don't leave :hover outside @media (hover: hover) and (pointer: fine)."
+      "Don't leave :hover outside @media (hover: hover) and (pointer: fine).",
+      "Don't draw a progress bar in severity colours, or show progress with no words beside it."
     ]
   }
 }

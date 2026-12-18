@@ -169,6 +169,14 @@ components:
     rounded: "{rounded.control}"
     height: "44px"
     padding: "0 16px"
+  progress-bar:
+    backgroundColor: "{colors.surface-quiet}"
+    rounded: "{rounded.pill}"
+    height: "0.75rem"
+  progress-bar-done:
+    backgroundColor: "{colors.signal}"
+    rounded: "{rounded.pill}"
+    height: "0.75rem"
 ---
 
 # Design System: TrainFyre
@@ -277,7 +285,9 @@ Pill with a 2px border, 13px bold text, filled in the severity colours; low keep
 
 ### Buttons
 44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px.
-**The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen heights use svh, never vh, so a phone's browser bars do not cut the page.
+**The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen and scrollable-panel heights (the Context Bar panel, the admin side panel, the diagram) use svh, never vh or dvh, so a phone's browser bars do not cut the page and a panel does not jump when the bar folds.
+
+**The Progress Bar Rule.** A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role="progressbar" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): "6 de 12 caracteres como mínimo." while short, "Ya cumple el mínimo de 12 caracteres." when reached; the live feedback comes before and instead of scolding.
 
 ### Card
 White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
@@ -424,6 +434,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** say when live data is from, and keep the old data on screen with its age when a refresh fails.
 - **Do** keep one sliding indicator in the bottom navigation, drawn as its own ink block, and keep the bar visible whenever it has focus.
 - **Do** enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton.
+- **Do** show progress toward a goal with the Progress Bar: the fill grows and changes to the brand blue on reaching it, while the words beside it say the same.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -455,3 +466,4 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** use the warning triangle as a navigation icon: it is the severity mark.
 - **Don't** animate an entrance from scale 0.
 - **Don't** leave :hover outside @media (hover: hover) and (pointer: fine).
+- **Don't** draw a progress bar in severity colours, or show progress with no words beside it.

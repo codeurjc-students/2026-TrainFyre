@@ -125,6 +125,14 @@ components:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.surface}"
     padding: "0 16px"
+  nav-bottom:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+    height: "56px"
+  nav-bottom-active:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    height: "56px"
   combobox-option-active:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.surface}"
@@ -180,7 +188,7 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Flat: hairlines and borders instead of shadows.
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, bar easing); all off under reduced motion.
+- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, arrive, bar easing, bottom navigation hiding on scroll); all off under reduced motion.
 - A dark theme that follows the device, made only by redefining tokens; severity does not change.
 - Mobile first: the map folds under the headline, before the panels; bottom navigation.
 - The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.
@@ -249,7 +257,8 @@ Flat. No box-shadow exists in the stylesheets. Depth is made with borders and la
 
 ### Named Rules
 **The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
-**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity and a 6px translate, from above) of what an open section, panel or "Más datos" mounts, bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity 0 to 1 with translateY(-4px) and scale(.98) to none, transform-origin top center, never from scale 0) of what an open section, the context-bar panel, "Más datos" or the map and line search dropdown mounts, an arrive (opacity only, same duration and easing) of content that replaces a skeleton (the statistics summary, the incidences table), the bottom navigation hiding on scroll down (translateY(100%)) and returning on scroll up, its single ink indicator sliding between sections (see The Bottom Navigation Rule), bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+**The Fine Pointer Hover Rule.** Every :hover rule lives inside @media (hover: hover) and (pointer: fine), so a touch screen never keeps a stuck hover; :focus-visible and :active rules stay outside it. Hover only refines: nothing is reachable or readable only on hover.
 
 ## Shapes
 
@@ -268,6 +277,7 @@ Pill with a 2px border, 13px bold text, filled in the severity colours; low keep
 
 ### Buttons
 44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px.
+**The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen heights use svh, never vh, so a phone's browser bars do not cut the page.
 
 ### Card
 White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
@@ -321,7 +331,11 @@ A sign panel for one incident (notices sharing title, severity and end are one i
 Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
 
 ### Header and navigation
-White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs and the account at the right. The current tab is a solid ink block with white text that merges with the 3px ink rule; hover is a quiet-surface block. The focus ring is drawn inside the tab (offset -6px, white on the current tab). At 720px and below the tabs move to a fixed bottom bar using the same solid block.
+White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs and the account at the right. The current tab is a solid ink block with white text that merges with the 3px ink rule; hover is a quiet-surface block. The focus ring is drawn inside the tab (offset -6px, white on the current tab). At 720px and below the tabs move to a fixed bottom bar (below); wide screens keep the text-only top nav, and its hover block is drawn only with a fine pointer.
+**The Bottom Navigation Rule.** At 720px and below the section links leave the header and become a fixed bottom bar (flat, white, 3px ink top rule, links at least 3.5rem high, z-index 10), each a drawn SVG icon above its Spanish label at --text-xs: network is two stops joined by a route, incidences a list (never the warning triangle, which is the severity mark), statistics three columns, admin sliders; 24px, 2.5px stroke, round caps, currentColor, aria-hidden, the label names the section. The place the rider is in is ONE solid ink block (nav::before, 1/N of the width, translateX(index * 100%), --count and --index set from the active route) that slides between sections with --duration-base and --ease-out and fades out when no section is active; the active link is transparent with surface text over it, so there is one indicator, never one per link. The bar hides (translateY(100%)) when the page scrolls down past 80px and returns on scrolling up (a gesture counts after 8px of accumulated movement; always visible at the top and at the bottom of the page), and it always stays visible while it contains focus (:focus-within). On wide screens navigation stays the text-only top nav, the current tab a solid ink block merged with the 3px header rule.
+
+### Share preview
+**The Share Preview Rule.** index.html carries og:type (website), og:site_name, og:locale (es_ES), og:title, og:description and twitter:card summary_large_image; the socialImage plugin in vite.config.ts adds og:image (with width 1200, height 630 and alt) and twitter:image from public/og-image.png, an absolute URL built from VITE_SITE_URL (relative when it is unset; deployment must set VITE_SITE_URL). The image is flat, 1200x630: the logo and "TrainFyre" in Overpass 800 with "Información para moverte mejor." on paper over an ink rule; no shadow, no screenshot.
 
 ### Statistics page
 A verdict first, then evidence: a headline, the key figures and one sentence for the period, then the views in tabs on wide screens (on a phone, Fold sections titled as questions, with a sticky Context Bar in place of the control strip): "Cuándo y por qué" (when incidences start, severity and cause), "Evolución" (recent periods) and, for a whole map only, "Líneas" (the lines with most trouble). Controls come first: map combobox, optional line select, the period size switch and the period stepper; every choice, the view included (`vista`, default "detalle"), lives in the address.
@@ -408,6 +422,8 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** name in the headline what the period is compared on (affected time or incidences) and with which period.
 - **Do** say in the error what to fix and the number needed ("Escribe al menos 12 caracteres (llevas 5)"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus.
 - **Do** say when live data is from, and keep the old data on screen with its age when a refresh fails.
+- **Do** keep one sliding indicator in the bottom navigation, drawn as its own ink block, and keep the bar visible whenever it has focus.
+- **Do** enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -436,3 +452,6 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** headline a period as "Mejor" or "Peor", or with colour, an arrow or a score: the headline names what it compares.
 - **Don't** rely on the browser's validation bubble, scold a field the person has not touched yet, or put a button inside a label.
 - **Don't** replace data with a blank skeleton or a bare error when an update fails, and never present old data as current.
+- **Don't** use the warning triangle as a navigation icon: it is the severity mark.
+- **Don't** animate an entrance from scale 0.
+- **Don't** leave :hover outside @media (hover: hover) and (pointer: fine).

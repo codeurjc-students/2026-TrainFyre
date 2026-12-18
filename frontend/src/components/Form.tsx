@@ -49,7 +49,7 @@ export function Form({ children, label = 'Guardar cambios', disabled = false, on
             <fieldset disabled={busy}>
                 {children}
                 <div className={actionsClassName}>
-                    <Button variant="primary" type="submit" disabled={disabled}>
+                    <Button variant="primary" type="submit" disabled={disabled} aria-busy={busy}>
                         {busy ? 'Procesando…' : label}
                     </Button>
                     {alternate && (

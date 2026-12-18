@@ -1,21 +1,18 @@
 import { useNavigate } from 'react-router'
 
 import { api, logout, notify } from '../../api'
-import { Action } from '../../components/Action'
+import { HoldButton } from '../../components/HoldButton'
 import { Card } from '../../components/ui/Card'
 
 interface DeleteAccountProps {
-    readonly username: string
     readonly targetId: string
     readonly own: boolean
 }
 
-export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
+export function DeleteAccount({ targetId, own }: DeleteAccountProps) {
     const navigate = useNavigate()
 
     async function remove() {
-        if (!globalThis.confirm(`¿Eliminar permanentemente la cuenta "${username}"?`)) return
-
         await api.deleteUser(targetId)
 
         if (own) {
@@ -33,9 +30,9 @@ export function DeleteAccount({ username, targetId, own }: DeleteAccountProps) {
             <p>
                 Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer.
             </p>
-            <Action danger onClick={remove}>
+            <HoldButton onConfirm={remove}>
                 {own ? 'Eliminar mi cuenta' : 'Eliminar esta cuenta'}
-            </Action>
+            </HoldButton>
         </Card>
     )
 }

@@ -89,7 +89,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
 
             <SubscriptionsSection id={id} user={user} onChanged={resource.reload} />
 
-            <DeleteAccount username={user.username} targetId={targetId} own={own} />
+            <DeleteAccount targetId={targetId} own={own} />
         </div>
     )
 }

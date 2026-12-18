@@ -107,7 +107,7 @@ describe('páginas de cuenta y administración', () => {
                 <AccountForm id={id} own user={user} onSaved={() => {}} />
                 <SubscriptionEditor initial={subscription} onSave={async () => {}} />
                 <SubscriptionsSection id={id} user={user} onChanged={() => {}} />
-                <DeleteAccount username="pablo" targetId={id} own={false} />
+                <DeleteAccount targetId={id} own={false} />
             </>,
         )
 
@@ -158,18 +158,17 @@ describe('páginas de cuenta y administración', () => {
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
-        await userEventApi.click(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
+        await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))
     })
 
-    it('rechaza guardar una cuenta sin cambios y respeta cancelación de borrado', async () => {
+    it('rechaza guardar una cuenta sin cambios y una sola pulsación no borra la cuenta', async () => {
         const userEventApi = userEvent.setup()
         const remove = vi.spyOn(api, 'deleteUser')
-        vi.stubGlobal('confirm', vi.fn(() => false))
         render(
             <>
                 <AccountForm id={id} own={false} user={user} onSaved={() => {}} />
-                <DeleteAccount username="pablo" targetId={id} own={false} />
+                <DeleteAccount targetId={id} own={false} />
             </>,
         )
 

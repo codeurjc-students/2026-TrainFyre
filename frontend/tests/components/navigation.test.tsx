@@ -104,10 +104,10 @@ describe('navegación tras las acciones', () => {
         vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
 
         render(
-            <><DeleteAccount username="pablo" targetId={id} own={own} /><Where /></>,
+            <><DeleteAccount targetId={id} own={own} /><Where /></>,
             { route: '/cuenta' },
         )
-        await events.click(screen.getByRole('button', { name: /Eliminar/ }))
+        await events.dblClick(screen.getByRole('button', { name: /Eliminar/ }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))
     })

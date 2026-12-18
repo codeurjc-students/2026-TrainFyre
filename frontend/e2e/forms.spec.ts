@@ -39,3 +39,26 @@ test.describe('en el móvil', () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
     })
 })
+
+test('la contraseña del registro tiene una barra que se llena y cambia de estado al cumplir el mínimo', async ({ page }) => {
+    await page.goto('/registro')
+
+    const password = page.getByLabel('Contraseña', { exact: true })
+    const bar = page.getByRole('progressbar', { name: 'Longitud de contraseña' })
+
+    await expect(bar).toHaveAttribute('aria-valuenow', '0')
+
+    await password.fill('trenes')
+    await expect(bar).toHaveAttribute('aria-valuenow', '6')
+    await expect(page.getByText('6 de 12 caracteres como mínimo.')).toBeVisible()
+
+    await password.fill('trenes-puntuales-2026')
+    await expect(bar).toHaveAttribute('aria-valuenow', '12')
+    await expect(page.getByText('Ya cumple el mínimo de 12 caracteres.')).toBeVisible()
+})
+
+test('el inicio de sesión no lleva barra: ahí no se elige contraseña', async ({ page }) => {
+    await page.goto('/acceso')
+
+    await expect(page.getByRole('progressbar')).toHaveCount(0)
+})

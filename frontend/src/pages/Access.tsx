@@ -66,6 +66,7 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
             maxLength={128}
             autoComplete={creating ? 'new-password' : 'current-password'}
             enterKeyHint={creating ? 'next' : 'go'}
+            progress={creating ? 'always' : undefined}
         />
 
         {creating && (

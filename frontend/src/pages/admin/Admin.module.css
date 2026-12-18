@@ -53,7 +53,7 @@
 
 @media (min-width: 1000px) {
     .linesLayout.withPanel { grid-template-columns: minmax(0, 1fr) 26rem; }
-    .panel { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+    .panel { position: sticky; top: var(--space-4); max-height: calc(100svh - 2 * var(--space-4)); overflow-y: auto; }
 }
 
 @media (max-width: 999px) {

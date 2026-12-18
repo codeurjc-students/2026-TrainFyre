@@ -365,6 +365,17 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
     })
 
+    it('al registrarse la contraseña lleva su barra de longitud, y al iniciar sesión no', () => {
+        const { unmount } = render(<Access register />)
+
+        expect(screen.getByRole('progressbar', { name: 'Longitud de contraseña' })).toHaveAttribute('aria-valuemax', '12')
+
+        unmount()
+        render(<Access />)
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    })
+
     it('completa un registro y muestra el error de login posterior', async () => {
         const userEventApi = userEvent.setup()
         const register = vi.spyOn(api, 'register').mockResolvedValue(id)

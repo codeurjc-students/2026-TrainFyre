@@ -55,7 +55,7 @@
 .panel {
     display: grid;
     gap: var(--space-4);
-    max-height: calc(100dvh - 9rem);
+    max-height: calc(100svh - 9rem);
     padding: var(--space-4) var(--space-3);
     overflow-y: auto;
     border-top: 2px solid var(--line);

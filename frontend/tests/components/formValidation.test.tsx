@@ -9,6 +9,8 @@ import { Form } from '../../src/components/Form'
 import { PasswordField } from '../../src/components/PasswordField'
 import { Retry } from '../../src/components/Retry'
 import { useOffline } from '../../src/hooks/useOffline'
+import { AccountForm } from '../../src/pages/account/AccountForm'
+import { render as renderWithRouter } from './render'
 
 afterEach(() => {
     cleanup()
@@ -239,6 +241,70 @@ describe('campo de contraseña', () => {
         expect(described).toEqual(['Igual que la anterior.', 'Rellena este campo.'])
     })
 
+    describe('barra de longitud', () => {
+        const bar = () => screen.getByRole('progressbar', { name: 'Longitud de contraseña' })
+
+        it('se llena mientras se escribe, con el avance dicho con palabras, y cambia de estado al llegar al mínimo', async () => {
+            const user = userEvent.setup()
+            render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="always" />)
+
+            expect(bar()).toHaveAttribute('aria-valuenow', '0')
+            expect(bar()).toHaveAttribute('aria-valuemax', '12')
+            expect(screen.getByText('0 de 12 caracteres como mínimo.')).toBeInTheDocument()
+
+            await user.type(screen.getByLabelText('Contraseña'), 'trenes')
+
+            expect(bar()).toHaveAttribute('aria-valuenow', '6')
+            expect((bar().firstElementChild as HTMLElement).style.width).toBe('50%')
+            expect(screen.getByText('6 de 12 caracteres como mínimo.')).toBeInTheDocument()
+            expect(bar().className).not.toMatch(/done/)
+
+            await user.type(screen.getByLabelText('Contraseña'), '-puntuales')
+
+            expect(bar()).toHaveAttribute('aria-valuenow', '12')
+            expect(screen.getByText('Ya cumple el mínimo de 12 caracteres.')).toBeInTheDocument()
+            expect(bar().className).toMatch(/done/)
+        })
+
+        it('no se pasa de la meta aunque se escriba más', async () => {
+            const user = userEvent.setup()
+            render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="always" />)
+
+            await user.type(screen.getByLabelText('Contraseña'), 'una-contraseña-bastante-larga')
+
+            expect(bar()).toHaveAttribute('aria-valuenow', '12')
+            expect((bar().firstElementChild as HTMLElement).style.width).toBe('100%')
+        })
+
+        it('en modo «al escribir» aparece con la primera letra y no antes', async () => {
+            const user = userEvent.setup()
+            render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="typing" />)
+
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+            await user.type(screen.getByLabelText('Contraseña'), 'a')
+
+            expect(bar()).toHaveAttribute('aria-valuenow', '1')
+        })
+
+        it('no sale si no se pide o si no hay un mínimo que alcanzar', () => {
+            const { unmount } = render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" />)
+
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+            unmount()
+            render(<PasswordField label="Contraseña" name="p" autoComplete="current-password" progress="always" />)
+
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+        })
+
+        it('lleva el nombre de lo que mide cuando la etiqueta no basta', () => {
+            render(<PasswordField label="Repetir contraseña" subject="repetición de la contraseña" name="c" minLength={12} autoComplete="new-password" progress="always" />)
+
+            expect(screen.getByRole('progressbar', { name: 'Longitud de repetición de la contraseña' })).toBeInTheDocument()
+        })
+    })
+
     it('funciona sin pista', () => {
         render(<PasswordField label="Contraseña" name="p" autoComplete="current-password" />)
 
@@ -302,5 +368,20 @@ describe('error de carga con y sin conexión', () => {
         }
 
         expect(renderToString(<Probe />)).toContain('con')
+    })
+})
+
+describe('cambio de contraseña en la cuenta', () => {
+    const user = { id: '1', username: 'ana', roles: ['USER'], alertSubscriptions: [] } as never
+
+    it('la barra aparece cuando se empieza a escribir la nueva contraseña, porque dejarla vacía es conservarla', async () => {
+        const typing = userEvent.setup()
+        renderWithRouter(<AccountForm id="1" own user={user} onSaved={vi.fn()} />)
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+        await typing.type(screen.getByLabelText('Nueva contraseña'), 'abc')
+
+        expect(screen.getByRole('progressbar', { name: 'Longitud de nueva contraseña' })).toHaveAttribute('aria-valuenow', '3')
     })
 })

@@ -59,6 +59,7 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
                 maxLength={128}
                 autoComplete="new-password"
                 enterKeyHint="go"
+                progress="typing"
             />
         </Form>
     )

@@ -71,6 +71,7 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
         {creating && (
             <PasswordField
                 label="Repetir contraseña"
+                subject="repetición de la contraseña"
                 name="confirmation"
                 required
                 minLength={12}
@@ -119,11 +120,8 @@ export function Access({ register = false }: AccessProps) {
         <section className={styles.layout}>
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
-                <p>Gestiona tu cuenta y configura tus preferencias de incidencias.</p>
-                <p className={shared.muted}>
-                    La sesión se mantiene únicamente mientras esta página permanezca abierta.
-                    Al recargar o caducar tendrás que identificarte nuevamente.
-                </p>
+                <p>{register ? 'Crea una cuenta para recibir avisos de las líneas que usas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
+                <p className={shared.muted}>Tu sesión se cierra al cerrar esta pestaña o pasado un rato.</p>
             </div>
 
             <Card>

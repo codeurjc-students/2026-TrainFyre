@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 
 import { fieldMessage } from '../model/fieldMessage'
 
@@ -29,26 +29,38 @@ function stateOf(control: Control): ControlState {
  * ya se había tecleado en él (no se riñe a quien solo pasó por encima), y se quita en cuanto el valor es bueno. Lo
  * recoge desde cualquier control que haya dentro, y marca el control con `aria-invalid` y enlazado al mensaje.
  */
-export function useInlineValidation() {
+export function useInlineValidation(hintId?: string) {
     const errorId = useId()
     const [message, setMessage] = useState('')
     const edited = useRef(false)
 
+    /** Lo que describe al campo: su pista, si la tiene, y el error cuando lo hay. */
+    const describedBy = (withError: boolean) => [hintId, withError ? errorId : undefined].filter(Boolean).join(' ')
+
     function show(control: Control) {
         setMessage(fieldMessage(stateOf(control)))
         control.setAttribute('aria-invalid', 'true')
-        control.setAttribute('aria-describedby', errorId)
+        control.setAttribute('aria-describedby', describedBy(true))
     }
 
     function clear(control: Control) {
         setMessage('')
         control.removeAttribute('aria-invalid')
-        control.removeAttribute('aria-describedby')
+        if (hintId) control.setAttribute('aria-describedby', hintId)
+        else control.removeAttribute('aria-describedby')
     }
+
+    /** Enlaza la pista al control que haya dentro desde el principio; un campo ya marcado como inválido conserva su enlace al error. */
+    const ref = useCallback((element: HTMLElement | null) => {
+        const control = element?.querySelector('input, select, textarea')
+
+        if (hintId && control && !control.hasAttribute('aria-invalid')) control.setAttribute('aria-describedby', hintId)
+    }, [hintId])
 
     return {
         message,
         errorId,
+        ref,
         handlers: {
             // Sustituye a la burbuja del navegador, que no sale en todos los móviles ni va en nuestro idioma.
             onInvalidCapture(event: SyntheticEvent) {

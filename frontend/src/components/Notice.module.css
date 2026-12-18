@@ -10,4 +10,4 @@
     overflow-wrap: anywhere;
 }
 
-.error { background: var(--error-bg); border-color: var(--sev-high-bg); }
+.error { background: var(--error-bg); border-color: var(--error-text); }

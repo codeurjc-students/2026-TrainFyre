@@ -57,6 +57,7 @@ export {
     validateUsername,
 } from './validation'
 export { fieldMessage } from './fieldMessage'
+export { pageTitle } from './pageTitle'
 export type { ControlState } from './fieldMessage'
 export {
     ageLabel,

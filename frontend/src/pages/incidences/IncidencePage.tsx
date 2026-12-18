@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { api, loadIncidence, notify } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
+import { LinePlate } from '../../components/LineChoice'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
@@ -26,7 +27,7 @@ import { classNames } from '../../styles/classNames'
 import styles from './Incidences.module.css'
 
 import type { ReactNode } from 'react'
-import type { Incidence, TransportMap } from '../../model'
+import type { Incidence, NetworkLine, TransportMap } from '../../model'
 
 interface IncidencePageProps {
     readonly id: string
@@ -61,16 +62,8 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
                 </div>
                 <div className={styles.lines}>
-                    {network.lines.map(({ externalId, label, line }) => namesLoading ? (
-                        <InlineSkeleton key={externalId} width="3rem" />
-                    ) : (
-                        <span
-                            className={styles.lineTag}
-                            key={externalId}
-                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}` } : undefined}
-                        >
-                            {line ? label : `Línea ${label}`}
-                        </span>
+                    {network.lines.map(({ externalId, label, line }) => (
+                        <AffectedLine key={externalId} label={label} line={line} loading={namesLoading} />
                     ))}
                 </div>
                 {actions && <div className={styles.actions}>{actions}</div>}
@@ -89,6 +82,20 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
             </Card>
         </div>
     )
+}
+
+interface AffectedLineProps {
+    readonly label: string
+    readonly line: NetworkLine | undefined
+    readonly loading: boolean
+}
+
+/** Una línea afectada: su placa legible, la etiqueta si aún no se conoce su nombre, o un hueco mientras llega. */
+function AffectedLine({ label, line, loading }: AffectedLineProps) {
+    if (loading) return <InlineSkeleton width="3rem" />
+    if (line) return <LinePlate line={line} />
+
+    return <span className={styles.lineTag}>{`Línea ${label}`}</span>
 }
 
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {

@@ -60,8 +60,35 @@ describe('validación en línea', () => {
         await user.click(screen.getByRole('button', { name: 'Enviar' }))
 
         const field = screen.getByLabelText(/Usuario/)
-        const describedBy = field.getAttribute('aria-describedby')
-        expect(describedBy && document.getElementById(describedBy)?.textContent).toBe('Rellena este campo.')
+        const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+        expect(described).toEqual(['Entre 3 y 32 caracteres.', 'Rellena este campo.'])
+    })
+
+    it('el nombre del campo es solo su etiqueta, aunque tenga pista y error', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        expect(screen.getByRole('textbox', { name: 'Usuario' })).toBeInTheDocument()
+        expect(screen.getByRole('textbox', { name: 'Correo' })).toBeInTheDocument()
+    })
+
+    it('un campo sin pista no queda descrito por nada hasta que falla', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        expect(screen.getByRole('textbox', { name: 'Correo' })).not.toHaveAttribute('aria-describedby')
+
+        await user.type(screen.getByRole('textbox', { name: 'Correo' }), 'a@b.es')
+        await user.clear(screen.getByRole('textbox', { name: 'Correo' }))
+        await user.tab()
+
+        expect(screen.getByRole('textbox', { name: 'Correo' })).toHaveAttribute('aria-describedby')
+
+        await user.type(screen.getByRole('textbox', { name: 'Correo' }), 'a@b.es')
+
+        expect(screen.getByRole('textbox', { name: 'Correo' })).not.toHaveAttribute('aria-describedby')
     })
 
     it('quita el mensaje en cuanto el valor es bueno', async () => {
@@ -73,7 +100,7 @@ describe('validación en línea', () => {
 
         const field = screen.getByLabelText(/Usuario/)
         expect(field).not.toHaveAttribute('aria-invalid')
-        expect(field).not.toHaveAttribute('aria-describedby')
+        expect(document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Entre 3 y 32 caracteres.')
         expect(screen.getAllByRole('alert')).toHaveLength(2)
     })
 
@@ -191,6 +218,25 @@ describe('campo de contraseña', () => {
 
         expect(screen.getByRole('alert')).toHaveTextContent('Rellena este campo.')
         expect(screen.getByLabelText('Contraseña')).toHaveFocus()
+    })
+
+    it('la pista y el error describen al campo, y el botón dice de qué contraseña habla', async () => {
+        const user = userEvent.setup()
+        render(<PasswordField label="Repetir contraseña" subject="repetición de la contraseña" hint="Igual que la anterior." name="c" required autoComplete="new-password" />)
+
+        expect(screen.getByRole('button', { name: 'Mostrar repetición de la contraseña' })).toBeInTheDocument()
+        const field = screen.getByLabelText('Repetir contraseña')
+        expect(document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Igual que la anterior.')
+
+        await user.click(field)
+        await user.tab()
+        field.focus()
+        await user.keyboard('x')
+        await user.clear(field)
+        await user.tab()
+
+        const described = (field.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+        expect(described).toEqual(['Igual que la anterior.', 'Rellena este campo.'])
     })
 
     it('funciona sin pista', () => {

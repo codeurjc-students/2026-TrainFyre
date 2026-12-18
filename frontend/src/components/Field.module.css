@@ -6,6 +6,7 @@
     margin-bottom: var(--space-4);
 }
 
+.control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .label { font-size: var(--text-sm); font-weight: 700; }
 .hint { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
 .error { color: var(--error-text); font-size: var(--text-sm); font-weight: 700; line-height: 1.45; }

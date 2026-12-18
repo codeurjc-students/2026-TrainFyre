@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import { useInlineValidation } from '../hooks/useInlineValidation'
 import styles from './Field.module.css'
 
@@ -11,14 +13,18 @@ interface FieldProps {
 
 /** Un campo con su etiqueta, su pista y, si no cumple lo que se pide, el motivo en línea. */
 export function Field({ label, hint, children }: FieldProps) {
-    const { message, errorId, handlers } = useInlineValidation()
+    const hintId = useId()
+    const { message, errorId, ref, handlers } = useInlineValidation(hint ? hintId : undefined)
 
     return (
-        <label className={styles.field} {...handlers}>
-            <span className={styles.label}>{label}</span>
-            {children}
-            {hint && <small className={styles.hint}>{hint}</small>}
+        <div className={styles.field} ref={ref} {...handlers}>
+            {/* La etiqueta solo envuelve su texto y el control: así el nombre del campo es su etiqueta y nada más. */}
+            <label className={styles.control}>
+                <span className={styles.label}>{label}</span>
+                {children}
+            </label>
+            {hint && <small id={hintId} className={styles.hint}>{hint}</small>}
             {message && <small id={errorId} className={styles.error} role="alert">{message}</small>}
-        </label>
+        </div>
     )
 }

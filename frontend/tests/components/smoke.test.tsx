@@ -94,7 +94,7 @@ describe('componentes de presentación y rutas públicas', () => {
         render(<App />)
 
         expect(screen.getByRole('main')).toBeInTheDocument()
-        expect(document.title).toContain('Inicio')
+        expect(document.title).toBe('Estado de la red · TrainFyre')
         expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeInTheDocument()
     })
 

@@ -313,6 +313,56 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledOnce()
     })
 
+    describe('de cuándo es lo que se ve', () => {
+        function withFreshness(extra: { refreshing?: boolean, refreshError?: string }, minutesAgo = 4) {
+            const updatedAt = new Date(Date.now() - minutesAgo * 60_000)
+
+            resource.mockImplementation(((key: string) => {
+                if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
+                if (key === 'incidences') return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
+
+                return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
+            }) as typeof useResource)
+        }
+
+        it('dice la hora real de los datos y cuánto hace, no la del pulsar de «Actualizar»', () => {
+            withFreshness({})
+
+            render(<Home />)
+
+            expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 4 min\)$/)).toBeInTheDocument()
+        })
+
+        it('no afirma ninguna hora mientras no ha llegado nada', () => {
+            loaded([metro], undefined)
+
+            render(<Home />)
+
+            expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
+        })
+
+        it('avisa de que se está actualizando mientras se sigue viendo lo anterior', () => {
+            withFreshness({ refreshing: true })
+
+            render(<Home />)
+
+            expect(screen.getByText(/· Actualizando…$/)).toBeInTheDocument()
+        })
+
+        it('si falla la actualización lo dice con la hora de lo que se ve y deja reintentar', async () => {
+            const events = userEvent.setup()
+            withFreshness({ refreshError: 'sin red' }, 12)
+
+            render(<Home />)
+
+            expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo actualizar\. Lo que ves es de las \d\d:\d\d \(hace 12 min\)\./)
+
+            await events.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+            expect(reload).toHaveBeenCalled()
+        })
+    })
+
     it('recarga los datos al actualizar', async () => {
         const events = userEvent.setup()
         loaded([metro], [])

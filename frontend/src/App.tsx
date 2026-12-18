@@ -7,6 +7,7 @@ import { Notice } from './components/Notice'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
 import { useAuth } from './hooks/useAuth'
+import { pageTitle } from './model'
 import styles from './App.module.css'
 import { AppRoutes } from './Routes'
 
@@ -35,7 +36,7 @@ export default function App() {
     useEffect(() => {
         globalThis.scrollTo({ top: 0 })
         main.current?.focus()
-        document.title = `${path === '/' ? 'Inicio' : path.split('/').find(Boolean)} · TrainFyre`
+        document.title = `${pageTitle(path)} · TrainFyre`
     }, [path])
 
     return (

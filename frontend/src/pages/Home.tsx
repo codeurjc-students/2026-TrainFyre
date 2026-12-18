@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { clearMapCache, loadIncidences } from '../api'
+import { Freshness } from '../components/Freshness'
 import { MapSearch } from '../components/MapSearch'
 import { IncidencePanel } from '../components/network/IncidencePanel'
 import { LinePanel } from '../components/network/LinePanel'
@@ -17,7 +18,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds, timeLabel } from '../model'
+import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -30,6 +31,10 @@ interface Zone<T> {
     readonly loading: boolean
     readonly error: string
     readonly reload: () => void
+    /** Si se conserva lo anterior al recargar: cuándo llegó, si se está actualizando y por qué falló. */
+    readonly updatedAt?: Date
+    readonly refreshing?: boolean
+    readonly refreshError?: string
 }
 
 /** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
@@ -385,6 +390,18 @@ function LinesView({ catalog, ...rest }: LinesViewProps) {
 }
 
 
+/** De cuándo es lo que se ve (con su aviso si una actualización falló) y el botón para actualizar. */
+function RefreshBar({ incidences, onRefresh }: { readonly incidences: Zone<Incidence[]>, readonly onRefresh: () => void }) {
+    const { updatedAt, refreshing = false, refreshError = '' } = incidences
+
+    return (
+        <div className={styles.meta}>
+            {updatedAt && <Freshness updatedAt={updatedAt} refreshing={refreshing} failed={refreshError} retry={onRefresh} />}
+            <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
+        </div>
+    )
+}
+
 function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
     const map = detail.data
@@ -430,10 +447,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                             : <PendingText>Comprobando el estado de las líneas…</PendingText>}
                     </p>
                 )}
-                <p className={styles.meta}>
-                    <span>Actualizado a las {timeLabel(now)}</span>
-                    <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
-                </p>
+                <RefreshBar incidences={incidences} onRefresh={onRefresh} />
 
                 <Legend ready={Boolean(map && incidences.data)} statuses={statuses} />
 
@@ -491,7 +505,7 @@ function useChosenMap(chosenId: string | undefined) {
 
 export function Home() {
     const { session } = useAuth()
-    const incidences = useResource('incidences', loadIncidences)
+    const incidences = useResource('incidences', loadIncidences, { keepPrevious: true })
     const [now, setNow] = useState(() => new Date())
     const [chosenId, setChosenId] = useState(rememberedMap)
     const { catalog, maps, current } = useChosenMap(chosenId)

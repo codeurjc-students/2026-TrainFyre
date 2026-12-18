@@ -278,6 +278,8 @@ Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with
 
 **The Plain Retry Rule.** A load error is one error notice with a "Volver a cargar" button; with no connection it says "Sin conexión a internet…", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS ("No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.", "Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.").
 
+**The Freshness Rule.** Live-data screens say how old what they show is, under the heading, as one muted small line (--muted, --text-sm 0.9375rem, tabular numerals): "Datos de las 17:59 (hace 3 min)". It ages by itself every minute (ahora mismo, hace N min, hace N h, hace N d) and adds " · Actualizando…" while a new version is requested. Pressing "Actualizar" never empties the list: the previous data stays visible until the first new page arrives. If the refresh fails the previous data stays and an error notice (text plus border, never colour alone) says "No se pudo actualizar. Lo que ves es de las 17:48 (hace 12 min)." with a compact "Reintentar" button, or "Sin conexión. Lo que ves es de las 17:48 (hace 12 min). Se actualizará solo al volver." when the device is offline; it retries by itself on the 'online' event.
+
 ### Field and line picker
 Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text.
 
@@ -405,6 +407,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** give every column chart its values table and let the tooltip repeat a value, never be its only place.
 - **Do** name in the headline what the period is compared on (affected time or incidences) and with which period.
 - **Do** say in the error what to fix and the number needed ("Escribe al menos 12 caracteres (llevas 5)"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus.
+- **Do** say when live data is from, and keep the old data on screen with its age when a refresh fails.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -432,3 +435,4 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** show all four key figures, the gloss and the notes on a phone before the rider asks for "Más datos".
 - **Don't** headline a period as "Mejor" or "Peor", or with colour, an arrow or a score: the headline names what it compares.
 - **Don't** rely on the browser's validation bubble, scold a field the person has not touched yet, or put a button inside a label.
+- **Don't** replace data with a blank skeleton or a bare error when an update fails, and never present old data as current.

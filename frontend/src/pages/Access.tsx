@@ -7,6 +7,7 @@ import { api, login } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Notice } from '../components/Notice'
+import { PasswordField } from '../components/PasswordField'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
@@ -52,34 +53,31 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
+                enterKeyHint="next"
             />
         </Field>
 
-        <Field
+        <PasswordField
             label="Contraseña"
             hint={creating ? 'Entre 12 y 128 caracteres.' : undefined}
-        >
-            <input
-                name="password"
-                type="password"
-                required
-                minLength={creating ? 12 : 1}
-                maxLength={128}
-                autoComplete={creating ? 'new-password' : 'current-password'}
-            />
-        </Field>
+            name="password"
+            required
+            minLength={creating ? 12 : 1}
+            maxLength={128}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            enterKeyHint={creating ? 'next' : 'go'}
+        />
 
         {creating && (
-            <Field label="Repetir contraseña">
-                <input
-                    name="confirmation"
-                    type="password"
-                    required
-                    minLength={12}
-                    maxLength={128}
-                    autoComplete="new-password"
-                />
-            </Field>
+            <PasswordField
+                label="Repetir contraseña"
+                name="confirmation"
+                required
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                enterKeyHint="go"
+            />
         )}
         </>
     )

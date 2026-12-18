@@ -6,13 +6,13 @@ const HTTP_UNAUTHORIZED = 401
 const HTTP_SERVER_ERROR = 500
 
 const HTTP_MESSAGES = new Map<number, string>([
-    [400, 'Revisa los datos. El backend ha rechazado la solicitud.'],
+    [400, 'Revisa los datos e inténtalo de nuevo.'],
     [401, 'Las credenciales son incorrectas o la sesión ya no es válida.'],
-    [403, 'El backend no permite esta operación con tu cuenta.'],
+    [403, 'Tu cuenta no tiene permiso para hacer esto.'],
     [404, 'No se ha encontrado el recurso.'],
     [409, 'Hay un conflicto: el usuario o la suscripción podrían existir ya.'],
-    [413, 'El archivo supera el tamaño máximo permitido por el backend.'],
-    [415, 'El backend no admite este formato de archivo.'],
+    [413, 'El archivo es demasiado grande.'],
+    [415, 'Ese formato de archivo no se admite.'],
     [429, 'Demasiadas solicitudes. Espera antes de volver a intentarlo.'],
 ])
 
@@ -35,8 +35,8 @@ function httpMessage(status: number): string {
     if (known) return known
 
     return status >= HTTP_SERVER_ERROR
-        ? 'El backend no pudo completar la operación. Comprueba su estado antes de reintentar.'
-        : `La solicitud falló con HTTP ${status}.`
+        ? 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.'
+        : `Algo ha salido mal (código ${status}). Inténtalo de nuevo.`
 }
 
 export interface RequestOptions {
@@ -131,8 +131,8 @@ function networkFailure(timedOut: boolean): ApiError {
     return new ApiError(
         0,
         timedOut
-            ? 'La solicitud agotó el tiempo de espera. Comprueba el estado antes de repetir una operación.'
-            : 'No se pudo conectar con la API. Revisa el backend, el certificado HTTPS y CORS.',
+            ? 'Ha tardado demasiado en responder. Si era un cambio, comprueba si se guardó antes de repetirlo.'
+            : 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.',
     )
 }
 

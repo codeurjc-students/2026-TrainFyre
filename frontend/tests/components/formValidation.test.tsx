@@ -1,0 +1,260 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { Field } from '../../src/components/Field'
+import { Form } from '../../src/components/Form'
+import { PasswordField } from '../../src/components/PasswordField'
+import { Retry } from '../../src/components/Retry'
+import { useOffline } from '../../src/hooks/useOffline'
+
+afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+})
+
+/** jsdom no marca «demasiado corto» en lo tecleado (solo los navegadores): se fuerza el estado del control. */
+function tooShort(control: HTMLElement, short: boolean) {
+    Object.defineProperty(control, 'validity', { configurable: true, value: { valid: !short, tooShort: short } })
+}
+
+function SampleForm({ onSubmit = vi.fn().mockResolvedValue(undefined) }: { readonly onSubmit?: () => Promise<void> }) {
+    return (
+        <Form onSubmit={onSubmit} label="Enviar">
+            <Field label="Usuario" hint="Entre 3 y 32 caracteres.">
+                <input name="username" required minLength={3} maxLength={32} />
+            </Field>
+            <Field label="Correo">
+                <input name="email" type="email" required />
+            </Field>
+            <Field label="Tipo">
+                <select name="kind" required>
+                    <option value="">—</option>
+                    <option value="a">A</option>
+                </select>
+            </Field>
+        </Form>
+    )
+}
+
+describe('validación en línea', () => {
+    it('al enviar con campos vacíos dice en español qué falta, marca cada campo y da el foco al primero', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        const alerts = screen.getAllByRole('alert').map(alert => alert.textContent)
+        expect(alerts).toEqual(['Rellena este campo.', 'Rellena este campo.', 'Elige una opción.'])
+        expect(screen.getByLabelText(/Usuario/)).toHaveAttribute('aria-invalid', 'true')
+        expect(screen.getByLabelText(/Usuario/)).toHaveFocus()
+        expect(screen.getByLabelText(/Correo/)).not.toHaveFocus()
+    })
+
+    it('enlaza el mensaje al campo para los lectores de pantalla', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        const field = screen.getByLabelText(/Usuario/)
+        const describedBy = field.getAttribute('aria-describedby')
+        expect(describedBy && document.getElementById(describedBy)?.textContent).toBe('Rellena este campo.')
+    })
+
+    it('quita el mensaje en cuanto el valor es bueno', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        await user.type(screen.getByLabelText(/Usuario/), 'ana')
+
+        const field = screen.getByLabelText(/Usuario/)
+        expect(field).not.toHaveAttribute('aria-invalid')
+        expect(field).not.toHaveAttribute('aria-describedby')
+        expect(screen.getAllByRole('alert')).toHaveLength(2)
+    })
+
+    it('al salir de un campo ya tecleado dice cuánto falta, y al arreglarlo lo quita al salir', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+        const field = screen.getByLabelText(/Usuario/)
+
+        await user.type(field, 'ab')
+        tooShort(field, true)
+        await user.tab()
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Escribe al menos 3 caracteres (llevas 2).')
+
+        await user.type(field, 'c')
+        tooShort(field, false)
+        await user.tab()
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('no riñe a quien solo pasa por encima de un campo sin teclear', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.click(screen.getByLabelText(/Usuario/))
+        await user.tab()
+
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('dice que el correo no es válido', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.type(screen.getByLabelText('Correo'), 'sin-arroba')
+        await user.tab()
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Escribe un correo válido.')
+    })
+
+    it('envía cuando todo es válido', async () => {
+        const onSubmit = vi.fn().mockResolvedValue(undefined)
+        const user = userEvent.setup()
+        render(<SampleForm onSubmit={onSubmit} />)
+
+        await user.type(screen.getByLabelText(/Usuario/), 'ana')
+        await user.type(screen.getByLabelText('Correo'), 'ana@example.com')
+        await user.selectOptions(screen.getByLabelText('Tipo'), 'a')
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        expect(onSubmit).toHaveBeenCalledOnce()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('vuelve a dar el foco al primer campo inválido en el siguiente envío', async () => {
+        const user = userEvent.setup()
+        render(<SampleForm />)
+
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+        await user.click(screen.getByLabelText(/Correo/))
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        expect(screen.getByLabelText(/Usuario/)).toHaveFocus()
+    })
+})
+
+describe('campo de contraseña', () => {
+    function Sample() {
+        return (
+            <Form onSubmit={() => Promise.resolve()} label="Enviar">
+                <PasswordField label="Contraseña" hint="Entre 12 y 128 caracteres." name="password" required minLength={12} maxLength={128} autoComplete="new-password" enterKeyHint="go" />
+            </Form>
+        )
+    }
+
+    it('oculta lo escrito y deja mostrarlo y volver a ocultarlo', async () => {
+        const user = userEvent.setup()
+        render(<Sample />)
+        const field = screen.getByLabelText('Contraseña')
+
+        expect(field).toHaveAttribute('type', 'password')
+        expect(field).toHaveAttribute('autocomplete', 'new-password')
+        expect(field).toHaveAttribute('enterkeyhint', 'go')
+
+        await user.click(screen.getByRole('button', { name: 'Mostrar contraseña' }))
+
+        expect(field).toHaveAttribute('type', 'text')
+
+        await user.click(screen.getByRole('button', { name: 'Ocultar contraseña' }))
+
+        expect(field).toHaveAttribute('type', 'password')
+    })
+
+    it('dice cuántos caracteres faltan y enseña la pista', async () => {
+        const user = userEvent.setup()
+        render(<Sample />)
+
+        expect(screen.getByText('Entre 12 y 128 caracteres.')).toBeInTheDocument()
+
+        const field = screen.getByLabelText('Contraseña')
+
+        await user.type(field, 'corta')
+        tooShort(field, true)
+        await user.tab()
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Escribe al menos 12 caracteres (llevas 5).')
+    })
+
+    it('pide la contraseña al enviar vacía', async () => {
+        const user = userEvent.setup()
+        render(<Sample />)
+
+        await user.click(screen.getByRole('button', { name: 'Enviar' }))
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Rellena este campo.')
+        expect(screen.getByLabelText('Contraseña')).toHaveFocus()
+    })
+
+    it('funciona sin pista', () => {
+        render(<PasswordField label="Contraseña" name="p" autoComplete="current-password" />)
+
+        expect(screen.getByLabelText('Contraseña')).toBeInTheDocument()
+    })
+})
+
+describe('error de carga con y sin conexión', () => {
+    function setOnline(value: boolean) {
+        vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(value)
+    }
+
+    it('con conexión enseña el error y deja reintentar', async () => {
+        setOnline(true)
+        const retry = vi.fn()
+        const user = userEvent.setup()
+        render(<Retry error="No se pudo cargar." retry={retry} />)
+
+        await user.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar.')
+        expect(retry).toHaveBeenCalledOnce()
+    })
+
+    it('sin conexión lo dice con claridad y reintenta solo al volver', () => {
+        setOnline(false)
+        const retry = vi.fn()
+        render(<Retry error="No se pudo cargar." retry={retry} />)
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Sin conexión a internet')
+
+        globalThis.dispatchEvent(new Event('online'))
+
+        expect(retry).toHaveBeenCalledOnce()
+    })
+
+    it('cambia el aviso cuando el dispositivo pierde y recupera la conexión', async () => {
+        setOnline(true)
+        render(<Retry error="No se pudo cargar." retry={vi.fn()} />)
+
+        setOnline(false)
+        globalThis.dispatchEvent(new Event('offline'))
+
+        expect(await screen.findByText(/Sin conexión a internet/)).toBeInTheDocument()
+    })
+
+    it('no reintenta una vez que se ha dejado de mostrar', () => {
+        setOnline(true)
+        const retry = vi.fn()
+        const { unmount } = render(<Retry error="x" retry={retry} />)
+
+        unmount()
+        globalThis.dispatchEvent(new Event('online'))
+
+        expect(retry).not.toHaveBeenCalled()
+    })
+
+    it('al pintar en el servidor se supone que hay conexión', () => {
+        function Probe() {
+            return <p>{useOffline() ? 'sin' : 'con'}</p>
+        }
+
+        expect(renderToString(<Probe />)).toContain('con')
+    })
+})

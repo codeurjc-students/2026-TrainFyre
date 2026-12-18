@@ -56,6 +56,8 @@ export {
     validatePassword,
     validateUsername,
 } from './validation'
+export { fieldMessage } from './fieldMessage'
+export type { ControlState } from './fieldMessage'
 export {
     clock,
     defaultExpiration,

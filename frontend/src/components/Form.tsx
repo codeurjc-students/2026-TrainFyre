@@ -2,7 +2,8 @@ import { useGuardedTask } from '../hooks/useGuardedTask'
 import { Notice } from './Notice'
 import { Button } from './ui/Button'
 
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, ReactNode, SyntheticEvent } from 'react'
+import { useRef } from 'react'
 
 interface FormProps {
     readonly children: ReactNode
@@ -20,6 +21,17 @@ interface FormProps {
 
 export function Form({ children, label = 'Guardar cambios', disabled = false, onSubmit, alternate, secondary, actionsClassName }: FormProps) {
     const { busy, error, run } = useGuardedTask()
+    const reported = useRef(false)
+
+    /** El navegador avisa de todos los campos inválidos seguidos; solo el primero recibe el foco. */
+    function focusFirstInvalid(event: SyntheticEvent) {
+        if (reported.current) return
+
+        reported.current = true
+        ;(event.target as HTMLElement).focus()
+        // Una macrotarea y no una microtarea: el navegador deja pasar las microtareas entre un aviso y el siguiente.
+        setTimeout(() => { reported.current = false }, 0)
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -33,7 +45,7 @@ export function Form({ children, label = 'Guardar cambios', disabled = false, on
     }
 
     return (
-        <form onSubmit={submit}>
+        <form onSubmit={submit} onInvalidCapture={focusFirstInvalid}>
             <fieldset disabled={busy}>
                 {children}
                 <div className={actionsClassName}>

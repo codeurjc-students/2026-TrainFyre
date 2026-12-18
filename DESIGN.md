@@ -20,6 +20,10 @@ colors:
   sev-high: "#c8102e"
   sev-critical: "#7a0a1e"
   line-muted: "#6f869d"
+  on-signal: "#ffffff"
+  on-warning: "#12263a"
+  notice-bg: "#e9f1fa"
+  error-bg: "#fdecef"
 typography:
   display:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
@@ -122,7 +126,7 @@ components:
     rounded: "{rounded.pill}"
     padding: "4px 12px"
   notice:
-    backgroundColor: "#e9f1fa"
+    backgroundColor: "{colors.notice-bg}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
@@ -211,6 +215,8 @@ Rules:
 - The Mark And Word Rule. Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
 - The Code Is Overpass Rule. Line codes, plates and the wordmark are always Overpass 800, never the text face.
 - The Flat Rule. Never add a shadow.
+- The Functional Motion Rule. Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity and a 6px translate, from above) of what an open section, panel or "Más datos" mounts, bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+- The Dark Theme Rule. The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words ("ink block with white text", "white surface") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).
 - The Plate Is Never Trusted Rule. API line colours must reach 4.5:1 or the plate turns ink on white with a 3px line-colour border.
 - The Note Is Not A Box Rule. A notice inside a card is a muted small note; the bordered notice is for outside cards.
 - The Combobox Rule. A search field is a combobox with a visible chevron; the list opens on click, typing or ArrowDown, not on focus.
@@ -247,13 +253,15 @@ Rules:
 - The Segmented Switch Rule. A choice among few sizes of the same thing (Día, Semana, Mes, Año) is one 2px ink bordered switch with 10px outer corners, 44px cells divided by 2px ink rules; the checked cell is solid ink with white text (the focus ring turns yellow on it), and on a phone it fills the row.
 - The Period Stepper Rule. Moving through time is "Anterior" and "Siguiente" buttons around the period written in Overpass 800 at 1.25rem; "Siguiente" is disabled past the last closed period, and below 22rem the written period goes above the buttons. At 40rem and below the stepper is the pair of 44px arrow buttons of the Context Bar (see The Context Bar Rule).
 - The Date Jump Rule. A native date input labelled "Ir a una fecha" (minimum 2000-01-01, maximum today) always shows as a labelled field, beside the stepper on wide screens and inside the Context Bar panel on a phone (the panel itself is the fold, so the field has no disclosure of its own); it jumps to the period that holds that day, waits 500ms after typing and ignores out-of-range dates. Changing the period size keeps the date. Tab and date changes replace the history entry, and the evolution and lines views request their data only when they open.
-- The Choice Chip Rule. A choice between metrics or orders is a row of 44px radio chips with a 2px #66788a border; the checked one has an ink border, a quiet fill and bold text. It is a different thing from the segmented switch: chips pick what is measured, the switch picks the period.
+- The Choice Chip Rule. A choice between metrics or orders is a row of 44px radio chips with a 2px control-border (#66788a light, #7f98ae dark); the checked one has an ink border, a quiet fill and bold text. It is a different thing from the segmented switch: chips pick what is measured, the switch picks the period.
 - The Ranking Row Rule. Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact "Ver" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone (40rem and below) a row is the plate and name with the "Ver" button on the first line, the two figures on one line and then the proportional bar, about 104px per row; inside a Fold section the list is bare.
 - The Context Bar Rule. At 40rem and below the controls collapse into one sticky bar at the top of the page (flat, 2px ink border, 10px corners, 8px from the top, below the fixed bottom navigation in z-order): a 44px previous button, a central button that shows the map (and the line) in small bold muted text over the period in Overpass 800 with a drawn chevron, and a 44px next button, disabled when the next period is not closed. The central button opens a panel under the bar with the map, the line, the Día/Semana/Mes/Año switch and the date jump, closed by a "Ver las estadísticas" button; the panel scrolls inside itself. Choosing a chart column or "Ver" on a line is reflected in the bar, which stays in view while the page scrolls, so the rider always knows what is being read and can step without going back up.
 - The Fold Section Rule. On a phone the tabs give way to flat sections titled as questions ("¿Qué líneas fallan más?", "¿Cuándo empiezan?", "¿Por qué ocurren?", "¿Cómo ha ido hasta ahora?"): a 2px ink rule above, the question in Overpass 800 at the large size, a one-line muted hint with the essence of the answer that stays visible when the section is closed, and a drawn SVG chevron (2.5px stroke, round caps) at the right, in a header button at least 3.5rem high with a 3px focus ring drawn inside. A section mounts its content, and fetches its data, only when opened. The line ranking is open by default on a whole map and absent when a line is chosen; "¿Cuándo empiezan?" is open by default when a line is chosen. Content inside a section is bare: no card, no frame, no title of its own, never a box in a box.
 - The Short Answer Rule. On a phone the answer comes first and the rest on request: the headline and only two key figures (Incidencias, Tiempo afectado, each with its change in words) are shown; the other two figures, the gloss "Las incidencias informativas no tienen duración, así que no suman tiempo afectado." and the notes sit behind a "Más datos" toggle (44px, bold, drawn chevron) that mounts them only when opened; the verdict sentence is kept for screen readers only. The page's lead sentence under "Estadísticas" is also left out on a phone. Breakdown lists show their 4 largest rows with "Ver las N" and "Ver menos".
 Don't:
 - Don't use shadows.
+- Don't put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.
+- Don't animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration.
 - Don't use orange, or colour alone, for status.
 - Don't put an eyebrow, kicker or small label above a heading.
 - Don't make a generic operator portal: no list of cards with coloured pills over a stock map.
@@ -274,10 +282,12 @@ Don't:
 - Don't show all four key figures, the gloss and the notes on a phone before the rider asks for "Más datos".
 - Don't headline a period as "Mejor" or "Peor", or with colour, an arrow or a score: the headline names what it compares.
 Do:
+- Do build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.
+- Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion.
 - Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
 - Do keep orange to the brand flame.
 - Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
-- Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
+- Do separate surfaces with borders and rules; in the light theme the page field is cool grey (#f4f6f8) and surfaces are white; in dark, paper #0c1620 and surface #122230.
 - Do put line codes in Overpass 800 on a bordered plate, also on the map.
 - Do let the floating line panel take the height of its content and grow with incidents or unfolded lines up to the screen edge, then scroll.
 - Do highlight the whole line under the pointer (its colour with an ink casing) and keep the chosen line ringed in ink.
@@ -291,5 +301,5 @@ Do:
 - Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page.
 - Do give every column chart its values table and let the tooltip repeat a value, never be its only place.
 - Do name in the headline what the period is compared on (affected time or incidences) and with which period.
-- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.
+- Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only authored brand motion; besides it, motion is only the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s, shown only after 200ms) and the functional micro-interactions of The Functional Motion Rule; honour prefers-reduced-motion for all of it.
 Full: .impeccable/design-full.md (read a section when you need its detail)

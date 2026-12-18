@@ -19,6 +19,10 @@ colors:
   sev-moderate: "#ffd400"
   sev-high: "#c8102e"
   sev-critical: "#7a0a1e"
+  on-signal: "#ffffff"
+  on-warning: "#12263a"
+  notice-bg: "#e9f1fa"
+  error-bg: "#fdecef"
 typography:
   display:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
@@ -112,7 +116,7 @@ components:
     rounded: "{rounded.pill}"
     padding: "4px 12px"
   notice:
-    backgroundColor: "#e9f1fa"
+    backgroundColor: "{colors.notice-bg}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "12px 16px"
@@ -175,13 +179,14 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Flat: hairlines and borders instead of shadows.
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored brand-motion moment, plus the functional loading pulse of skeletons; both off under reduced motion.
+- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, bar easing); all off under reduced motion.
+- A dark theme that follows the device, made only by redefining tokens; severity does not change.
 - Mobile first: the map folds under the headline, before the panels; bottom navigation.
 - The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.
 
 ## Colors
 
-A cool, ink-blue palette with one hot brand accent and a strict severity scale.
+A cool, ink-blue palette with one hot brand accent and a strict severity scale. Values below are the light theme; the dark theme redefines the same token names (see The Dark Theme Rule).
 
 ### Primary
 - **Signal Blue** (#004b8d): the sign colour. Primary buttons, links, informational severity, the OK panel's border, the notice border, checkbox accent, the "Fyre" half of the wordmark.
@@ -204,6 +209,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale.
 - **Informational** (#004b8d / white), **Low** (#fff4b8 / ink, ink outline), **Moderate** (#ffd400 / ink), **High** (#c8102e / white), **Critical** (#7a0a1e / white). OK is a white panel with a blue border.
 
 ### Named Rules
+**The Dark Theme Rule.** The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words ("ink block with white text", "white surface") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).
 **The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
 **The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
 **The Muted Context Rule.** Where a map's line colours do not tell lines apart (fewer than four distinct colours, as in EMT), lines that carry no news are one muted tone (#6f869d), thin and without casing; colour, casing, halo and plate go only to the rider's lines, the affected ones and the chosen one. When nothing stands out, nothing recedes.
@@ -242,6 +248,7 @@ Flat. No box-shadow exists in the stylesheets. Depth is made with borders and la
 
 ### Named Rules
 **The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
+**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity and a 6px translate, from above) of what an open section, panel or "Más datos" mounts, bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
 
 ## Shapes
 
@@ -347,7 +354,7 @@ The size of the period (Día, Semana, Mes, Año) is one switch: 2px ink border, 
 
 ### Choice chip
 A choice of what is measured (Incidencias, Tiempo afectado) or how a list is ordered is a row of 44px radio chips: 2px #66788a border, 10px radius, 0.9375rem; the checked chip has an ink border, quiet fill and bold text. It is not the segmented switch: chips pick what is measured, the switch picks the period.
-**The Choice Chip Rule.** A choice between metrics or orders is a row of 44px radio chips with a 2px #66788a border; the checked one has an ink border, a quiet fill and bold text.
+**The Choice Chip Rule.** A choice between metrics or orders is a row of 44px radio chips with a 2px control-border (#66788a light, #7f98ae dark); the checked one has an ink border, a quiet fill and bold text.
 
 ### Ranking row
 An ordered list of the lines with most trouble, never a table: a 2px ink rule opens the list and 1px hairlines separate rows with 12px vertical padding. A row is the line plate and route name on the left, two right-aligned figures in tabular numerals (incidences, time affected; Overpass 800 at 1.0625rem) and a compact "Ver" button that opens that line. Ten rows show at first and the rest unfold behind "Ver las N líneas"; lines with no incidences are only counted in one muted sentence. At 40rem and below a row is the plate and name with the "Ver" button on the first line, the two figures on one line, then the bar (about 104px per row); inside a Fold section the list is bare.
@@ -370,13 +377,15 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 ### Do:
 - **Do** pair every severity with its mark and its word; blue, yellow, red are the only severity hues.
 - **Do** keep orange to the brand flame.
+- **Do** build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.
+- **Do** limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion.
 - **Do** keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).
-- **Do** separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.
+- **Do** separate surfaces with borders and rules; in the light theme the page field is cool grey (#f4f6f8) and surfaces are white; in dark, paper #0c1620 and surface #122230.
 - **Do** put line codes in Overpass 800 on a bordered plate, also on the map, and run API line colours through the 4.5:1 guarantee.
 - **Do** drop map plates that would overlap or hide under a floating panel, by priority, and say that zooming shows more.
 - **Do** mark the current tab as a solid ink block that merges with the header rule.
 - **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
-- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6 over 1.2s, ease-in-out), shown only after 200ms; honour prefers-reduced-motion for both.
+- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only authored brand motion; besides it, motion is only the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s, shown only after 200ms) and the functional micro-interactions of The Functional Motion Rule; honour prefers-reduced-motion for all of it.
 - **Do** load each part of a screen on its own and give it a skeleton with the shape of its final content (flat tinted grey, final radii, no shadow); never claim a state that is not known yet: the diagram draws in neutral grey until the incidences arrive.
 - **Do** say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
 - **Do** keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
@@ -391,6 +400,8 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 - **Don't** use shadows.
+- **Don't** put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.
+- **Don't** animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration.
 - **Don't** use orange, or colour alone, for status.
 - **Don't** put an eyebrow, kicker or small label above a heading.
 - **Don't** make a generic operator portal: no list of cards with coloured pills over a stock map.

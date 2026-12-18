@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T16:23:10.047Z",
+  "generatedAt": "2026-12-18T16:55:44.113Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -129,6 +129,38 @@
         "displayName": "Muted Line Slate",
         "canonical": "#6f869d",
         "tonalRamp": []
+      },
+      "on-signal": {
+        "role": "neutral",
+        "displayName": "On Signal",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#ffffff"
+        ]
+      },
+      "on-warning": {
+        "role": "neutral",
+        "displayName": "On Warning",
+        "canonical": "#12263a",
+        "tonalRamp": [
+          "#12263a"
+        ]
+      },
+      "notice-bg": {
+        "role": "neutral",
+        "displayName": "Notice Wash",
+        "canonical": "#e9f1fa",
+        "tonalRamp": [
+          "#e9f1fa"
+        ]
+      },
+      "error-bg": {
+        "role": "neutral",
+        "displayName": "Error Wash",
+        "canonical": "#fdecef",
+        "tonalRamp": [
+          "#fdecef"
+        ]
       }
     },
     "typographyMeta": {
@@ -158,7 +190,7 @@
       {
         "name": "diagram-draw",
         "value": "650ms cubic-bezier(0.2, 0.8, 0.2, 1), 45ms stagger per lane",
-        "purpose": "Lanes draw in left to right; the single authored moment."
+        "purpose": "Lanes draw in left to right; the one authored brand moment."
       },
       {
         "name": "mark-pop",
@@ -166,9 +198,39 @@
         "purpose": "Incident marks appear once lanes finish."
       },
       {
-        "name": "state-change",
-        "value": "120ms ease-out",
-        "purpose": "Button background and disclosure chevron."
+        "name": "loading-pulse",
+        "value": "opacity 1.0 to 0.6, 1.2s, only after 200ms",
+        "purpose": "Skeletons while data loads."
+      },
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Press feedback, colour and border transitions on controls."
+      },
+      {
+        "name": "duration-base",
+        "value": "180ms",
+        "purpose": "Chevron half turn, reveal, bar height easing."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Easing of every functional micro-interaction."
+      },
+      {
+        "name": "press",
+        "value": "buttons translateY(1px) scale(.985); chips scale(.97); context bar steps scale(.94)",
+        "purpose": "Touch feedback on :active."
+      },
+      {
+        "name": "reveal",
+        "value": "opacity 0 to 1 and translateY(-6px) to 0, 180ms ease-out",
+        "purpose": "What an open section, context-bar panel or \"Más datos\" mounts."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition, animation and smooth scroll off globally (base.css)",
+        "purpose": "Every motion above is disabled under prefers-reduced-motion."
       }
     ],
     "breakpoints": [
@@ -184,7 +246,40 @@
         "name": "two-column",
         "value": "1000px"
       }
-    ]
+    ],
+    "darkTheme": {
+      "media": "prefers-color-scheme: dark",
+      "source": "frontend/src/styles/tokens.css",
+      "note": "The frontmatter holds one theme; dark redefines the same token names. Severity, flame and warning do not change.",
+      "colors": {
+        "ink": "#e8eef4",
+        "signal": "#6db0ee",
+        "signal-deep": "#9ccaf6",
+        "paper": "#0c1620",
+        "surface": "#122230",
+        "surface-quiet": "#19303f",
+        "line": "#2a4256",
+        "line-strong": "#56728a",
+        "control-border": "#7f98ae",
+        "muted": "#a8b9c9",
+        "on-signal": "#0c1620",
+        "on-warning": "#12263a",
+        "notice-bg": "#15304a",
+        "error-bg": "#3a1822"
+      },
+      "map": {
+        "land": "#0f1c27",
+        "water": "#0a2a40",
+        "green": "#122820",
+        "building": "#16293a",
+        "road": "#21394e",
+        "roadCasing": "#0a141d",
+        "boundary": "#3b566e",
+        "lineOutline": "#e8eef4",
+        "controlIcons": "inverted",
+        "reads": "when the map is created; a theme change shows on reload"
+      }
+    }
   },
   "components": [
     {
@@ -364,10 +459,11 @@
       "Flat: hairlines and borders instead of shadows.",
       "Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.",
       "44px minimum targets, 3:1 control borders, visible 3px focus ring.",
-      "One authored motion moment, off under reduced motion.",
+      "One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, bar easing); all off under reduced motion.",
       "Mobile first: panels first, diagram below, bottom navigation.",
       "The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.",
-      "Statistics are read as a sentence first, then flat columns on an ink baseline with every number written."
+      "Statistics are read as a sentence first, then flat columns on an ink baseline with every number written.",
+      "A dark theme that follows the device, made only by redefining tokens; severity does not change."
     ],
     "rules": [
       {
@@ -594,17 +690,27 @@
         "name": "The Short Answer Rule",
         "body": "On a phone the answer comes first and the rest on request: the headline and only two key figures (Incidencias, Tiempo afectado, each with its change in words) are shown; the other two figures, the gloss \"Las incidencias informativas no tienen duración, así que no suman tiempo afectado.\" and the notes sit behind a \"Más datos\" toggle (44px, bold, drawn chevron) that mounts them only when opened; the verdict sentence is kept for screen readers only. The page's lead sentence under \"Estadísticas\" is also left out on a phone. Breakdown lists show their 4 largest rows with \"Ver las N\" and \"Ver menos\".",
         "section": "components"
+      },
+      {
+        "name": "The Functional Motion Rule",
+        "body": "Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity and a 6px translate, from above) of what an open section, panel or \"Más datos\" mounts, bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Dark Theme Rule",
+        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
+        "section": "colors"
       }
     ],
     "dos": [
       "Do pair every severity with its mark and its word; blue, yellow, red are the only severity hues.",
       "Do keep orange to the brand flame.",
-      "Do keep controls at 44px with a 2px #66788a border and a 3px ink focus ring (the panel link uses its panel colour).",
+      "Do keep controls at 44px with a 2px control-border (#66788a light, #7f98ae dark) and a 3px ink focus ring (the panel link uses its panel colour).",
       "Do separate surfaces with borders and rules; the page field is cool grey (#f4f6f8) and surfaces are white.",
       "Do put line codes in Overpass 800 on a bordered plate, and run API line colours through the 4.5:1 guarantee.",
       "Do mark the current tab as a solid ink block that merges with the header rule.",
       "Do write messages inside cards as muted small notes; keep the bordered notice for outside cards.",
-      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once, as the only brand motion; the one other motion is the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s), shown only after 200ms; honour prefers-reduced-motion for both.",
+      "Do run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only authored brand motion; besides it, motion is only the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s, shown only after 200ms) and the functional micro-interactions of The Functional Motion Rule; honour prefers-reduced-motion for all of it.",
       "Do say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.",
       "Do keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer \"Crear y añadir otra\" that keeps type and colours, and ask before discarding typed changes.",
       "Do put line codes in Overpass 800 on a bordered plate, also on the map.",
@@ -615,7 +721,9 @@
       "Do name in the headline what the period is compared on (affected time or incidences) and with which period.",
       "Do keep the period and what is being read in the sticky Context Bar on a phone, with 44px previous and next buttons.",
       "Do answer first on a phone: the headline and two key figures, the rest behind \"Más datos\".",
-      "Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page."
+      "Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page.",
+      "Do build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.",
+      "Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion."
     ],
     "donts": [
       "Don't use shadows.",
@@ -640,7 +748,9 @@
       "Don't mount a closed Fold section or fetch its data before it is opened.",
       "Don't make the Context Bar a card or stack it above the fixed bottom navigation: it is flat with a 2px ink border.",
       "Don't show all four key figures, the gloss and the notes on a phone before the rider asks for \"Más datos\".",
-      "Don't headline a period as \"Mejor\" or \"Peor\", or with colour, an arrow or a score: the headline names what it compares."
+      "Don't headline a period as \"Mejor\" or \"Peor\", or with colour, an arrow or a score: the headline names what it compares.",
+      "Don't put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.",
+      "Don't animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration."
     ]
   }
 }

@@ -45,7 +45,9 @@
 }
 
 .table td small { display: block; margin-top: var(--space-1); color: var(--muted); }
-.table tbody tr:hover { background: var(--paper); }
+@media (hover: hover) and (pointer: fine) {
+    .table tbody tr:hover { background: var(--paper); }
+}
 
 /* Cifras y fechas con el mismo ancho por dígito: las columnas se alinean y se comparan de un vistazo. */
 .table td:nth-child(4), .table td:nth-child(5) { font-variant-numeric: tabular-nums; }
@@ -62,7 +64,11 @@
     transition: text-decoration-color var(--duration-fast) var(--ease-out);
 }
 
-.name:hover, .name:focus-visible { text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
+.name:focus-visible { text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
+
+@media (hover: hover) and (pointer: fine) {
+    .name:hover { text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
+}
 
 .empty { padding: var(--space-7) var(--space-5); text-align: center; color: var(--muted); }
 .empty h3 { color: var(--ink); }

@@ -86,7 +86,7 @@ export function IncidenceTable({
 
             {filteredCount > 0 && (
                 <>
-                    <div className={styles.scroll}>
+                    <div className={`${styles.scroll} arrive`}>
                         <table className={styles.table}>
                             <thead>
                                 <tr>

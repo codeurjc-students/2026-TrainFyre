@@ -120,6 +120,18 @@ describe('rutas y menú de administración', () => {
         expect(screen.getByRole('link', { name: 'Administración' })).not.toHaveAttribute('aria-current')
     })
 
+    it('la barra inferior suma la sección de administración como cuarta y la marca como activa', () => {
+        provide({})
+        render(<SiteHeader />, { route: '/admin/mapas' })
+
+        const nav = screen.getByRole('navigation', { name: 'Navegación principal' })
+
+        expect(nav.style.getPropertyValue('--count')).toBe('4')
+        expect(nav.style.getPropertyValue('--index')).toBe('3')
+        expect(nav).toHaveAttribute('data-active', 'true')
+        expect(nav.querySelectorAll('svg')).toHaveLength(4)
+    })
+
     it.each(['/admin/mapas', '/admin/mapas/nuevo', `/admin/mapas/${MAP_ID}`])('%s exige ser administrador', route => {
         signInAs(['USER'])
         provide({})

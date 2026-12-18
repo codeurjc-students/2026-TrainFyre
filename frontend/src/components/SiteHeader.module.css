@@ -38,6 +38,8 @@
  * La sección activa es un bloque macizo del mismo color que la regla del encabezado:
  * se funde con ella en lugar de subrayarse encima. Las demás solo se aclaran al pasar.
  */
+.nav svg { display: none; }
+
 .nav a {
     display: inline-flex;
     align-items: center;
@@ -47,7 +49,9 @@
     text-decoration: none;
 }
 
-.nav a:hover { color: var(--ink); background: var(--surface-quiet); }
+@media (hover: hover) and (pointer: fine) {
+    .nav a:hover { color: var(--ink); background: var(--surface-quiet); }
+}
 .nav a[aria-current="page"] { color: var(--surface); background: var(--ink); }
 
 /* El anillo va por dentro para que el bloque macizo no lo recorte y se vea sobre el fondo oscuro. */
@@ -85,15 +89,45 @@
         gap: 0;
         background: var(--surface);
         border-top: 3px solid var(--ink);
+        transition: transform var(--duration-base) var(--ease-out);
     }
 
+    /* Se esconde al bajar y reaparece al subir; con el foco dentro (teclado, lector) se queda a la vista. */
+    .nav[data-hidden="true"] { transform: translateY(100%); }
+    .nav:focus-within { transform: none; }
+
+    /* El bloque de «estás aquí» es uno solo y se desliza hasta la sección activa. */
+    .nav::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: calc(100% / var(--count, 3));
+        background: var(--ink);
+        opacity: 0;
+        transform: translateX(calc(var(--index, 0) * 100%));
+        transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+    }
+
+    .nav[data-active="true"]::before { opacity: 1; }
+
     .nav a {
+        position: relative;
+        z-index: 1;
         flex: 1;
+        flex-direction: column;
         justify-content: center;
+        gap: 2px;
         padding: 0;
         min-height: 3.5rem;
-        font-size: var(--text-sm);
+        font-size: var(--text-xs);
+        transition: color var(--duration-fast) var(--ease-out);
     }
+
+    .nav svg { display: block; }
+
+    /* El bloque deslizante ya pinta el fondo de la sección activa. */
+    .nav a[aria-current="page"] { background: transparent; color: var(--surface); }
+    .nav a:hover, .nav a:active { background: transparent; }
     .user { max-width: 6rem; }
 }
 

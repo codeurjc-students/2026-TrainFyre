@@ -64,6 +64,6 @@
 .panel[hidden] { display: none; }
 .content { display: grid; gap: var(--space-4); }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .step:not(:disabled):hover { background: var(--surface-quiet); }
 }

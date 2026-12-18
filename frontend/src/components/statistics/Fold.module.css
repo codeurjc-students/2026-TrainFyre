@@ -30,6 +30,6 @@
 
 .panel { padding: var(--space-2) var(--space-1) var(--space-5); }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .header:hover { background: var(--surface-quiet); }
 }

@@ -65,4 +65,6 @@
     line-height: 1;
 }
 
-.remove:hover { background: var(--ink); color: var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+    .remove:hover { background: var(--ink); color: var(--surface); }
+}

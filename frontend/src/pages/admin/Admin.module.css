@@ -17,7 +17,9 @@
     text-decoration: none;
 }
 
-.subnav a:hover { color: var(--ink); background: var(--surface-quiet); }
+@media (hover: hover) and (pointer: fine) {
+    .subnav a:hover { color: var(--ink); background: var(--surface-quiet); }
+}
 .subnav a[aria-current="page"] { color: var(--surface); background: var(--ink); }
 .subnav a:focus-visible { outline-offset: -6px; }
 .subnav a[aria-current="page"]:focus-visible { outline-color: var(--surface); }

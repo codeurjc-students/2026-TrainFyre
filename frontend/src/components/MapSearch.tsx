@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 
 import { normalizeText, searchMaps } from '../model'
+import { classNames } from '../styles/classNames'
 import styles from './MapSearch.module.css'
 
 import type { KeyboardEvent } from 'react'
@@ -98,7 +99,7 @@ function Results({ label, listId, optionId, visible, total, query, active, selec
     const hidden = total - visible.length
 
     return (
-        <div className={styles.dropdown}>
+        <div className={classNames(styles.dropdown, 'reveal')}>
             {visible.length > 0 && (
                 <ul id={listId} className={styles.list} role="listbox" aria-label={label}>
                     {visible.map((map, index) => (

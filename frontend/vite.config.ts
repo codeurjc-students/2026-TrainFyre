@@ -64,12 +64,32 @@ function cspMeta(apiBaseUrl: string): Plugin {
     }
 }
 
+/**
+ * La imagen que se ve al compartir un enlace. Las redes piden una URL absoluta: se toma de `VITE_SITE_URL` (sin barra
+ * final) y, si no se da, se deja la ruta relativa, que sirve para ver la etiqueta pero no para la vista previa.
+ */
+function socialImage(siteUrl: string): Plugin {
+    const url = `${siteUrl.replace(/\/+$/, '')}/og-image.png`
+    const tags = [
+        { property: 'og:image', content: url },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'TrainFyre: información para moverte mejor.' },
+        { name: 'twitter:image', content: url },
+    ]
+
+    return {
+        name: 'trainfyre:social-image',
+        transformIndexHtml: () => tags.map(attrs => ({ tag: 'meta', attrs, injectTo: 'head' as const })),
+    }
+}
+
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE_')
     const apiBaseUrl = env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 
     return {
-        plugins: [react(), cspMeta(apiBaseUrl)],
+        plugins: [react(), cspMeta(apiBaseUrl), socialImage(env.VITE_SITE_URL || '')],
         // MapLibre crea su trabajador como módulo: se empaqueta con sus dependencias en un solo fichero.
         worker: { format: 'es' as const },
         server: {

@@ -44,7 +44,7 @@
 .column:focus-within { background: var(--surface-quiet); }
 .column:focus-within::after { display: block; }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .column:hover { background: var(--surface-quiet); }
     .column:hover::after { display: block; }
 }
@@ -111,7 +111,7 @@ button.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3p
     white-space: nowrap;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     button.cell:hover .bar { background: var(--signal-deep); }
     button.cell:hover .axis { color: var(--ink); text-decoration: underline; }
 }

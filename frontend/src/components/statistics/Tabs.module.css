@@ -35,7 +35,7 @@
 
 .selected:focus-visible { outline-color: var(--warning); }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .tab:not(.selected):hover { background: var(--surface-quiet); border-color: var(--line-strong); }
 }
 

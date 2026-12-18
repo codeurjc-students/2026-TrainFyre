@@ -9,7 +9,9 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 a { color: var(--signal); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
-a:hover { text-decoration-thickness: 0.14em; }
+@media (hover: hover) and (pointer: fine) {
+    a:hover { text-decoration-thickness: 0.14em; }
+}
 h1, h2, h3, p { overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
 h1 { font-size: var(--text-3xl); font-weight: 800; letter-spacing: -.02em; line-height: 1.08; margin: var(--space-3) 0 var(--space-4); }
@@ -49,11 +51,19 @@ main:focus { outline: none; }
 
 /* Despliegue de lo que se abre (secciones, panel de la barra, «Más datos»): aparece desde arriba en un instante. */
 @keyframes reveal {
-    from { opacity: 0; transform: translateY(-6px); }
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
     to { opacity: 1; transform: none; }
 }
 
-.reveal { animation: reveal var(--duration-base) var(--ease-out); }
+.reveal { transform-origin: top center; animation: reveal var(--duration-base) var(--ease-out); }
+
+/* Lo que llega donde antes había un esqueleto: aparece con un fundido en lugar de saltar. */
+@keyframes arrive {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.arrive { animation: arrive var(--duration-base) var(--ease-out); }
 
 /* Solo para lectores de pantalla. */
 .sr-only {

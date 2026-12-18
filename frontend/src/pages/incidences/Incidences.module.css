@@ -38,7 +38,23 @@
 
 .table td small { display: block; margin-top: var(--space-1); color: var(--muted); }
 .table tbody tr:hover { background: var(--paper); }
-.name { color: var(--ink); font-weight: 700; }
+
+/* Cifras y fechas con el mismo ancho por dígito: las columnas se alinean y se comparan de un vistazo. */
+.table td:nth-child(4), .table td:nth-child(5) { font-variant-numeric: tabular-nums; }
+
+/*
+ * El título es un enlace entre muchos: negrita media y subrayado fino y suave, que sube a tinta y grueso al pasar
+ * o enfocar. Sigue siendo un subrayado (no depende del color), pero ya no grita en cada fila.
+ */
+.name {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--control-border);
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+}
+
+.name:hover, .name:focus-visible { text-decoration-thickness: 2px; text-decoration-color: var(--ink); }
 
 .empty { padding: var(--space-7) var(--space-5); text-align: center; color: var(--muted); }
 .empty h3 { color: var(--ink); }
@@ -53,7 +69,12 @@
     font-size: var(--text-sm);
 }
 
-/* En móvil cada incidencia es una ficha, no una fila de tabla ancha. */
+/*
+ * En móvil cada incidencia es una ficha compacta, no cinco bloques «etiqueta y valor» apilados (unos 560 px cada una):
+ * el título arriba; la gravedad y la fecha en una fila; la red y la duración debajo. La gravedad y la fecha no llevan
+ * etiqueta (la gravedad ya trae su palabra y una fecha se reconoce sola); la red y la duración conservan la suya,
+ * en línea.
+ */
 @media (max-width: 720px) {
     .table thead {
         position: absolute;
@@ -63,20 +84,37 @@
         clip-path: inset(50%);
     }
 
-    .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
-    .table tr { padding: var(--space-4); border-bottom: 2px solid var(--line); }
-    .table td { padding: var(--space-1) 0; border: 0; }
+    .table, .table tbody { display: block; width: 100%; }
 
-    .table td::before {
-        content: attr(data-label);
-        display: block;
+    .table tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas:
+            "title title"
+            "severity date"
+            "network network"
+            "duration duration";
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-4);
+        border-bottom: 2px solid var(--line);
+    }
+
+    .table td { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
+    .table td:nth-child(1) { grid-area: title; font-size: var(--text-base); }
+    .table td:nth-child(2) { grid-area: network; }
+    .table td:nth-child(3) { grid-area: severity; }
+    .table td:nth-child(4) { grid-area: duration; }
+    .table td:nth-child(5) { grid-area: date; justify-self: end; color: var(--muted); text-align: right; }
+
+    .table td:nth-child(2)::before, .table td:nth-child(4)::before {
+        content: attr(data-label) ": ";
         color: var(--muted);
-        font-size: var(--text-xs);
         font-weight: 700;
     }
 
-    .table td:first-child::before { display: none; }
-    .table td:first-child { font-size: var(--text-base); padding-bottom: var(--space-2); }
+    /* La red: nombre y líneas en la misma línea de lectura. */
+    .table td:nth-child(2) small { display: inline; margin: 0 0 0 var(--space-2); }
 }
 
 /* Detalle: el veredicto es un panel de señal, como en la pantalla de la red. */

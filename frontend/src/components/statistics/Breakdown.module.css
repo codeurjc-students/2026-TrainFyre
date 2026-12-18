@@ -13,6 +13,7 @@
 .bar { display: block; height: 100%; background: var(--signal); border-radius: 0 2px 2px 0; }
 
 .count {
+    font-variant-numeric: tabular-nums;
     font-family: var(--font-display);
     font-size: var(--text-lg);
     font-weight: 800;

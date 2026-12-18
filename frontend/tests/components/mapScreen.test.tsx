@@ -202,6 +202,15 @@ describe('móvil: "Ver en el mapa" despliega el mapa', () => {
 
         expect(await screen.findByText('Mapa de la red · 1 línea con incidencia')).toBeInTheDocument()
     })
+
+    it('el encabezado del mapa es un solo elemento: el resumen es flex y partir el texto perdía el espacio tras el punto', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
+
+        const heading = await screen.findByText('Mapa de la red · 1 línea con incidencia')
+
+        expect(heading.tagName).toBe('SPAN')
+        expect(heading.parentElement?.tagName).toBe('SUMMARY')
+    })
 })
 
 describe('inicio ancho: teclado y bloques de gravedad', () => {

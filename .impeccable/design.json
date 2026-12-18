@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T16:55:44.113Z",
+  "generatedAt": "2026-12-18T17:31:43.920Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -161,6 +161,14 @@
         "tonalRamp": [
           "#fdecef"
         ]
+      },
+      "error-text": {
+        "role": "neutral",
+        "displayName": "Error Text",
+        "canonical": "#b00d29",
+        "tonalRamp": [
+          "#b00d29"
+        ]
       }
     },
     "typographyMeta": {
@@ -265,7 +273,8 @@
         "on-signal": "#0c1620",
         "on-warning": "#12263a",
         "notice-bg": "#15304a",
-        "error-bg": "#3a1822"
+        "error-bg": "#3a1822",
+        "error-text": "#ff9aab"
       },
       "map": {
         "land": "#0f1c27",
@@ -329,6 +338,14 @@
       "description": "Label above, 44px control with 3:1 border.",
       "html": "<label class=\"ds-field\"><span class=\"ds-label\">Correo</span><input class=\"ds-input\" type=\"email\" value=\"ana@example.com\"></label>",
       "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:280px}.ds-label{font-size:.9375rem;font-weight:700;color:#12263a}.ds-input{width:100%;min-height:44px;padding:8px 12px;background:#fff;color:#12263a;border:2px solid #66788a;border-radius:10px;font:inherit}.ds-input:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
+    },
+    {
+      "name": "Field With Error",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "A failed field: bold error-text reason under it, 2px error-text border, aria-invalid.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Contraseña</span><input class=\"ds-input\" type=\"password\" value=\"abcde\" aria-invalid=\"true\" aria-describedby=\"e1\"><small id=\"e1\" class=\"ds-error\" role=\"alert\">Escribe al menos 12 caracteres (llevas 5)</small></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;width:280px}.ds-label{font-size:.9375rem;font-weight:700;color:var(--ink,#12263a)}.ds-input{width:100%;min-height:44px;padding:8px 12px;background:var(--surface,#fff);color:var(--ink,#12263a);border:2px solid var(--control-border,#66788a);border-radius:10px;font:inherit}.ds-input[aria-invalid=true]{border-color:var(--error-text,#b00d29)}.ds-input:focus-visible{outline:3px solid var(--ink,#12263a);outline-offset:3px}.ds-error{color:var(--error-text,#b00d29);font-size:.875rem;font-weight:700;line-height:1.45}"
     },
     {
       "name": "Severity Badge",
@@ -700,6 +717,21 @@
         "name": "The Dark Theme Rule",
         "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
         "section": "colors"
+      },
+      {
+        "name": "The Field Error Rule",
+        "body": "A field that fails says why under itself, in Spanish, in bold --error-text (#b00d29 light, #ff9aab dark, 4.5:1 on the surface) with role=\"alert\"; the control takes aria-invalid and aria-describedby pointing at the message and a 2px --error-text border, so the message and the border always go together and colour is never the only carrier. The message says what to do and gives the number needed (\"Escribe al menos 12 caracteres (llevas 5)\", \"Rellena este campo.\", \"Elige una opción.\", \"Escribe un correo válido.\"). It appears when a submit is rejected, or on leaving a field the person already typed in (never on tabbing past an untouched one), and clears the moment the value is valid. The browser's own bubble is suppressed (it is missing on some phones and speaks the browser's language), and the form gives focus to the first invalid field only.",
+        "section": "components"
+      },
+      {
+        "name": "The Password Field Rule",
+        "body": "A password field is a label and an input as siblings (a button cannot sit inside a label) with a 44px secondary \"Mostrar\"/\"Ocultar\" button beside the input (aria-label \"Mostrar contraseña\"); the input has autocapitalize none, spellcheck off and enterKeyHint next or go.",
+        "section": "components"
+      },
+      {
+        "name": "The Plain Retry Rule",
+        "body": "A load error is one error notice with a \"Volver a cargar\" button; with no connection it says \"Sin conexión a internet…\", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS (\"No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.\", \"Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.\").",
+        "section": "components"
       }
     ],
     "dos": [
@@ -723,7 +755,8 @@
       "Do answer first on a phone: the headline and two key figures, the rest behind \"Más datos\".",
       "Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page.",
       "Do build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.",
-      "Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion."
+      "Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion.",
+      "Do say in the error what to fix and the number needed (\"Escribe al menos 12 caracteres (llevas 5)\"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus."
     ],
     "donts": [
       "Don't use shadows.",
@@ -750,7 +783,8 @@
       "Don't show all four key figures, the gloss and the notes on a phone before the rider asks for \"Más datos\".",
       "Don't headline a period as \"Mejor\" or \"Peor\", or with colour, an arrow or a score: the headline names what it compares.",
       "Don't put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.",
-      "Don't animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration."
+      "Don't animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration.",
+      "Don't rely on the browser's validation bubble, scold a field the person has not touched yet, or put a button inside a label."
     ]
   }
 }

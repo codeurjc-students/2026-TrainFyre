@@ -23,6 +23,7 @@ colors:
   on-warning: "#12263a"
   notice-bg: "#e9f1fa"
   error-bg: "#fdecef"
+  error-text: "#b00d29"
 typography:
   display:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
@@ -209,7 +210,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale. 
 - **Informational** (#004b8d / white), **Low** (#fff4b8 / ink, ink outline), **Moderate** (#ffd400 / ink), **High** (#c8102e / white), **Critical** (#7a0a1e / white). OK is a white panel with a blue border.
 
 ### Named Rules
-**The Dark Theme Rule.** The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words ("ink block with white text", "white surface") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).
+**The Dark Theme Rule.** The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, error-text #ff9aab, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words ("ink block with white text", "white surface") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).
 **The Flame Is Brand Rule.** Orange appears only as the logo flame. Warning is yellow, danger is red, information is blue.
 **The Mark And Word Rule.** Severity is panel colour, plus its fixed mark, plus its Spanish word, always all three.
 **The Muted Context Rule.** Where a map's line colours do not tell lines apart (fewer than four distinct colours, as in EMT), lines that carry no news are one muted tone (#6f869d), thin and without casing; colour, casing, halo and plate go only to the rider's lines, the affected ones and the chosen one. When nothing stands out, nothing recedes.
@@ -275,8 +276,15 @@ White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and
 Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border. Used outside cards only. Inside a card a message is a note: muted slate, small text, no box (for example the account alert form's "Horas de tu zona horaria (zone). La franja no puede cruzar la medianoche." under the time fields).
 **The Note Is Not A Box Rule.** A notice inside a card is a note, not a box.
 
+**The Plain Retry Rule.** A load error is one error notice with a "Volver a cargar" button; with no connection it says "Sin conexión a internet…", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS ("No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.", "Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.").
+
 ### Field and line picker
 Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text.
+
+### Field error and password field
+**The Field Error Rule.** A field that fails says why under itself, in Spanish, in bold --error-text (#b00d29 light, #ff9aab dark, 4.5:1 on the surface) with role="alert"; the control takes aria-invalid and aria-describedby pointing at the message and a 2px --error-text border, so the message and the border always go together and colour is never the only carrier. The message says what to do and gives the number needed ("Escribe al menos 12 caracteres (llevas 5)", "Rellena este campo.", "Elige una opción.", "Escribe un correo válido."). It appears when a submit is rejected, or on leaving a field the person already typed in (never on tabbing past an untouched one), and clears the moment the value is valid. The browser's own bubble is suppressed (it is missing on some phones and speaks the browser's language), and the form gives focus to the first invalid field only.
+
+**The Password Field Rule.** A password field is a label and an input as siblings (a button cannot sit inside a label) with a 44px secondary "Mostrar"/"Ocultar" button beside the input (aria-label "Mostrar contraseña"); the input has autocapitalize none, spellcheck off and enterKeyHint next or go.
 
 ### Map search (combobox)
 A text field with a results list under it. A chevron (3px ink stroke) sits at the right of the field and rotates when the list is open. The list opens on click, on typing or on ArrowDown, never on focus; focusing selects the text, and selected text is ink on white, not yellow. The list is a 2px ink-bordered box with 44px rows separated by hairlines: the active row is solid ink with white text, the chosen row is quiet surface with a check and a screen-reader "(elegido)". At most 8 results show, with "Sigue escribiendo para acotar (n más)" beneath; empty and "Cargando más mapas…" states are muted lines. Escape cancels; leaving the field confirms an exact or unique match. On phones the list is in the flow; from 720px it drops over the content.
@@ -396,6 +404,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page.
 - **Do** give every column chart its values table and let the tooltip repeat a value, never be its only place.
 - **Do** name in the headline what the period is compared on (affected time or incidences) and with which period.
+- **Do** say in the error what to fix and the number needed ("Escribe al menos 12 caracteres (llevas 5)"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -422,3 +431,4 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** make the Context Bar a card or stack it above the fixed bottom navigation: it is flat with a 2px ink border.
 - **Don't** show all four key figures, the gloss and the notes on a phone before the rider asks for "Más datos".
 - **Don't** headline a period as "Mejor" or "Peor", or with colour, an arrow or a score: the headline names what it compares.
+- **Don't** rely on the browser's validation bubble, scold a field the person has not touched yet, or put a button inside a label.

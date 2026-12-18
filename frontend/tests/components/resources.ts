@@ -18,10 +18,13 @@ interface StreamOptions {
     readonly loadingMore?: boolean
     readonly error?: string
     readonly partialError?: string
+    readonly updatedAt?: Date
+    readonly refreshing?: boolean
+    readonly refreshError?: string
 }
 
 /** El valor que devuelve `useIncidences`, para simular un listado por páginas en cada momento de su descarga. */
-export function incidenceStream({ rows = [], total, loading = false, loadingMore = false, error = '', partialError = '' }: StreamOptions = {}) {
+export function incidenceStream({ rows = [], total, loading = false, loadingMore = false, error = '', partialError = '', updatedAt, refreshing = false, refreshError = '' }: StreamOptions = {}) {
     return {
         rows,
         total: total ?? rows.length,
@@ -29,6 +32,9 @@ export function incidenceStream({ rows = [], total, loading = false, loadingMore
         loadingMore,
         error,
         partialError,
+        updatedAt,
+        refreshing,
+        refreshError,
         reload: vi.fn(),
         resume: vi.fn(),
     }

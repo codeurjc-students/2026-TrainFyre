@@ -149,6 +149,39 @@ describe('listado de incidencias mientras carga', () => {
     })
 })
 
+describe('de cuándo son los datos que se ven', () => {
+    it('dice la hora y la antigüedad de lo que se ve', () => {
+        stream.mockReturnValue(incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 3 * 60_000) }))
+
+        render(<IncidenceList />)
+
+        expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 3 min\)$/)).toBeInTheDocument()
+    })
+
+    it('no dice nada de antigüedad mientras no ha llegado nada', () => {
+        stream.mockReturnValue(incidenceStream({ loading: true }))
+
+        render(<IncidenceList />)
+
+        expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
+    })
+
+    it('al fallar una actualización conserva el listado, avisa con la hora y deja reintentar', async () => {
+        const events = userEvent.setup()
+        const value = incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 12 * 60_000), refreshError: 'sin red' })
+
+        stream.mockReturnValue(value)
+        render(<IncidenceList />)
+
+        expect(screen.getByRole('link', { name: 'Aviso 1' })).toBeInTheDocument()
+        expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo actualizar\. Lo que ves es de las \d\d:\d\d \(hace 12 min\)\./)
+
+        await events.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+        expect(value.reload).toHaveBeenCalledOnce()
+    })
+})
+
 describe('el orden mientras llegan páginas', () => {
     it('sin haber tocado nada, lo nuevo se reordena por gravedad', () => {
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 3, loadingMore: true }))
@@ -298,6 +331,90 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current.partialError).toBe('')
         expect(loadIncidencePage).toHaveBeenCalledTimes(3)
         expect(vi.mocked(loadIncidencePage).mock.calls[2][0]).toBe(1)
+    })
+
+    it('apunta cuándo llegó la primera página, y no lo cambia al llegar las demás', async () => {
+        const useReal = await real()
+        let second: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low, moderate], 3))
+            .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
+
+        const { result } = renderHook(() => useReal())
+
+        expect(result.current.updatedAt).toBeUndefined()
+
+        await waitFor(() => expect(result.current.updatedAt).toBeInstanceOf(Date))
+        const first = result.current.updatedAt
+
+        await act(async () => second(page([critical], 3, 1)))
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(3))
+        expect(result.current.updatedAt).toBe(first)
+    })
+
+    it('al actualizar sigue viéndose lo anterior hasta que llega la primera página nueva', async () => {
+        const useReal = await real()
+        let fresh: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockReturnValueOnce(new Promise(resolve => { fresh = resolve }))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.refreshing).toBe(true))
+        expect(result.current).toMatchObject({ loading: false, error: '', refreshError: '' })
+        expect(result.current.rows).toEqual([low])
+
+        await act(async () => fresh(page([moderate, critical], 2)))
+
+        await waitFor(() => expect(result.current.rows).toEqual([moderate, critical]))
+        expect(result.current.refreshing).toBe(false)
+    })
+
+    it('si la actualización falla conserva lo anterior y lo dice, y reintentar lo vuelve a pedir', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockRejectedValueOnce(new Error('sin red'))
+            .mockResolvedValueOnce(page([moderate], 1))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.refreshError).toBe('sin red'))
+        expect(result.current).toMatchObject({ loading: false, error: '', refreshing: false })
+        expect(result.current.rows).toEqual([low])
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.rows).toEqual([moderate]))
+        expect(result.current.refreshError).toBe('')
+    })
+
+    it('si se actualiza otra vez antes de que llegue lo nuevo, sigue viéndose lo primero', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockReturnValue(new Promise(() => undefined))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+        act(() => result.current.reload())
+
+        expect(result.current.rows).toEqual([low])
+        expect(result.current.refreshing).toBe(true)
     })
 
     it('recargar vuelve a empezar desde la primera página', async () => {

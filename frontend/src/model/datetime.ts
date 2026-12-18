@@ -172,6 +172,19 @@ export function localZone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** Cuánto hace de algo, para leerlo de un vistazo: «ahora mismo», «hace 3 min», «hace 2 h», «hace 4 d». */
+export function ageLabel(milliseconds: number): string {
+    if (milliseconds < MINUTE) return 'ahora mismo'
+    if (milliseconds < HOUR) return `hace ${Math.floor(milliseconds / MINUTE)} min`
+    if (milliseconds < DAY) return `hace ${Math.floor(milliseconds / HOUR)} h`
+
+    return `hace ${Math.floor(milliseconds / DAY)} d`
+}
+
 /** Hora local en formato 24 h, p. ej. `10:30`. */
 export function timeLabel(value: Date | string): string {
     const date = typeof value === 'string' ? new Date(stripZone(value)) : value

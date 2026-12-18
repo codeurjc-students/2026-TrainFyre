@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { clearMapCache } from '../../api'
+import { Freshness } from '../../components/Freshness'
 import { Heading } from '../../components/Heading'
 import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
@@ -144,6 +145,10 @@ export function IncidenceList() {
                 {onlyActive ? 'Lo que está pasando ahora en la red.' : 'Todas las incidencias publicadas.'}{' '}
                 Fechas mostradas en {LOCAL_ZONE}.
             </Heading>
+
+            {stream.updatedAt && (
+                <Freshness updatedAt={stream.updatedAt} refreshing={stream.refreshing} failed={stream.refreshError} retry={stream.reload} />
+            )}
 
             <IncidenceFilters filters={filters} onChange={change} onClear={clear} />
 

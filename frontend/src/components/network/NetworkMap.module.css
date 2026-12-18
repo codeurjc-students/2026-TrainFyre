@@ -36,6 +36,11 @@
     color: var(--signal);
 }
 
+/* Los iconos de MapLibre son trazos oscuros: sobre superficies oscuras se invierten. */
+@media (prefers-color-scheme: dark) {
+    .map :global(.maplibregl-ctrl-icon) { filter: invert(1); }
+}
+
 .map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 
 

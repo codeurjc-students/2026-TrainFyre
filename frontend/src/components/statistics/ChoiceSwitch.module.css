@@ -11,7 +11,10 @@
     border-radius: var(--radius-control);
     font-size: var(--text-sm);
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
+
+.option:active { transform: scale(0.97); }
 
 .option:has(input:checked) { border-color: var(--ink); background: var(--surface-quiet); font-weight: 700; }
 .option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }

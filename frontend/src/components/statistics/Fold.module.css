@@ -17,7 +17,10 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out);
 }
+
+.header:active { background: var(--surface-quiet); }
 
 .header:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 

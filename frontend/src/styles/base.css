@@ -21,7 +21,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: var(--space-3); }
 table { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 main:focus { outline: none; }
-::selection { background: var(--warning); color: var(--ink); }
+::selection { background: var(--warning); color: var(--on-warning); }
 :root { scrollbar-color: var(--line-strong) var(--paper); }
 
 .skip-link {
@@ -31,9 +31,9 @@ main:focus { outline: none; }
     z-index: 20;
     padding: var(--space-3) var(--space-4);
     background: var(--warning);
-    color: var(--ink);
+    color: var(--on-warning);
     font-weight: 700;
-    border: 3px solid var(--ink);
+    border: 3px solid var(--on-warning);
     border-radius: var(--radius-control);
 }
 
@@ -46,6 +46,14 @@ main:focus { outline: none; }
         animation: none !important;
     }
 }
+
+/* Despliegue de lo que se abre (secciones, panel de la barra, «Más datos»): aparece desde arriba en un instante. */
+@keyframes reveal {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.reveal { animation: reveal var(--duration-base) var(--ease-out); }
 
 /* Solo para lectores de pantalla. */
 .sr-only {

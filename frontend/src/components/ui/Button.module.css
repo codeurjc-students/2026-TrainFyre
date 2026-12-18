@@ -10,18 +10,21 @@
     font: 700 var(--text-sm) / 1.2 var(--font-text);
     text-align: center;
     text-decoration: none;
-    transition: background 120ms ease-out;
+    transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
+
+/* Responde al dedo: un hundimiento mínimo mientras se pulsa. */
+.button:not(:disabled):active { transform: translateY(1px) scale(0.985); }
 
 .button:hover { text-decoration: none; }
 
-.primary { background: var(--signal); color: #ffffff; }
+.primary { background: var(--signal); color: var(--on-signal); }
 .primary:hover { background: var(--signal-deep); }
 
 .secondary { background: var(--surface); color: var(--ink); border-color: var(--ink); }
 .secondary:hover { background: var(--surface-quiet); }
 
 .danger { background: var(--surface); color: var(--sev-high-bg); border-color: var(--sev-high-bg); }
-.danger:hover { background: #fdecef; }
+.danger:hover { background: var(--error-bg); }
 
 .compact { min-height: var(--target); padding: var(--space-1) var(--space-3); }

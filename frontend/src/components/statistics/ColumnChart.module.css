@@ -86,7 +86,7 @@ button.cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3p
 
 .reference { position: absolute; right: 0; left: 0; z-index: 1; border-top: 2px dashed var(--ink); pointer-events: none; }
 
-.bar { display: block; width: 100%; background: var(--signal); border-radius: 2px 2px 0 0; }
+.bar { display: block; width: 100%; background: var(--signal); border-radius: 2px 2px 0 0; transition: height var(--duration-base) var(--ease-out), background var(--duration-fast) var(--ease-out); }
 .empty { height: 0; }
 
 .selected .bar { background: var(--ink); }

@@ -22,7 +22,10 @@
     border-radius: var(--radius-control);
     color: var(--ink);
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
+
+.step:not(:disabled):active { transform: scale(0.94); }
 
 .step:disabled { border-color: var(--line-strong); color: var(--muted); cursor: not-allowed; }
 
@@ -59,6 +62,7 @@
 }
 
 .panel[hidden] { display: none; }
+.content { display: grid; gap: var(--space-4); }
 
 @media (hover: hover) {
     .step:not(:disabled):hover { background: var(--surface-quiet); }

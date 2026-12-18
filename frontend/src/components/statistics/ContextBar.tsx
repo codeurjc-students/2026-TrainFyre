@@ -34,7 +34,7 @@ export function ContextBar({ subject, period, canNext, onStep, children }: Conte
                         <span className={styles.subject}>{subject}</span>
                         <output className={styles.period}>{period}</output>
                     </span>
-                    <Chevron direction={open ? 'up' : 'down'} />
+                    <Chevron direction="down" turned={open} />
                 </button>
                 <button type="button" className={styles.step} aria-label="Periodo siguiente" disabled={!canNext} onClick={() => onStep(1)}>
                     <Chevron direction="right" />
@@ -42,10 +42,10 @@ export function ContextBar({ subject, period, canNext, onStep, children }: Conte
             </div>
             <div id={panelId} className={styles.panel} hidden={!open}>
                 {open && (
-                    <>
+                    <div className={`${styles.content} reveal`}>
                         {children}
                         <Button onClick={close}>Ver las estadísticas</Button>
-                    </>
+                    </div>
                 )}
             </div>
         </div>

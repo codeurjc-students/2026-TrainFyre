@@ -18,7 +18,10 @@
     font-size: var(--text-base);
     font-weight: 700;
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
+
+.tab:active { background: var(--surface-quiet); }
 
 .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 

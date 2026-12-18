@@ -30,6 +30,7 @@
     font-size: var(--text-sm);
     font-weight: 700;
     cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .segmented label + label { border-left: 2px solid var(--ink); }

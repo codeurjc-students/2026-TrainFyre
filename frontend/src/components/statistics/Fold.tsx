@@ -25,11 +25,11 @@ export function Fold({ title, hint, defaultOpen = false, children }: FoldProps) 
                         <span className={styles.name}>{title}</span>
                         {hint && <span className={styles.hint}>{hint}</span>}
                     </span>
-                    <Chevron direction={open ? 'up' : 'down'} />
+                    <Chevron direction="down" turned={open} />
                 </button>
             </h2>
             <div id={panelId} className={styles.panel} hidden={!open}>
-                {open && children}
+                {open && <div className="reveal">{children}</div>}
             </div>
         </section>
     )

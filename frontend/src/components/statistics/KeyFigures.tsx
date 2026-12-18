@@ -86,15 +86,15 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
         <div className={styles.more}>
             <button type="button" className={styles.toggle} aria-expanded={open} aria-controls={panelId} onClick={toggle}>
                 Más datos
-                <Chevron direction={open ? 'up' : 'down'} />
+                <Chevron direction="down" turned={open} />
             </button>
             <div id={panelId} className={styles.moreBody} hidden={!open}>
                 {open && (
-                    <>
+                    <div className={`${styles.moreBody} reveal`}>
                         <FigureList figures={figures} previous={previous} reference={reference} />
                         <p className={styles.gloss}>Las incidencias informativas no tienen duración, así que no suman tiempo afectado.</p>
                         {children}
-                    </>
+                    </div>
                 )}
             </div>
         </div>

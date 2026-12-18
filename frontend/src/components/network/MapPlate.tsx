@@ -22,7 +22,7 @@ export function MapPlate({ plate, selected, onSelect }: MapPlateProps) {
         background: colors.background,
         color: colors.color,
         // Una placa sin incidencia lleva borde de tinta: así no se confunde con los colores de gravedad.
-        ['--plate-border' as string]: colors.border ?? (severity ? '#ffffff' : '#12263a'),
+        ['--plate-border' as string]: colors.border ?? (severity ? '#ffffff' : 'var(--ink)'),
         ...(severity ? { ['--mark-ink' as string]: `var(--sev-${severity.toLowerCase()}-bg)` } : {}),
     }
     const label = severity

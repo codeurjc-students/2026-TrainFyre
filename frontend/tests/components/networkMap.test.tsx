@@ -109,6 +109,14 @@ describe('NetworkMap', () => {
         expect(screen.getByRole('region', { name: /Mapa de Metro/ })).toBeInTheDocument()
     })
 
+    it('crea el mapa con la paleta oscura cuando el dispositivo prefiere el tema oscuro', () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-color-scheme: dark)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+
+        renderMap()
+
+        expect(lib.Map.mock.calls[0][0].style.layers[0].paint['background-color']).toBe('#0f1c27')
+    })
+
     it('registra el protocolo de los PMTiles una sola vez aunque se cree el mapa varias veces', () => {
         renderMap()
         cleanup()

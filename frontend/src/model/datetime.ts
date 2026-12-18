@@ -56,11 +56,25 @@ export function durationSeconds(value: string): number {
     return total
 }
 
+/** Desde aquí una duración se dice en días: «13375 h 9 min» no se lee, «557 d» sí. */
+const LONG_DURATION = 2 * SECONDS_PER_DAY
+
+/** Los días y, mientras sean pocos, las horas que sobran; con muchos días las horas ya no importan. */
+function daysLabel(seconds: number): string {
+    const days = Math.floor(seconds / SECONDS_PER_DAY)
+    const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR)
+
+    return days < DAYS_WITH_HOURS && hours ? `${days} d ${hours} h` : `${days} d`
+}
+
+const DAYS_WITH_HOURS = 10
+
 export function durationLabel(value: string): string {
     try {
         const seconds = durationSeconds(value)
 
         if (seconds === 0) return 'Sin retraso'
+        if (seconds >= LONG_DURATION) return daysLabel(seconds)
 
         const hours = Math.floor(seconds / SECONDS_PER_HOUR)
         const minutes = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE)

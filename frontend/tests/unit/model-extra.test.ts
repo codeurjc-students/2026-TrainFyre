@@ -45,6 +45,20 @@ describe('durationLabel', () => {
         expect(durationLabel('PT1H30M')).toBe('1 h 30 min')
         expect(durationLabel('basura')).toBe('basura')
     })
+
+    it.each([
+        ['PT47H59M', '47 h 59 min'],
+        ['PT48H', '2 d'],
+        ['PT50H', '2 d 2 h'],
+        ['PT168H', '7 d'],
+        ['PT171H', '7 d 3 h'],
+        ['PT245H', '10 d'],
+        ['PT794H16M', '33 d'],
+        ['PT13375H9M', '557 d'],
+        ['P3D', '3 d'],
+    ])('dice en días lo que pasa de 48 h: %s es «%s»', (duration, expected) => {
+        expect(durationLabel(duration)).toBe(expected)
+    })
 })
 
 describe('subscriptionKey', () => {

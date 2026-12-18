@@ -75,7 +75,7 @@ describe('listado de incidencias mientras carga', () => {
 
         render(<IncidenceList />)
 
-        expect(screen.getByText('2 de 40 incidencias (cargando)')).toBeInTheDocument()
+        expect(screen.getByText('2 vigentes (cargando)')).toBeInTheDocument()
         expect(screen.getByText('Cargando el resto de incidencias… (2 hasta ahora)')).toBeInTheDocument()
         expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
     })
@@ -87,7 +87,7 @@ describe('listado de incidencias mientras carga', () => {
 
         expect(screen.getByText('Buscando incidencias…')).toBeInTheDocument()
         expect(screen.queryByText('No hay incidencias para esta consulta')).not.toBeInTheDocument()
-        expect(screen.getByText('0 de 300 incidencias (cargando)')).toBeInTheDocument()
+        expect(screen.getByText('0 vigentes (cargando)')).toBeInTheDocument()
     })
 
     it('cuando termina y no hay nada, sí dice que no hay incidencias', () => {
@@ -104,7 +104,7 @@ describe('listado de incidencias mientras carga', () => {
 
         render(<IncidenceList />)
 
-        expect(screen.getByText('1 de 1 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
         expect(screen.queryByText(/Cargando el resto/)).not.toBeInTheDocument()
     })
 

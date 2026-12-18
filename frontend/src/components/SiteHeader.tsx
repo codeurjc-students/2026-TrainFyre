@@ -18,7 +18,10 @@ export function SiteHeader() {
     const navigate = useNavigate()
     const { session } = useAuth()
     const admin = useIsAdmin()
-    const inAdmin = useLocation().pathname.startsWith('/admin')
+    const { pathname } = useLocation()
+    const inAdmin = pathname.startsWith('/admin')
+    // En la propia página de acceso el botón de acceder llevaría a donde ya se está.
+    const onAccess = pathname === '/acceso' || pathname === '/registro'
 
     return (
         <header className={styles.header}>
@@ -49,7 +52,7 @@ export function SiteHeader() {
                             </Button>
                         </>
                     ) : (
-                        <ButtonLink variant="primary" to="/acceso">Acceder</ButtonLink>
+                        !onAccess && <ButtonLink variant="primary" to="/acceso">Acceder</ButtonLink>
                     )}
                 </div>
             </div>

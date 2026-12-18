@@ -608,7 +608,7 @@ describe('lista de incidencias vigentes', () => {
         render(<IncidenceList />)
 
         expect(screen.getByRole('heading', { name: 'Incidencias vigentes' })).toBeInTheDocument()
-        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
 
         await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
 
@@ -651,12 +651,12 @@ describe('lista de incidencias vigentes', () => {
         await events.click(within(screen.getByRole('group', { name: 'Líneas de Metro' })).getByLabelText(/L1/))
 
         expect(screen.getByLabelText(/L1/)).toBeChecked()
-        expect(screen.getByText('0 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('0 vigentes')).toBeInTheDocument()
 
         await events.click(screen.getByLabelText(/L1/))
 
         expect(screen.getByLabelText(/L1/)).not.toBeChecked()
-        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
 
         await events.clear(screen.getByRole('combobox', { name: 'Mapa' }))
 

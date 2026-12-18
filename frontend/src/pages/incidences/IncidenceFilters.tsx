@@ -16,10 +16,10 @@ interface IncidenceFiltersProps {
 
 export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFiltersProps) {
     return (
-        <Card>
+        <Card flush>
             <details>
-            <summary className={shared.disclosure}>Filtros</summary>
-            <div className={styles.filters}>
+            <summary className={`${shared.disclosure} ${styles.filtersSummary}`}>Filtros</summary>
+            <div className={`${styles.filters} ${styles.filtersBody}`}>
                 <Field label="Buscar">
                     <input
                         type="search"

@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
     test: {
         environment: 'node',
+        // Con la cobertura activa, los tests de formularios largos tardan más de los 5 s por defecto en una máquina cargada.
+        testTimeout: 15_000,
         setupFiles: ['tests/components/setup.ts'],
         include: [
             'tests/unit/**/*.test.ts',

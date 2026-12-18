@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { granularities, granularityLabels, routeName } from '../../model'
-import { Field } from '../Field'
+
 import { MapCatalog } from '../MapCatalog'
 import { MapSearch } from '../MapSearch'
+import type { SearchLabels } from '../MapSearch'
 import { MapStatus } from '../MapStatus'
 import { Button } from '../ui/Button'
 import styles from './StatisticsControls.module.css'
@@ -64,6 +65,44 @@ function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly m
     )
 }
 
+const LINE_LABELS: SearchLabels = {
+    placeholder: 'Todo el mapa. Busca una línea por su código',
+    found: count => (count === 1 ? '1 línea encontrada.' : `${count} líneas encontradas.`),
+    none: query => `No encontramos ninguna línea${query ? ` con «${query.trim()}»` : ''}. Prueba con su código, por ejemplo N18.`,
+    loadingMore: 'Cargando más líneas…',
+}
+
+interface LineSearchProps {
+    readonly lines: readonly NetworkLine[]
+    readonly lineId: number | undefined
+    readonly onLine: (lineId: number | undefined) => void
+}
+
+/** Las líneas del mapa se buscan por su código o su recorrido; vaciar el campo vuelve a todo el mapa. Con 200 líneas, una lista nativa no se puede usar en el móvil. */
+function LineSearch({ lines, lineId, onLine }: LineSearchProps) {
+    const options = useMemo(() => lines.map(line => ({
+        id: String(line.id),
+        provider: '',
+        externalId: line.externalId,
+        name: `${line.shortName} · ${routeName(line.longName)}`,
+        timezone: '',
+        country: '',
+        website: null,
+        lastUpdatedAt: '',
+    })), [lines])
+
+    return (
+        <MapSearch
+            label="Línea"
+            maps={options}
+            selectedId={lineId === undefined ? undefined : String(lineId)}
+            clearable
+            labels={LINE_LABELS}
+            onSelect={choice => onLine(choice ? Number(choice.id) : undefined)}
+        />
+    )
+}
+
 /** Qué ver: mapa, línea opcional, tamaño del periodo y cuál. Cada cambio de estos queda en la dirección. */
 export function StatisticsControls(props: StatisticsControlsProps) {
     const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, stepper = true, date, maxDate, onDate } = props
@@ -79,16 +118,7 @@ export function StatisticsControls(props: StatisticsControlsProps) {
 
                 <MapStatus mapId={mapId} resource={linesResource} />
 
-                {lines && lines.length > 0 && (
-                    <Field label="Línea">
-                        <select value={lineId ?? ''} onChange={event => onLine(event.target.value ? Number(event.target.value) : undefined)}>
-                            <option value="">Todo el mapa</option>
-                            {lines.map(line => (
-                                <option key={line.id} value={line.id}>{line.shortName} · {routeName(line.longName)}</option>
-                            ))}
-                        </select>
-                    </Field>
-                )}
+                {lines && lines.length > 0 && <LineSearch lines={lines} lineId={lineId} onLine={onLine} />}
             </div>
 
             <div className={styles.when}>

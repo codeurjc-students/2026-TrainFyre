@@ -1,4 +1,12 @@
-/* Filtros */
+/* Filtros: el resumen lleva el relleno que la tarjeta tenía, y en el móvil se queda en una fila baja. */
+.filtersSummary { padding: var(--space-5); }
+.filtersBody { padding: 0 var(--space-5); }
+
+@media (max-width: 720px) {
+    .filtersSummary { padding: var(--space-2) var(--space-4); }
+    .filtersBody { padding: 0 var(--space-4); }
+}
+
 .filters {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

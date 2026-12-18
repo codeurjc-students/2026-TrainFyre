@@ -7,6 +7,10 @@
     margin-bottom: var(--space-5);
 }
 
+@media (max-width: 720px) {
+    .heading { gap: var(--space-3); margin-bottom: var(--space-3); }
+}
+
 .text { min-width: 0; }
 .heading h1 { margin: 0; }
 .lead { margin: var(--space-2) 0 0; color: var(--muted); }

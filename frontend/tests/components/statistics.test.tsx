@@ -375,6 +375,20 @@ describe('Página de estadísticas', () => {
         expect(written).toEqual(['2,5 h', '1,5 h'])
     })
 
+    it('explica la columna discontinua solo cuando hay alguna', () => {
+        provide({ previous: null })
+        const { unmount } = render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        expect(screen.getByText(/Una columna discontinua es un periodo sin estadísticas/)).toBeInTheDocument()
+
+        unmount()
+        provide()
+        render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
+
+        expect(screen.getByText(/Elige un periodo para verlo/)).toBeInTheDocument()
+        expect(screen.queryByText(/Una columna discontinua es un periodo sin estadísticas/)).not.toBeInTheDocument()
+    })
+
     it('marca como sin datos el periodo que no tiene estadística', () => {
         provide({ previous: null })
 
@@ -897,18 +911,49 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, Cercanías Madrid sumó')).toBeInTheDocument()
     })
 
-    it('elige una línea desde el selector y la quita volviendo a todo el mapa', async () => {
+    it('busca una línea por su código y la elige, y vaciar el campo vuelve a todo el mapa', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+        const field = screen.getByRole('combobox', { name: 'Línea' })
+
+        expect(field).toHaveAttribute('placeholder', 'Todo el mapa. Busca una línea por su código')
+
+        await user.type(field, 'L3')
+        await user.click(screen.getByRole('option', { name: /L3 · Norte - Sur/ }))
+
+        expect(sentence('En febrero de 2026, la línea L3').textContent).toContain('L3')
+        expect(screen.getByRole('combobox', { name: 'Línea' })).toHaveValue('L3 · Norte - Sur')
+
+        await user.clear(screen.getByRole('combobox', { name: 'Línea' }))
+
+        expect(sentence('En febrero de 2026, Metro de Madrid')).toBeInTheDocument()
+    })
+
+    it('dice en palabras de línea cuántas encuentra y cuándo no hay ninguna', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+        const field = screen.getByRole('combobox', { name: 'Línea' })
+
+        await user.type(field, 'L2')
+
+        expect(screen.getByText('1 línea encontrada.')).toBeInTheDocument()
+
+        await user.clear(field)
+        await user.type(field, 'zzzz')
+
+        expect(screen.getByText(/No encontramos ninguna línea con «zzzz»\. Prueba con su código/)).toBeInTheDocument()
+    })
+
+    it('ofrece todas las líneas al abrir la lista sin escribir', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
 
-        await user.selectOptions(screen.getByLabelText('Línea'), '3')
+        await user.click(screen.getByRole('combobox', { name: 'Línea' }))
 
-        expect(sentence('En febrero de 2026, la línea L3').textContent).toContain('L3')
-
-        await user.selectOptions(screen.getByLabelText('Línea'), '')
-
-        expect(sentence('En febrero de 2026, Metro de Madrid')).toBeInTheDocument()
+        expect(screen.getAllByRole('option').map(option => option.textContent?.slice(0, 2))).toEqual(['L1', 'L2', 'L3'])
     })
 })
 

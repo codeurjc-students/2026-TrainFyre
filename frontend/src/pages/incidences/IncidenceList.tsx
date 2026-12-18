@@ -9,7 +9,6 @@ import { Button, ButtonLink } from '../../components/ui/Button'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useIncidences } from '../../hooks/useIncidences'
 import { useMap, useMapSummaries, useNetworksOf } from '../../hooks/useMapCatalog'
-import { LOCAL_ZONE } from '../../lib/browser'
 import shared from '../../styles/shared.module.css'
 import {
     byRecent,
@@ -121,6 +120,7 @@ export function IncidenceList() {
                     loadingMore={stream.loadingMore}
                     loaded={stream.rows.length}
                     onOpen={() => setInteracted(true)}
+                    current={onlyActive}
                 />
             </>
         )
@@ -142,8 +142,7 @@ export function IncidenceList() {
                     </>
                 }
             >
-                {onlyActive ? 'Lo que está pasando ahora en la red.' : 'Todas las incidencias publicadas.'}{' '}
-                Fechas mostradas en {LOCAL_ZONE}.
+                {onlyActive ? 'Lo que está pasando ahora en la red.' : 'Todas las incidencias publicadas.'}
             </Heading>
 
             {stream.updatedAt && (

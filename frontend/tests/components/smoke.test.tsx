@@ -166,6 +166,13 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     })
 
+    it.each(['/acceso', '/registro'])('en %s no ofrece «Acceder», que llevaría a donde ya se está', route => {
+        render(<SiteHeader />, { route })
+
+        expect(screen.queryByRole('link', { name: 'Acceder' })).not.toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'TrainFyre, inicio' })).toBeInTheDocument()
+    })
+
     it('renderiza estados autenticados, filtros y tabla de incidencias', () => {
         publishSession({
             id: '00000000-0000-4000-8000-000000000001',

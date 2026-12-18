@@ -36,7 +36,7 @@ test('el ranking lleva a la estadística de una línea y se puede volver a todo 
     await expect(page.getByText(/sumó/)).toContainText('la línea L')
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toHaveCount(0)
 
-    await page.getByLabel('Línea').selectOption('')
+    await page.getByRole('button', { name: 'Ver todo el mapa' }).click()
     await page.getByRole('tab', { name: 'Líneas' }).click()
 
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
@@ -69,4 +69,19 @@ test.describe('en el móvil', () => {
         await page.getByRole('button', { name: 'Periodo anterior' }).tap()
         await expect(page).toHaveURL(/fecha=2026-10-01/)
     })
+})
+
+test('se busca una línea por su código y vaciar el campo vuelve a todo el mapa', async ({ page }) => {
+    await page.goto('/estadisticas')
+
+    const field = page.getByRole('combobox', { name: 'Línea' })
+    await field.fill('L3')
+    await page.getByRole('option', { name: /L3 · / }).click()
+
+    await expect(page).toHaveURL(/linea=3/)
+    await expect(page.getByText(/sumó/)).toContainText('la línea L3')
+
+    await field.fill('')
+
+    await expect(page).not.toHaveURL(/linea=/)
 })

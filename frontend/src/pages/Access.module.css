@@ -9,3 +9,11 @@
 
 .intro { padding-top: var(--space-3); }
 .intro h1 { margin-top: 0; }
+
+/* En el móvil la página sirve para una cosa: el formulario ha de verse en la primera pantalla. */
+@media (max-width: 720px) {
+    .layout { gap: var(--space-4); margin: var(--space-3) auto var(--space-5); }
+    .intro { padding-top: 0; }
+    .intro h1 { margin-bottom: var(--space-2); font-size: var(--text-2xl); }
+    .intro p { margin: 0; }
+}

@@ -33,6 +33,10 @@
 
 .stack { display: grid; gap: var(--space-5); }
 
+@media (max-width: 720px) {
+    .stack { gap: var(--space-4); }
+}
+
 /* Un bloque de formulario con su título, separado del anterior. */
 .block { margin-bottom: var(--space-4); }
 .block h2, .block h3 { margin-bottom: var(--space-2); font-size: var(--text-base); }

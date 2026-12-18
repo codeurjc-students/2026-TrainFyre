@@ -121,7 +121,6 @@ export function Access({ register = false }: AccessProps) {
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
                 <p>{register ? 'Crea una cuenta para recibir avisos de las líneas que usas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
-                <p className={shared.muted}>Tu sesión se cierra al cerrar esta pestaña o pasado un rato.</p>
             </div>
 
             <Card>
@@ -147,6 +146,7 @@ export function Access({ register = false }: AccessProps) {
                         {register ? 'Inicia sesión' : 'Regístrate'}
                     </Link>
                 </p>
+                <p className={`${shared.muted} ${shared.small}`}>Tu sesión se cierra al cerrar esta pestaña o pasado un rato.</p>
             </Card>
         </section>
     )

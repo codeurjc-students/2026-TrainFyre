@@ -51,6 +51,8 @@ export function Evolution({ series, granularity, selected, onSelect, bare }: Evo
     const format = metric === 'incidences' ? String : formatSeconds
     const average = averageOf(columns.map(column => column.value))
     const shownAverage = columns.filter(column => column.value !== null).length > 1 ? average : undefined
+    // La explicación de la columna discontinua solo hace falta si hay alguna.
+    const hasGaps = columns.some(column => column.value === null)
 
     return (
         <Frame title="Evolución" bare={bare}>
@@ -66,7 +68,8 @@ export function Evolution({ series, granularity, selected, onSelect, bare }: Evo
             />
             <p className={styles.hint}>
                 {shownAverage !== undefined && `La línea discontinua es la media de estos periodos: ${format(Math.round(shownAverage))}. `}
-                Elige un periodo para verlo. Una columna discontinua es un periodo sin estadísticas.
+                Elige un periodo para verlo.
+                {hasGaps && ' Una columna discontinua es un periodo sin estadísticas.'}
             </p>
         </Frame>
     )

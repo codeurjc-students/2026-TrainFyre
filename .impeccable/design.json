@@ -169,6 +169,14 @@
         "tonalRamp": [
           "#b00d29"
         ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger",
+        "canonical": "#c8102e",
+        "tonalRamp": [
+          "#c8102e"
+        ]
       }
     },
     "typographyMeta": {
@@ -262,7 +270,7 @@
       },
       {
         "name": "hold-runout",
-        "value": "4px sev-high thread, scaleX(1) to scaleX(0) from the left, 4000ms linear",
+        "value": "4px danger thread, scaleX(1) to scaleX(0) from the left, 4000ms linear",
         "purpose": "Hold Button armed after the first press: time left for the second press. Stands still under reduced motion; the 4s window still applies."
       },
       {
@@ -310,7 +318,8 @@
         "on-warning": "#12263a",
         "notice-bg": "#15304a",
         "error-bg": "#3a1822",
-        "error-text": "#ff9aab"
+        "error-text": "#ff9aab",
+        "danger": "#ff9aab"
       },
       "map": {
         "land": "#0f1c27",
@@ -363,7 +372,7 @@
       "name": "Danger Button",
       "kind": "custom",
       "refersTo": "button-danger",
-      "description": "Destructive action; white with red border.",
+      "description": "Destructive action; surface with a --danger border and text (#c8102e light, #ff9aab dark).",
       "html": "<button class=\"ds-btn-danger\">Eliminar</button>",
       "css": ".ds-btn-danger{min-height:44px;padding:8px 16px;background:#fff;color:#c8102e;border:2px solid #c8102e;border-radius:10px;font:700 .9375rem/1.2 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms ease-out}.ds-btn-danger:hover{background:#fdecef}.ds-btn-danger:focus-visible{outline:3px solid #12263a;outline-offset:3px}"
     },
@@ -804,7 +813,7 @@
       },
       {
         "name": "The Dark Theme Rule",
-        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #1c2f40, surface-raised #1c3346, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
+        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #1c2f40, surface-raised #1c3346, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, error-text #ff9aab, danger #ff9aab (it follows --error-text, see The Danger Rule), on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
         "section": "colors"
       },
       {
@@ -854,7 +863,7 @@
       },
       {
         "name": "The Hold To Confirm Rule",
-        "body": "Every irreversible deletion of a single thing is confirmed on the Hold Button, and no native confirm remains in the app: the account (\"Eliminar mi cuenta\", under its cost in words: \"Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer.\"), the profile photo (\"Eliminar foto\"), one alert (\"Eliminar\" on its card) and, for an admin, an incidence (\"Eliminar\" beside \"Editar\" in the verdict hero). It is the danger button (44px, 2px --sev-high border, --sev-high text on the surface) with the action as its label and a --text-sm hint under it, tied by aria-describedby: \"Mantén pulsado, o pulsa dos veces seguidas, para confirmar.\" The hint is --muted through var(--hold-hint, var(--muted)); a host on a coloured panel sets --hold-hint to its own foreground (the incidence verdict hero sets it to --panel-fg on its actions) so the hint keeps AA on the severity panel. Two ways, either one enough. Holding: while the pointer is down a copy of the label in white on --sev-high is uncovered from left to right (clip-path, 1.2s linear, so the text reads on both sides of the edge), and when it is full the action runs; releasing early drains the fill over --duration-base with --ease-out and nothing happens, and a release after 250ms never counts as a press. Pressing twice: the first press (a short tap, Enter or Space) arms it, the label becomes \"Pulsa otra vez para confirmar\", the button takes --error-bg and a 4px --sev-high thread along its bottom edge shrinks over 4s; a second press within those 4s confirms, otherwise it disarms by itself. The armed state is announced through a polite role=\"status\" (\"Pulsa otra vez para confirmar.\"), the fill copy is aria-hidden, only the primary pointer button starts a hold, and once running it is disabled and aria-busy with \"Procesando…\" (see The Busy Sweep Rule); a failure is an error notice under it. Under prefers-reduced-motion there is no hold: the hint says \"Pulsa dos veces seguidas para confirmar.\" and the run-out thread stands still while the 4s window still applies. It differs from the typed-name alertdialog (see The Typed Name Rule): holding guards the deletion of a single item or of one's own account; typing the name guards a deletion that takes other records with it.",
+        "body": "Every irreversible deletion of a single thing is confirmed on the Hold Button, and no native confirm remains in the app: the account (\"Eliminar mi cuenta\", under its cost in words: \"Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer.\"), the profile photo (\"Eliminar foto\"), one alert (\"Eliminar\" on its card) and, for an admin, an incidence (\"Eliminar\" beside \"Editar\" in the verdict hero). It is the danger button (44px, 2px --danger border, --danger text on the surface) with the action as its label and a --text-sm hint under it, tied by aria-describedby: \"Mantén pulsado, o pulsa dos veces seguidas, para confirmar.\" The hint is --muted through var(--hold-hint, var(--muted)); a host on a coloured panel sets --hold-hint to its own foreground (the incidence verdict hero sets it to --panel-fg on its actions) so the hint keeps AA on the severity panel. Two ways, either one enough. Holding: while the pointer is down a copy of the label in white on --sev-high is uncovered from left to right (clip-path, 1.2s linear, so the text reads on both sides of the edge), and when it is full the action runs; releasing early drains the fill over --duration-base with --ease-out and nothing happens, and a release after 250ms never counts as a press. Pressing twice: the first press (a short tap, Enter or Space) arms it, the label becomes \"Pulsa otra vez para confirmar\", the button takes --error-bg and a 4px --danger thread along its bottom edge shrinks over 4s; a second press within those 4s confirms, otherwise it disarms by itself. The armed state is announced through a polite role=\"status\" (\"Pulsa otra vez para confirmar.\"), the fill copy is aria-hidden, only the primary pointer button starts a hold, and once running it is disabled and aria-busy with \"Procesando…\" (see The Busy Sweep Rule); a failure is an error notice under it. Under prefers-reduced-motion there is no hold: the hint says \"Pulsa dos veces seguidas para confirmar.\" and the run-out thread stands still while the 4s window still applies. It differs from the typed-name alertdialog (see The Typed Name Rule): holding guards the deletion of a single item or of one's own account; typing the name guards a deletion that takes other records with it.",
         "section": "components"
       },
       {
@@ -900,6 +909,16 @@
       {
         "name": "The Hours And Minutes Rule",
         "body": "The alert time fields (\"Desde las\", \"Hasta las\") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again.",
+        "section": "components"
+      },
+      {
+        "name": "The Danger Rule",
+        "body": "Destructive controls take their text and border from --danger: the text and border of the danger button (and so of the Hold Button), and the border and h2 of the danger card. In light it is var(--sev-high-bg), #c8102e, so the look does not change; in dark it is var(--error-text), #ff9aab, because #c8102e on the dark surface was 2.75:1 and failed AA. The severity panels keep --sev-high-bg as a panel colour with its own --sev-high-fg text in both themes; a severity panel colour is never text on the dark surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Focus Rule",
+        "body": "On every navigation the app scrolls to the top, moves focus to <main> (tabIndex -1) with focus({ preventScroll: true }) and sets the document title to the page's name: screen readers land on the content, but the page does not scroll, so the header never jumps on load. The \"Saltar al contenido\" skip link focuses <main> without preventScroll, because there the jump is what was asked for.",
         "section": "components"
       }
     ],
@@ -979,7 +998,8 @@
       "Don't leave a dead gap between adjacent navigation links for the pointer to fall into.",
       "Don't show ids, role codes or technical terms (backend, API, UUID, MVP) to riders.",
       "Don't put an invite to create an account before the network status, or make an account a condition for reading it.",
-      "Don't title a view \"Tus líneas\" when the rider follows none of the lines it shows."
+      "Don't title a view \"Tus líneas\" when the rider follows none of the lines it shows.",
+      "Don't use a severity panel colour as text on the dark surface; destructive text and borders take --danger."
     ]
   }
 }

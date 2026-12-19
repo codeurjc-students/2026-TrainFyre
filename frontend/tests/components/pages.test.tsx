@@ -405,6 +405,10 @@ describe('acceso y componentes de filtros', () => {
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
+        // No promete avisos que todavía no se envían, ni repite el mínimo que ya dice la barra.
+        expect(screen.getByText('Crea una cuenta para elegir tus líneas y guardar tus alertas.')).toBeInTheDocument()
+        expect(screen.queryByText(/recibir avisos|Entre 12/)).not.toBeInTheDocument()
+        expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()
     })
 
     it('al registrarse la contraseña lleva su barra de longitud, y al iniciar sesión no', () => {

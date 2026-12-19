@@ -59,7 +59,7 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
 
         <PasswordField
             label="Contraseña"
-            hint={creating ? 'Entre 12 y 128 caracteres.' : undefined}
+            hint={creating ? 'Como máximo 128 caracteres.' : undefined}
             name="password"
             required
             minLength={creating ? 12 : 1}
@@ -121,7 +121,7 @@ export function Access({ register = false }: AccessProps) {
         <section className={styles.layout}>
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
-                <p>{register ? 'Crea una cuenta para recibir avisos de las líneas que usas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
+                <p>{register ? 'Crea una cuenta para elegir tus líneas y guardar tus alertas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
             </div>
 
             <Card>

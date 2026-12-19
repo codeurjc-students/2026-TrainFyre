@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T10:42:54.601Z",
+  "generatedAt": "2026-12-19T11:45:18.559Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -300,7 +300,8 @@
         "signal-deep": "#9ccaf6",
         "paper": "#0c1620",
         "surface": "#122230",
-        "surface-quiet": "#19303f",
+        "surface-quiet": "#1c2f40",
+        "surface-raised": "#1c3346",
         "line": "#2a4256",
         "line-strong": "#56728a",
         "control-border": "#7f98ae",
@@ -460,7 +461,7 @@
       "refersTo": "line-plate",
       "description": "Checkbox chip with line plate and route; checked is ink-bordered and quiet; contrast-guaranteed plate; chosen-line tag with 44px remove button.",
       "html": "<div class=\"ds-lc\"><label class=\"ds-lc-o ds-lc-on\"><input type=\"checkbox\" checked><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</label><label class=\"ds-lc-o\"><input type=\"checkbox\"><span class=\"ds-lc-p\" style=\"background:#fff;color:#12263a;border:3px solid #ffd400\">L5</span>Este - Oeste</label><span class=\"ds-lc-t\"><span class=\"ds-lc-tt\"><span class=\"ds-lc-p\" style=\"background:#c8102e;color:#fff\">L3</span>Norte - Sur</span><button class=\"ds-lc-x\" aria-label=\"Quitar la línea L3\">&times;</button></span></div>",
-      "css": ".ds-lc{display:flex;flex-wrap:wrap;gap:8px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-size:.9375rem;color:#12263a}.ds-lc-o{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;background:#fff;border:2px solid #66788a;border-radius:10px;cursor:pointer}.ds-lc-on{border-color:#12263a;background:#eef1f4;font-weight:700}.ds-lc-o:has(input:focus-visible){outline:3px solid #12263a;outline-offset:3px}.ds-lc-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border-radius:8px;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-lc-t{display:inline-flex;align-items:stretch;min-height:44px;background:#eef1f4;border-radius:10px;outline:2px solid #12263a;outline-offset:-2px;overflow:hidden;font-weight:700}.ds-lc-tt{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}.ds-lc-x{display:inline-grid;place-items:center;min-width:44px;background:none;border:0;border-left:2px solid #12263a;color:#12263a;font-size:1.5625rem;line-height:1}.ds-lc-x:hover{background:#12263a;color:#fff}"
+      "css": ".ds-lc{display:flex;flex-wrap:wrap;gap:8px;width:340px;font-family:'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;font-size:.9375rem;color:#12263a}.ds-lc-o{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 12px;box-sizing:border-box;background:#fff;border:2px solid #66788a;border-radius:10px;cursor:pointer}.ds-lc-on{border-color:#12263a;background:#eef1f4;font-weight:700}.ds-lc-o:has(input:focus-visible){outline:3px solid #12263a;outline-offset:3px}.ds-lc-p{display:inline-grid;place-items:center;min-width:2.25rem;padding:4px 8px;border-radius:8px;font:800 .9375rem/1.1 'Overpass Variable',sans-serif}.ds-lc-t{display:inline-flex;align-items:stretch;min-height:44px;background:#eef1f4;border-radius:10px;outline:2px solid #12263a;outline-offset:-2px;overflow:hidden;font-weight:700}.ds-lc-tt{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}.ds-lc-x{display:inline-grid;place-items:center;min-width:44px;background:none;border:0;border-left:2px solid #12263a;color:#12263a;font-size:1.5625rem;line-height:1}.ds-lc-x:hover{background:#12263a;color:#fff}.ds-lc-o .ds-lc-p{border-radius:5px}"
     },
     {
       "name": "Confirm Dialog",
@@ -524,7 +525,7 @@
       "refersTo": "context-bar",
       "description": "Phone-only sticky bar: previous, the map and period with a chevron that opens the controls, next.",
       "html": "<div class=\"ds-cb\"><button class=\"ds-cb-step\" aria-label=\"Periodo anterior\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg></button><button class=\"ds-cb-main\"><span class=\"ds-cb-t\"><span class=\"ds-cb-s\">Metro Norte · C4</span><span class=\"ds-cb-p\">Octubre de 2026</span></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 7.5 10 13l5.5-5.5\"/></svg></button><button class=\"ds-cb-step\" disabled aria-label=\"Periodo siguiente\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 4.5 13 10l-5.5 5.5\"/></svg></button></div>",
-      "css": ".ds-cb{display:flex;align-items:center;gap:4px;padding:4px;max-width:24rem;background:#fff;border:2px solid #12263a;border-radius:10px;color:#12263a}.ds-cb-step{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:#fff;border:2px solid #12263a;border-radius:10px;color:#12263a;cursor:pointer}.ds-cb-step:disabled{border-color:#98a6b5;color:#46586a;cursor:not-allowed}.ds-cb-step:hover:not(:disabled){background:#eef1f4}.ds-cb-main{display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;padding:0 8px;background:none;border:0;color:#12263a;font:inherit;text-align:left;cursor:pointer}.ds-cb-t{display:grid;min-width:0}.ds-cb-s{overflow:hidden;color:#46586a;font-size:.9375rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.ds-cb-p{font:800 1.0625rem/1.2 'Overpass Variable',sans-serif}.ds-cb button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}"
+      "css": ".ds-cb{display:flex;align-items:center;gap:4px;padding:4px;max-width:24rem;background:#fff;border:2px solid #12263a;border-radius:10px;color:#12263a}.ds-cb-step{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:transparent;border:2px solid #12263a;border-radius:5px;color:#12263a;cursor:pointer}.ds-cb-step:disabled{border-color:#98a6b5;color:#46586a;cursor:not-allowed}.ds-cb-step:hover:not(:disabled){background:#eef1f4}.ds-cb-main{display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;padding:0 8px;background:none;border:0;color:#12263a;font:inherit;text-align:left;cursor:pointer}.ds-cb-t{display:grid;min-width:0}.ds-cb-s{overflow:hidden;color:#46586a;font-size:.9375rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.ds-cb-p{font:800 1.0625rem/1.2 'Overpass Variable',sans-serif}.ds-cb button:focus-visible{outline:3px solid #ffd400;outline-offset:2px}"
     },
     {
       "name": "Fold Section",
@@ -548,7 +549,7 @@
     "overview": "TrainFyre reads like transport signage, not like software. Kinneir/Calvert sign panels supply the verdict: a bold coded plate on a coloured panel with a white border, one panel per line, stating in words how that line is doing. Beck/Vignelli schematic diagrams supply the map: thick strokes at 45 and 90 degrees, the rider's own lines heavy and the rest receding. The page is a cool grey field with white cards and a white diagram frame. Orange is the brand flame only; severity speaks in blue, yellow and red, in a fixed mark and always with a word.",
     "keyCharacteristics": [
       "Sign panels and a schematic diagram are the two signature objects.",
-      "Flat: hairlines and borders instead of shadows.",
+      "Flat: hairlines and borders instead of shadows; in dark, what sits in front is lighter.",
       "Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.",
       "44px minimum targets, 3:1 control borders, visible 3px focus ring.",
       "One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, arrive, bar easing, bottom navigation hiding on scroll); all off under reduced motion.",
@@ -576,6 +577,11 @@
       {
         "name": "The Flat Rule",
         "body": "Never add a shadow. Separate with a border, a rule or a surface change.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Raised Surface Rule",
+        "body": "What sits in front of the page (the confirm dialog, the map search dropdown, the floating head card and line rail over the map, the phone bottom navigation and the statistics Context Bar) is on --surface-raised: the surface itself in light, a lighter #1c3346 in dark, so what is nearer reads lighter and depth never needs a shadow (see The Flat Rule). A selected or hovered tint on a raised surface is color-mix(in srgb, var(--ink) 10%, var(--surface-raised)), never --surface-quiet, so it still stands out in dark. The dark surfaces keep the same blue hue (OKLCH ~247°) and differ only in lightness.",
         "section": "elevation"
       },
       {
@@ -770,7 +776,7 @@
       },
       {
         "name": "The Context Bar Rule",
-        "body": "At 40rem and below the controls collapse into one sticky bar at the top of the page (flat, 2px ink border, 10px corners, 8px from the top, below the fixed bottom navigation in z-order): a 44px previous button, a central button that shows the map (and the line) in small bold muted text over the period in Overpass 800 with a drawn chevron, and a 44px next button, disabled when the next period is not closed. The central button opens a panel under the bar with the map, the line, the Día/Semana/Mes/Año switch and the date jump, closed by a \"Ver las estadísticas\" button; the panel scrolls inside itself. Choosing a chart column or \"Ver\" on a line is reflected in the bar, which stays in view while the page scrolls, so the rider always knows what is being read and can step without going back up.",
+        "body": "At 40rem and below the controls collapse into one sticky bar at the top of the page (flat, on --surface-raised, 2px ink border, 10px corners, 8px from the top, below the fixed bottom navigation in z-order): a 44px previous button, a central button that shows the map (and the line) in small bold muted text over the period in Overpass 800 with a drawn chevron, and a 44px next button, disabled when the next period is not closed. The central button opens a panel under the bar with the map, the line, the Día/Semana/Mes/Año switch and the date jump, closed by a \"Ver las estadísticas\" button; the panel scrolls inside itself. Choosing a chart column or \"Ver\" on a line is reflected in the bar, which stays in view while the page scrolls, so the rider always knows what is being read and can step without going back up.",
         "section": "components"
       },
       {
@@ -790,7 +796,7 @@
       },
       {
         "name": "The Dark Theme Rule",
-        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #19303f, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
+        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #1c2f40, surface-raised #1c3346, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
         "section": "colors"
       },
       {
@@ -815,7 +821,7 @@
       },
       {
         "name": "The Bottom Navigation Rule",
-        "body": "At 720px and below the section links leave the header and become a fixed bottom bar (flat, white, 3px ink top rule, links at least 3.5rem high, z-index 10), each a drawn SVG icon above its Spanish label at --text-xs: network is two stops joined by a route, incidences a list (never the warning triangle, which is the severity mark), statistics three columns, admin sliders; 24px, 2.5px stroke, round caps, currentColor, aria-hidden, the label names the section. The place the rider is in is ONE solid ink block (nav::before, 1/N of the width, translateX(index * 100%), --count and --index set from the active route) that slides between sections with --duration-base and --ease-out and fades out when no section is active; the active link is transparent with surface text over it, so there is one indicator, never one per link. The bar hides (translateY(100%)) when the page scrolls down past 80px and returns on scrolling up (a gesture counts after 8px of accumulated movement; always visible at the top and at the bottom of the page), and it always stays visible while it contains focus (:focus-within). On wide screens navigation stays the text-only top nav, the current tab a solid ink block merged with the 3px header rule.",
+        "body": "At 720px and below the section links leave the header and become a fixed bottom bar (flat, on --surface-raised, 3px ink top rule, links at least 3.5rem high, z-index 10), each a drawn SVG icon above its Spanish label at --text-xs: network is two stops joined by a route, incidences a list (never the warning triangle, which is the severity mark), statistics three columns, admin sliders; 24px, 2.5px stroke, round caps, currentColor, aria-hidden, the label names the section. The place the rider is in is ONE solid ink block (nav::before, 1/N of the width, translateX(index * 100%), --count and --index set from the active route) that slides between sections with --duration-base and --ease-out and fades out when no section is active; the active link is transparent with surface text over it, so there is one indicator, never one per link. The bar hides (translateY(100%)) when the page scrolls down past 80px and returns on scrolling up (a gesture counts after 8px of accumulated movement; always visible at the top and at the bottom of the page), and it always stays visible while it contains focus (:focus-within). On wide screens navigation stays the text-only top nav, the current tab a solid ink block merged with the 3px header rule.",
         "section": "components"
       },
       {
@@ -852,6 +858,21 @@
         "name": "The Success Mark Rule",
         "body": "A notice that confirms a completed action (a create, a save or a delete that succeeded: \"Línea creada.\", \"Datos de la cuenta actualizados.\", \"Cuenta eliminada.\") carries a check drawn beside its text: an inline SVG (16-unit viewBox, 1.25em square, a 2.25 --signal stroke with round caps and joins, no fill), aria-hidden and not focusable, traced once by stroke-dashoffset (pathLength 1) over 420ms with --ease-out after an 80ms delay. Pages raise it with notifySuccess(); notify() and the session notices (\"Has cerrado la sesión.\", \"Tu sesión ha caducado. Vuelve a iniciar sesión.\", \"La alerta no tiene cambios.\") stay plain, because nothing was completed. An error never carries it: when error and success meet, the error wins. The app notice is keyed by its text, so each new notice mounts and draws again. The words carry the message and role=\"status\" announces them; the check only confirms. It is signal blue, never orange, green or a severity colour, and it is not a severity mark. Under prefers-reduced-motion it shows already drawn.",
         "section": "components"
+      },
+      {
+        "name": "The Nested Radius Rule",
+        "body": "A control set inside another control takes --radius-nested: the outer radius minus the 2px border and the 4px padding, never below half the outer, max(10px − 2px − 4px, 10px / 2) = 5px, so the corners stay concentric. The Context Bar step buttons inside the bar and a line plate inside a line choice option use it; a nested control never copies its container's radius.",
+        "section": "shapes"
+      },
+      {
+        "name": "The No Dead Gap Rule",
+        "body": "Adjacent navigation links (the wide-screen header tabs, the admin subnav) sit with no gap between them: the 4px separation is a transparent left border of the link on the right with background-clip: padding-box, so the pointer never lands in a dead strip and the hover block does not blink off between links, while the separation still shows.",
+        "section": "components"
+      },
+      {
+        "name": "The Whole Row Rule",
+        "body": "The admin line being edited is marked as a whole row: a paper fill, a 2px ink outline drawn inside the row (offset -2px) and an \"En edición\" badge under its name, with aria-current on the row; never a side stripe.",
+        "section": "components"
       }
     ],
     "dos": [
@@ -883,7 +904,10 @@
       "Do show progress toward a goal with the Progress Bar: the fill grows and changes to the brand blue on reaching it, while the words beside it say the same.",
       "Do put every irreversible deletion of a single item (the account, the photo, an alert, an incidence) on the Hold Button (hold 1.2s or press twice within 4s), with the hint under it and the cost written above it when the deletion takes more than the item; keep the typed-name dialog for deletions that take other data with it.",
       "Do mark a button waiting for its request with aria-busy, \"Procesando…\" and the 3px busy sweep in its own text colour, disabled until the request ends.",
-      "Do confirm a completed create, save or delete with notifySuccess(), so its notice draws the signal-blue check once; keep notify() for notices where nothing was completed."
+      "Do confirm a completed create, save or delete with notifySuccess(), so its notice draws the signal-blue check once; keep notify() for notices where nothing was completed.",
+      "Do put what sits in front of the page on --surface-raised, and tint a selected or hovered row on it with color-mix(in srgb, var(--ink) 10%, var(--surface-raised)).",
+      "Do give a control nested inside another control --radius-nested (outer radius minus border and padding, never below half the outer).",
+      "Do mark the row being edited whole, with an ink outline and the words \"En edición\"."
     ],
     "donts": [
       "Don't use shadows.",
@@ -919,7 +943,10 @@
       "Don't draw a progress bar in severity colours, or show progress with no words beside it.",
       "Don't confirm a destructive action with the browser's native confirm, or make holding the only way to confirm: pressing twice always works, also by keyboard and with reduced motion.",
       "Don't give the busy sweep a value, a goal or a colour of its own, or leave a waiting button enabled or without \"Procesando…\".",
-      "Don't put the success check on an error or an informational notice, colour it orange, green or a severity hue, or loop it."
+      "Don't put the success check on an error or an informational notice, colour it orange, green or a severity hue, or loop it.",
+      "Don't mark a current, selected or edited item with a side stripe: outline it whole and say it in words.",
+      "Don't copy the outer radius onto a nested control.",
+      "Don't leave a dead gap between adjacent navigation links for the pointer to fall into."
     ]
   }
 }

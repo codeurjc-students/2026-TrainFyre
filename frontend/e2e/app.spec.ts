@@ -720,6 +720,22 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
 
     await page.getByRole('button', { name: 'Borrar mapa' }).click()
 
+    // En oscuro, el diálogo queda delante con una superficie más clara que la de la página, sin sombras
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const [surface, raised] = await page.getByRole('alertdialog').evaluate(dialog => {
+        const probe = document.createElement('div')
+
+        probe.style.background = 'var(--surface)'
+        document.body.append(probe)
+        const base = getComputedStyle(probe).backgroundColor
+        probe.remove()
+
+        return [base, getComputedStyle(dialog).backgroundColor]
+    })
+
+    expect(raised).not.toBe(surface)
+    await page.emulateMedia({ colorScheme: 'light' })
+
     const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Borrar mapa' })
 
     await expect(confirm).toBeDisabled()

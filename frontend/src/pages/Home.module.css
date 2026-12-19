@@ -98,7 +98,7 @@
     .floating .rail {
         position: absolute;
         z-index: 1;
-        background: var(--surface);
+        background: var(--surface-raised);
         border: 2px solid var(--line-strong);
         border-radius: var(--radius-panel);
     }

@@ -14,6 +14,9 @@
     --paper: #f4f6f8;
     --surface: #ffffff;
     --surface-quiet: #eef1f4;
+    /* Lo que queda delante (diálogos, desplegables, paneles sobre el mapa, la barra inferior). En claro es la
+       superficie; en oscuro es más clara, que es como se ve la cercanía sin sombras. */
+    --surface-raised: var(--surface);
     --line: #d5dce4;
     --line-strong: #98a6b5;
     --control-border: #66788a;
@@ -109,6 +112,7 @@
         --paper: #0c1620;
         --surface: #122230;
         --surface-quiet: #19303f;
+        --surface-raised: #1c3346;
         --line: #2a4256;
         --line-strong: #56728a;
         --control-border: #7f98ae;

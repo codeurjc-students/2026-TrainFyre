@@ -87,7 +87,7 @@
         inset: auto 0 0 0;
         z-index: 10;
         gap: 0;
-        background: var(--surface);
+        background: var(--surface-raised);
         border-top: 3px solid var(--ink);
         transition: transform var(--duration-base) var(--ease-out);
     }

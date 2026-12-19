@@ -6,7 +6,7 @@
     border: 2px solid var(--signal);
     border-radius: var(--radius-control);
     font-size: var(--text-sm);
-    line-height: 1.55;
+    line-height: var(--leading-body);
     overflow-wrap: anywhere;
 }
 

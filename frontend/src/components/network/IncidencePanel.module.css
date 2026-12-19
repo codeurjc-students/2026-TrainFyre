@@ -40,7 +40,7 @@
     font-family: var(--font-display);
     font-size: var(--text-base);
     font-weight: 800;
-    line-height: 1;
+    line-height: var(--leading-none);
     white-space: nowrap;
 }
 

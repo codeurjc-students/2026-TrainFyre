@@ -17,10 +17,10 @@
 
 .peak { border-top-color: var(--ink); }
 
-.title { font-size: var(--text-xs); font-weight: 700; line-height: 1.25; }
+.title { font-size: var(--text-xs); font-weight: 700; line-height: var(--leading-snug); }
 .range { display: block; color: var(--muted); font-weight: 400; }
 
-.count { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; line-height: 1; }
+.count { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; line-height: var(--leading-none); }
 
 @media (max-width: 22rem) {
     .range { display: none; }

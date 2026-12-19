@@ -8,8 +8,8 @@
 
 .control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .label { font-size: var(--text-sm); font-weight: 700; }
-.hint { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
-.error { color: var(--error-text); font-size: var(--text-sm); font-weight: 700; line-height: 1.45; }
+.hint { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-ui); }
+.error { color: var(--error-text); font-size: var(--text-sm); font-weight: 700; line-height: var(--leading-ui); }
 
 /* La barra de longitud de una contraseña y lo que dice con palabras. */
 .progress { display: grid; gap: var(--space-1); }

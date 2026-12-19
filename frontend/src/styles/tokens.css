@@ -61,6 +61,14 @@
     --text-2xl: 1.953rem;
     --text-3xl: clamp(2rem, 4vw, 2.75rem);
 
+    /* Interlineado: cuanto más grande el texto, más apretado. Cifras y matrículas de una línea, 1; titulares, 110 %;
+       subtítulos y etiquetas compactas, 130 %; textos de la interfaz, 145 %; párrafos, 160 %. */
+    --leading-none: 1;
+    --leading-tight: 1.1;
+    --leading-snug: 1.3;
+    --leading-ui: 1.45;
+    --leading-body: 1.6;
+
     /* Movimiento: funcional y corto; `prefers-reduced-motion` lo apaga entero en base.css. */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --duration-fast: 120ms;

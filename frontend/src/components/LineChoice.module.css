@@ -27,7 +27,7 @@
     border-radius: 8px;
     font-family: var(--font-display);
     font-weight: 800;
-    line-height: 1.1;
+    line-height: var(--leading-tight);
     /* El código identifica la línea: la placa nunca se encoge ni lo parte, aunque el nombre de al lado sí. */
     flex: none;
     white-space: nowrap;
@@ -67,7 +67,7 @@
     border-left: 2px solid var(--ink);
     color: var(--ink);
     font-size: var(--text-lg);
-    line-height: 1;
+    line-height: var(--leading-none);
 }
 
 @media (hover: hover) and (pointer: fine) {

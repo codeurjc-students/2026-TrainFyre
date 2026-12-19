@@ -141,8 +141,10 @@ describe('pantalla de estado de la red', () => {
 
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByText('2 líneas de la red tienen una incidencia vigente.')).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Crea una cuenta' })).toHaveAttribute('href', '/registro')
-        expect(screen.getByRole('link', { name: 'accede' })).toHaveAttribute('href', '/acceso')
+        const invite = screen.getByRole('region', { name: 'Sigue tus líneas' })
+
+        expect(within(invite).getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/registro')
+        expect(within(invite).getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/acceso')
         expect(screen.queryByRole('heading', { name: 'Mis líneas' })).not.toBeInTheDocument()
     })
 
@@ -187,7 +189,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('1 línea de tus líneas tiene una incidencia vigente.')).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Mis líneas' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: /^Otras incidencias/ })).toBeInTheDocument()
-        expect(screen.queryByRole('link', { name: 'Crea una cuenta' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Sigue tus líneas' })).not.toBeInTheDocument()
     })
 
     it('dice que va todo bien cuando las líneas del usuario no tienen incidencias', () => {
@@ -205,7 +207,8 @@ describe('pantalla de estado de la red', () => {
 
         render(<Home />)
 
-        expect(screen.getByRole('link', { name: 'tu cuenta' })).toHaveAttribute('href', '/cuenta')
+        expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
         expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()
     })
 

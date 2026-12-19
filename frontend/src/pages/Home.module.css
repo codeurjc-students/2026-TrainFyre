@@ -198,3 +198,21 @@
 
 .legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
 .legend svg { color: var(--ink); --mark-ink: var(--surface); }
+
+/*
+ * Invitación a seguir líneas: un aviso de la marca (borde de señal, fondo de aviso), con título, una frase y la
+ * acción principal. Plano, sin tarjeta propia dentro del carril.
+ */
+.invite {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    padding: var(--space-4);
+    background: var(--notice-bg);
+    border: 2px solid var(--signal);
+    border-radius: var(--radius-control);
+}
+
+.invite h2 { margin: 0; font-size: var(--text-lg); }
+.invite p { margin: 0; }
+.inviteActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }

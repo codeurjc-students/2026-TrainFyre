@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useId, useMemo, useState } from 'react'
 
 import { clearMapCache, loadIncidences } from '../api'
 import { Freshness } from '../components/Freshness'
@@ -8,9 +7,9 @@ import { IncidencePanel } from '../components/network/IncidencePanel'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkStage } from '../components/network/NetworkStage'
 import { SeverityMark } from '../components/network/SeverityMark'
-import { Notice } from '../components/Notice'
 import { DiagramSkeleton, FieldSkeleton, LinePanelsSkeleton, Loading, PendingText } from '../components/ui/Skeleton'
 import { Card } from '../components/ui/Card'
+import { ButtonLink } from '../components/ui/Button'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
@@ -78,17 +77,34 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
         : `${incidences} incidencias afectan a ${affected.length} líneas de ${subject}.`
 }
 
+/**
+ * La invitación a seguir líneas: un título que dice qué se gana, una frase y una acción principal clara.
+ * Mirar el estado de la red nunca exige cuenta; la invitación va después de las incidencias, no antes.
+ */
 function Invite({ signedIn }: { readonly signedIn: boolean }) {
-    return signedIn ? (
-        <Notice>
-            Todavía no sigues ninguna línea. Crea una alerta desde <Link to="/cuenta">tu cuenta</Link> para
-            verla aquí. El aviso por correo aún no está activo: la alerta queda guardada.
-        </Notice>
-    ) : (
-        <Notice>
-            <Link to="/registro">Crea una cuenta</Link> para elegir tus líneas y guardar alertas, o{' '}
-            <Link to="/acceso">accede</Link> si ya tienes una.
-        </Notice>
+    const titleId = useId()
+
+    return (
+        <section className={styles.invite} aria-labelledby={titleId}>
+            {signedIn ? (
+                <>
+                    <h2 id={titleId}>Todavía no sigues ninguna línea</h2>
+                    <p>Crea una alerta y tus líneas saldrán aquí primero. El aviso por correo aún no está activo: la alerta queda guardada.</p>
+                    <div className={styles.inviteActions}>
+                        <ButtonLink variant="primary" to="/cuenta">Crear una alerta</ButtonLink>
+                    </div>
+                </>
+            ) : (
+                <>
+                    <h2 id={titleId}>Sigue tus líneas</h2>
+                    <p>Con una cuenta eliges tus líneas, días y horas, y las ves aquí primero.</p>
+                    <div className={styles.inviteActions}>
+                        <ButtonLink variant="primary" to="/registro">Crear cuenta</ButtonLink>
+                        <ButtonLink to="/acceso">Ya tengo cuenta</ButtonLink>
+                    </div>
+                </>
+            )}
+        </section>
     )
 }
 

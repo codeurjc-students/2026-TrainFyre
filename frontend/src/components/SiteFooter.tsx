@@ -10,7 +10,7 @@ export function SiteFooter() {
                     <strong className={styles.name}>TrainFyre</strong>
                     <span>Información para moverte mejor.</span>
                 </div>
-                <span>© {CURRENT_YEAR} · Versión MVP</span>
+                <span>© {CURRENT_YEAR} · Versión de prueba</span>
             </div>
         </footer>
     )

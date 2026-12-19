@@ -207,4 +207,11 @@ describe('rutas protegidas', () => {
 
         expect(screen.getByRole('heading', { name: 'Nueva incidencia' })).toBeInTheDocument()
     })
+
+    it('«/admin» lleva a la primera sección de administración en lugar de a una página no encontrada', () => {
+        render(<><AppRoutes /><Where /></>, { route: '/admin' })
+
+        expect(screen.getByTestId('where')).toHaveTextContent(/^\/admin\/usuarios$/)
+        expect(screen.queryByText('Página no encontrada')).not.toBeInTheDocument()
+    })
 })

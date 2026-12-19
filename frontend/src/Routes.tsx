@@ -1,4 +1,4 @@
-import { Route, Routes, useParams } from 'react-router'
+import { Navigate, Route, Routes, useParams } from 'react-router'
 
 import { Heading } from './components/Heading'
 import { Require } from './components/Require'
@@ -50,6 +50,8 @@ export function AppRoutes() {
                 element={<WithUuid render={id => <Require admin><IncidencePage id={id} edit /></Require>} />}
             />
             <Route path="/cuenta" element={<Require><UserPage /></Require>} />
+            {/* «Administración» no es una página en sí: lleva a su primera sección. */}
+            <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
             <Route path="/admin/usuarios" element={<Require admin><AdminUsers /></Require>} />
             <Route
                 path="/admin/usuarios/:id"

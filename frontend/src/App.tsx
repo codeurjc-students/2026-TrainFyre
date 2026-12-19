@@ -35,7 +35,8 @@ export default function App() {
 
     useEffect(() => {
         globalThis.scrollTo({ top: 0 })
-        main.current?.focus()
+        // El foco va al contenido para los lectores de pantalla, pero sin desplazar la página: se queda arriba.
+        main.current?.focus({ preventScroll: true })
         document.title = `${pageTitle(path)} · TrainFyre`
     }, [path])
 

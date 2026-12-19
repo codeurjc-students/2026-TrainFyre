@@ -91,8 +91,13 @@ describe('componentes de presentación y rutas públicas', () => {
 
     it('monta la aplicación y actualiza el título de la ruta', () => {
         vi.stubGlobal('scrollTo', vi.fn())
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus')
         render(<App />)
 
+        // El foco va al contenido sin desplazar la página: la cabecera no desaparece al cargar.
+        expect(screen.getByRole('main')).toHaveFocus()
+        expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+        focus.mockRestore()
         expect(screen.getByRole('main')).toBeInTheDocument()
         expect(document.title).toBe('Estado de la red · TrainFyre')
         expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeInTheDocument()

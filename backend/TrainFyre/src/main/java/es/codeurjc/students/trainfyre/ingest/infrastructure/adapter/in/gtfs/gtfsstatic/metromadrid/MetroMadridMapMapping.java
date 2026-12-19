@@ -39,8 +39,14 @@ public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
 
     public static final String PROVIDER_ID = "metro-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
+    /**
+     * Temporary source: the consortium closed its open item
+     * ({@code crtm.maps.arcgis.com/sharing/rest/content/items/5c7f2951962540d69ffe8f640d94c246/data} now answers 403),
+     * so the feed is read from the Mobility Database copy of that same file (feed version 20250527). It is a fixed
+     * snapshot that will not update; go back to the consortium address when it publishes the metro GTFS again.
+     */
     public static final String DEFAULT_FEED_URL =
-            "https://crtm.maps.arcgis.com/sharing/rest/content/items/5c7f2951962540d69ffe8f640d94c246/data";
+            "https://files.mobilitydatabase.org/mdb-794/mdb-794-202505310235/mdb-794-202505310235.zip";
 
     private static final String LINE_PREFIX = "L";
     private static final Pattern NUMBER = Pattern.compile("\\d+");

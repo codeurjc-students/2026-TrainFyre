@@ -127,3 +127,5 @@ input[type="file"]::file-selector-button {
     min-height: var(--target);
     margin-right: var(--space-4);
 }
+/* Una casilla suelta en un formulario es un grupo propio: deja el mismo aire que un campo antes del siguiente. */
+form > fieldset > .check { margin-bottom: var(--space-4); }

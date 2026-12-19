@@ -3,7 +3,7 @@
     top: var(--space-2);
     z-index: 5;
     margin-bottom: var(--space-4);
-    background: var(--surface);
+    background: var(--surface-raised);
     border: 2px solid var(--ink);
     border-radius: var(--radius-control);
 }
@@ -17,9 +17,9 @@
     width: var(--target);
     height: var(--target);
     padding: 0;
-    background: var(--surface);
+    background: transparent;
     border: 2px solid var(--ink);
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-nested);
     color: var(--ink);
     cursor: pointer;
     transition: background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
@@ -65,5 +65,5 @@
 .content { display: grid; gap: var(--space-4); }
 
 @media (hover: hover) and (pointer: fine) {
-    .step:not(:disabled):hover { background: var(--surface-quiet); }
+    .step:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 10%, var(--surface-raised)); }
 }

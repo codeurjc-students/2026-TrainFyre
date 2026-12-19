@@ -77,6 +77,8 @@
     /* Forma */
     --radius-control: 10px;
     --radius-panel: 14px;
+    /* Un control dentro de otro: radio exterior − borde − relleno, sin bajar de la mitad del exterior. */
+    --radius-nested: max(calc(var(--radius-control) - 2px - var(--space-1)), calc(var(--radius-control) / 2));
     --border-panel: 4px;
     --target: 2.75rem;
 

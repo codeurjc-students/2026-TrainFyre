@@ -16,6 +16,8 @@
 
 .option:has(input:checked) { border-color: var(--ink); background: var(--surface-quiet); font-weight: 700; }
 .option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* La placa va dentro del botón: su radio sigue al del botón en lugar de copiarlo. */
+.option .code { border-radius: var(--radius-nested); }
 
 .code {
     display: inline-grid;

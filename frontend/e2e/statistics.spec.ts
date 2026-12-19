@@ -66,6 +66,14 @@ test.describe('en el móvil', () => {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         await expect(bar).toBeInViewport()
 
+        // Los botones van dentro de la barra: su radio es el de ella menos borde y relleno, no el mismo.
+        const radius = (element: Element) => Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
+        const outer = await bar.locator('xpath=ancestor::*[contains(@class, "bar")][1]').evaluate(radius)
+        const inner = await page.getByRole('button', { name: 'Periodo anterior' }).evaluate(radius)
+
+        expect(inner).toBeLessThan(outer)
+        expect(inner).toBeGreaterThanOrEqual(outer / 2)
+
         await page.getByRole('button', { name: 'Periodo anterior' }).tap()
         await expect(page).toHaveURL(/fecha=2026-10-01/)
     })

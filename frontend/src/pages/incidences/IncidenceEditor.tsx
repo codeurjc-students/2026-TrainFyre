@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { api, notify } from '../../api'
+import { api, notifySuccess } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
@@ -51,14 +51,14 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
 
         if (initial) {
             await api.updateIncidence(initial.id, payload)
-            notify('Incidencia actualizada.')
+            notifySuccess('Incidencia actualizada.')
             navigate(`/incidencias/${initial.id}`)
             return
         }
 
         const id = await api.createIncidence(payload)
 
-        notify('Incidencia creada.')
+        notifySuccess('Incidencia creada.')
         navigate(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
     }
 

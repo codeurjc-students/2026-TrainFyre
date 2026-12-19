@@ -29,6 +29,7 @@ export {
     getAuthState,
     logout,
     notify,
+    notifySuccess,
     subscribeAuth,
     updateCurrentUser,
 } from './session'

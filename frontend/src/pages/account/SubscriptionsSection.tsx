@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { api, notify } from '../../api'
+import { api, notify, notifySuccess } from '../../api'
 import { Action } from '../../components/Action'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -59,7 +59,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         })
 
         setEditing(undefined)
-        notify('Alerta eliminada.')
+        notifySuccess('Alerta eliminada.')
         onChanged()
     }
 
@@ -80,7 +80,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         // Edición en una única petición: añadir el nuevo valor y borrar el original.
         await api.updateUser(id, changes)
         setEditing(undefined)
-        notify('Alerta guardada. El envío de notificaciones sigue en fase de prueba.')
+        notifySuccess('Alerta guardada. El envío de notificaciones sigue en fase de prueba.')
         onChanged()
     }
 

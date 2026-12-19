@@ -1,4 +1,4 @@
-import { api, notify } from '../../api'
+import { api, notifySuccess } from '../../api'
 import { Action } from '../../components/Action'
 import { Avatar } from '../../components/Avatar'
 import { Field } from '../../components/Field'
@@ -21,14 +21,14 @@ export function AvatarSection({ id }: AvatarSectionProps) {
 
     async function upload(data: FormData) {
         await api.uploadAvatar(id, avatarFromForm(data))
-        notify('Foto de perfil actualizada.')
+        notifySuccess('Foto de perfil actualizada.')
     }
 
     async function remove() {
         if (!globalThis.confirm('¿Eliminar la foto de perfil?')) return
 
         await api.deleteAvatar(id)
-        notify('Foto de perfil eliminada.')
+        notifySuccess('Foto de perfil eliminada.')
     }
 
     return (

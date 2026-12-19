@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 
-import { api, loadIncidence, notify } from '../../api'
+import { api, loadIncidence, notifySuccess } from '../../api'
 import { Action } from '../../components/Action'
 import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
@@ -124,7 +124,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
         if (!globalThis.confirm(`¿Eliminar "${item.description.name}"? Esta acción no se puede deshacer.`)) return
 
         await api.deleteIncidence(id)
-        notify('Incidencia eliminada.')
+        notifySuccess('Incidencia eliminada.')
         navigate('/incidencias')
     }
 

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { api, logout, notify } from '../../api'
+import { api, logout, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
 import { Card } from '../../components/ui/Card'
 
@@ -19,7 +19,7 @@ export function DeleteAccount({ targetId, own }: DeleteAccountProps) {
             logout('Tu cuenta se ha eliminado.')
             navigate('/')
         } else {
-            notify('Cuenta eliminada.')
+            notifySuccess('Cuenta eliminada.')
             navigate('/admin/usuarios')
         }
     }

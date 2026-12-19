@@ -28,7 +28,7 @@ function useSessionWatch() {
 
 export default function App() {
     const { pathname: path } = useLocation()
-    const { session, notice } = useAuth()
+    const { session, notice, success } = useAuth()
     const main = useRef<HTMLElement>(null)
 
     useSessionWatch()
@@ -52,8 +52,8 @@ export default function App() {
 
             <main id="main" ref={main} className={styles.main} tabIndex={-1}>
                 {notice && (
-                    <div className={styles.notice}>
-                        <Notice>{notice}</Notice>
+                    <div key={notice} className={styles.notice}>
+                        <Notice success={success}>{notice}</Notice>
                         <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}>×</button>
                     </div>
                 )}

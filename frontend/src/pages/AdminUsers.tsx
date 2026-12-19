@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { api, notify } from '../api'
+import { api, notifySuccess } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Heading } from '../components/Heading'
@@ -51,7 +51,7 @@ export function AdminUsers() {
 
                         const suffix = isUuid(id) ? `: ${id}` : ''
 
-                        notify(`Usuario creado${suffix}. Se mantiene tu sesión de administrador.`)
+                        notifySuccess(`Usuario creado${suffix}. Se mantiene tu sesión de administrador.`)
 
                         if (isUuid(id)) navigate(`/admin/usuarios/${id}`)
                     }}>

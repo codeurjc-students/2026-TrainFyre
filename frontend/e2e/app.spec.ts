@@ -684,6 +684,12 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await expect(page.getByRole('heading', { name: 'Metro de prueba', level: 1 })).toBeVisible()
     await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('L1')
 
+    // El aviso de éxito traza su marca de verificación
+    const created = page.getByRole('status').filter({ hasText: 'Mapa creado.' }).locator('svg')
+
+    await expect(created).toBeVisible()
+    expect(await created.evaluate(element => getComputedStyle(element).animationName)).toMatch(/check-draw/)
+
     // Añadir una línea y detectar el duplicado
     await page.getByRole('button', { name: 'Nueva línea' }).first().click()
     await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
@@ -722,4 +728,12 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
 
     await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
     expect(calls).toContain(`DELETE /maps/${MAP_ID}`)
+
+    // Con movimiento reducido la marca aparece ya trazada
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+
+    const deleted = page.getByRole('status').filter({ hasText: 'Mapa borrado.' }).locator('svg')
+
+    await expect(deleted).toBeVisible()
+    expect(await deleted.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
 })

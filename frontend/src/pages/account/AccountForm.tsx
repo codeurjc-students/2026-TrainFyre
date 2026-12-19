@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 
-import { api, logout, notify } from '../../api'
+import { api, logout, notifySuccess } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { PasswordField } from '../../components/PasswordField'
@@ -42,7 +42,7 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
             return
         }
 
-        notify('Datos de la cuenta actualizados.')
+        notifySuccess('Datos de la cuenta actualizados.')
         onSaved()
     }
 

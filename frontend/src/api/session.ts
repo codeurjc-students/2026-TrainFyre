@@ -10,6 +10,8 @@ export interface Session {
 interface AuthState {
     session: Session | null
     notice: string
+    /** El aviso confirma una acción completada; App lo acompaña de una marca que se traza. */
+    success: boolean
 }
 
 const MAX_TIMER_DELAY = 2_147_483_647
@@ -39,7 +41,7 @@ function storeSession(session: Session | null) {
     }
 }
 
-let state: AuthState = { session: storedSession(), notice: '' }
+let state: AuthState = { session: storedSession(), notice: '', success: false }
 let expirationTimer: ReturnType<typeof setTimeout> | undefined
 let authGeneration = 0
 
@@ -62,14 +64,19 @@ function emit(next: AuthState) {
 }
 
 export function notify(notice: string) {
-    emit({ ...state, notice })
+    emit({ ...state, notice, success: false })
+}
+
+/** Aviso de una acción completada (guardar, crear, borrar). */
+export function notifySuccess(notice: string) {
+    emit({ ...state, notice, success: true })
 }
 
 export function logout(notice = 'Has cerrado la sesión.') {
     authGeneration++
     clearTimeout(expirationTimer)
     storeSession(null)
-    emit({ session: null, notice })
+    emit({ session: null, notice, success: false })
 }
 
 export function checkSession() {
@@ -105,7 +112,7 @@ export function isCurrentLogin(attempt: number): boolean {
 
 export function publishSession(session: Session) {
     storeSession(session)
-    emit({ notice: '', session })
+    emit({ notice: '', success: false, session })
     armExpiration()
 }
 

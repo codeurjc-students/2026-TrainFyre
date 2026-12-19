@@ -249,6 +249,18 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
 
+    it('una cuenta ajena que no existe lleva de vuelta a usuarios; la propia sigue ofreciendo reintentar', () => {
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        resource.mockReturnValue({ data: undefined, error: 'No existe.', missing: true, loading: false, reload: vi.fn() })
+
+        render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
+        expect(screen.getByRole('link', { name: 'Volver a usuarios' })).toHaveAttribute('href', '/admin/usuarios')
+
+        cleanup()
+        render(<UserPage />)
+        expect(screen.getByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
+    })
+
     it.each([
         ['una alerta nueva', undefined, '07:00', '09:00', null],
         ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],

@@ -4,7 +4,6 @@ import { api, loadIncidence, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
 import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
-import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
@@ -115,17 +114,9 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
         )
     }
 
-    // Si no existe, recargar no la traerá: se ofrece volver al listado.
-    if (resource.missing) {
-        return (
-            <Card>
-                <Notice error>{resource.error}</Notice>
-                <ButtonLink to="/incidencias">Volver a incidencias</ButtonLink>
-            </Card>
-        )
+    if (resource.error) {
+        return <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: '/incidencias', label: 'Volver a incidencias' }} />
     }
-
-    if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
     if (!resource.data) return null
 
     const item = resource.data

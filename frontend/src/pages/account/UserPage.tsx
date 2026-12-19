@@ -53,7 +53,10 @@ export function UserPage({ id = 'me' }: UserPageProps) {
         )
     }
 
-    if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
+    if (resource.error) {
+        // Una cuenta ajena que no existe (un identificador mal copiado) lleva de vuelta a la búsqueda de usuarios.
+        return <Retry error={resource.error} retry={resource.reload} missing={!own && resource.missing} back={{ to: '/admin/usuarios', label: 'Volver a usuarios' }} />
+    }
     if (!resource.data) return null
 
     const user = resource.data

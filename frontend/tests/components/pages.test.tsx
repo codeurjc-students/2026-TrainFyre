@@ -366,6 +366,20 @@ describe('páginas de incidencias', () => {
         await waitFor(() => expect(update).toHaveBeenCalledWith(incidence.id, expect.anything()))
     })
 
+    it('para un administrador, la acción principal del listado va antes que las secundarias', () => {
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
+
+        render(<IncidenceList />)
+
+        const actions = screen.getAllByRole('link', { name: 'Nueva incidencia' }).concat(screen.getAllByRole('button', { name: /Ver el historial|Actualizar/ }))
+        const [create, ...secondary] = actions
+
+        for (const other of secondary) {
+            expect(create.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        }
+    })
+
     it('aplica filtros y cambia de página en el listado', async () => {
         const userEventApi = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => ({

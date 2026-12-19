@@ -132,13 +132,14 @@ export function IncidenceList() {
                 title="Incidencias"
                 actions={
                     <>
+                        {/* La acción principal va primero: en el móvil es la que se ve sin buscarla. */}
+                        {admin && (
+                            <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
+                        )}
                         <Button onClick={() => { setOnlyActive(active => !active); setPage(0); setInteracted(true) }}>
                             {onlyActive ? 'Ver el historial' : 'Ver solo las vigentes'}
                         </Button>
                         <Button onClick={() => { clearMapCache(); setInteracted(false); stream.reload() }}>Actualizar</Button>
-                        {admin && (
-                            <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
-                        )}
                     </>
                 }
             >

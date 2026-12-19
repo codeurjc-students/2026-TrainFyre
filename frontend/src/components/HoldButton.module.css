@@ -36,7 +36,7 @@
     bottom: 0;
     left: 0;
     height: 4px;
-    background: var(--sev-high-bg);
+    background: var(--danger);
     transform-origin: left center;
     animation: runout 4000ms linear forwards;
 }

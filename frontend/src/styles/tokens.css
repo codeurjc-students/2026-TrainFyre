@@ -113,7 +113,7 @@
 
         --paper: #0c1620;
         --surface: #122230;
-        --surface-quiet: #19303f;
+        --surface-quiet: #1c2f40; /* mismo matiz que el resto de superficies (OKLCH ~247°) */
         --surface-raised: #1c3346;
         --line: #2a4256;
         --line-strong: #56728a;

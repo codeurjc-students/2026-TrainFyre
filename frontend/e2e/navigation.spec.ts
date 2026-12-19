@@ -55,3 +55,19 @@ test('al volver de una incidencia, el listado sigue con sus filtros y en el mism
     await expect(last).toBeInViewport()
     expect(await page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(left / 2)
 })
+
+test('sin el resaltado del navegador, los controles sin botón propio responden al pulsarlos', async ({ page }) => {
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
+    await page.goto('/incidencias')
+
+    const summary = page.getByText('Filtros', { exact: true }).locator('xpath=ancestor::summary')
+    const background = () => summary.evaluate(element => getComputedStyle(element).backgroundColor)
+    const resting = await background()
+    const box = (await summary.boundingBox())!
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    expect(await background()).not.toBe(resting)
+    await page.mouse.up()
+    expect(await background()).toBe(resting)
+})

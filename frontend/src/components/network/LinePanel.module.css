@@ -124,3 +124,5 @@
 
 /* La línea que se mira en el mapa: un anillo de tinta, no solo un cambio de color. */
 .selected { outline: 4px solid var(--ink); outline-offset: 3px; }
+.locate { border-radius: var(--radius-control); }
+.locate:active { background: var(--pressed); }

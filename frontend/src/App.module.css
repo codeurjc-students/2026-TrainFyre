@@ -39,3 +39,6 @@
 @media (min-width: 1200px) {
     .main:has([data-stage="map"]) { width: 100%; padding: 0; }
 }
+/* Sin el resaltado del navegador al tocar, cada control dice que se ha pulsado. */
+.dismiss { border-radius: var(--radius-control); }
+.dismiss:active { background: var(--pressed); }

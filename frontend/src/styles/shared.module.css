@@ -84,3 +84,4 @@ details[open] > .disclosure::after { transform: rotate(180deg); }
 /* Dos cifras cortas (horas y minutos, desde y hasta): caben una al lado de la otra también en el móvil. */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); max-width: 30rem; }
 .group :global(.check) { margin-bottom: var(--space-2); }
+.disclosure:active { background: var(--pressed); }

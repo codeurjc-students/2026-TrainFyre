@@ -161,3 +161,7 @@
 
 .initialHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .initialHead h3 { margin: 0; font-size: var(--text-base); }
+.preset:active { background: var(--pressed); }
+@media (prefers-reduced-motion: no-preference) {
+    .preset:active { transform: scale(0.96); }
+}

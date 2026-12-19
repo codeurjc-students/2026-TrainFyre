@@ -71,3 +71,4 @@
 @media (hover: hover) and (pointer: fine) {
     .remove:hover { background: var(--ink); color: var(--surface); }
 }
+.remove:active { background: var(--pressed); }

@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { ApiError } from '../../src/api'
 import { useResource } from '../../src/hooks/useResource'
 
 afterEach(cleanup)
@@ -73,5 +74,30 @@ describe('useResource conservando lo anterior', () => {
         rerender({ id: 'b' })
 
         expect(result.current).toMatchObject({ data: undefined, loading: true, refreshing: false, updatedAt: undefined })
+    })
+})
+
+describe('useResource con lo que no existe', () => {
+    it.each([
+        ['un 404 dice que no existe', new ApiError(404, 'No existe.'), true],
+        ['otro error deja reintentar', new ApiError(503, 'Fuera de servicio.'), false],
+        ['un fallo de red deja reintentar', new TypeError('Failed to fetch'), false],
+    ])('%s', async (_case, reason, missing) => {
+        const loader = vi.fn<Loader>().mockRejectedValue(reason)
+        const { result } = renderHook(() => useResource('k', loader))
+
+        await waitFor(() => expect(result.current.error).not.toBe(''))
+        expect(result.current.missing).toBe(missing)
+    })
+
+    it('si ya había algo que mostrar, un 404 al recargar no lo marca como inexistente', async () => {
+        const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockRejectedValueOnce(new ApiError(404, 'No existe.'))
+        const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
+
+        await waitFor(() => expect(result.current.data).toBe('uno'))
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.refreshError).toBe('No existe.'))
+        expect(result.current.missing).toBe(false)
     })
 })

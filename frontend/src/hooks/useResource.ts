@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 
+import { ApiError } from '../api'
 import { messageOf } from '../model'
 
 interface Settled<T> {
     id: string
     data?: T
     error: string
+    /** El servidor dijo que no existe (404): volver a intentarlo no lo hará aparecer. */
+    missing?: boolean
 }
 
 /** Lo último que llegó bien para una clave, con su hora. */
@@ -68,7 +71,9 @@ export function useResource<T>(
                 setLast({ key, data, at: new Date() })
             })
             .catch((reason: unknown) => {
-                if (!controller.signal.aborted) setResult({ id, error: messageOf(reason) })
+                if (!controller.signal.aborted) {
+                    setResult({ id, error: messageOf(reason), missing: reason instanceof ApiError && reason.status === 404 })
+                }
             })
 
         return () => controller.abort()
@@ -76,5 +81,9 @@ export function useResource<T>(
 
     const reload = useCallback(() => setRevision(value => value + 1), [])
 
-    return { ...viewOf(result?.id === id ? result : undefined, last, key, keepPrevious), reload }
+    const settled = result?.id === id ? result : undefined
+    const view = viewOf(settled, last, key, keepPrevious)
+
+    // Lo pedido no existe (y no hay nada anterior que mostrar): en lugar de reintentar, se ofrece volver.
+    return { ...view, missing: Boolean(view.error) && settled?.missing === true, reload }
 }

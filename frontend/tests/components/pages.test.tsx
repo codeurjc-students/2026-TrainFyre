@@ -301,6 +301,22 @@ describe('páginas de incidencias', () => {
         expect(screen.getByLabelText('Fecha y hora')).toHaveAttribute('step', '1')
     })
 
+    it('una incidencia que no existe ofrece volver al listado en lugar de reintentar', () => {
+        resource.mockReturnValue({
+            data: undefined,
+            error: 'La incidencia no existe o ya no está disponible.',
+            missing: true,
+            loading: false,
+            reload: vi.fn(),
+        })
+
+        render(<IncidencePage id={id} />)
+
+        expect(screen.getByRole('alert')).toHaveTextContent('no existe')
+        expect(screen.getByRole('link', { name: 'Volver a incidencias' })).toHaveAttribute('href', '/incidencias')
+        expect(screen.queryByRole('button', { name: 'Volver a cargar' })).not.toBeInTheDocument()
+    })
+
     it('muestra el estado de error de las páginas', () => {
         vi.mocked(useIncidences).mockReturnValue(incidenceStream({ error: 'No disponible' }))
         resource.mockReturnValue({

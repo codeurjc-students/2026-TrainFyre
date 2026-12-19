@@ -4,6 +4,7 @@ import { api, loadIncidence, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
 import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
+import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
@@ -111,6 +112,16 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
             <Loading label="Cargando incidencia…">
                 <IncidenceDetailSkeleton />
             </Loading>
+        )
+    }
+
+    // Si no existe, recargar no la traerá: se ofrece volver al listado.
+    if (resource.missing) {
+        return (
+            <Card>
+                <Notice error>{resource.error}</Notice>
+                <ButtonLink to="/incidencias">Volver a incidencias</ButtonLink>
+            </Card>
         )
     }
 

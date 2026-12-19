@@ -177,6 +177,26 @@ components:
     backgroundColor: "{colors.signal}"
     rounded: "{rounded.pill}"
     height: "0.75rem"
+  hold-button-fill:
+    backgroundColor: "{colors.sev-high}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.control}"
+    height: "44px"
+  hold-button-armed:
+    backgroundColor: "{colors.error-bg}"
+    textColor: "{colors.sev-high}"
+    rounded: "{rounded.control}"
+    height: "44px"
+  hold-button-runout:
+    backgroundColor: "{colors.sev-high}"
+    height: "4px"
+  button-busy-sweep:
+    height: "3px"
+    width: "40%"
+  notice-success-check:
+    textColor: "{colors.signal}"
+    height: "1.25em"
+    width: "1.25em"
 ---
 
 # Design System: TrainFyre
@@ -196,7 +216,7 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Flat: hairlines and borders instead of shadows.
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, arrive, bar easing, bottom navigation hiding on scroll); all off under reduced motion.
+- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, arrive, bar easing, bottom navigation hiding on scroll, the busy sweep, the hold fill, the success check); all off under reduced motion.
 - A dark theme that follows the device, made only by redefining tokens; severity does not change.
 - Mobile first: the map folds under the headline, before the panels; bottom navigation.
 - The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.
@@ -265,7 +285,7 @@ Flat. No box-shadow exists in the stylesheets. Depth is made with borders and la
 
 ### Named Rules
 **The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
-**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity 0 to 1 with translateY(-4px) and scale(.98) to none, transform-origin top center, never from scale 0) of what an open section, the context-bar panel, "Más datos" or the map and line search dropdown mounts, an arrive (opacity only, same duration and easing) of content that replaces a skeleton (the statistics summary, the incidences table), the bottom navigation hiding on scroll down (translateY(100%)) and returning on scroll up, its single ink indicator sliding between sections (see The Bottom Navigation Rule), bars that ease their height when data changes, and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)); only transform, opacity and colour move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity 0 to 1 with translateY(-4px) and scale(.98) to none, transform-origin top center, never from scale 0) of what an open section, the context-bar panel, "Más datos" or the map and line search dropdown mounts, an arrive (opacity only, same duration and easing) of content that replaces a skeleton (the statistics summary, the incidences table), the bottom navigation hiding on scroll down (translateY(100%)) and returning on scroll up, its single ink indicator sliding between sections (see The Bottom Navigation Rule), bars that ease their height when data changes, the busy sweep of a button waiting for its request (see The Busy Sweep Rule), the fill and run-out thread of the Hold Button (see The Hold To Confirm Rule), the check drawn once beside a notice that confirms a completed action (see The Success Mark Rule), and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)), except the hold fill (1.2s linear, so the time left reads honestly), the armed run-out (4s linear) and the busy sweep (1100ms --ease-out, repeating), whose timing is their meaning, and the success check (420ms --ease-out after an 80ms delay, once); only transform, opacity, colour and the stroke of the success check move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
 **The Fine Pointer Hover Rule.** Every :hover rule lives inside @media (hover: hover) and (pointer: fine), so a touch screen never keeps a stuck hover; :focus-visible and :active rules stay outside it. Hover only refines: nothing is reachable or readable only on hover.
 
 ## Shapes
@@ -284,10 +304,16 @@ A bold Overpass 800 code in a 3px white-bordered block (8px radius in pickers, 1
 Pill with a 2px border, 13px bold text, filled in the severity colours; low keeps an ink border for contrast.
 
 ### Buttons
-44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px.
+44px high, 10px radius, 2px border, 700 weight. Primary is signal blue with white text, darker on hover (120ms). Secondary is white with an ink border. Danger is white with a red border and text, pale red on hover. A compact variant is 40px. While a button waits for its request it is disabled and aria-busy, reads "Procesando…" and carries the busy sweep (below).
 **The Balanced Label Rule.** Button labels use text-wrap: balance so a label never leaves one word alone on a line, and full-screen and scrollable-panel heights (the Context Bar panel, the admin side panel, the diagram) use svh, never vh or dvh, so a phone's browser bars do not cut the page and a panel does not jump when the bar folds.
 
 **The Progress Bar Rule.** A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role="progressbar" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): "6 de 12 caracteres como mínimo." while short, "Ya cumple el mínimo de 12 caracteres." when reached; the live feedback comes before and instead of scolding.
+
+**The Busy Sweep Rule.** A button that has sent a request and waits for it (the submit of every Form, an Action, the Hold Button, the danger button of the typed-name ConfirmDialog) is disabled, carries aria-busy="true", says "Procesando…" instead of its label and shows a sweep: a 3px bar of the button's own text colour (currentColor, so white on signal, ink on secondary, red on danger; never orange, never a severity signal of its own), 40% of the width, crossing the bottom edge from left to right (translateX -100% to 260%) every 1100ms with --ease-out, clipped by the button. It appears only for the request's lifetime and only on the button that started it; the words carry the state and the sweep only shows that something is moving. It is not the Progress Bar, which measures a known amount toward a goal with a value and words, nor the skeleton pulse, which stands in for content not yet loaded; the sweep has no value and no goal. Under prefers-reduced-motion it stands still as a 3px bar at the left of the bottom edge, and "Procesando…" says the rest.
+
+### Hold Button
+The danger button for every irreversible deletion of a single item, replacing the native confirm everywhere: the account (under the card's written cost), the profile photo, an alert on its card and, for an admin, an incidence in the verdict hero. The label sits under a white-on-red copy of itself (aria-hidden, pointer-events none) that is clipped to nothing (clip-path inset(0 100% 0 0)) and uncovered to full width while the pointer is held; the small hint sits under the button (--muted, or the host's --hold-hint on a coloured panel), followed by a visually hidden polite status and the error notice. Pressed once it arms: pale red ground, the label "Pulsa otra vez para confirmar" and a 4px red thread along the bottom edge that shrinks toward the left (scaleX 1 to 0, transform-origin left) over 4s.
+**The Hold To Confirm Rule.** Every irreversible deletion of a single thing is confirmed on the Hold Button, and no native confirm remains in the app: the account ("Eliminar mi cuenta", under its cost in words: "Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer."), the profile photo ("Eliminar foto"), one alert ("Eliminar" on its card) and, for an admin, an incidence ("Eliminar" beside "Editar" in the verdict hero). It is the danger button (44px, 2px --sev-high border, --sev-high text on the surface) with the action as its label and a --text-sm hint under it, tied by aria-describedby: "Mantén pulsado, o pulsa dos veces seguidas, para confirmar." The hint is --muted through var(--hold-hint, var(--muted)); a host on a coloured panel sets --hold-hint to its own foreground (the incidence verdict hero sets it to --panel-fg on its actions) so the hint keeps AA on the severity panel. Two ways, either one enough. Holding: while the pointer is down a copy of the label in white on --sev-high is uncovered from left to right (clip-path, 1.2s linear, so the text reads on both sides of the edge), and when it is full the action runs; releasing early drains the fill over --duration-base with --ease-out and nothing happens, and a release after 250ms never counts as a press. Pressing twice: the first press (a short tap, Enter or Space) arms it, the label becomes "Pulsa otra vez para confirmar", the button takes --error-bg and a 4px --sev-high thread along its bottom edge shrinks over 4s; a second press within those 4s confirms, otherwise it disarms by itself. The armed state is announced through a polite role="status" ("Pulsa otra vez para confirmar."), the fill copy is aria-hidden, only the primary pointer button starts a hold, and once running it is disabled and aria-busy with "Procesando…" (see The Busy Sweep Rule); a failure is an error notice under it. Under prefers-reduced-motion there is no hold: the hint says "Pulsa dos veces seguidas para confirmar." and the run-out thread stands still while the 4s window still applies. It differs from the typed-name alertdialog (see The Typed Name Rule): holding guards the deletion of a single item or of one's own account; typing the name guards a deletion that takes other records with it.
 
 ### Card
 White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (red border and heading) variants.
@@ -295,6 +321,9 @@ White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and
 ### Notice
 Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border. Used outside cards only. Inside a card a message is a note: muted slate, small text, no box (for example the account alert form's "Horas de tu zona horaria (zone). La franja no puede cruzar la medianoche." under the time fields).
 **The Note Is Not A Box Rule.** A notice inside a card is a note, not a box.
+
+A success notice sets the check and the text in a row (flex, 8px gap, top-aligned, the check nudged 0.1em down onto the first line); the error notice is role="alert", the others role="status".
+**The Success Mark Rule.** A notice that confirms a completed action (a create, a save or a delete that succeeded: "Línea creada.", "Datos de la cuenta actualizados.", "Cuenta eliminada.") carries a check drawn beside its text: an inline SVG (16-unit viewBox, 1.25em square, a 2.25 --signal stroke with round caps and joins, no fill), aria-hidden and not focusable, traced once by stroke-dashoffset (pathLength 1) over 420ms with --ease-out after an 80ms delay. Pages raise it with notifySuccess(); notify() and the session notices ("Has cerrado la sesión.", "Tu sesión ha caducado. Vuelve a iniciar sesión.", "La alerta no tiene cambios.") stay plain, because nothing was completed. An error never carries it: when error and success meet, the error wins. The app notice is keyed by its text, so each new notice mounts and draws again. The words carry the message and role="status" announces them; the check only confirms. It is signal blue, never orange, green or a severity colour, and it is not a severity mark. Under prefers-reduced-motion it shows already drawn.
 
 **The Plain Retry Rule.** A load error is one error notice with a "Volver a cargar" button; with no connection it says "Sin conexión a internet…", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS ("No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.", "Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.").
 
@@ -419,7 +448,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** drop map plates that would overlap or hide under a floating panel, by priority, and say that zooming shows more.
 - **Do** mark the current tab as a solid ink block that merges with the header rule.
 - **Do** write messages inside cards as muted small notes; keep the bordered notice for outside cards.
-- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only authored brand motion; besides it, motion is only the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s, shown only after 200ms) and the functional micro-interactions of The Functional Motion Rule; honour prefers-reduced-motion for all of it.
+- **Do** run the diagram draw-in (650ms, staggered 45ms per lane) and the mark pop (320ms after 900ms) once as the only authored brand motion; besides it, motion is only the soft loading pulse of skeletons (opacity 1.0 to 0.6, 1.2s, shown only after 200ms), the busy sweep of a waiting button, the success check of a completed action and the functional micro-interactions of The Functional Motion Rule; honour prefers-reduced-motion for all of it.
 - **Do** load each part of a screen on its own and give it a skeleton with the shape of its final content (flat tinted grey, final radii, no shadow); never claim a state that is not known yet: the diagram draws in neutral grey until the incidences arrive.
 - **Do** say in rider terms what a deletion costs, and never state a consequence the system does not guarantee.
 - **Do** keep the line editor's plate preview at the top and its save buttons at the bottom of the panel, always in view; offer "Crear y añadir otra" that keeps type and colours, and ask before discarding typed changes.
@@ -435,6 +464,9 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** keep one sliding indicator in the bottom navigation, drawn as its own ink block, and keep the bar visible whenever it has focus.
 - **Do** enter content from opacity 0 with a 4px drop and scale(.98) from the top centre, or with a plain fade where it replaces a skeleton.
 - **Do** show progress toward a goal with the Progress Bar: the fill grows and changes to the brand blue on reaching it, while the words beside it say the same.
+- **Do** put every irreversible deletion of a single item (the account, the photo, an alert, an incidence) on the Hold Button (hold 1.2s or press twice within 4s), with the hint under it and the cost written above it when the deletion takes more than the item; keep the typed-name dialog for deletions that take other data with it.
+- **Do** mark a button waiting for its request with aria-busy, "Procesando…" and the 3px busy sweep in its own text colour, disabled until the request ends.
+- **Do** confirm a completed create, save or delete with notifySuccess(), so its notice draws the signal-blue check once; keep notify() for notices where nothing was completed.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
@@ -467,3 +499,6 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** animate an entrance from scale 0.
 - **Don't** leave :hover outside @media (hover: hover) and (pointer: fine).
 - **Don't** draw a progress bar in severity colours, or show progress with no words beside it.
+- **Don't** confirm a destructive action with the browser's native confirm, or make holding the only way to confirm: pressing twice always works, also by keyboard and with reduced motion.
+- **Don't** give the busy sweep a value, a goal or a colour of its own, or leave a waiting button enabled or without "Procesando…".
+- **Don't** put the success check on an error or an informational notice, colour it orange, green or a severity hue, or loop it.

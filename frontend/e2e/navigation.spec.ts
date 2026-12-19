@@ -71,3 +71,46 @@ test('sin el resaltado del navegador, los controles sin botón propio responden 
     await page.mouse.up()
     expect(await background()).toBe(resting)
 })
+
+/** Abre «Filtros» y apunta la altura del desplegable en cada fotograma hasta que deja de cambiar. */
+async function openFilters(page: import('@playwright/test').Page) {
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
+    await page.goto('/incidencias')
+
+    const details = page.locator('details', { has: page.getByText('Filtros', { exact: true }) })
+    const closed = (await details.boundingBox())!.height
+    const heights = details.evaluate(element => new Promise<number[]>(resolve => {
+        const seen: number[] = []
+        const sample = () => {
+            seen.push(element.getBoundingClientRect().height)
+            if (seen.length > 40) resolve(seen)
+            else requestAnimationFrame(sample)
+        }
+
+        requestAnimationFrame(sample)
+    }))
+
+    await page.getByText('Filtros', { exact: true }).click()
+
+    return { closed, heights: await heights }
+}
+
+test('un desplegable crece hasta su altura en lugar de aparecer de golpe', async ({ page }) => {
+    const { closed, heights } = await openFilters(page)
+    const open = heights.at(-1)!
+
+    expect(open).toBeGreaterThan(closed + 100)
+    // Hay fotogramas a medio camino.
+    expect(heights.some(height => height > closed + 10 && height < open - 10)).toBe(true)
+})
+
+test.describe('con movimiento reducido', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('el desplegable se abre de golpe', async ({ page }) => {
+        const { closed, heights } = await openFilters(page)
+        const open = heights.at(-1)!
+
+        expect(heights.filter(height => height > closed + 10 && height < open - 10)).toEqual([])
+    })
+})

@@ -57,6 +57,24 @@ main:focus { outline: none; }
 
 .reveal { transform-origin: top center; animation: reveal var(--duration-base) var(--ease-out); }
 
+/*
+ * Lo que se pliega y despliega (filtros, líneas tranquilas, valores de una gráfica) crece y encoge en lugar de
+ * aparecer de golpe: se ve de dónde sale. CSS nativo; donde el navegador no lo sabe hacer, se abre como siempre, y
+ * con movimiento reducido no hay transición. El margen de recorte deja ver los anillos de foco del borde.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    :root { interpolate-size: allow-keywords; }
+
+    details::details-content {
+        block-size: 0;
+        overflow-y: clip;
+        overflow-clip-margin: var(--space-1);
+        transition: block-size var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete;
+    }
+
+    details[open]::details-content { block-size: auto; }
+}
+
 /* Lo que llega donde antes había un esqueleto: aparece con un fundido en lugar de saltar. */
 @keyframes arrive {
     from { opacity: 0; }

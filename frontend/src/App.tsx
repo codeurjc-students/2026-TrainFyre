@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
 import { checkSession, notify } from './api'
+import { CloseIcon } from './components/CloseIcon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Notice } from './components/Notice'
 import { SiteFooter } from './components/SiteFooter'
@@ -57,7 +58,7 @@ export default function App() {
                 {notice && (
                     <div key={notice} className={styles.notice}>
                         <Notice success={success}>{notice}</Notice>
-                        <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}>×</button>
+                        <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}><CloseIcon /></button>
                     </div>
                 )}
                 <ErrorBoundary key={`${path}:${session?.id ?? 'guest'}`}>

@@ -1,4 +1,5 @@
 import { plateColors, routeName } from '../model'
+import { CloseIcon } from './CloseIcon'
 import { Button } from './ui/Button'
 import styles from './LineChoice.module.css'
 
@@ -69,7 +70,7 @@ export function LineTags({ lines, onRemove }: LineTagsProps) {
                         aria-label={`Quitar la línea ${line.shortName}`}
                         onClick={() => onRemove(line)}
                     >
-                        <span aria-hidden="true">×</span>
+                        <CloseIcon />
                     </button>
                 </li>
             ))}

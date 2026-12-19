@@ -8,7 +8,8 @@ const PATHS = {
     left: 'M12.5 4.5 7 10l5.5 5.5',
     right: 'M7.5 4.5 13 10l-5.5 5.5',
     up: 'M4.5 12.5 10 7l5.5 5.5',
-    down: 'M4.5 7.5 10 13l5.5-5.5',
+    // Hacia abajo, medio punto más arriba que el centro geométrico, como hacia arriba: las dos miden lo mismo al ojo.
+    down: 'M4.5 7 10 12.5l5.5-5.5',
 } as const
 
 /** Una flecha dibujada, del mismo trazo y grosor en toda la página; es decorativa: el botón que la lleva ya se nombra. */

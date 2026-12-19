@@ -25,8 +25,8 @@
     background: none;
     border: 0;
     color: var(--muted);
-    font-size: var(--text-xl);
-    line-height: var(--leading-none);
+    display: inline-grid;
+    place-items: center;
 }
 
 @media (max-width: 720px) {

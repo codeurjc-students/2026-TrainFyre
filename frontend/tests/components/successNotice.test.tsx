@@ -49,10 +49,11 @@ describe('aviso de acción completada', () => {
 
         act(() => notifySuccess('Incidencia creada.'))
         expect(screen.getByText('Incidencia creada.')).toBeInTheDocument()
-        expect(check(screen.getByRole('main'))).not.toBeNull()
+        // La marca de éxito es el trazo que se dibuja (pathLength 1); el aspa de cerrar no cuenta.
+        expect(container.querySelector('main svg path[pathLength="1"]')).not.toBeNull()
 
         act(() => notify('Tu sesión ha caducado. Vuelve a iniciar sesión.'))
         expect(screen.getByText(/Tu sesión ha caducado/)).toBeInTheDocument()
-        expect(container.querySelector('main svg')).toBeNull()
+        expect(container.querySelector('main svg path[pathLength="1"]')).toBeNull()
     })
 })

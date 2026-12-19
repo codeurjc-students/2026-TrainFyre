@@ -66,8 +66,6 @@
     border: 0;
     border-left: 2px solid var(--ink);
     color: var(--ink);
-    font-size: var(--text-lg);
-    line-height: var(--leading-none);
 }
 
 @media (hover: hover) and (pointer: fine) {

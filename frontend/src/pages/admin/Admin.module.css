@@ -2,10 +2,13 @@
 .subnav {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
+    gap: var(--space-1) 0;
     margin-bottom: var(--space-4);
     border-bottom: 3px solid var(--ink);
 }
+
+/* Como en el encabezado: el hueco entre pestañas es del enlace de su derecha, así el resaltado no parpadea. */
+.subnav a + a { border-left: var(--space-1) solid transparent; background-clip: padding-box; }
 
 .subnav a {
     display: inline-flex;

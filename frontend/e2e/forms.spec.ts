@@ -62,3 +62,19 @@ test('el inicio de sesión no lleva barra: ahí no se elige contraseña', async 
 
     await expect(page.getByRole('progressbar')).toHaveCount(0)
 })
+
+test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempre cae en uno', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/acceso')
+
+    const nav = page.getByRole('navigation', { name: /principal/i })
+    const first = await nav.getByRole('link', { name: 'Mi red' }).boundingBox()
+    const second = await nav.getByRole('link', { name: 'Incidencias' }).boundingBox()
+
+    // Justo a la izquierda del texto del segundo enlace, donde antes había un hueco de 4 px.
+    const gapX = (first!.x + first!.width + second!.x) / 2
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a')?.textContent, [gapX, first!.y + first!.height / 2])
+
+    expect(hit).toBeTruthy()
+    expect(second!.x - (first!.x + first!.width)).toBeLessThan(1)
+})

@@ -54,6 +54,15 @@
 }
 .nav a[aria-current="page"] { color: var(--surface); background: var(--ink); }
 
+/*
+ * Sin huecos muertos entre enlaces: cada hueco es un borde transparente del enlace de su derecha. Recibe el
+ * puntero (el resaltado no parpadea al ir de uno a otro), pero el fondo no lo pinta y la separación se sigue viendo.
+ */
+@media (min-width: 721px) {
+    .nav { gap: 0; }
+    .nav a + a { border-left: var(--space-1) solid transparent; background-clip: padding-box; }
+}
+
 /* El anillo va por dentro para que el bloque macizo no lo recorte y se vea sobre el fondo oscuro. */
 .nav a:focus-visible { outline-offset: -6px; }
 .nav a[aria-current="page"]:focus-visible { outline-color: var(--surface); }

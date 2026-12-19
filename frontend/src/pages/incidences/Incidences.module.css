@@ -141,9 +141,11 @@
 
     display: grid;
     grid-template-columns: auto 1fr;
+    /* La marca cuelga a la izquierda y todo lo demás (título, líneas, acciones) comparte un solo eje. */
     grid-template-areas:
         "mark text"
-        "lines lines";
+        ". lines"
+        ". actions";
     align-items: start;
     gap: var(--space-3) var(--space-4);
     padding: var(--space-5);
@@ -159,7 +161,8 @@
 .verdictText h1 { margin: var(--space-1) 0; font-size: var(--text-3xl); }
 .severity { font-weight: 800; }
 .until { margin: 0; font-size: var(--text-lg); font-weight: 800; }
-.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-3); --hold-hint: var(--panel-fg); }
+/* Cada botón con su altura: «Editar» no se estira hasta la del aviso de mantener pulsado. */
+.actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); --hold-hint: var(--panel-fg); }
 .lines { grid-area: lines; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .tone-INFORMATIONAL { --panel-bg: var(--sev-informational-bg); --panel-fg: var(--sev-informational-fg); }
@@ -180,8 +183,9 @@
 }
 .facts {
     display: grid;
-    grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr);
-    gap: var(--space-3) var(--space-4);
+    /* La etiqueta mide lo que su texto más largo: el valor queda cerca y se lee como pareja, no al otro lado. */
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-3) var(--space-5);
     margin: var(--space-5) 0 0;
     font-size: var(--text-sm);
 }

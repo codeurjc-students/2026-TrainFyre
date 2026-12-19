@@ -270,6 +270,17 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
 
     await expect(page.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeVisible()
     expect(calls).toContain(`POST ${API_PATH}/incidences`)
+
+    // En el veredicto, título, líneas y acciones comparten eje (la marca cuelga a la izquierda) y «Editar» no se
+    // estira hasta la altura del aviso de mantener pulsado.
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const line = await page.getByText('Línea C4').boundingBox()
+    const edit = await page.getByRole('link', { name: 'Editar' }).boundingBox()
+    const remove = await page.getByRole('button', { name: 'Eliminar' }).boundingBox()
+
+    expect(Math.abs(line!.x - title!.x)).toBeLessThan(2)
+    expect(Math.abs(edit!.x - title!.x)).toBeLessThan(2)
+    expect(Math.abs(edit!.height - remove!.height)).toBeLessThan(6)
 })
 
 test('muestra y recupera un error de carga de incidencias', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, routeName, severityLabels, timeLabel } from '../../model'
+import { displayName, endLabel, routeName, severityLabels } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import styles from './LinePanel.module.css'
@@ -68,7 +68,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
             <div className={styles.body}>
                 <Verdict status={status} hidden={compact && !incidence} />
                 <p className={styles.route}>{routeName(line.longName)}</p>
-                {until && !instant && <p className={styles.until}>Hasta las {timeLabel(until)}</p>}
+                {until && !instant && <p className={styles.until}>{endLabel(until)}</p>}
             </div>
 
             <SeverityMark kind={tone} size={compact ? 28 : 36} />

@@ -41,7 +41,7 @@ describe('IncidencePanel', () => {
 
         expect(within(panel).getByRole('heading', { name: /Alta\. Manifestación/ })).toBeInTheDocument()
         expect(within(panel).getByText('2 líneas afectadas')).toBeInTheDocument()
-        expect(within(panel).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(panel).getByText(/^Hasta /)).toBeInTheDocument()
         expect(within(panel).getByRole('list', { name: 'Líneas afectadas' })).toHaveTextContent('L1L2')
         expect(within(panel).getByRole('link', { name: /Ver incidencia/ })).toHaveAttribute('href', `/incidencias/${incidence.id}`)
         expect(panel).toHaveAttribute('data-lines', '1 2')
@@ -52,7 +52,7 @@ describe('IncidencePanel', () => {
         render(<IncidencePanel group={group([line(1)], 'PT0S')} selected />)
 
         expect(screen.getByText('Norte - Sur')).toBeInTheDocument()
-        expect(screen.queryByText(/Hasta las/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
         expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
     })
 

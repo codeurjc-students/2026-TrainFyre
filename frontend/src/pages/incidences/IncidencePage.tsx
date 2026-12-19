@@ -17,9 +17,8 @@ import {
     describeNetwork,
     displayDate,
     durationLabel,
-    incidenceEnd,
     severityLabels,
-    timeLabel,
+    timingLabel,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
@@ -59,7 +58,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                         <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
                         {item.description.name}
                     </h1>
-                    {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
+                    {!instant && <p className={styles.until}>{timingLabel(item)}</p>}
                 </div>
                 <div className={styles.lines}>
                     {network.lines.map(({ externalId, label, line }) => (

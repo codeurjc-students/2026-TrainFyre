@@ -158,14 +158,14 @@ describe('pantalla de estado de la red', () => {
         expect(within(l6).getByText(/Moderada\./)).toBeInTheDocument()
         expect(within(l6).getByRole('heading', { name: /Aviso 01/ })).toBeInTheDocument()
         expect(within(l6).getByRole('list', { name: 'Líneas afectadas' })).toHaveTextContent('L6')
-        expect(within(l6).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(l6).getByText(/^Hasta /)).toBeInTheDocument()
         expect(within(l6).getByRole('link', { name: /Ver incidencia/ }))
             .toHaveAttribute('href', `/incidencias/${delay.id}`)
 
         const l3 = screen.getByRole('article', { name: 'Informativa. Aviso 02. Línea L3' })
 
         expect(within(l3).getByText(/Informativa\./)).toBeInTheDocument()
-        expect(within(l3).queryByText(/hasta las/)).not.toBeInTheDocument()
+        expect(within(l3).queryByText(/^Hasta /)).not.toBeInTheDocument()
         expect(within(screen.getByRole('article', { name: 'Línea L1' })).getByText('Sin incidencias')).toBeInTheDocument()
     })
 
@@ -689,14 +689,14 @@ describe('veredicto del detalle', () => {
         const panel = screen.getByRole('region', { name: 'Veredicto' })
 
         expect(within(panel).getByRole('heading', { name: /Moderada. Aviso 01/ })).toBeInTheDocument()
-        expect(within(panel).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(panel).getByText(/^Hasta /)).toBeInTheDocument()
         expect(within(panel).getByText('L6')).toBeInTheDocument()
     })
 
     it('no promete hora de fin en un aviso instantáneo y oculta el identificador a quien no administra', async () => {
         await detail(notice)
 
-        expect(screen.queryByText(/Hasta las/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
         expect(screen.queryByText(/Identificador/)).not.toBeInTheDocument()
     })
 })

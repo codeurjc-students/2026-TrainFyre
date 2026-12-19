@@ -222,3 +222,25 @@ export function timeLabel(value: Date | string): string {
 
     return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 }
+
+function startOfDay(date: Date, offsetDays = 0): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime()
+}
+
+/** El día de una fecha en palabras respecto a ahora: «hoy», «mañana», «ayer» o «el 24 dic». */
+export function dayPhrase(date: Date, now = new Date()): string {
+    const day = startOfDay(date)
+
+    if (day === startOfDay(now)) return 'hoy'
+    if (day === startOfDay(now, 1)) return 'mañana'
+    if (day === startOfDay(now, -1)) return 'ayer'
+
+    return `el ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}`
+}
+
+/** Hasta cuándo dura algo que está en marcha, con el día siempre que no sea hoy: «Hasta mañana a las 08:45». */
+export function endLabel(end: Date, now = new Date()): string {
+    const day = dayPhrase(end, now)
+
+    return day === 'hoy' ? `Hasta las ${timeLabel(end)}` : `Hasta ${day} a las ${timeLabel(end)}`
+}

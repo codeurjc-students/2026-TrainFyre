@@ -42,17 +42,17 @@ export function AvatarSection({ id }: AvatarSectionProps) {
 
             <Notice error>{error}</Notice>
 
-            <Form label="Subir foto" onSubmit={upload}>
+            {/* Subir y eliminar en la misma fila, cada una en un extremo: la acción que borra queda lejos de la principal. */}
+            <Form
+                label="Subir foto"
+                onSubmit={upload}
+                actionsClassName={styles.avatarActions}
+                secondary={url ? <HoldButton onConfirm={remove}>Eliminar foto</HoldButton> : undefined}
+            >
                 <Field label="Imagen" hint={`PNG, JPEG o WebP. Máximo ${AVATAR_MAX_MB} MB.`}>
                     <input name="file" type="file" accept={ACCEPTED_TYPES} />
                 </Field>
             </Form>
-
-            {url && (
-                <HoldButton onConfirm={remove}>
-                    Eliminar foto
-                </HoldButton>
-            )}
         </Card>
     )
 }

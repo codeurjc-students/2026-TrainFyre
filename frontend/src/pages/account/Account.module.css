@@ -39,3 +39,16 @@
 
 .days { margin: var(--space-3) 0 var(--space-4); }
 
+
+/*
+ * Foto de perfil: subir a la izquierda y eliminar a la derecha, en la misma fila también en el móvil. El aviso de
+ * mantener pulsado se ajusta al hueco que queda bajo «Eliminar foto», alineado con él, en lugar de empujarlo abajo.
+ */
+.avatarActions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3) var(--space-5);
+}
+
+.avatarActions > :last-child:not(:first-child) { justify-self: end; justify-items: end; text-align: end; }

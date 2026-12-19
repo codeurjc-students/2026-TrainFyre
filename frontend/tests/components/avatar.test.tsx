@@ -130,6 +130,9 @@ describe('AvatarSection', () => {
         const button = await screen.findByRole('button', { name: 'Eliminar foto' })
 
         expect(screen.getByText('Foto de perfil actual.')).toBeInTheDocument()
+        // Va en la fila de acciones del formulario, junto a «Subir foto», pero sin enviarlo.
+        expect(screen.getByRole('button', { name: 'Subir foto' }).parentElement).toContainElement(button)
+        expect(button).toHaveAttribute('type', 'button')
 
         await user.click(button)
         expect(remove).not.toHaveBeenCalled()

@@ -588,7 +588,7 @@
       },
       {
         "name": "The Code Is Overpass Rule",
-        "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face.",
+        "body": "Line codes, plates and the wordmark are always Overpass 800, never the text face. A line plate never shrinks or wraps (flex: none, white-space: nowrap), so a code such as SE766 is never cut beside a long route name; the route name wraps instead.",
         "section": "typography"
       },
       {
@@ -903,12 +903,12 @@
       },
       {
         "name": "The Rider Words Rule",
-        "body": "Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as \"Tipo de cuenta: Usuario\" or \"Administrador\" (\"Sin datos\" when it is unknown); the account identifier (\"Identificador\") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge \"En pruebas\"; and a limit is said as what the rider can or cannot do (\"El tipo de cuenta no se puede cambiar desde aquí.\", \"Todavía no enviamos correos ni avisos al móvil\"). Administration copy uses the same plain words (\"Las cuentas nuevas se crean como usuario, sin permisos de administración.\").",
+        "body": "Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as \"Tipo de cuenta: Usuario\" or \"Administrador\" (\"Sin datos\" when it is unknown); the account identifier (\"Identificador\") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge \"En pruebas\"; and a limit is said as what the rider can or cannot do (\"El tipo de cuenta no se puede cambiar desde aquí.\", \"Todavía no enviamos correos ni avisos al móvil\"). Administration copy uses the same plain words (\"Las cuentas nuevas se crean como usuario, sin permisos de administración.\"). The footer says \"Versión de prueba\", never \"Versión MVP\". Operators never type a technical format either: the incidence editor asks for a duration in hours and minutes, never an ISO 8601 text.",
         "section": "components"
       },
       {
         "name": "The Hours And Minutes Rule",
-        "body": "The alert time fields (\"Desde las\", \"Hasta las\") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again.",
+        "body": "The alert time fields (\"Desde las\", \"Hasta las\") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again. The incidence editor follows it too: its date and time show to the minute (seconds only when the saved value has them), and its duration is two number fields, \"Duración: horas\" (0 or more) and \"Duración: minutos\" (0 to 59, hint \"De 0 a 59.\"), never an ISO 8601 text; the app builds the stored PT…H…M value (durationFromParts, durationParts) and keeps the saved value when the parts are unchanged.",
         "section": "components"
       },
       {
@@ -956,7 +956,8 @@
       "Do give a control nested inside another control --radius-nested (outer radius minus border and padding, never below half the outer).",
       "Do mark the row being edited whole, with an ink outline and the words \"En edición\".",
       "Do give an invite a title that says what is gained, one sentence and one primary action, and place it after the content it must never block.",
-      "Do write the account type and every limit in the rider's words, and show seconds in a time field only when the saved value has them."
+      "Do write the account type and every limit in the rider's words, and show seconds in a time field only when the saved value has them.",
+      "Do keep --space-4 under a standalone checkbox in a form (form > fieldset > .check), as under a field, so it is never glued to the next label."
     ],
     "donts": [
       "Don't use shadows.",

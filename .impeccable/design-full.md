@@ -290,7 +290,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale. 
 - **Label** (700, 0.9375rem): buttons, field labels, hints at 400. Badges use 0.8125rem 700.
 
 ### Named Rules
-**The Code Is Overpass Rule.** Line codes, plates and the wordmark are always Overpass 800, never the text face.
+**The Code Is Overpass Rule.** Line codes, plates and the wordmark are always Overpass 800, never the text face. A line plate never shrinks or wraps (flex: none, white-space: nowrap), so a code such as SE766 is never cut beside a long route name; the route name wraps instead.
 
 ## Layout
 
@@ -346,7 +346,7 @@ A success notice sets the check and the text in a row (flex, 8px gap, top-aligne
 
 **The Plain Retry Rule.** A load error is one error notice with a "Volver a cargar" button; with no connection it says "Sin conexión a internet…", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS ("No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.", "Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.").
 
-**The Rider Words Rule.** Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as "Tipo de cuenta: Usuario" or "Administrador" ("Sin datos" when it is unknown); the account identifier ("Identificador") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge "En pruebas"; and a limit is said as what the rider can or cannot do ("El tipo de cuenta no se puede cambiar desde aquí.", "Todavía no enviamos correos ni avisos al móvil"). Administration copy uses the same plain words ("Las cuentas nuevas se crean como usuario, sin permisos de administración.").
+**The Rider Words Rule.** Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as "Tipo de cuenta: Usuario" or "Administrador" ("Sin datos" when it is unknown); the account identifier ("Identificador") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge "En pruebas"; and a limit is said as what the rider can or cannot do ("El tipo de cuenta no se puede cambiar desde aquí.", "Todavía no enviamos correos ni avisos al móvil"). Administration copy uses the same plain words ("Las cuentas nuevas se crean como usuario, sin permisos de administración."). The footer says "Versión de prueba", never "Versión MVP". Operators never type a technical format either: the incidence editor asks for a duration in hours and minutes, never an ISO 8601 text.
 
 **The Freshness Rule.** Live-data screens say how old what they show is, under the heading, as one muted small line (--muted, --text-sm 0.9375rem, tabular numerals): "Datos de las 17:59 (hace 3 min)". It ages by itself every minute (ahora mismo, hace N min, hace N h, hace N d) and adds " · Actualizando…" while a new version is requested. Pressing "Actualizar" never empties the list: the previous data stays visible until the first new page arrives. If the refresh fails the previous data stays and an error notice (text plus border, never colour alone) says "No se pudo actualizar. Lo que ves es de las 17:48 (hace 12 min)." with a compact "Reintentar" button, or "Sin conexión. Lo que ves es de las 17:48 (hace 12 min). Se actualizará solo al volver." when the device is offline; it retries by itself on the 'online' event.
 
@@ -358,7 +358,7 @@ The network page's invite to follow lines: a flat section with the notice look (
 
 ### Field and line picker
 Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text. A file input is muted --text-sm text with 4px padding; its ::file-selector-button is dressed as the secondary button (surface, 2px ink border, 700 --text-sm, 12px side padding, as tall as the 44px target minus the input's padding and border, quiet fill on fine-pointer hover) with --radius-nested.
-**The Hours And Minutes Rule.** The alert time fields ("Desde las", "Hasta las") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again.
+**The Hours And Minutes Rule.** The alert time fields ("Desde las", "Hasta las") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again. The incidence editor follows it too: its date and time show to the minute (seconds only when the saved value has them), and its duration is two number fields, "Duración: horas" (0 or more) and "Duración: minutos" (0 to 59, hint "De 0 a 59."), never an ISO 8601 text; the app builds the stored PT…H…M value (durationFromParts, durationParts) and keeps the saved value when the parts are unchanged.
 
 ### Field error and password field
 **The Field Error Rule.** A field that fails says why under itself, in Spanish, in bold --error-text (#b00d29 light, #ff9aab dark, 4.5:1 on the surface) with role="alert"; the control takes aria-invalid and aria-describedby pointing at the message and a 2px --error-text border, so the message and the border always go together and colour is never the only carrier. The message says what to do and gives the number needed ("Escribe al menos 12 caracteres (llevas 5)", "Rellena este campo.", "Elige una opción.", "Escribe un correo válido."). It appears when a submit is rejected, or on leaving a field the person already typed in (never on tabbing past an untouched one), and clears the moment the value is valid. The browser's own bubble is suppressed (it is missing on some phones and speaks the browser's language), and the form gives focus to the first invalid field only.
@@ -503,6 +503,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** mark the row being edited whole, with an ink outline and the words "En edición".
 - **Do** give an invite a title that says what is gained, one sentence and one primary action, and place it after the content it must never block.
 - **Do** write the account type and every limit in the rider's words, and show seconds in a time field only when the saved value has them.
+- **Do** keep --space-4 under a standalone checkbox in a form (form > fieldset > .check), as under a field, so it is never glued to the next label.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.

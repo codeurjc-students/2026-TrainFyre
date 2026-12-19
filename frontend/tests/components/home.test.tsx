@@ -207,6 +207,8 @@ describe('pantalla de estado de la red', () => {
 
         render(<Home />)
 
+        // Sin líneas seguidas, el título no promete «tus líneas»: dice lo mismo que el resumen de la red.
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
         expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()

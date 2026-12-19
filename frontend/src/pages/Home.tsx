@@ -454,7 +454,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
             <header id={HEAD_ID} className={styles.head}>
                 {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
                 <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
-                <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
+                {/* El título dice lo mismo que el resumen: «tus líneas» solo si sigues alguna de este mapa. */}
+                <h1>{signedIn && mine.length > 0 ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (
                     <p className={styles.summary}>

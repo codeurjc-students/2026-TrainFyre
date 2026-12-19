@@ -8,7 +8,7 @@ const INCIDENCE_ID = '00000000-0000-4000-8000-000000000002'
 
 const API_ORIGIN = 'https://localhost:443'
 const API_PATH = '/api/v2'
-const APP_ORIGIN = 'http://localhost:5173'
+const APP_ORIGIN = 'http://localhost:4173'
 const INCIDENCE_NAME = 'Trabajos en la vía'
 const HEADING_LOGIN = 'Inicia sesión'
 
@@ -273,7 +273,8 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
 })
 
 test('muestra y recupera un error de carga de incidencias', async ({ page }) => {
-    let attempts = 0
+    // Falla hasta que se pide volver a cargar: no depende de cuántas peticiones haga la app (en desarrollo, React las dobla).
+    let failing = true
 
     await page.route(`${API_ORIGIN}${API_PATH}/**`, async route => {
         const path = new URL(route.request().url()).pathname
@@ -287,8 +288,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
             return
         }
 
-        attempts++
-        if (attempts <= 2) {
+        if (failing) {
             await route.fulfill({
                 status: 503,
                 contentType: 'application/json',
@@ -313,6 +313,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
 
     await page.goto('/incidencias')
     await expect(page.getByRole('button', { name: 'Volver a cargar' })).toBeVisible()
+    failing = false
     await page.getByRole('button', { name: 'Volver a cargar' }).click()
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
 })

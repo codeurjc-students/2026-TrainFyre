@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const API = 'https://localhost:443/api/v2'
-const CORS = { 'Access-Control-Allow-Origin': 'http://localhost:5173' }
+const CORS = { 'Access-Control-Allow-Origin': 'http://localhost:4173' }
 
 const incidence = {
     id: '00000000-0000-4000-8000-0000000000a1',

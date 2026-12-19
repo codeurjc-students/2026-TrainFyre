@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 export const MAP_ID = '00000000-0000-4000-8000-000000000001'
 const API = 'https://localhost:443/api/v2'
-const CORS = { 'Access-Control-Allow-Origin': 'http://localhost:5173' }
+const CORS = { 'Access-Control-Allow-Origin': 'http://localhost:4173' }
 
 const LINES = [
     { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Pinar de Chamartín - Valdecarros', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },

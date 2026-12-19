@@ -67,14 +67,18 @@ test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempr
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/acceso')
 
-    const nav = page.getByRole('navigation', { name: /principal/i })
-    const first = await nav.getByRole('link', { name: 'Mi red' }).boundingBox()
-    const second = await nav.getByRole('link', { name: 'Incidencias' }).boundingBox()
+    await expect(page.getByRole('navigation', { name: /principal/i })).toBeVisible()
 
-    // Justo a la izquierda del texto del segundo enlace, donde antes había un hueco de 4 px.
-    const gapX = (first!.x + first!.width + second!.x) / 2
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a')?.textContent, [gapX, first!.y + first!.height / 2])
+    // Se mide todo de una vez, con las fuentes ya cargadas: entre dos medidas la cabecera podría moverse.
+    const { gap, hit } = await page.evaluate(async () => {
+        await document.fonts.ready
+        const [first, second] = [...document.querySelectorAll('nav[aria-label="Navegación principal"] a')].map(link => link.getBoundingClientRect())
+        const x = (first.right + second.left) / 2
 
+        return { gap: second.left - first.right, hit: document.elementFromPoint(x, first.top + first.height / 2)?.closest('a')?.textContent }
+    })
+
+    // Justo entre los dos enlaces, donde antes había un hueco de 4 px, el puntero cae en un enlace.
     expect(hit).toBeTruthy()
-    expect(second!.x - (first!.x + first!.width)).toBeLessThan(1)
+    expect(gap).toBeLessThan(1)
 })

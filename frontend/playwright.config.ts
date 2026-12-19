@@ -3,6 +3,14 @@ import {
   devices,
 } from '@playwright/test'
 
+/*
+ * Los e2e prueban la versión compilada (vite build + vite preview) en un puerto propio: sin compilación bajo demanda,
+ * que hacía fallar pruebas al azar con la máquina cargada, con la CSP real y sin reutilizar por error un servidor de
+ * desarrollo abierto con código de otra rama.
+ */
+const PORT = 4173
+const BASE_URL = `http://localhost:${PORT}`
+
 export default defineConfig({
   testDir: './e2e',
 
@@ -15,7 +23,7 @@ export default defineConfig({
   reporter: 'list',
 
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: BASE_URL,
     trace: 'retain-on-failure',
   },
 
@@ -29,9 +37,9 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
+    url: BASE_URL,
+    reuseExistingServer: false,
+    timeout: 180_000,
   },
 })

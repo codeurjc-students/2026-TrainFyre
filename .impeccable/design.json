@@ -828,7 +828,7 @@
       },
       {
         "name": "The Plain Retry Rule",
-        "body": "A load error is one error notice with a \"Volver a cargar\" button; with no connection it says \"Sin conexión a internet…\", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS (\"No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.\", \"Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.\").",
+        "body": "A load error is one error notice with a \"Volver a cargar\" button; with no connection it says \"Sin conexión a internet…\", retries by itself when the connection returns and keeps the button. Error copy from the API layer is plain Spanish for riders and never names the backend, API, HTTPS or CORS (\"No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.\", \"Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.\"). Never offer a retry that cannot help: when the server answered 404 and nothing older is shown, useResource flags it as missing and Retry swaps \"Volver a cargar\" for a way back (a ButtonLink to a back {to, label}): a missing incidence offers \"Volver a incidencias\", another user's account opened by an admin \"Volver a usuarios\"; one's own account keeps the retry.",
         "section": "components"
       },
       {
@@ -913,7 +913,7 @@
       },
       {
         "name": "The Day Beside The Time Rule",
-        "body": "A time never stands alone when its day is not today. A running incidence ends \"Hasta las 12:30\" only when the end is today, otherwise \"Hasta mañana a las 08:45\" or \"Hasta el 27 dic a las 08:45\" (endLabel over dayPhrase: \"hoy\", \"mañana\", \"ayer\", or \"el\" with the day and the short month without its full stop), on the line panel and the incidence panel alike. The incidence detail says when an incidence that has not started begins (\"Empieza el 24 dic a las 20:30\") and when a finished one ended (\"Terminó ayer a las 08:00\") through timingLabel, which reads as endLabel while it runs. An instant incidence shows no end.",
+        "body": "A time never stands alone when its day is not today. A running incidence ends \"Hasta las 12:30\" only when the end is today, otherwise \"Hasta mañana a las 08:45\" or \"Hasta el 27 dic a las 08:45\" (endLabel over dayPhrase: \"hoy\", \"mañana\", \"ayer\", or \"el\" with the day and the short month without its full stop), on the line panel and the incidence panel alike. The incidence detail says when an incidence that has not started begins (\"Empieza el 24 dic a las 20:30\") and when a finished one ended (\"Terminó ayer a las 08:00\") through timingLabel, which reads as endLabel while it runs. An instant incidence shows no end. A full date is written one way across the app: displayDate gives the day, the short month and the year, then the time with two-digit hours as the panels write it (timeLabel), \"19 dic 2026, 00:05\", never \"0:05\"; in the incidences table that date cell never wraps (white-space: nowrap).",
         "section": "components"
       },
       {

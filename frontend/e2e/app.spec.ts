@@ -741,6 +741,30 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
 
     await expect(confirm).toBeDisabled()
     await page.getByRole('alertdialog').getByRole('textbox').fill('Metro renombrado')
+
+    // El rojo de lo destructivo se aclara en oscuro: el botón de borrar, ya activo, sigue en AA (4,5:1).
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const dangerContrast = () => confirm.evaluate(button => {
+        const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+        const luminance = (color: string) => {
+            const [r, g, b] = channels(color).map(value => {
+                const v = value / 255
+
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+            })
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const style = getComputedStyle(button)
+        const [light, dark] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a)
+
+        return (light + 0.05) / (dark + 0.05)
+    })
+
+    // Se espera a que acabe la transición de color del cambio de tema.
+    await expect.poll(dangerContrast).toBeGreaterThanOrEqual(4.5)
+    await page.emulateMedia({ colorScheme: 'light' })
+
     await confirm.click()
 
     await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()

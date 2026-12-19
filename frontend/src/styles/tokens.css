@@ -32,6 +32,8 @@
     --error-bg: #fdecef;
     /* El texto de un error de campo: rojo con 4,5:1 sobre la superficie. */
     --error-text: #b00d29;
+    /* Texto y borde de lo destructivo (borrar, eliminar). En claro es el rojo de «Alta»; en oscuro, el rojo claro de error. */
+    --danger: var(--sev-high-bg);
 
     /* Gravedad: fondo, texto y marca propios. Siempre acompañados de texto. */
     --sev-informational-bg: #004b8d;
@@ -124,6 +126,7 @@
         --notice-bg: #15304a;
         --error-bg: #3a1822;
         --error-text: #ff9aab;
+        --danger: var(--error-text);
 
         color-scheme: dark;
     }

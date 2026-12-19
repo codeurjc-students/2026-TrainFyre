@@ -49,7 +49,7 @@
     .secondary:hover { background: var(--surface-quiet); }
 }
 
-.danger { background: var(--surface); color: var(--sev-high-bg); border-color: var(--sev-high-bg); }
+.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
 @media (hover: hover) and (pointer: fine) {
     .danger:hover { background: var(--error-bg); }
 }

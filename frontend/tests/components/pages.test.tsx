@@ -138,7 +138,6 @@ describe('páginas de cuenta y administración', () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
-        vi.stubGlobal('confirm', vi.fn(() => true))
         publishSession({
             id,
             token: 'token',
@@ -181,14 +180,13 @@ describe('páginas de cuenta y administración', () => {
     it('edita, elimina y rechaza suscripciones duplicadas', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
-        vi.stubGlobal('confirm', vi.fn(() => true))
         Element.prototype.scrollIntoView = vi.fn()
         loaded(user)
         render(<SubscriptionsSection id={id} user={user} onChanged={() => {}} />)
 
         await userEventApi.click(screen.getByRole('button', { name: 'Editar' }))
         await userEventApi.click(screen.getByRole('button', { name: 'Cancelar edición' }))
-        await userEventApi.click(screen.getByRole('button', { name: 'Eliminar' }))
+        await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar' }))
         await waitFor(() => expect(update).toHaveBeenCalled())
 
         cleanup()
@@ -314,7 +312,6 @@ describe('páginas de incidencias', () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateIncidence').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteIncidence')
-        vi.stubGlobal('confirm', vi.fn(() => false))
 
         publishSession({
             id,

@@ -46,4 +46,5 @@
     to { transform: scaleX(0); }
 }
 
-.hint { color: var(--muted); font-size: var(--text-sm); }
+/* Sobre un panel de color (la ficha de una incidencia) el contenedor da su propio color de texto. */
+.hint { color: var(--hold-hint, var(--muted)); font-size: var(--text-sm); }

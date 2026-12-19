@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
 import { api, notify, notifySuccess } from '../../api'
-import { Action } from '../../components/Action'
+import { HoldButton } from '../../components/HoldButton'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useLineLabels } from '../../hooks/useMapCatalog'
@@ -51,8 +51,6 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     }
 
     async function remove(subscription: Subscription) {
-        if (!globalThis.confirm('¿Eliminar esta suscripción?')) return
-
         await api.updateUser(id, {
             // Se devuelve exactamente el objeto recibido.
             alertSubscriptionListToDelete: [subscription],
@@ -123,9 +121,9 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                         <p className={`${shared.muted} ${shared.small}`}>Expira: {displayDate(subscription.expiration)}</p>
                         <div className={shared.actions}>
                             <Button onClick={() => edit(subscription)}>Editar</Button>
-                            <Action danger onClick={() => remove(subscription)}>
+                            <HoldButton onConfirm={() => remove(subscription)}>
                                 Eliminar
-                            </Action>
+                            </HoldButton>
                         </div>
                     </article>
                 ))}

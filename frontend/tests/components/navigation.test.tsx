@@ -47,7 +47,6 @@ function signIn() {
 
 beforeEach(() => {
     vi.spyOn(api, 'avatar').mockResolvedValue(null)
-    vi.stubGlobal('confirm', vi.fn(() => true))
     vi.mocked(useResource).mockImplementation(((key: string) => ({
         data: resourceData(key, undefined),
         error: '',
@@ -152,7 +151,7 @@ describe('navegación tras las acciones', () => {
         signIn()
 
         render(<><IncidencePage id={id} /><Where /></>, { route: `/incidencias/${id}` })
-        await events.click(screen.getByRole('button', { name: 'Eliminar' }))
+        await events.dblClick(screen.getByRole('button', { name: 'Eliminar' }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/incidencias$/))
     })

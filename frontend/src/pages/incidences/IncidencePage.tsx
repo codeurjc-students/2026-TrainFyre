@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 
 import { api, loadIncidence, notifySuccess } from '../../api'
-import { Action } from '../../components/Action'
+import { HoldButton } from '../../components/HoldButton'
 import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
 import { Retry } from '../../components/Retry'
@@ -121,8 +121,6 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     const item = resource.data
 
     async function remove() {
-        if (!globalThis.confirm(`¿Eliminar "${item.description.name}"? Esta acción no se puede deshacer.`)) return
-
         await api.deleteIncidence(id)
         notifySuccess('Incidencia eliminada.')
         navigate('/incidencias')
@@ -146,7 +144,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
                     actions={admin ? (
                         <>
                             <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
-                            <Action danger onClick={remove}>Eliminar</Action>
+                            <HoldButton onConfirm={remove}>Eliminar</HoldButton>
                         </>
                     ) : undefined}
                 />

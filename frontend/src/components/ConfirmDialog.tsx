@@ -92,7 +92,7 @@ export function ConfirmDialog({ title, children, confirmLabel, requireText, onCo
 
                 <div className={styles.actions}>
                     <Button onClick={onCancel} disabled={busy}>Cancelar</Button>
-                    <Button variant="danger" disabled={!confirmed || busy} onClick={() => run(onConfirm)}>
+                    <Button variant="danger" disabled={!confirmed || busy} aria-busy={busy} onClick={() => run(onConfirm)}>
                         {busy ? 'Procesando…' : confirmLabel}
                     </Button>
                 </div>

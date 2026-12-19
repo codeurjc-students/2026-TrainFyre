@@ -1,5 +1,5 @@
 import { api, notifySuccess } from '../../api'
-import { Action } from '../../components/Action'
+import { HoldButton } from '../../components/HoldButton'
 import { Avatar } from '../../components/Avatar'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
@@ -25,8 +25,6 @@ export function AvatarSection({ id }: AvatarSectionProps) {
     }
 
     async function remove() {
-        if (!globalThis.confirm('¿Eliminar la foto de perfil?')) return
-
         await api.deleteAvatar(id)
         notifySuccess('Foto de perfil eliminada.')
     }
@@ -51,9 +49,9 @@ export function AvatarSection({ id }: AvatarSectionProps) {
             </Form>
 
             {url && (
-                <Action danger onClick={remove}>
+                <HoldButton onConfirm={remove}>
                     Eliminar foto
-                </Action>
+                </HoldButton>
             )}
         </Card>
     )

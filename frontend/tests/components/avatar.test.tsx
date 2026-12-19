@@ -120,14 +120,11 @@ describe('AvatarSection', () => {
         expect(screen.queryByRole('button', { name: 'Eliminar foto' })).not.toBeInTheDocument()
     })
 
-    it('muestra la foto actual y permite eliminarla tras confirmar', async () => {
+    it('muestra la foto actual y permite eliminarla con una segunda pulsación', async () => {
         const user = userEvent.setup()
 
         vi.spyOn(api, 'avatar').mockResolvedValue(png())
         const remove = vi.spyOn(api, 'deleteAvatar').mockResolvedValue(undefined)
-        const confirm = vi.fn(() => false)
-
-        vi.stubGlobal('confirm', confirm)
         render(<AvatarSection id={id} />)
 
         const button = await screen.findByRole('button', { name: 'Eliminar foto' })
@@ -137,7 +134,6 @@ describe('AvatarSection', () => {
         await user.click(button)
         expect(remove).not.toHaveBeenCalled()
 
-        confirm.mockReturnValue(true)
         await user.click(button)
 
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))

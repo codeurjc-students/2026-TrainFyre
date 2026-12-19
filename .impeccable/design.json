@@ -858,7 +858,7 @@
       },
       {
         "name": "The Progress Bar Rule",
-        "body": "A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role=\"progressbar\" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): \"6 de 12 caracteres como mínimo.\" while short, \"Ya cumple el mínimo de 12 caracteres.\" when reached; the live feedback comes before and instead of scolding.",
+        "body": "A flat 0.75rem pill track (2px --control-border, --surface-quiet fill) holds a fill that grows by width over --duration-base with --ease-out and is --muted while below the goal; on reaching it the fill and the border turn --signal, the brand blue, never a severity colour (red, yellow or green would read as good or bad). It is role=\"progressbar\" with an aria-label and aria-valuemin, aria-valuemax and aria-valuenow clamped to the range, and it is never the only carrier of progress: the words are always written beside it. The password field uses it for length (always on registration, only once typing on the account's new password so an empty optional field stays quiet): \"6 de 12 caracteres como mínimo.\" while short, \"Ya cumple el mínimo de 12 caracteres.\" when reached; the live feedback comes before and instead of scolding. The field's own hint then gives only the other limit (\"Como máximo 128 caracteres.\"), because the bar already states the minimum: a limit is written once, never twice.",
         "section": "components"
       },
       {
@@ -903,12 +903,22 @@
       },
       {
         "name": "The Rider Words Rule",
-        "body": "Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as \"Tipo de cuenta: Usuario\" or \"Administrador\" (\"Sin datos\" when it is unknown); the account identifier (\"Identificador\") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge \"En pruebas\"; and a limit is said as what the rider can or cannot do (\"El tipo de cuenta no se puede cambiar desde aquí.\", \"Todavía no enviamos correos ni avisos al móvil\"). Administration copy uses the same plain words (\"Las cuentas nuevas se crean como usuario, sin permisos de administración.\"). The footer says \"Versión de prueba\", never \"Versión MVP\". Operators never type a technical format either: the incidence editor asks for a duration in hours and minutes, never an ISO 8601 text.",
+        "body": "Copy a rider reads never names the backend, the API, a UUID, a role code or a project stage such as MVP. The account type is written in Spanish through roleLabels as \"Tipo de cuenta: Usuario\" or \"Administrador\" (\"Sin datos\" when it is unknown); the account identifier (\"Identificador\") is shown only to someone viewing another account, never on one's own; a feature still being tried carries the badge \"En pruebas\"; and a limit is said as what the rider can or cannot do (\"El tipo de cuenta no se puede cambiar desde aquí.\", \"Todavía no enviamos correos ni avisos al móvil\"). Administration copy uses the same plain words (\"Las cuentas nuevas se crean como usuario, sin permisos de administración.\"). The footer says \"Versión de prueba\", never \"Versión MVP\". Operators never type a technical format either: the incidence editor asks for a duration in hours and minutes, never an ISO 8601 text. Copy never promises what the app does not do yet: sign-up reads \"Crea una cuenta para elegir tus líneas y guardar tus alertas.\", never that the rider will receive alerts.",
         "section": "components"
       },
       {
         "name": "The Hours And Minutes Rule",
         "body": "The alert time fields (\"Desde las\", \"Hasta las\") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again. The incidence editor follows it too: its date and time show to the minute (seconds only when the saved value has them), and its duration is two number fields, \"Duración: horas\" (0 or more) and \"Duración: minutos\" (0 to 59, hint \"De 0 a 59.\"), never an ISO 8601 text; the app builds the stored PT…H…M value (durationFromParts, durationParts) and keeps the saved value when the parts are unchanged.",
+        "section": "components"
+      },
+      {
+        "name": "The Day Beside The Time Rule",
+        "body": "A time never stands alone when its day is not today. A running incidence ends \"Hasta las 12:30\" only when the end is today, otherwise \"Hasta mañana a las 08:45\" or \"Hasta el 27 dic a las 08:45\" (endLabel over dayPhrase: \"hoy\", \"mañana\", \"ayer\", or \"el\" with the day and the short month without its full stop), on the line panel and the incidence panel alike. The incidence detail says when an incidence that has not started begins (\"Empieza el 24 dic a las 20:30\") and when a finished one ended (\"Terminó ayer a las 08:00\") through timingLabel, which reads as endLabel while it runs. An instant incidence shows no end.",
+        "section": "components"
+      },
+      {
+        "name": "The Primary First Rule",
+        "body": "In a row of header actions the primary action comes first, in the source and on screen (\"Nueva incidencia\" before \"Ver el historial\" and \"Actualizar\" on the incidences list), so on a phone it is seen without searching for it.",
         "section": "components"
       },
       {
@@ -957,6 +967,7 @@
       "Do mark the row being edited whole, with an ink outline and the words \"En edición\".",
       "Do give an invite a title that says what is gained, one sentence and one primary action, and place it after the content it must never block.",
       "Do write the account type and every limit in the rider's words, and show seconds in a time field only when the saved value has them.",
+      "Do name the day beside a time whenever it is not today, and put the primary action first in a row of header actions.",
       "Do keep --space-4 under a standalone checkbox in a form (form > fieldset > .check), as under a field, so it is never glued to the next label."
     ],
     "donts": [

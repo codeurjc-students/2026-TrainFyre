@@ -248,6 +248,19 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByText('Tipo de cuenta: Sin datos')).toBeInTheDocument()
         expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
+
+    it.each([
+        ['una alerta nueva', undefined, '07:00', '09:00', null],
+        ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],
+        ['una alerta guardada con segundos', { ...subscription, startTime: '2099-11-03T07:00:30+01:00' }, '07:00:30', '09:00', '1'],
+    ])('las horas de %s se muestran sin segundos salvo que los tenga', (_case, initial, start, end, step) => {
+        loaded(user)
+        render(<SubscriptionEditor initial={initial} onSave={async () => {}} />)
+
+        expect(screen.getByLabelText('Desde las')).toHaveValue(start)
+        expect(screen.getByLabelText('Desde las').getAttribute('step')).toBe(step)
+        expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
+    })
 })
 
 describe('páginas de incidencias', () => {

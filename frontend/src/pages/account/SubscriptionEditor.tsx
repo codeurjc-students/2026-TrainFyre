@@ -18,6 +18,18 @@ interface SubscriptionEditorProps {
     readonly onSave: (next: Subscription) => Promise<void>
 }
 
+/**
+ * Lo que muestra un campo de hora: horas y minutos, que es lo que le importa a quien viaja. Solo si la alerta
+ * guardada tiene segundos se muestran, para no perderlos al volver a guardarla.
+ */
+function timeField(value: string | undefined, fallback: string): { defaultValue: string, step?: number } {
+    if (!value) return { defaultValue: fallback }
+
+    const time = clock(value)
+
+    return time.endsWith(':00') ? { defaultValue: time.slice(0, 5) } : { defaultValue: time, step: 1 }
+}
+
 function isChecked(day: Day, initial?: Subscription): boolean {
     return initial
         ? initial.daysOfTheWeek.includes(day)
@@ -34,10 +46,10 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
 
             <div className={shared.formGrid}>
                 <Field label="Desde las">
-                    <input name="startTime" type="time" step="1" required defaultValue={initial ? clock(initial.startTime) : '07:00:00'} />
+                    <input name="startTime" type="time" required {...timeField(initial?.startTime, '07:00')} />
                 </Field>
                 <Field label="Hasta las">
-                    <input name="endTime" type="time" step="1" required defaultValue={initial ? clock(initial.endTime) : '09:00:00'} />
+                    <input name="endTime" type="time" required {...timeField(initial?.endTime, '09:00')} />
                 </Field>
             </div>
             <p className={`${shared.muted} ${shared.small} ${styles.note}`}>

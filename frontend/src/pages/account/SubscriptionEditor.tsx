@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { LinePicker } from '../../components/LinePicker'
@@ -37,6 +39,8 @@ function isChecked(day: Day, initial?: Subscription): boolean {
 }
 
 export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps) {
+    const rangeHint = useId()
+
     return (
         <Form
             label={initial ? 'Guardar alerta' : 'Añadir alerta'}
@@ -44,17 +48,21 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
         >
             <LinePicker selected={initial?.lines ?? []} />
 
-            <div className={shared.formGrid}>
-                <Field label="Desde las">
-                    <input name="startTime" type="time" required {...timeField(initial?.startTime, '07:00')} />
-                </Field>
-                <Field label="Hasta las">
-                    <input name="endTime" type="time" required {...timeField(initial?.endTime, '09:00')} />
-                </Field>
-            </div>
-            <p className={`${shared.muted} ${shared.small} ${styles.note}`}>
-                Horas de tu zona horaria ({LOCAL_ZONE}). La franja no puede cruzar la medianoche.
-            </p>
+            {/* Desde y hasta son una sola respuesta: van juntos, con su explicación pegada al título. */}
+            <fieldset className={shared.group} aria-describedby={rangeHint}>
+                <legend>Franja horaria</legend>
+                <p id={rangeHint} className={shared.groupHint}>
+                    Horas de tu zona horaria ({LOCAL_ZONE}). La franja no puede cruzar la medianoche.
+                </p>
+                <div className={shared.pair}>
+                    <Field label="Desde las">
+                        <input name="startTime" type="time" required {...timeField(initial?.startTime, '07:00')} />
+                    </Field>
+                    <Field label="Hasta las">
+                        <input name="endTime" type="time" required {...timeField(initial?.endTime, '09:00')} />
+                    </Field>
+                </div>
+            </fieldset>
 
             <fieldset className={styles.days}>
                 <legend>Días de la semana</legend>

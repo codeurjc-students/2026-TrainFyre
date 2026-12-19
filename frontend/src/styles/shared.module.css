@@ -71,3 +71,14 @@
 }
 
 details[open] > .disclosure::after { transform: rotate(180deg); }
+
+/*
+ * Grupo de campos que dan una sola respuesta (duración, franja horaria): título y explicación pegados, los campos
+ * juntos y más aire por fuera del grupo que dentro, para que se lea como una unidad.
+ */
+.group { margin-bottom: var(--space-6); }
+.group legend { margin-bottom: var(--space-1); }
+.groupHint { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
+/* Dos cifras cortas (horas y minutos, desde y hasta): caben una al lado de la otra también en el móvil. */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); max-width: 30rem; }
+.group :global(.check) { margin-bottom: var(--space-2); }

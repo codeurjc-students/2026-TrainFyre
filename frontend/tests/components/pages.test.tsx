@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -273,6 +273,17 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByLabelText('Desde las').getAttribute('step')).toBe(step)
         expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
     })
+
+    it('desde y hasta forman la franja horaria, con la zona horaria como explicación del grupo', () => {
+        loaded(user)
+        render(<SubscriptionEditor onSave={async () => {}} />)
+
+        const range = screen.getByRole('group', { name: 'Franja horaria' })
+
+        expect(range).toHaveAccessibleDescription(/zona horaria .*no puede cruzar la medianoche/)
+        expect(within(range).getByLabelText('Desde las')).toBeInTheDocument()
+        expect(within(range).getByLabelText('Hasta las')).toBeInTheDocument()
+    })
 })
 
 describe('páginas de incidencias', () => {
@@ -301,8 +312,13 @@ describe('páginas de incidencias', () => {
     it('pide la duración en horas y minutos, sin formatos técnicos, y la fecha hasta el minuto', () => {
         render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT1H30M' } }} />)
 
-        expect(screen.getByLabelText('Duración: horas')).toHaveValue(1)
-        expect(screen.getByLabelText('Duración: minutos')).toHaveValue(30)
+        // Horas, minutos y «sin retraso» forman un grupo con nombre y su explicación.
+        const duration = screen.getByRole('group', { name: 'Duración o retraso' })
+
+        expect(duration).toHaveAccessibleDescription(/Para incidencias pasadas/)
+        expect(within(duration).getByLabelText('Horas')).toHaveValue(1)
+        expect(within(duration).getByLabelText('Minutos')).toHaveValue(30)
+        expect(within(duration).getByRole('checkbox', { name: 'Sin retraso / instantánea' })).toBeInTheDocument()
         expect(screen.queryByText(/ISO|PT15M/)).not.toBeInTheDocument()
         expect(screen.getByLabelText('Fecha y hora')).not.toHaveAttribute('step')
 

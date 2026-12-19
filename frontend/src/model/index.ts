@@ -91,6 +91,8 @@ export {
     normalizeIncidence,
 } from './incidence'
 export type { IncidenceStream } from './incidence'
+export { activeFilters, readIncidenceView, writeIncidenceView } from './incidenceView'
+export type { IncidenceView } from './incidenceView'
 export {
     INSTANT_WINDOW_HOURS,
     bySeverity,

@@ -1,6 +1,7 @@
 /* Filtros: el resumen lleva el relleno que la tarjeta tenía, y en el móvil se queda en una fila baja. */
 .filtersSummary { padding: var(--space-5); }
 .filtersBody { padding: 0 var(--space-5); }
+.activeCount { font-family: var(--font-text); font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
 
 @media (max-width: 720px) {
     .filtersSummary { padding: var(--space-2) var(--space-4); }

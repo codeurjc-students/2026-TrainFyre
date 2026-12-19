@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLocation } from 'react-router'
 
 import { clearMapCache, logout } from '../../src/api'
 import { loadIncidencePage } from '../../src/api/client'
@@ -472,5 +473,56 @@ describe('descarga por páginas de las incidencias', () => {
         unmount()
 
         expect(signal?.aborted).toBe(true)
+    })
+})
+
+function Address() {
+    const { search } = useLocation()
+
+    return <output aria-label="Dirección">{search}</output>
+}
+
+describe('el listado guarda en la dirección lo que se ve', () => {
+    it('abre con los filtros, la vista y la página que trae la dirección', () => {
+        const many = Array.from({ length: 12 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+        stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 13 }))
+
+        render(<IncidenceList />, { route: '/incidencias?vista=historial&gravedad=LOW&pagina=2' })
+
+        expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
+        expect(screen.getByLabelText('Gravedad')).toHaveValue('LOW')
+        // Con filtros puestos, el panel llega abierto y dice cuántos hay.
+        expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
+        expect(screen.getByText('· 1 activo')).toBeInTheDocument()
+        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+        expect(names()).toHaveLength(2)
+    })
+
+    it('filtrar, cambiar de vista y de página escribe la dirección; limpiar la deja como al principio', async () => {
+        const events = userEvent.setup()
+        const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+        stream.mockReturnValue(incidenceStream({ rows: many, total: 11 }))
+        render(<><IncidenceList /><Address /></>, { route: '/incidencias' })
+        const address = screen.getByRole('status', { name: 'Dirección' })
+
+        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        expect(address).toHaveTextContent('?pagina=2')
+
+        await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
+        // Un filtro nuevo vuelve a la primera página.
+        expect(address).toHaveTextContent('?gravedad=LOW')
+
+        expect(screen.getByText('· 1 activo')).toBeInTheDocument()
+        await events.selectOptions(screen.getByLabelText('Causa'), 'OTHER')
+        expect(screen.getByText('· 2 activos')).toBeInTheDocument()
+        await events.selectOptions(screen.getByLabelText('Causa'), '')
+
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+        expect(address).toHaveTextContent('?gravedad=LOW&vista=historial')
+
+        await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(address).toHaveTextContent('?vista=historial')
     })
 })

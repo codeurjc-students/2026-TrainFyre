@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { clearMapCache } from '../../api'
 import { Freshness } from '../../components/Freshness'
@@ -18,11 +19,13 @@ import {
     filterIncidences,
     isActive,
     mergeOrder,
+    readIncidenceView,
+    writeIncidenceView,
 } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable, IncidenceTableSkeleton } from './IncidenceTable'
 
-import type { Filters, Incidence } from '../../model'
+import type { Filters, Incidence, IncidenceView } from '../../model'
 
 const PAGE_LENGTH = 10
 
@@ -60,9 +63,10 @@ function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, only
 export function IncidenceList() {
     const admin = useIsAdmin()
     const stream = useIncidences()
-    const [filters, setFilters] = useState<Filters>({ ...emptyFilters })
-    const [page, setPage] = useState(0)
-    const [onlyActive, setOnlyActive] = useState(true)
+    // Filtros, página y vista viven en la dirección: al volver de una incidencia, la lista sigue como estaba.
+    const [params, setParams] = useSearchParams()
+    const view = readIncidenceView(params)
+    const { filters, page, onlyActive } = view
     // Cuando alguien ya ha tocado filtros, vista o página, lo que llega después no mueve lo que ve.
     const [interacted, setInteracted] = useState(false)
     const filtered = useOrderedIncidences(stream.rows, filters, onlyActive, interacted)
@@ -76,21 +80,25 @@ export function IncidenceList() {
     const filterMap = useMap(summaries.data?.find(map => map.externalId === filters.map)?.id)
     const title = onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'
 
+    // Se sustituye la entrada del historial: «atrás» lleva a la página anterior, no deshace un filtro.
+    // Varios cambios seguidos (elegir mapa vacía las líneas) se encadenan sobre lo último escrito, no sobre lo pintado.
+    const pending = useRef<IncidenceView>(undefined)
+
+    useLayoutEffect(() => {
+        pending.current = undefined
+    }, [params])
+
+    function show(changes: (current: IncidenceView) => Partial<IncidenceView>) {
+        const current = pending.current ?? view
+        const next = { ...current, page: 0, ...changes(current) }
+
+        pending.current = next
+        setParams(writeIncidenceView(next), { replace: true })
+        setInteracted(true)
+    }
+
     function change<K extends keyof Filters>(key: K, value: Filters[K]) {
-        setFilters(previous => ({ ...previous, [key]: value }))
-        setPage(0)
-        setInteracted(true)
-    }
-
-    function clear() {
-        setFilters({ ...emptyFilters })
-        setPage(0)
-        setInteracted(true)
-    }
-
-    function goTo(next: number) {
-        setPage(next)
-        setInteracted(true)
+        show(current => ({ filters: { ...current.filters, [key]: value } }))
     }
 
     function results() {
@@ -116,7 +124,7 @@ export function IncidenceList() {
                     filteredCount={filtered.length}
                     page={currentPage}
                     lastPage={lastPage}
-                    onPageChange={goTo}
+                    onPageChange={next => show(() => ({ page: next }))}
                     loadingMore={stream.loadingMore}
                     loaded={stream.rows.length}
                     onOpen={() => setInteracted(true)}
@@ -136,7 +144,7 @@ export function IncidenceList() {
                         {admin && (
                             <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
                         )}
-                        <Button onClick={() => { setOnlyActive(active => !active); setPage(0); setInteracted(true) }}>
+                        <Button onClick={() => show(current => ({ onlyActive: !current.onlyActive }))}>
                             {onlyActive ? 'Ver el historial' : 'Ver solo las vigentes'}
                         </Button>
                         <Button onClick={() => { clearMapCache(); setInteracted(false); stream.reload() }}>Actualizar</Button>
@@ -150,7 +158,7 @@ export function IncidenceList() {
                 <Freshness updatedAt={stream.updatedAt} refreshing={stream.refreshing} failed={stream.refreshError} retry={stream.reload} />
             )}
 
-            <IncidenceFilters filters={filters} onChange={change} onClear={clear} />
+            <IncidenceFilters filters={filters} onChange={change} onClear={() => show(() => ({ filters: { ...emptyFilters } }))} />
 
             {filters.from && filters.to && filters.from > filters.to && (
                 <Notice error>La fecha inicial es posterior a la final.</Notice>

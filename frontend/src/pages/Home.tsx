@@ -58,6 +58,11 @@ interface NetworkViewProps {
     readonly onRefresh: () => void
 }
 
+/** El título dice lo mismo que el resumen: «tus líneas» solo si sigues alguna línea de este mapa. */
+function titleOf(mine: LineStatus[], signedIn: boolean): string {
+    return signedIn && mine.length > 0 ? 'Tus líneas hoy' : 'Estado de la red'
+}
+
 /** La primera respuesta de la pantalla: ¿van bien mis líneas? */
 function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): string {
     const scope = signedIn && mine.length ? mine : all
@@ -454,8 +459,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
             <header id={HEAD_ID} className={styles.head}>
                 {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
                 <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
-                {/* El título dice lo mismo que el resumen: «tus líneas» solo si sigues alguna de este mapa. */}
-                <h1>{signedIn && mine.length > 0 ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
+                <h1>{titleOf(mine, signedIn)}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (
                     <p className={styles.summary}>

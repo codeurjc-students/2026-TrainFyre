@@ -8,7 +8,7 @@ const LINES = [
     { id: 1, externalId: '101', shortName: 'L1', longName: 'Línea 1: Pinar de Chamartín - Valdecarros', type: 'METRO', color: '2DBEF0', textColor: 'FFFFFF' },
     { id: 2, externalId: '102', shortName: 'L2', longName: 'Línea 2: Las Rosas - Cuatro Caminos', type: 'METRO', color: 'ED1C24', textColor: 'FFFFFF' },
     { id: 3, externalId: '103', shortName: 'L3', longName: 'Línea 3: Villaverde Alto - Moncloa', type: 'METRO', color: 'FFD400', textColor: '12263A' },
-    { id: 4, externalId: '104', shortName: 'L4', longName: 'Línea 4: Argüelles - Pinar de Chamartín', type: 'METRO', color: 'B65518', textColor: 'FFFFFF' },
+    { id: 4, externalId: '104', shortName: 'SE766', longName: 'Línea 4: Plaza de Cibeles - Colonia San Cristobal de los Angeles', type: 'METRO', color: 'B65518', textColor: 'FFFFFF' },
     { id: 6, externalId: '106', shortName: 'L6', longName: 'Línea 6: Circular', type: 'METRO', color: '9E9E9E', textColor: 'FFFFFF' },
 ]
 

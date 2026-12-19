@@ -60,6 +60,12 @@ test.describe('en el móvil', () => {
 
         // El ranking de la sección abierta carga solo: se espera a que acabe para que nada se desplace bajo el dedo.
         await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
+
+        // El código de una línea nunca se corta, aunque sea largo (SE766) y el nombre de al lado ocupe la fila.
+        const clipped = await page.getByRole('list', { name: /Líneas ordenadas por/ }).evaluate(list =>
+            [...list.querySelectorAll('li span[style]')].filter(plate => plate.scrollWidth > plate.clientWidth + 1).map(plate => plate.textContent))
+
+        expect(clipped).toEqual([])
         await page.getByRole('button', { name: /¿Cuándo empiezan\?/ }).tap()
         await expect(page.getByRole('list', { name: 'Incidencias por hora de inicio' })).toBeVisible()
 

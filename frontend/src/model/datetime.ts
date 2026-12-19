@@ -156,10 +156,8 @@ export function displayDate(value: string): string {
 
     if (Number.isNaN(date.getTime())) return value
 
-    return date.toLocaleString('es-ES', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    })
+    // La hora con dos cifras, como en los paneles («00:05», no «0:05»): una sola forma de escribirla en toda la app.
+    return `${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}, ${timeLabel(date)}`
 }
 
 export function defaultExpiration(now = new Date()): string {

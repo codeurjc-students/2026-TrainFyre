@@ -193,3 +193,6 @@
     .facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
     .facts dd { margin-bottom: var(--space-3); }
 }
+
+/* La fecha de una incidencia no se parte entre la hora y el día. */
+.date { white-space: nowrap; }

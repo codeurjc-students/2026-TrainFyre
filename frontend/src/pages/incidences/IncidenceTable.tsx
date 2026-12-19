@@ -117,7 +117,7 @@ export function IncidenceTable({
                                             <SeverityBadge severity={row.classification.severity} />
                                         </td>
                                         <td data-label="Duración / retraso">{durationLabel(row.occurrence.duration)}</td>
-                                        <td data-label="Fecha">{displayDate(row.occurrence.timestamp)}</td>
+                                        <td data-label="Fecha" className={styles.date}>{displayDate(row.occurrence.timestamp)}</td>
                                     </tr>
                                     )
                                 })}

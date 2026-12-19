@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
     INSTANT_WINDOW_HOURS,
     dayPhrase,
+    displayDate,
     endLabel,
     byRecent,
     incidenceGroups,
@@ -398,5 +399,12 @@ describe('cuándo pasa una incidencia, dicho con el día', () => {
         ['ya terminó', at(18, 7), 'PT1H', 'Terminó ayer a las 08:00'],
     ])('si %s lo dice así', (_case, start, duration, label) => {
         expect(timingLabel(incidence({ start: start.toISOString(), duration }), now)).toBe(label)
+    })
+})
+
+describe('fechas completas', () => {
+    it('escriben la hora con dos cifras, como los paneles', () => {
+        expect(displayDate(new Date(2026, 11, 19, 0, 5).toISOString())).toBe('19 dic 2026, 00:05')
+        expect(displayDate('no es una fecha')).toBe('no es una fecha')
     })
 })

@@ -31,29 +31,29 @@ typography:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
     fontSize: "clamp(2rem, 4vw, 2.75rem)"
     fontWeight: 800
-    lineHeight: 1.08
+    lineHeight: 1.1
     letterSpacing: "-0.02em"
   headline:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
     fontSize: "1.5625rem"
     fontWeight: 700
-    lineHeight: 1.15
+    lineHeight: 1.1
     letterSpacing: "-0.01em"
   title:
     fontFamily: "Overpass Variable, Arial Narrow, system-ui, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 1.3
   body:
     fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.45
   label:
     fontFamily: "Atkinson Hyperlegible Next Variable, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 1.45
 rounded:
   control: "10px"
   panel: "14px"
@@ -205,6 +205,9 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "16px"
+  footer-link:
+    textColor: "{colors.ink}"
+    height: "44px"
   file-selector-button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -230,7 +233,7 @@ The system rejects, and the user confirmed, three things: a generic operator por
 - Flat: hairlines and borders instead of shadows; in dark, what sits in front is lighter.
 - Orange is brand only; severity is blue, yellow, red plus a fixed mark plus a word.
 - 44px minimum targets, 3:1 control borders, visible 3px focus ring.
-- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press, chevron turn, reveal, arrive, bar easing, bottom navigation hiding on scroll, the busy sweep, the hold fill, the success check); all off under reduced motion.
+- One authored brand-motion moment, the loading pulse of skeletons and sober functional micro-interactions (press and the pressed veil, chevron turn, reveal, arrive, disclosures growing to their height, bar easing, bottom navigation hiding on scroll, the busy sweep, the hold fill, the success check); all off under reduced motion.
 - A dark theme that follows the device, made only by redefining tokens; severity does not change.
 - Mobile first: the map folds under the headline, before the panels; bottom navigation.
 - The real map is a quiet grey ground without labels; colour is spent only on the rider's lines, the affected ones and their plates.
@@ -273,6 +276,7 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale. 
 **The Compact Single Line Rule.** An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with "Ver incidencia" and "Ver en el mapa"; it takes about half the height of the long panel.
 **The Phone Opens The Map Rule.** Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and "Ver en el mapa" on any panel unfolds it and scrolls to it.
 **The Own Ground Rule.** The base map is served by the product itself (PMTiles under /basemap), has no text labels and no fonts, and nothing in the page asks a third party for anything. Its attribution to OpenStreetMap and Protomaps is always visible.
+**The One Blue Family Rule.** Every interface colour token with a hue the eye can see (OKLCH chroma 0.012 and up: ink, signal, signal-deep, the surfaces, hairlines, control border, muted, the notice wash, line-muted), in light and in dark, belongs to one OKLCH hue family between 240° and 256°; severity, flame, warning and error keep their own hues on purpose. tests/unit/palette.test.ts reads tokens.css and fails when a blue drifts out of the family, so a new token is checked by the build, not by eye.
 **The Plate Is Never Trusted Rule.** Line colours come from the API and are never used blindly: if the pair does not reach 4.5:1, the plate is ink text on white with a 3px border in the line colour.
 
 ## Typography
@@ -283,14 +287,16 @@ A cool, ink-blue palette with one hot brand accent and a strict severity scale. 
 **Character:** Overpass is the highway-sign voice, used for headings, line codes and the wordmark. Atkinson Hyperlegible Next is built for low-vision legibility and carries all running text and controls; its slashed zero is the font's deliberate glyph, kept so 0 and O never confuse in codes and times.
 
 ### Hierarchy
-- **Display** (800, clamp(2rem, 4vw, 2.75rem), 1.08, -0.02em): page h1.
-- **Headline** (700, 1.5625rem, 1.15): h2, panel verdicts (800 weight there).
-- **Title** (700, 1.25rem): h3, disclosure summaries, line plates in panels.
-- **Body** (400, 1.0625rem, 1.5): paragraphs capped at 70ch, line-height 1.6.
-- **Label** (700, 0.9375rem): buttons, field labels, hints at 400. Badges use 0.8125rem 700.
+- **Display** (800, clamp(2rem, 4vw, 2.75rem), 1.1 --leading-tight, -0.02em): page h1.
+- **Headline** (700, 1.5625rem, 1.1 --leading-tight): h2, panel verdicts (800 weight there).
+- **Title** (700, 1.25rem, 1.3 --leading-snug): h3, disclosure summaries, line plates in panels.
+- **Body** (400, 1.0625rem, 1.45 --leading-ui): interface text; paragraphs are capped at 70ch with 1.6 (--leading-body).
+- **Label** (700, 0.9375rem, 1.45): buttons, field labels, hints at 400. Badges use 0.8125rem 700 at 1.3.
 
 ### Named Rules
 **The Code Is Overpass Rule.** Line codes, plates and the wordmark are always Overpass 800, never the text face. A line plate never shrinks or wraps (flex: none, white-space: nowrap), so a code such as SE766 is never cut beside a long route name; the route name wraps instead.
+
+**The Line Height Scale Rule.** Every line-height is one of five tokens in tokens.css, tighter as text grows: --leading-none 1 (one-line figures, codes and plates), --leading-tight 1.1 (h1, h2, the statistics and incidence headlines, panel verdicts), --leading-snug 1.3 (h3, Fold questions and hints, badges, compact labels), --leading-ui 1.45 (the body default: controls, labels, field hints and errors) and --leading-body 1.6 (paragraphs, notices and the verdict sentence). A component never writes a bare line-height number; the one length left, the 1.4rem row of a chart's written values, sizes a box, not a text measure.
 
 ## Layout
 
@@ -303,7 +309,8 @@ Flat. No box-shadow exists in the stylesheets. Depth is made with borders and la
 ### Named Rules
 **The Flat Rule.** Never add a shadow. Separate with a border, a rule or a surface change.
 **The Raised Surface Rule.** What sits in front of the page (the confirm dialog, the map search dropdown, the floating head card and line rail over the map, the phone bottom navigation and the statistics Context Bar) is on --surface-raised: the surface itself in light, a lighter #1c3346 in dark, so what is nearer reads lighter and depth never needs a shadow (see The Flat Rule). A selected or hovered tint on a raised surface is color-mix(in srgb, var(--ink) 10%, var(--surface-raised)), never --surface-quiet, so it still stands out in dark. The dark surfaces keep the same blue hue (OKLCH ~247°) and differ only in lightness.
-**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity 0 to 1 with translateY(-4px) and scale(.98) to none, transform-origin top center, never from scale 0) of what an open section, the context-bar panel, "Más datos" or the map and line search dropdown mounts, an arrive (opacity only, same duration and easing) of content that replaces a skeleton (the statistics summary, the incidences table), the bottom navigation hiding on scroll down (translateY(100%)) and returning on scroll up, its single ink indicator sliding between sections (see The Bottom Navigation Rule), bars that ease their height when data changes, the busy sweep of a button waiting for its request (see The Busy Sweep Rule), the fill and run-out thread of the Hold Button (see The Hold To Confirm Rule), the check drawn once beside a notice that confirms a completed action (see The Success Mark Rule), and background or border transitions on controls. Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)), except the hold fill (1.2s linear, so the time left reads honestly), the armed run-out (4s linear) and the busy sweep (1100ms --ease-out, repeating), whose timing is their meaning, and the success check (420ms --ease-out after an 80ms delay, once); only transform, opacity, colour and the stroke of the success check move, never layout; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+**The Functional Motion Rule.** Besides the one authored brand moment (diagram draw-in and mark pop) and the loading pulse of skeletons, motion is allowed only when it answers a touch or a state change, and it stays sober: press feedback (translateY(1px) scale(.985) on buttons, scale(.97) on chips, scale(.96) on map plates and colour presets, scale(.94) on the context bar steps), chevrons that turn half a turn (180deg), a reveal (opacity 0 to 1 with translateY(-4px) and scale(.98) to none, transform-origin top center, never from scale 0) of what an open section, the context-bar panel, "Más datos" or the map and line search dropdown mounts, an arrive (opacity only, same duration and easing) of content that replaces a skeleton (the statistics summary, the incidences table), the bottom navigation hiding on scroll down (translateY(100%)) and returning on scroll up, its single ink indicator sliding between sections (see The Bottom Navigation Rule), bars that ease their height when data changes, the busy sweep of a button waiting for its request (see The Busy Sweep Rule), the fill and run-out thread of the Hold Button (see The Hold To Confirm Rule), the check drawn once beside a notice that confirms a completed action (see The Success Mark Rule), background or border transitions on controls, the --pressed veil and the scale(.96) sink of map plates and colour presets (see The Pressed Veil Rule), and disclosures that grow to their height and shrink back (details::details-content animates block-size with interpolate-size: allow-keywords over --duration-base with --ease-out, content-visibility allow-discrete, clipped with a 4px clip margin so focus rings still show; declared only under prefers-reduced-motion: no-preference, and where the browser cannot interpolate it the disclosure opens at once, as before). Durations are --duration-fast (120ms) and --duration-base (180ms), easing is --ease-out (cubic-bezier(0.22, 1, 0.36, 1)), except the hold fill (1.2s linear, so the time left reads honestly), the armed run-out (4s linear) and the busy sweep (1100ms --ease-out, repeating), whose timing is their meaning, and the success check (420ms --ease-out after an 80ms delay, once); only transform, opacity, colour, the stroke of the success check and the block-size of an opening disclosure move; the disclosure is the one layout motion, approved by the author as functional because it shows where the content comes from, and no other layout animates; a single global rule in base.css switches all of it off under prefers-reduced-motion.
+**The Pressed Veil Rule.** Every pressable answers the press. Buttons sink (translateY(1px) scale(.985)); a pressable without its own button style (a disclosure summary, the close cross of the app notice and of a chosen-line tag, "Ver en el mapa" on a line panel, a colour preset) takes --pressed on :active, a 14% veil of its own text colour (color-mix(in srgb, currentColor 14%, transparent)), so it reads the same on a card and on a severity panel and needs no dark value; the browser's tap highlight is off everywhere. Map plates and colour presets also sink to scale(.96) with --duration-fast and --ease-out, only under prefers-reduced-motion: no-preference.
 **The Fine Pointer Hover Rule.** Every :hover rule lives inside @media (hover: hover) and (pointer: fine), so a touch screen never keeps a stuck hover; :focus-visible and :active rules stay outside it. Hover only refines: nothing is reachable or readable only on hover.
 
 ## Shapes
@@ -338,7 +345,7 @@ The danger button for every irreversible deletion of a single item, replacing th
 White, 2px hairline border, 14px radius, 24px padding; flush, narrow (38rem) and danger (--danger border and h2) variants.
 
 ### Notice
-Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border. Used outside cards only. Inside a card a message is a note: muted slate, small text, no box (for example the account alert form's "Horas de tu zona horaria (zone). La franja no puede cruzar la medianoche." under the time fields).
+Pale blue (#e9f1fa) with a 2px signal border; the error variant is pale red with a red border. Used outside cards only. Inside a card a message is a note: muted slate, small text, no box (for example the account alert form's "Horas de tu zona horaria (zone). La franja no puede cruzar la medianoche.", now the hint of its "Franja horaria" group).
 **The Note Is Not A Box Rule.** A notice inside a card is a note, not a box.
 
 A success notice sets the check and the text in a row (flex, 8px gap, top-aligned, the check nudged 0.1em down onto the first line); the error notice is role="alert", the others role="status".
@@ -362,7 +369,8 @@ The network page's invite to follow lines: a flat section with the notice look (
 
 ### Field and line picker
 Label above (15px, 700), hint in muted slate, control 44px with a 2px 3:1 border and 10px radius. The line picker groups lines by map; each option is a bordered 44px chip with its line plate, and the checked option gets an ink border, quiet fill and bold text. A file input is muted --text-sm text with 4px padding; its ::file-selector-button is dressed as the secondary button (surface, 2px ink border, 700 --text-sm, 12px side padding, as tall as the 44px target minus the input's padding and border, quiet fill on fine-pointer hover) with --radius-nested.
-**The Hours And Minutes Rule.** The alert time fields ("Desde las", "Hasta las") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again. The incidence editor follows it too: its date and time show to the minute (seconds only when the saved value has them), and its duration is two number fields, "Duración: horas" (0 or more) and "Duración: minutos" (0 to 59, hint "De 0 a 59."), never an ISO 8601 text; the app builds the stored PT…H…M value (durationFromParts, durationParts) and keeps the saved value when the parts are unchanged.
+**The Hours And Minutes Rule.** The alert time fields ("Desde las", "Hasta las") are native time inputs that show hours and minutes, defaulting to 07:00 and 09:00; seconds appear (step 1) only when a saved alert already has them, so they are not lost when it is saved again. The incidence editor follows it too: its date and time show to the minute (seconds only when the saved value has them), and its duration is two number fields side by side in the "Duración o retraso" group, "Horas" (0 or more) and "Minutos" (0 to 59, hint "De 0 a 59."), never an ISO 8601 text (see The One Answer One Group Rule); the app builds the stored PT…H…M value (durationFromParts, durationParts) and keeps the saved value when the parts are unchanged.
+**The One Answer One Group Rule.** Fields that answer one question are one fieldset (shared .group): a legend that names the question, a muted --text-sm hint 4px under it tied to the group by aria-describedby, the fields 12px below, and 32px outside the group, so there is more air around the group than inside it. Two short values sit side by side in a .pair (two equal columns 16px apart, at most 30rem, also on a phone). The incidence editor asks "Duración o retraso" (hint "Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.") with "Horas" | "Minutos" and the "Sin retraso / instantánea" check inside the group; the alert form asks "Franja horaria" with "Desde las" | "Hasta las" under its zone and midnight hint. The same proximity holds in lists: on a phone an incidence card sets 8px more under its title and cause than between its data, so the title reads as one group and the data as another.
 
 ### Field error and password field
 **The Field Error Rule.** A field that fails says why under itself, in Spanish, in bold --error-text (#b00d29 light, #ff9aab dark, 4.5:1 on the surface) with role="alert"; the control takes aria-invalid and aria-describedby pointing at the message and a 2px --error-text border, so the message and the border always go together and colour is never the only carrier. The message says what to do and gives the number needed ("Escribe al menos 12 caracteres (llevas 5)", "Rellena este campo.", "Elige una opción.", "Escribe un correo válido."). It appears when a submit is rejected, or on leaving a field the person already typed in (never on tabbing past an untouched one), and clears the moment the value is valid. The browser's own bubble is suppressed (it is missing on some phones and speaks the browser's language), and the form gives focus to the first invalid field only.
@@ -374,10 +382,11 @@ A text field with a results list under it. A chevron (3px ink stroke) sits at th
 **The Combobox Rule.** A search field is a combobox with a visible chevron, never a bare text box.
 
 ### Line choice
-Lines of a map as bordered checkbox chips (2px 3:1 border, 10px radius, 44px high) holding the line plate and the route name; a checked chip gets an ink border and quiet fill; the plate inside a chip takes the 5px nested radius. A "Marcar todas las líneas / Quitar todas las líneas" button sits above when there is more than one line. Chosen lines show as tags: quiet fill, 2px ink outline, plate and route, and a 44px-wide × button separated by a 2px ink rule. In the incidence filters no marked line means all lines, several can be marked, and the results card states which network is filtering.
+Lines of a map as bordered checkbox chips (2px 3:1 border, 10px radius, 44px high) holding the line plate and the route name; a checked chip gets an ink border and quiet fill; the plate inside a chip takes the 5px nested radius. A "Marcar todas las líneas / Quitar todas las líneas" button sits above when there is more than one line. Chosen lines show as tags: quiet fill, 2px ink outline, plate and route, and a 44px-wide close button with the drawn cross (CloseIcon), separated by a 2px ink rule, that takes the --pressed veil. In the incidence filters no marked line means all lines, several can be marked, and the results card states which network is filtering.
 
 ### Disclosure
-A details summary in Overpass 18px 700 with a 44px target and a chevron that rotates 180 degrees when open.
+A details summary in Overpass 18px 700 with a 44px target and a drawn chevron (SVG mask, 2.5 stroke, raised 2px to the caps centre) that rotates 180 degrees when open; pressed, the summary takes the --pressed veil, and the content grows to its height and shrinks back (see The Functional Motion Rule). The incidence filters' summary counts the active filters (see The Address Keeps The List Rule).
+**The Optical Centre Rule.** Small marks are centred by eye, not by box. A close control draws its cross (CloseIcon: a 20px SVG, two 9-unit strokes, 2.5 stroke, round caps, currentColor, aria-hidden) instead of the × glyph, which sits below the midline and changes with the font; the button carries the name ("Cerrar aviso"). The down chevron is drawn half a unit above the geometric centre (M4.5 7 10 12.5l5.5-5.5), like the up one, so both read centred, and the disclosure chevron is raised 2px (translate 0 -2px) to the centre of the Overpass caps beside it.
 
 ### Administration (maps and lines)
 Operate screens under Administración, with a two-tab submenu (Usuarios, Mapas) in the same solid ink block as the main tabs. The map list is a combobox plus a paged table; the map page is a facts card (definition list, Editar datos, Borrar mapa), a lines table (plate, name with its external id, type, an empty Logo column hidden at 720px and below) with a text filter, and a reserved "Imagen y logos" block that is only a rule and a muted line saying images are coming. Forms are guided: country and time zone are native autocomplete fields (the browser's zone is suggested and the chosen country's zones come first), the origin (provider and identifier) is read-only on edit behind "Cambiar origen (avanzado)" with a muted warning, and line colours are a hex field plus a 44px native picker plus eight preset swatches (44px, Overpass "Aa" on the colour pair, the chosen one with a 3px ink outline); the plate preview and the contrast note update live, and the note informs, never blocks.
@@ -399,6 +408,11 @@ A line with no incident: a one-row entry with a 2px line border, plate, route na
 ### Incidence panel
 A sign panel for one incident (notices sharing title, severity and end are one incident): severity colour, mark and word, the incident name, how many lines it touches, until when, the plates of those lines in a row, and one row of actions: a "Ver incidencia" bar and "Ver en el mapa", which chooses all its lines (on a phone it also unfolds the map and scrolls to it). An incident of a single line is compact: the plate on the left like a line panel, the title at 1.0625rem in at most three lines, about half the height. Its accessible name carries the line ("Moderada. Obras: Calle Ciclón. Línea 105") or how many lines, so two alerts with the same title are told apart. The panels are listed in blocks by severity ("Moderada (17)"), the most severe open and the rest folded. An incident that touches many lines is one sign panel with the plates of its lines, not one panel per line; the rider's own lines keep a panel each.
 
+### Incidences list and verdict
+The list keeps its filters, view and page in the address and opens the filters when they are set. The incidence page opens with the verdict panel in the severity colours: the mark hanging at the left, the severity word, title, until-when line, plates and actions on one axis beside it, then the facts as a two-column definition list.
+**The Address Keeps The List Rule.** The incidences list keeps what the rider is looking at in the address (readIncidenceView, writeIncidenceView): texto, mapa, linea (repeated, only with a map), gravedad, causa, desde, hasta, vista=historial and pagina (from 1), with defaults left out so the plain list has a clean address; an unknown or malformed value is ignored, never turned into an empty list. A change replaces the history entry, so Back leads to the previous page and never undoes a filter, and any change returns to the first page. Arriving with filters set (Back, a reload, a shared link) opens the "Filtros" disclosure, and its summary counts them in muted --text-sm 600 text: "Filtros · 1 activo", "Filtros · 2 activos" (several lines count as one filter).
+**The Hanging Mark Rule.** In the incidence verdict panel the severity mark hangs in the left column and everything else (the severity word and title, the plates of the lines, the actions) shares one left axis in the second column (grid areas "mark text" / ". lines" / ". actions"); the actions align to flex-start, so "Editar" keeps its own 44px height beside the Hold Button and its hint. The facts under the panel are a definition list with a max-content label column and the value in the rest, 24px apart, so a label reads beside its value, never across the page.
+
 ### Network diagram
 Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and 90 degrees that never cross, with a plate at each end and an incident mark on affected lanes; the rider's lines are heavy and lead, the rest are thin. It has no stops: the API provides none. Affected lines lead the order.
 
@@ -406,7 +420,13 @@ Hand-built SVG in a white frame with a 3px ink border. Lines are lanes at 45 and
 White header with a 3px ink bottom rule, the wordmark in Overpass 800 (blue "Fyre" half beside the flame logo), text tabs and the account at the right. The current tab is a solid ink block with white text that merges with the 3px ink rule; hover is a quiet-surface block. The focus ring is drawn inside the tab (offset -6px, white on the current tab). At 720px and below the tabs move to a fixed bottom bar (below); wide screens keep the text-only top nav, and its hover block is drawn only with a fine pointer. Adjacent tabs, here and in the admin subnav, leave no dead gap between them.
 **The No Dead Gap Rule.** Adjacent navigation links (the wide-screen header tabs, the admin subnav) sit with no gap between them: the 4px separation is a transparent left border of the link on the right with background-clip: padding-box, so the pointer never lands in a dead strip and the hover block does not blink off between links, while the separation still shows.
 **The Bottom Navigation Rule.** At 720px and below the section links leave the header and become a fixed bottom bar (flat, on --surface-raised, 3px ink top rule, links at least 3.5rem high, z-index 10), each a drawn SVG icon above its Spanish label at --text-xs: network is two stops joined by a route, incidences a list (never the warning triangle, which is the severity mark), statistics three columns, admin sliders; 24px, 2.5px stroke, round caps, currentColor, aria-hidden, the label names the section. The place the rider is in is ONE solid ink block (nav::before, 1/N of the width, translateX(index * 100%), --count and --index set from the active route) that slides between sections with --duration-base and --ease-out and fades out when no section is active; the active link is transparent with surface text over it, so there is one indicator, never one per link. The bar hides (translateY(100%)) when the page scrolls down past 80px and returns on scrolling up (a gesture counts after 8px of accumulated movement; always visible at the top and at the bottom of the page), and it always stays visible while it contains focus (:focus-within). On wide screens navigation stays the text-only top nav, the current tab a solid ink block merged with the 3px header rule.
-**The Quiet Focus Rule.** On every navigation the app scrolls to the top, moves focus to <main> (tabIndex -1) with focus({ preventScroll: true }) and sets the document title to the page's name: screen readers land on the content, but the page does not scroll, so the header never jumps on load. The "Saltar al contenido" skip link focuses <main> without preventScroll, because there the jump is what was asked for.
+**The Quiet Focus Rule.** On every navigation the app places the page (at the top, or where it was left on Back and Forward; see The Scroll Memory Rule), moves focus to <main> (tabIndex -1) with focus({ preventScroll: true }) and sets the document title to the page's name: screen readers land on the content, but the page does not scroll, so the header never jumps on load. The "Saltar al contenido" skip link focuses <main> without preventScroll, because there the jump is what was asked for.
+
+**The Scroll Memory Rule.** A new page starts at the top; Back and Forward return to where that history entry was left, as on a classic website. The position is saved per history entry (history.scrollRestoration manual, kept for the life of the tab) and restored once the page is tall enough, watching the body grow with a ResizeObserver while the data arrives; it gives up after 3s or as soon as the rider takes over (wheel, touch, a key or a pointer press). Search parameters written to the address do not move the view.
+
+### Footer
+A quiet band under the page: the name and tagline, the section and account links as 44px text links, and the trial notice; one column on a phone.
+**The Footer Rule.** The footer is where a long page goes next without going back up: the name with "Información para moverte mejor.", a nav labelled "Pie de página" with Mi red, Incidencias, Estadísticas and Tu cuenta (Acceder and Crear cuenta for a guest), and "© year · Versión de prueba". The links are ink text links at 600 with a 1px control-border underline that turns currentColor and 2px on fine-pointer hover, each at least 44px high with 16px between them; three columns (auto, 1fr, auto) on wide screens, one stacked column at 720px and below. "Administración" is not a page of its own: /admin leads to /admin/usuarios, replacing the entry.
 
 ### Share preview
 **The Share Preview Rule.** index.html carries og:type (website), og:site_name, og:locale (es_ES), og:title, og:description and twitter:card summary_large_image; the socialImage plugin in vite.config.ts adds og:image (with width 1200, height 630 and alt) and twitter:image from public/og-image.png, an absolute URL built from VITE_SITE_URL (relative when it is unset; deployment must set VITE_SITE_URL). The image is flat, 1200x630: the logo and "TrainFyre" in Overpass 800 with "Información para moverte mejor." on paper over an ink rule; no shadow, no screenshot.
@@ -507,13 +527,21 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** mark the row being edited whole, with an ink outline and the words "En edición".
 - **Do** give an invite a title that says what is gained, one sentence and one primary action, and place it after the content it must never block.
 - **Do** write the account type and every limit in the rider's words, and show seconds in a time field only when the saved value has them.
+- **Do** take every line-height from the five --leading tokens, tighter as text grows.
+- **Do** keep interface blues in one OKLCH hue family (240–256°), in light and in dark; palette.test.ts guards it.
+- **Do** answer every press: buttons sink, other pressables take the --pressed veil of their own text colour.
+- **Do** put the fields that answer one question in one fieldset with a legend and a hint, a short pair side by side, more space outside the group than inside.
+- **Do** hang a mark in its own column and align everything beside it on one axis.
+- **Do** draw close crosses and chevrons as SVG strokes centred by eye, never as font glyphs.
+- **Do** keep list filters, view and page in the address with replace navigation, and return to the saved scroll position on Back and Forward.
+- **Do** end every page with the footer links to the sections and the account, 44px high.
 - **Do** keep --space-4 under a standalone checkbox in a form (form > fieldset > .check), as under a field, so it is never glued to the next label.
 
 ### Don't:
 - **Don't** put a bordered box or a card inside a card, not even for a placeholder: use a rule.
 - **Don't** use shadows.
 - **Don't** put a literal colour in a component where a token exists, or change a severity colour, mark or word for the dark theme.
-- **Don't** animate layout (height of a panel, width, position) or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration.
+- **Don't** animate layout (height of a panel, width, position), except the approved grow and shrink of a disclosure, or add motion that is not an answer to a touch, an opening or a data change; no bounce, spring or looping decoration.
 - **Don't** use orange, or colour alone, for status.
 - **Don't** put an eyebrow, kicker or small label above a heading.
 - **Don't** make a generic operator portal: no list of cards with coloured pills over a stock map.
@@ -550,3 +578,6 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** put an invite to create an account before the network status, or make an account a condition for reading it.
 - **Don't** title a view "Tus líneas" when the rider follows none of the lines it shows.
 - **Don't** use a severity panel colour as text on the dark surface; destructive text and borders take --danger.
+- **Don't** write a bare line-height number in a component.
+- **Don't** use the × glyph or any font character as a close icon.
+- **Don't** push a history entry for every filter change, or let Back undo a filter.

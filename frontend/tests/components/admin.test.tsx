@@ -973,6 +973,8 @@ describe('líneas de un mapa', () => {
 
         expect(rows[1]).toHaveAttribute('aria-current', 'true')
         expect(rows[0]).not.toHaveAttribute('aria-current')
+        expect(within(rows[1]).getByText('En edición')).toBeInTheDocument()
+        expect(within(rows[0]).queryByText('En edición')).not.toBeInTheDocument()
         expect(screen.getByText('En Metro de prueba')).toBeInTheDocument()
     })
 

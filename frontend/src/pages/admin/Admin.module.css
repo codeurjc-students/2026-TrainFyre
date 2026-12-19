@@ -141,7 +141,9 @@
 }
 
 .activeRow { background: var(--paper); }
-.activeRow td:first-child { border-left: 4px solid var(--ink); }
+/* La fila en edición se marca entera (fondo y contorno) y lo dice con palabras, no con una franja lateral. */
+.activeRow { outline: 2px solid var(--ink); outline-offset: -2px; }
+.editing { display: block; margin-top: var(--space-1); }
 
 .formActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 

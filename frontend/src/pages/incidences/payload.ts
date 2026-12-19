@@ -1,5 +1,7 @@
 import {
     causeLabels,
+    durationFromParts,
+    durationParts,
     durationSeconds,
     localInput,
     localToIso,
@@ -32,10 +34,29 @@ function readCause(data: FormData): Cause {
 
 function readTimestamp(data: FormData, initial?: Incidence): string {
     const input = text(data, 'timestamp')
+    // El campo llega sin segundos cuando la hora guardada no los tiene.
+    const withSeconds = input.length === 16 ? `${input}:00` : input
 
-    return initial && input === localInput(initial.occurrence.timestamp)
+    return initial && withSeconds === localInput(initial.occurrence.timestamp)
         ? initial.occurrence.timestamp
         : localToIso(input)
+}
+
+/**
+ * La duración sale de los campos de horas y minutos. Si es la misma que ya tenía la incidencia, se guarda la original:
+ * así no se pierden los días o los segundos que no caben en esos dos campos.
+ */
+function readDuration(data: FormData, initial?: Incidence): string {
+    const hours = Number(text(data, 'durationHours') || 0)
+    const minutes = Number(text(data, 'durationMinutes') || 0)
+
+    if (initial && durationSeconds(initial.occurrence.duration) > 0) {
+        const before = durationParts(initial.occurrence.duration)
+
+        if (before.hours === hours && before.minutes === minutes) return initial.occurrence.duration
+    }
+
+    return durationFromParts(hours, minutes)
 }
 
 /** Valida el formulario de incidencia y construye el cuerpo que espera la API. */
@@ -59,7 +80,7 @@ export function buildIncidencePayload(
     const duration =
         instant || severity === 'INFORMATIONAL'
             ? 'PT0S'
-            : text(data, 'duration').trim()
+            : readDuration(data, initial)
 
     const seconds = durationSeconds(duration)
     const timestamp = readTimestamp(data, initial)
@@ -70,7 +91,7 @@ export function buildIncidencePayload(
         seconds > 0
     ) {
         throw new Error(
-            'Por el orden de actualización del backend, guarda primero la nueva gravedad con duración cero. Después podrás editar su duración.',
+            'Primero guarda la nueva gravedad con duración cero; después podrás cambiar su duración.',
         )
     }
 

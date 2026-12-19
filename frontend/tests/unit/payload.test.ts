@@ -18,8 +18,9 @@ const valid = {
     mapExternalId: 'cercanias',
     lineExternalIds: 'C1, C2, C1',
     cause: 'MAINTENANCE',
-    timestamp: '2030-11-03T10:00:00',
-    duration: 'PT15M',
+    timestamp: '2030-11-03T10:00',
+    durationHours: '0',
+    durationMinutes: '15',
 }
 
 describe('buildIncidencePayload', () => {
@@ -39,7 +40,7 @@ describe('buildIncidencePayload', () => {
     })
 
     it('fuerza duración cero para incidencias instantáneas e informativas', () => {
-        expect(buildIncidencePayload(form({ ...valid, duration: 'PT1H' }), {
+        expect(buildIncidencePayload(form({ ...valid, durationHours: '1' }), {
             severity: 'INFORMATIONAL',
             instant: false,
         }).occurrence.duration).toBe('PT0S')
@@ -113,6 +114,45 @@ describe('buildIncidencePayload', () => {
             initial,
             severity: 'LOW',
             instant: false,
-        })).toThrow(/guarda primero/)
+        })).toThrow(/Primero guarda/)
+    })
+
+    it('convierte horas y minutos en la duración y conserva la original si no cambian', () => {
+        const context = { severity: 'LOW' as const, instant: false }
+
+        expect(buildIncidencePayload(form({ ...valid, durationHours: '1', durationMinutes: '30' }), context).occurrence.duration).toBe('PT1H30M')
+        expect(buildIncidencePayload(form({ ...valid, durationHours: '2', durationMinutes: '0' }), context).occurrence.duration).toBe('PT2H')
+
+        const initial = {
+            id: '00000000-0000-4000-8000-000000000001',
+            affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1'] },
+            occurrence: { timestamp: '2030-11-03T10:00:30.000Z', duration: 'P1DT0H15M' },
+            description: { name: 'Obras', summary: 'Trabajos' },
+            classification: { severity: 'LOW' as const, cause: 'MAINTENANCE' as const },
+        }
+        const kept = buildIncidencePayload(form({
+            ...valid,
+            timestamp: localInput(initial.occurrence.timestamp),
+            durationHours: '24',
+            durationMinutes: '15',
+        }), { ...context, initial })
+
+        expect(kept.occurrence.duration).toBe('P1DT0H15M')
+        expect(kept.occurrence.timestamp).toBe(initial.occurrence.timestamp)
+        expect(buildIncidencePayload(form({ ...valid, durationHours: '24', durationMinutes: '20' }), { ...context, initial }).occurrence.duration).toBe('PT24H20M')
+    })
+
+    it.each([
+        ['0', '0', /al menos 1 minuto/],
+        ['', '', /al menos 1 minuto/],
+        ['1', '60', /de 0 a 59/],
+        ['-1', '10', /de 0 a 59/],
+        ['1.5', '0', /números enteros/],
+    ])('rechaza una duración de %s h y %s min', (hours, minutes, message) => {
+        expect(() => buildIncidencePayload(form({ ...valid, durationHours: hours, durationMinutes: minutes }), {
+            severity: 'LOW',
+            instant: false,
+        })).toThrow(message)
     })
 })
+

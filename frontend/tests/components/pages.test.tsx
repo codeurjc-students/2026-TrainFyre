@@ -286,6 +286,21 @@ describe('páginas de incidencias', () => {
         expect(screen.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeInTheDocument()
     })
 
+    it('pide la duración en horas y minutos, sin formatos técnicos, y la fecha hasta el minuto', () => {
+        render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT1H30M' } }} />)
+
+        expect(screen.getByLabelText('Duración: horas')).toHaveValue(1)
+        expect(screen.getByLabelText('Duración: minutos')).toHaveValue(30)
+        expect(screen.queryByText(/ISO|PT15M/)).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Fecha y hora')).not.toHaveAttribute('step')
+
+        cleanup()
+        render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:30Z', duration: 'PT15M' } }} />)
+
+        // Si la hora guardada tiene segundos, se muestran para no perderlos al guardar.
+        expect(screen.getByLabelText('Fecha y hora')).toHaveAttribute('step', '1')
+    })
+
     it('muestra el estado de error de las páginas', () => {
         vi.mocked(useIncidences).mockReturnValue(incidenceStream({ error: 'No disponible' }))
         resource.mockReturnValue({

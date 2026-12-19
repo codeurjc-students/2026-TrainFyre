@@ -56,6 +56,23 @@ export function durationSeconds(value: string): number {
     return total
 }
 
+/** Una duración en horas y minutos, para editarla en dos campos; los segundos sueltos se redondean al minuto. */
+export function durationParts(value: string): { readonly hours: number, readonly minutes: number } {
+    const minutes = Math.round(durationSeconds(value) / SECONDS_PER_MINUTE)
+
+    return { hours: Math.floor(minutes / MINUTES_PER_HOUR), minutes: minutes % MINUTES_PER_HOUR }
+}
+
+/** La duración ISO 8601 de unas horas y minutos (`PT1H30M`, `PT45M`, `PT2H`), sin que nadie tenga que escribirla. */
+export function durationFromParts(hours: number, minutes: number): string {
+    const valid = Number.isInteger(hours) && Number.isInteger(minutes) && hours >= 0 && minutes >= 0 && minutes < MINUTES_PER_HOUR
+
+    if (!valid) throw new Error('Indica las horas y los minutos con números enteros; los minutos, de 0 a 59.')
+    if (hours === 0 && minutes === 0) throw new Error('Indica cuánto dura (al menos 1 minuto) o marca «Sin retraso».')
+
+    return `PT${hours ? `${hours}H` : ''}${minutes ? `${minutes}M` : ''}`
+}
+
 /** Desde aquí una duración se dice en días: «13375 h 9 min» no se lee, «557 d» sí. */
 const LONG_DURATION = 2 * SECONDS_PER_DAY
 

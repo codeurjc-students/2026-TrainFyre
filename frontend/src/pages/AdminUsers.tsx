@@ -22,8 +22,8 @@ export function AdminUsers() {
             </Heading>
 
             <Notice>
-                El backend recibido solo autoriza al propietario en UserAccessPolicy.
-                La gestión de otras cuentas requiere habilitar también el rol ADMIN en esa política.
+                Por ahora solo el propietario de una cuenta puede cambiarla o borrarla.
+                La gestión de cuentas ajenas desde aquí todavía no está habilitada.
             </Notice>
 
             <div className={shared.detailGrid}>
@@ -65,7 +65,7 @@ export function AdminUsers() {
                             <input name="confirmation" required type="password" minLength={12} maxLength={128} autoComplete="new-password" />
                         </Field>
                     </Form>
-                    <p className={`${shared.muted} ${shared.small}`}>El backend asigna USER a las cuentas nuevas.</p>
+                    <p className={`${shared.muted} ${shared.small}`}>Las cuentas nuevas se crean como usuario, sin permisos de administración.</p>
                 </Card>
             </div>
         </>

@@ -35,3 +35,9 @@ export const lineTypeLabels = {
     FERRY: 'Ferri',
     OTHER: 'Otro',
 } as const
+
+/** El tipo de cuenta, en palabras de quien la usa. */
+export const roleLabels = {
+    USER: 'Usuario',
+    ADMIN: 'Administrador',
+} as const

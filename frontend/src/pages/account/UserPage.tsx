@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { useAuth } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
+import { roleLabels } from '../../model'
 import { AccountForm } from './AccountForm'
 import { AvatarSection } from './AvatarSection'
 import { DeleteAccount } from './DeleteAccount'
@@ -13,18 +14,19 @@ import { SubscriptionsSection } from './SubscriptionsSection'
 
 import shared from '../../styles/shared.module.css'
 
-import type { UserDetails } from '../../model'
+import type { Role, UserDetails } from '../../model'
 
 interface UserPageProps {
     readonly id?: string
 }
 
-function rolesLabel(user: UserDetails, own: boolean, ownRoles?: string[]): string {
-    const roles = user.roles?.join(', ')
+/** El tipo de cuenta en palabras («Usuario», «Administrador»); si no llega, se dice sin jerga. */
+function accountType(user: UserDetails, own: boolean, ownRoles?: readonly Role[]): string {
+    // Las cuentas ajenas pueden llegar sin tipo; la propia lo completa la sesión.
+    const fallback = own ? ownRoles : undefined
+    const roles = user.roles?.length ? user.roles : fallback
 
-    if (roles) return roles
-
-    return own ? (ownRoles?.join(', ') ?? '') : 'No proporcionados por el backend'
+    return roles?.length ? roles.map(role => roleLabels[role]).join(', ') : 'Sin datos'
 }
 
 export function UserPage({ id = 'me' }: UserPageProps) {
@@ -65,23 +67,24 @@ export function UserPage({ id = 'me' }: UserPageProps) {
             <div className={shared.detailGrid}>
                 <Card as="section">
                     <h2>Datos de acceso</h2>
-                    <p className={`${shared.muted} ${shared.small}`}>UUID: {targetId}</p>
+                    {/* El identificador solo le sirve a quien administra otra cuenta; al viajero no le dice nada. */}
+                    {!own && <p className={`${shared.muted} ${shared.small}`}>Identificador: {targetId}</p>}
                     <p className={`${shared.muted} ${shared.small}`}>
-                        Roles: {rolesLabel(user, own, session?.user.roles)}
+                        Tipo de cuenta: {accountType(user, own, session?.user.roles)}
                     </p>
 
                     <AccountForm id={id} own={own} user={user} onSaved={resource.reload} />
                 </Card>
 
                 <Card as="aside">
-                    <Badge>MVP</Badge>
+                    <Badge>En pruebas</Badge>
                     <h2>Alertas en fase de prueba</h2>
-                    <p>Las reglas se guardan realmente en el backend.</p>
+                    <p>Tus alertas se guardan en tu cuenta.</p>
                     <p>
-                        El envío de correo y avisos al móvil todavía no está implementado.
-                        Guardar una alerta no significa que vayas a recibir notificaciones.
+                        Todavía no enviamos correos ni avisos al móvil: guardar una alerta no significa que vayas a
+                        recibir notificaciones.
                     </p>
-                    <p className={`${shared.muted} ${shared.small}`}>Los roles se muestran únicamente para consulta: la API no permite modificarlos.</p>
+                    <p className={`${shared.muted} ${shared.small}`}>El tipo de cuenta no se puede cambiar desde aquí.</p>
                 </Card>
             </div>
 

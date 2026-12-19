@@ -150,6 +150,9 @@ describe('páginas de cuenta y administración', () => {
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.getByText('Tipo de cuenta: Administrador')).toBeInTheDocument()
+        expect(screen.queryByText(/Identificador:/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/backend|API|UUID/)).not.toBeInTheDocument()
         expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
         const username = screen.getAllByRole('textbox')[0]
         await userEventApi.clear(username)
@@ -242,7 +245,8 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
 
         expect(screen.getByRole('heading', { name: 'Cuenta de otro' })).toBeInTheDocument()
-        expect(screen.getByText(/Roles:.*No proporcionados por el backend/)).toBeInTheDocument()
+        expect(screen.getByText('Tipo de cuenta: Sin datos')).toBeInTheDocument()
+        expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
 })
 

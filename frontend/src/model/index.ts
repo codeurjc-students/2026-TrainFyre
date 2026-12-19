@@ -1,4 +1,4 @@
-export { causeLabels, dayLabels, lineTypeLabels, severityLabels } from './labels'
+export { causeLabels, dayLabels, lineTypeLabels, roleLabels, severityLabels } from './labels'
 export {
     compareMetrics,
     DAYS_PER_WEEK,

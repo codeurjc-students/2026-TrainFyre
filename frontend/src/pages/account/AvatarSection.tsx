@@ -2,6 +2,7 @@ import { api, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
 import { Avatar } from '../../components/Avatar'
 import { Field } from '../../components/Field'
+import { FilePicker } from '../../components/FilePicker'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
 import { Card } from '../../components/ui/Card'
@@ -50,7 +51,7 @@ export function AvatarSection({ id }: AvatarSectionProps) {
                 secondary={url ? <HoldButton onConfirm={remove}>Eliminar foto</HoldButton> : undefined}
             >
                 <Field label="Imagen" hint={`PNG, JPEG o WebP. Máximo ${AVATAR_MAX_MB} MB.`}>
-                    <input name="file" type="file" accept={ACCEPTED_TYPES} />
+                    <FilePicker name="file" accept={ACCEPTED_TYPES} noun="imagen" />
                 </Field>
             </Form>
         </Card>

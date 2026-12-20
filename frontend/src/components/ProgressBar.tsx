@@ -10,20 +10,17 @@ interface ProgressBarProps {
     readonly done: boolean
 }
 
-/** Una barra plana que se llena con `value` hasta `max` y cambia de color al llegar. Nunca es lo único que dice el progreso. */
+/**
+ * Una barra plana que se llena con `value` hasta `max` y cambia de color al llegar. Nunca es lo único que dice el progreso.
+ * La barra se dibuja a mano y un `<progress>` nativo, oculto a la vista, es lo que leen los lectores de pantalla.
+ */
 export function ProgressBar({ value, max, label, done }: ProgressBarProps) {
     const ratio = Math.min(Math.max(value / max, 0), 1)
 
     return (
-        <div
-            className={classNames(styles.track, done && styles.done)}
-            role="progressbar"
-            aria-label={label}
-            aria-valuemin={0}
-            aria-valuemax={max}
-            aria-valuenow={Math.min(value, max)}
-        >
+        <div className={classNames(styles.track, done && styles.done)}>
             <span className={styles.fill} style={{ width: `${ratio * 100}%` }} />
+            <progress className="sr-only" aria-label={label} value={Math.min(Math.max(value, 0), max)} max={max} />
         </div>
     )
 }

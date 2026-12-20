@@ -458,7 +458,7 @@ describe('acceso y componentes de filtros', () => {
     it('al registrarse la contraseña lleva su barra de longitud, y al iniciar sesión no', () => {
         const { unmount } = render(<Access register />)
 
-        expect(screen.getByRole('progressbar', { name: 'Longitud de contraseña' })).toHaveAttribute('aria-valuemax', '12')
+        expect(screen.getByRole('progressbar', { name: 'Longitud de contraseña' })).toHaveAttribute('max', '12')
 
         unmount()
         render(<Access />)

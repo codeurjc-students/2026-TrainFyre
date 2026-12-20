@@ -243,27 +243,29 @@ describe('campo de contraseña', () => {
 
     describe('barra de longitud', () => {
         const bar = () => screen.getByRole('progressbar', { name: 'Longitud de contraseña' })
+        /** La barra que se ve: el `<progress>` nativo va dentro, solo para los lectores de pantalla. */
+        const track = () => bar().parentElement as HTMLElement
 
         it('se llena mientras se escribe, con el avance dicho con palabras, y cambia de estado al llegar al mínimo', async () => {
             const user = userEvent.setup()
             render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="always" />)
 
-            expect(bar()).toHaveAttribute('aria-valuenow', '0')
-            expect(bar()).toHaveAttribute('aria-valuemax', '12')
+            expect(bar()).toHaveAttribute('value', '0')
+            expect(bar()).toHaveAttribute('max', '12')
             expect(screen.getByText('0 de 12 caracteres como mínimo.')).toBeInTheDocument()
 
             await user.type(screen.getByLabelText('Contraseña'), 'trenes')
 
-            expect(bar()).toHaveAttribute('aria-valuenow', '6')
-            expect((bar().firstElementChild as HTMLElement).style.width).toBe('50%')
+            expect(bar()).toHaveAttribute('value', '6')
+            expect((track().firstElementChild as HTMLElement).style.width).toBe('50%')
             expect(screen.getByText('6 de 12 caracteres como mínimo.')).toBeInTheDocument()
-            expect(bar().className).not.toMatch(/done/)
+            expect(track().className).not.toMatch(/done/)
 
             await user.type(screen.getByLabelText('Contraseña'), '-puntuales')
 
-            expect(bar()).toHaveAttribute('aria-valuenow', '12')
+            expect(bar()).toHaveAttribute('value', '12')
             expect(screen.getByText('Ya cumple el mínimo de 12 caracteres.')).toBeInTheDocument()
-            expect(bar().className).toMatch(/done/)
+            expect(track().className).toMatch(/done/)
         })
 
         it('no se pasa de la meta aunque se escriba más', async () => {
@@ -272,8 +274,8 @@ describe('campo de contraseña', () => {
 
             await user.type(screen.getByLabelText('Contraseña'), 'una-contraseña-bastante-larga')
 
-            expect(bar()).toHaveAttribute('aria-valuenow', '12')
-            expect((bar().firstElementChild as HTMLElement).style.width).toBe('100%')
+            expect(bar()).toHaveAttribute('value', '12')
+            expect((track().firstElementChild as HTMLElement).style.width).toBe('100%')
         })
 
         it('en modo «al escribir» aparece con la primera letra y no antes', async () => {
@@ -284,7 +286,7 @@ describe('campo de contraseña', () => {
 
             await user.type(screen.getByLabelText('Contraseña'), 'a')
 
-            expect(bar()).toHaveAttribute('aria-valuenow', '1')
+            expect(bar()).toHaveAttribute('value', '1')
         })
 
         it('no sale si no se pide o si no hay un mínimo que alcanzar', () => {
@@ -382,6 +384,6 @@ describe('cambio de contraseña en la cuenta', () => {
 
         await typing.type(screen.getByLabelText('Nueva contraseña'), 'abc')
 
-        expect(screen.getByRole('progressbar', { name: 'Longitud de nueva contraseña' })).toHaveAttribute('aria-valuenow', '3')
+        expect(screen.getByRole('progressbar', { name: 'Longitud de nueva contraseña' })).toHaveAttribute('value', '3')
     })
 })

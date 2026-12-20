@@ -126,7 +126,7 @@ export function HoldButton({ children, onConfirm }: HoldButtonProps) {
             <small id={hintId} className={styles.hint}>
                 {reduced ? 'Pulsa dos veces seguidas para confirmar.' : 'Mantén pulsado, o pulsa dos veces seguidas, para confirmar.'}
             </small>
-            <span className="sr-only" role="status">{phase === 'armed' ? 'Pulsa otra vez para confirmar.' : ''}</span>
+            <output className="sr-only">{phase === 'armed' ? 'Pulsa otra vez para confirmar.' : ''}</output>
             <Notice error>{error}</Notice>
         </div>
     )

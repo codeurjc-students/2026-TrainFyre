@@ -54,6 +54,11 @@ public record IncidenceMetrics(
     public static final int HOURS_PER_DAY = 24;
     public static final int DAYS_PER_WEEK = 7;
 
+    private static final String COUNT_BY_SEVERITY = "count by severity";
+    private static final String COUNT_BY_CAUSE = "count by cause";
+    private static final String COUNT_BY_START_HOUR = "count by start hour";
+    private static final String COUNT_BY_WEEKDAY = "count by weekday";
+
     public IncidenceMetrics {
         Objects.requireNonNull(countBySeverity, "count by severity should not be null");
         Objects.requireNonNull(countByCause, "count by cause should not be null");
@@ -70,23 +75,23 @@ public record IncidenceMetrics(
         requireNoNulls(countByStartHour, "count by start hour values");
         requireNoNulls(countByWeekday, "count by weekday values");
 
-        requireEveryConstant(countBySeverity, Severity.class, "count by severity");
-        requireEveryConstant(countByCause, Cause.class, "count by cause");
-        requireSize(countByStartHour, HOURS_PER_DAY, "count by start hour");
-        requireSize(countByWeekday, DAYS_PER_WEEK, "count by weekday");
+        requireEveryConstant(countBySeverity, Severity.class, COUNT_BY_SEVERITY);
+        requireEveryConstant(countByCause, Cause.class, COUNT_BY_CAUSE);
+        requireSize(countByStartHour, HOURS_PER_DAY, COUNT_BY_START_HOUR);
+        requireSize(countByWeekday, DAYS_PER_WEEK, COUNT_BY_WEEKDAY);
 
         requireNotNegative(incidenceCount, "incidence count");
         requireNotNegative(lastingIncidenceCount, "lasting incidence count");
-        requireNotNegative(countBySeverity.values(), "count by severity");
-        requireNotNegative(countByCause.values(), "count by cause");
-        requireNotNegative(countByStartHour, "count by start hour");
-        requireNotNegative(countByWeekday, "count by weekday");
+        requireNotNegative(countBySeverity.values(), COUNT_BY_SEVERITY);
+        requireNotNegative(countByCause.values(), COUNT_BY_CAUSE);
+        requireNotNegative(countByStartHour, COUNT_BY_START_HOUR);
+        requireNotNegative(countByWeekday, COUNT_BY_WEEKDAY);
         requireNotNegative(totalDuration, "total duration");
         requireNotNegative(longestIncidence, "longest incidence");
         requireNotNegative(affectedTime, "affected time");
 
-        requireSum(countBySeverity.values(), incidenceCount, "count by severity");
-        requireSum(countByCause.values(), incidenceCount, "count by cause");
+        requireSum(countBySeverity.values(), incidenceCount, COUNT_BY_SEVERITY);
+        requireSum(countByCause.values(), incidenceCount, COUNT_BY_CAUSE);
         if (lastingIncidenceCount > incidenceCount) {
             throw new IllegalArgumentException("lasting incidence count cannot be higher than incidence count");
         }

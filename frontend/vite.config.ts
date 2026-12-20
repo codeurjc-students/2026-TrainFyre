@@ -64,12 +64,21 @@ function cspMeta(apiBaseUrl: string): Plugin {
     }
 }
 
+/** La URL sin las barras del final, sin una expresión regular que pueda retroceder. */
+function withoutTrailingSlashes(url: string): string {
+    let end = url.length
+
+    while (end > 0 && url[end - 1] === '/') end--
+
+    return url.slice(0, end)
+}
+
 /**
  * La imagen que se ve al compartir un enlace. Las redes piden una URL absoluta: se toma de `VITE_SITE_URL` (sin barra
  * final) y, si no se da, se deja la ruta relativa, que sirve para ver la etiqueta pero no para la vista previa.
  */
 function socialImage(siteUrl: string): Plugin {
-    const url = `${siteUrl.replace(/\/+$/, '')}/og-image.png`
+    const url = `${withoutTrailingSlashes(siteUrl)}/og-image.png`
     const tags = [
         { property: 'og:image', content: url },
         { property: 'og:image:width', content: '1200' },

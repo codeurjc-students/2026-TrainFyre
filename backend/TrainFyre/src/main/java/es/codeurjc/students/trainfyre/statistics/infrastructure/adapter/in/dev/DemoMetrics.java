@@ -40,7 +40,7 @@ final class DemoMetrics {
         int lasting = count - bySeverity[Severity.INFORMATIONAL.ordinal()];
         long totalMinutes = lasting == 0 ? 0 : (long) lasting * (15 + random.nextInt(75));
         long affectedMinutes = lasting == 0 ? 0 : Math.max(1, Math.round(totalMinutes * (0.55 + random.nextDouble() * 0.35)));
-        long longestMinutes = lasting == 0 ? 0 : Math.min(affectedMinutes, 20 + random.nextInt(220));
+        long longestMinutes = lasting == 0 ? 0 : Math.min(affectedMinutes, 20L + random.nextInt(220));
 
         return new IncidenceMetrics(
                 count,

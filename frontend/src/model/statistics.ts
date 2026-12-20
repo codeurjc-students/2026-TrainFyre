@@ -381,9 +381,12 @@ export interface TopCause {
 export function topCause(countByCause: Record<Cause, number>): TopCause | undefined {
     const entries = Object.entries(countByCause) as [Cause, number][]
     const total = entries.reduce((sum, [, count]) => sum + count, 0)
-    const [cause, count] = entries.reduce((best, entry) => (entry[1] > best[1] ? entry : best))
+    const top = entries.reduce<{ cause?: Cause, count: number }>(
+        (best, [cause, count]) => (count > best.count ? { cause, count } : best),
+        { count: 0 },
+    )
 
-    return count > 0 ? { cause, count, total } : undefined
+    return top.cause ? { cause: top.cause, count: top.count, total } : undefined
 }
 
 /** Lo esencial de «cuándo empiezan», en una línea para leerla con la sección cerrada. */
@@ -392,7 +395,9 @@ export function whenSummary(metrics: StatisticMetrics): string {
 
     if (!peak) return 'Ninguna empezó con duración'
 
-    return `Sobre todo por ${peak.name}: ${peak.count} de ${metrics.countByStartHour.reduce((sum, count) => sum + count, 0)}`
+    const total = metrics.countByStartHour.reduce((sum, count) => sum + count, 0)
+
+    return `Sobre todo por ${peak.name}: ${peak.count} de ${total}`
 }
 
 /** Lo esencial de «por qué ocurren», en una línea para leerla con la sección cerrada. */
@@ -404,9 +409,10 @@ export function whySummary(metrics: StatisticMetrics): string {
 
 /** La franja del día en la que más incidencias empiezan; la primera si empatan; nada si no hay. */
 export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
-    const peak = daypartCounts(countByStartHour).reduce((best, part) => (part.count > best.count ? part : best))
-
-    return peak.count > 0 ? peak : undefined
+    return daypartCounts(countByStartHour).reduce<Daypart | undefined>(
+        (best, part) => (part.count > (best?.count ?? 0) ? part : best),
+        undefined,
+    )
 }
 
 /** La media de los valores que existen, o nada si no hay ninguno. */

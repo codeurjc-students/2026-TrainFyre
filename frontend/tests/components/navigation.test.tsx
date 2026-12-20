@@ -47,7 +47,6 @@ function signIn() {
 
 beforeEach(() => {
     vi.spyOn(api, 'avatar').mockResolvedValue(null)
-    vi.stubGlobal('confirm', vi.fn(() => true))
     vi.mocked(useResource).mockImplementation(((key: string) => ({
         data: resourceData(key, undefined),
         error: '',
@@ -104,10 +103,10 @@ describe('navegación tras las acciones', () => {
         vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
 
         render(
-            <><DeleteAccount username="pablo" targetId={id} own={own} /><Where /></>,
+            <><DeleteAccount targetId={id} own={own} /><Where /></>,
             { route: '/cuenta' },
         )
-        await events.click(screen.getByRole('button', { name: /Eliminar/ }))
+        await events.dblClick(screen.getByRole('button', { name: /Eliminar/ }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))
     })
@@ -152,7 +151,7 @@ describe('navegación tras las acciones', () => {
         signIn()
 
         render(<><IncidencePage id={id} /><Where /></>, { route: `/incidencias/${id}` })
-        await events.click(screen.getByRole('button', { name: 'Eliminar' }))
+        await events.dblClick(screen.getByRole('button', { name: 'Eliminar' }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/incidencias$/))
     })
@@ -207,5 +206,12 @@ describe('rutas protegidas', () => {
         render(<AppRoutes />, { route: '/incidencias/nueva' })
 
         expect(screen.getByRole('heading', { name: 'Nueva incidencia' })).toBeInTheDocument()
+    })
+
+    it('«/admin» lleva a la primera sección de administración en lugar de a una página no encontrada', () => {
+        render(<><AppRoutes /><Where /></>, { route: '/admin' })
+
+        expect(screen.getByTestId('where')).toHaveTextContent(/^\/admin\/usuarios$/)
+        expect(screen.queryByText('Página no encontrada')).not.toBeInTheDocument()
     })
 })

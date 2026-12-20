@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
-import { api, notify } from '../../api'
-import { Action } from '../../components/Action'
+import { api, notify, notifySuccess } from '../../api'
+import { HoldButton } from '../../components/HoldButton'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useLineLabels } from '../../hooks/useMapCatalog'
@@ -51,15 +51,13 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     }
 
     async function remove(subscription: Subscription) {
-        if (!globalThis.confirm('¿Eliminar esta suscripción?')) return
-
         await api.updateUser(id, {
             // Se devuelve exactamente el objeto recibido.
             alertSubscriptionListToDelete: [subscription],
         })
 
         setEditing(undefined)
-        notify('Alerta eliminada.')
+        notifySuccess('Alerta eliminada.')
         onChanged()
     }
 
@@ -80,7 +78,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         // Edición en una única petición: añadir el nuevo valor y borrar el original.
         await api.updateUser(id, changes)
         setEditing(undefined)
-        notify('Alerta guardada. El envío de notificaciones sigue en fase de prueba.')
+        notifySuccess('Alerta guardada. El envío de notificaciones sigue en fase de prueba.')
         onChanged()
     }
 
@@ -123,9 +121,9 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                         <p className={`${shared.muted} ${shared.small}`}>Expira: {displayDate(subscription.expiration)}</p>
                         <div className={shared.actions}>
                             <Button onClick={() => edit(subscription)}>Editar</Button>
-                            <Action danger onClick={() => remove(subscription)}>
+                            <HoldButton onConfirm={() => remove(subscription)}>
                                 Eliminar
-                            </Action>
+                            </HoldButton>
                         </div>
                     </article>
                 ))}

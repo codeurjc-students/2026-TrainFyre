@@ -1,15 +1,15 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useId, useMemo, useState } from 'react'
 
 import { clearMapCache, loadIncidences } from '../api'
+import { Freshness } from '../components/Freshness'
 import { MapSearch } from '../components/MapSearch'
 import { IncidencePanel } from '../components/network/IncidencePanel'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkStage } from '../components/network/NetworkStage'
 import { SeverityMark } from '../components/network/SeverityMark'
-import { Notice } from '../components/Notice'
 import { DiagramSkeleton, FieldSkeleton, LinePanelsSkeleton, Loading, PendingText } from '../components/ui/Skeleton'
 import { Card } from '../components/ui/Card'
+import { ButtonLink } from '../components/ui/Button'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
@@ -17,7 +17,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
 import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds, timeLabel } from '../model'
+import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -30,6 +30,10 @@ interface Zone<T> {
     readonly loading: boolean
     readonly error: string
     readonly reload: () => void
+    /** Si se conserva lo anterior al recargar: cuándo llegó, si se está actualizando y por qué falló. */
+    readonly updatedAt?: Date
+    readonly refreshing?: boolean
+    readonly refreshError?: string
 }
 
 /** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
@@ -54,6 +58,11 @@ interface NetworkViewProps {
     readonly onRefresh: () => void
 }
 
+/** El título dice lo mismo que el resumen: «tus líneas» solo si sigues alguna línea de este mapa. */
+function titleOf(mine: LineStatus[], signedIn: boolean): string {
+    return signedIn && mine.length > 0 ? 'Tus líneas hoy' : 'Estado de la red'
+}
+
 /** La primera respuesta de la pantalla: ¿van bien mis líneas? */
 function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): string {
     const scope = signedIn && mine.length ? mine : all
@@ -73,17 +82,34 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
         : `${incidences} incidencias afectan a ${affected.length} líneas de ${subject}.`
 }
 
+/**
+ * La invitación a seguir líneas: un título que dice qué se gana, una frase y una acción principal clara.
+ * Mirar el estado de la red nunca exige cuenta; la invitación va después de las incidencias, no antes.
+ */
 function Invite({ signedIn }: { readonly signedIn: boolean }) {
-    return signedIn ? (
-        <Notice>
-            Todavía no sigues ninguna línea. Crea una alerta desde <Link to="/cuenta">tu cuenta</Link> para
-            verla aquí. El aviso por correo aún no está activo: la alerta queda guardada.
-        </Notice>
-    ) : (
-        <Notice>
-            <Link to="/registro">Crea una cuenta</Link> para elegir tus líneas y guardar alertas, o{' '}
-            <Link to="/acceso">accede</Link> si ya tienes una.
-        </Notice>
+    const titleId = useId()
+
+    return (
+        <section className={styles.invite} aria-labelledby={titleId}>
+            {signedIn ? (
+                <>
+                    <h2 id={titleId}>Todavía no sigues ninguna línea</h2>
+                    <p>Crea una alerta y tus líneas saldrán aquí primero. El aviso por correo aún no está activo: la alerta queda guardada.</p>
+                    <div className={styles.inviteActions}>
+                        <ButtonLink variant="primary" to="/cuenta">Crear una alerta</ButtonLink>
+                    </div>
+                </>
+            ) : (
+                <>
+                    <h2 id={titleId}>Sigue tus líneas</h2>
+                    <p>Con una cuenta eliges tus líneas, días y horas, y las ves aquí primero.</p>
+                    <div className={styles.inviteActions}>
+                        <ButtonLink variant="primary" to="/registro">Crear cuenta</ButtonLink>
+                        <ButtonLink to="/acceso">Ya tengo cuenta</ButtonLink>
+                    </div>
+                </>
+            )}
+        </section>
     )
 }
 
@@ -352,7 +378,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
         return (
             <details id="mapa-red" className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
                 <summary className={classNames(shared.disclosure, styles.foldSummary)}>
-                    Mapa de la red{affected > 0 && ` · ${affectedLabel(affected)}`}
+                    <span>Mapa de la red{affected > 0 && ` · ${affectedLabel(affected)}`}</span>
                 </summary>
                 <div className={styles.foldBody}>{!folded && content}</div>
             </details>
@@ -384,6 +410,18 @@ function LinesView({ catalog, ...rest }: LinesViewProps) {
     )
 }
 
+
+/** De cuándo es lo que se ve (con su aviso si una actualización falló) y el botón para actualizar. */
+function RefreshBar({ incidences, onRefresh }: { readonly incidences: Zone<Incidence[]>, readonly onRefresh: () => void }) {
+    const { updatedAt, refreshing = false, refreshError = '' } = incidences
+
+    return (
+        <div className={styles.meta}>
+            {updatedAt && <Freshness updatedAt={updatedAt} refreshing={refreshing} failed={refreshError} retry={onRefresh} />}
+            <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
+        </div>
+    )
+}
 
 function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
@@ -421,7 +459,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
             <header id={HEAD_ID} className={styles.head}>
                 {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
                 <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
-                <h1>{signedIn ? 'Tus líneas hoy' : 'Estado de la red'}</h1>
+                <h1>{titleOf(mine, signedIn)}</h1>
                 {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
                 {!failed && (
                     <p className={styles.summary}>
@@ -430,10 +468,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                             : <PendingText>Comprobando el estado de las líneas…</PendingText>}
                     </p>
                 )}
-                <p className={styles.meta}>
-                    <span>Actualizado a las {timeLabel(now)}</span>
-                    <button type="button" className={styles.refresh} onClick={onRefresh}>Actualizar</button>
-                </p>
+                <RefreshBar incidences={incidences} onRefresh={onRefresh} />
 
                 <Legend ready={Boolean(map && incidences.data)} statuses={statuses} />
 
@@ -491,7 +526,7 @@ function useChosenMap(chosenId: string | undefined) {
 
 export function Home() {
     const { session } = useAuth()
-    const incidences = useResource('incidences', loadIncidences)
+    const incidences = useResource('incidences', loadIncidences, { keepPrevious: true })
     const [now, setNow] = useState(() => new Date())
     const [chosenId, setChosenId] = useState(rememberedMap)
     const { catalog, maps, current } = useChosenMap(chosenId)

@@ -2,10 +2,13 @@
 .subnav {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
+    gap: var(--space-1) 0;
     margin-bottom: var(--space-4);
     border-bottom: 3px solid var(--ink);
 }
+
+/* Como en el encabezado: el hueco entre pestañas es del enlace de su derecha, así el resaltado no parpadea. */
+.subnav a + a { border-left: var(--space-1) solid transparent; background-clip: padding-box; }
 
 .subnav a {
     display: inline-flex;
@@ -17,7 +20,9 @@
     text-decoration: none;
 }
 
-.subnav a:hover { color: var(--ink); background: var(--surface-quiet); }
+@media (hover: hover) and (pointer: fine) {
+    .subnav a:hover { color: var(--ink); background: var(--surface-quiet); }
+}
 .subnav a[aria-current="page"] { color: var(--surface); background: var(--ink); }
 .subnav a:focus-visible { outline-offset: -6px; }
 .subnav a[aria-current="page"]:focus-visible { outline-color: var(--surface); }
@@ -51,7 +56,7 @@
 
 @media (min-width: 1000px) {
     .linesLayout.withPanel { grid-template-columns: minmax(0, 1fr) 26rem; }
-    .panel { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; }
+    .panel { position: sticky; top: var(--space-4); max-height: calc(100svh - 2 * var(--space-4)); overflow-y: auto; }
 }
 
 @media (max-width: 999px) {
@@ -138,8 +143,9 @@
     td.logoCell.logoCell { display: none; }
 }
 
-.activeRow { background: var(--paper); }
-.activeRow td:first-child { border-left: 4px solid var(--ink); }
+/* La fila en edición se marca entera (fondo y contorno) y lo dice con palabras, no con una franja lateral. */
+.activeRow { background: var(--paper); outline: 2px solid var(--ink); outline-offset: -2px; }
+.editing { display: block; margin-top: var(--space-1); }
 
 .formActions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 
@@ -155,3 +161,7 @@
 
 .initialHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .initialHead h3 { margin: 0; font-size: var(--text-base); }
+.preset:active { background: var(--pressed); }
+@media (prefers-reduced-motion: no-preference) {
+    .preset:active { transform: scale(0.96); }
+}

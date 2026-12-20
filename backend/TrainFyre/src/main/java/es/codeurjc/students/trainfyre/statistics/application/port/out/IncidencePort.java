@@ -6,6 +6,8 @@ import es.codeurjc.students.trainfyre.common.PaginatedPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,4 +21,13 @@ public interface IncidencePort extends EntityPort<Incidence, UUID>, DeletePort<U
      * @throws NullPointerException if {@code provider} or {@code externalId} is {@code null}
      */
     Optional<Incidence> findByExternalId(String provider, String externalId);
+
+    /**
+     * Finds the incidences of a map that start before an instant, whatever their duration, so the caller can keep
+     * the ones that touch a period. The instant itself is not included.
+     *
+     * @return the incidences found, in no particular order, or an empty list if there are none
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before);
 }

@@ -11,7 +11,7 @@
     font-family: var(--font-display);
     font-size: var(--text-base);
     font-weight: 800;
-    line-height: 1;
+    line-height: var(--leading-none);
     white-space: nowrap;
     cursor: pointer;
 }
@@ -20,3 +20,8 @@
 
 /* La línea elegida: anillo de tinta, no solo un cambio de color. */
 .selected { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* La matrícula se hunde un poco al tocarla, como un botón. */
+@media (prefers-reduced-motion: no-preference) {
+    .plate { transition: transform var(--duration-fast) var(--ease-out); }
+    .plate:active { transform: scale(0.96); }
+}

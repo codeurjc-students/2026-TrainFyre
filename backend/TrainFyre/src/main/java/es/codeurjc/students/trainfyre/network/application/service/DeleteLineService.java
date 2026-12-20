@@ -16,6 +16,7 @@ public class DeleteLineService implements DeleteLineUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override
@@ -27,6 +28,7 @@ public class DeleteLineService implements DeleteLineUseCase {
             case LineRef.ByExternalId(String externalId) -> map.removeLine(externalId, input.now());
         }
         transportMapPort.save(map);
+        mapChangeAnnouncer.announceChangeOf(map.getId().value());
 
         return null;
     }

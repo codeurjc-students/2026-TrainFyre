@@ -45,6 +45,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class DeleteLineServiceTest {
@@ -65,13 +66,15 @@ class DeleteLineServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private DeleteLineUseCase deleteLineUseCase;
     private TransportMap existingMap;
 
     @BeforeEach
     void setUp() {
         deleteLineUseCase = new DeleteLineService(
-                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
+                transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)), mapChangeAnnouncer);
         existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT, List.of(
                 Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS),
                 Line.reconstitute(OTHER_LINE_ID, OTHER_EXTERNAL_ID, NAME, TYPE, COLORS)));
@@ -168,5 +171,29 @@ class DeleteLineServiceTest {
         ArgumentCaptor<TransportMap> captor = ArgumentCaptor.forClass(TransportMap.class);
         verify(transportMapPort).save(captor.capture());
         return captor.getValue();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource(MAP_REFS)
+    void shouldAnnounceTheChangeOfTheMapAfterSavingIt(String scenario, MapRef mapRef) {
+        givenMapFound(transportMapPort, mapRef, existingMap);
+
+        deleteLineUseCase.execute(commandWith(mapRef, LINE_BY_ID, NOW));
+
+        var order = inOrder(transportMapPort, mapChangeAnnouncer);
+        order.verify(transportMapPort).save(existingMap);
+        order.verify(mapChangeAnnouncer).announceChangeOf(existingMap.getId().value());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource(MAP_REFS)
+    void shouldNotAnnounceAnythingWhenSavingFails(String scenario, MapRef mapRef) {
+        givenMapFound(transportMapPort, mapRef, existingMap);
+        doThrow(new RuntimeException("Could not save transport map")).when(transportMapPort).save(any(TransportMap.class));
+
+        assertThatThrownBy(() -> deleteLineUseCase.execute(commandWith(mapRef, LINE_BY_ID, NOW)))
+                .isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

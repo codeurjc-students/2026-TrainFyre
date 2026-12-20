@@ -11,11 +11,30 @@ function trimTrailingSlashes(value: string): string {
 }
 
 /**
+ * A path such as `/api/v2` targets the origin that served the page, so the
+ * token keeps the page's own protocol. `//host` or `/\host` would let the
+ * browser jump to another origin, so they are rejected.
+ */
+function resolveSameOriginPath(candidate: string): string {
+    const path = trimTrailingSlashes(candidate)
+
+    if (path === '' || candidate.startsWith('//') || candidate.includes('\\')) {
+        throw new Error('VITE_API_BASE_URL debe ser una ruta del mismo origen, como /api/v2.')
+    }
+
+    return path
+}
+
+/**
  * Valida la URL base de la API. El token viaja en la cabecera Authorization,
- * así que solo se admite HTTPS (o HTTP únicamente contra la propia máquina).
+ * así que solo se admite HTTPS (o HTTP únicamente contra la propia máquina)
+ * o una ruta del mismo origen que la página.
  */
 export function resolveApiBaseUrl(configured: string | undefined): string {
     const candidate = configured || DEFAULT_API_BASE_URL
+
+    if (candidate.startsWith('/')) return resolveSameOriginPath(candidate)
+
     let url: URL
 
     try {

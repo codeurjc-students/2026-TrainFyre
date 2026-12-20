@@ -144,8 +144,8 @@ describe('Subida y borrado de avatares', () => {
             .mockResolvedValueOnce(new Response('{}', { status: 413 }))
             .mockResolvedValueOnce(new Response('{}', { status: 415 }))
 
-        await expect(api.uploadAvatar(USER_ID, file)).rejects.toThrow('tamaño máximo')
-        await expect(api.uploadAvatar(USER_ID, file)).rejects.toThrow('formato')
+        await expect(api.uploadAvatar(USER_ID, file)).rejects.toThrow('demasiado grande')
+        await expect(api.uploadAvatar(USER_ID, file)).rejects.toThrow('formato de archivo no se admite')
         expect(listener).not.toHaveBeenCalled()
 
         unsubscribe()

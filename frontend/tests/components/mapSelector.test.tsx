@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -115,6 +115,53 @@ describe('buscador de mapas', () => {
         expect(onSelect).toHaveBeenCalledWith(metro)
         expect(screen.getByRole('combobox', { name: 'Red' })).toHaveValue('Metro de Madrid')
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('al pulsar el campo no selecciona el texto del mapa elegido', async () => {
+        const events = userEvent.setup()
+
+        render(<Harness initial="m1" />)
+        const field = screen.getByRole('combobox', { name: 'Red' })
+
+        await events.click(field)
+
+        expect((field as HTMLInputElement).selectionStart).toBe((field as HTMLInputElement).selectionEnd)
+        expect(screen.getByRole('listbox')).toBeInTheDocument()
+    })
+
+    it('lo primero que se escribe sustituye al mapa mostrado y lo siguiente se añade', async () => {
+        const events = userEvent.setup()
+
+        render(<Harness initial="m1" />)
+        const field = screen.getByRole('combobox', { name: 'Red' })
+
+        await events.type(field, 'cer')
+
+        expect(field).toHaveValue('cer')
+    })
+
+    it.each([
+        ['una letra repetida al final', 'Metro de Madridd', 'd'],
+        ['una palabra pegada en medio', 'Metro cercanias de Madrid', 'cercanias '],
+        ['borrar una letra, que vacía el campo', 'Metro de Madri', ''],
+    ])('lo que se escribe sobre el mapa mostrado lo sustituye: %s', async (_name, edited, expected) => {
+        render(<Harness initial="m1" />)
+        const field = screen.getByRole('combobox', { name: 'Red' })
+
+        fireEvent.change(field, { target: { value: edited } })
+
+        expect(field).toHaveValue(expected)
+    })
+
+    it('si ya se está editando, lo escrito se añade sin sustituir nada', async () => {
+        const events = userEvent.setup()
+        render(<Harness initial="m1" />)
+        const field = screen.getByRole('combobox', { name: 'Red' })
+
+        await events.type(field, 'cer')
+        await events.type(field, 'can')
+
+        expect(field).toHaveValue('cercan')
     })
 
     it('se maneja con el teclado: flechas, Intro y Escape', async () => {

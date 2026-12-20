@@ -1,0 +1,70 @@
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+
+.what {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    column-gap: var(--space-4);
+    align-items: start;
+}
+
+.when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-5); }
+
+.segmented {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+}
+
+.segmented label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.25rem;
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    background: var(--surface);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+
+.segmented label + label { border-left: 2px solid var(--ink); }
+.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segmented label:has(input:checked) { background: var(--ink); color: var(--surface); }
+.segmented label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -6px; }
+.segmented label:has(input:checked:focus-visible) { outline-color: var(--warning); }
+
+.jump { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 700; }
+.jump input { min-height: var(--target); padding: 0 var(--space-3); background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius-control); color: var(--ink); font: inherit; font-weight: 400; }
+.jump input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.stepper { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+
+.period {
+    flex: 1;
+    min-width: 9rem;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 800;
+    text-align: center;
+    text-wrap: balance;
+}
+
+@media (max-width: 40rem) {
+    .when, .stepper { width: 100%; }
+    .period { min-width: 0; font-size: var(--text-base); }
+    .segmented { width: 100%; }
+    .jump { width: 100%; }
+    .segmented label { flex: 1; min-width: 0; padding: 0 var(--space-2); }
+}
+
+/* A 320 px no caben los dos botones y la etiqueta en una fila: la etiqueta va encima. */
+@media (max-width: 22rem) {
+    .stepper { flex-wrap: wrap; }
+    .period { order: -1; flex: 0 0 100%; text-align: left; }
+}

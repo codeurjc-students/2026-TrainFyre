@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLocation } from 'react-router'
 
 import { clearMapCache, logout } from '../../src/api'
 import { loadIncidencePage } from '../../src/api/client'
@@ -75,7 +76,7 @@ describe('listado de incidencias mientras carga', () => {
 
         render(<IncidenceList />)
 
-        expect(screen.getByText('2 de 40 incidencias (cargando)')).toBeInTheDocument()
+        expect(screen.getByText('2 vigentes (cargando)')).toBeInTheDocument()
         expect(screen.getByText('Cargando el resto de incidencias… (2 hasta ahora)')).toBeInTheDocument()
         expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
     })
@@ -87,7 +88,7 @@ describe('listado de incidencias mientras carga', () => {
 
         expect(screen.getByText('Buscando incidencias…')).toBeInTheDocument()
         expect(screen.queryByText('No hay incidencias para esta consulta')).not.toBeInTheDocument()
-        expect(screen.getByText('0 de 300 incidencias (cargando)')).toBeInTheDocument()
+        expect(screen.getByText('0 vigentes (cargando)')).toBeInTheDocument()
     })
 
     it('cuando termina y no hay nada, sí dice que no hay incidencias', () => {
@@ -104,7 +105,7 @@ describe('listado de incidencias mientras carga', () => {
 
         render(<IncidenceList />)
 
-        expect(screen.getByText('1 de 1 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
         expect(screen.queryByText(/Cargando el resto/)).not.toBeInTheDocument()
     })
 
@@ -144,6 +145,39 @@ describe('listado de incidencias mientras carga', () => {
         stream.mockReturnValue(value)
         render(<IncidenceList />)
         await events.click(screen.getByRole('button', { name: 'Actualizar' }))
+
+        expect(value.reload).toHaveBeenCalledOnce()
+    })
+})
+
+describe('de cuándo son los datos que se ven', () => {
+    it('dice la hora y la antigüedad de lo que se ve', () => {
+        stream.mockReturnValue(incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 3 * 60_000) }))
+
+        render(<IncidenceList />)
+
+        expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 3 min\)$/)).toBeInTheDocument()
+    })
+
+    it('no dice nada de antigüedad mientras no ha llegado nada', () => {
+        stream.mockReturnValue(incidenceStream({ loading: true }))
+
+        render(<IncidenceList />)
+
+        expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
+    })
+
+    it('al fallar una actualización conserva el listado, avisa con la hora y deja reintentar', async () => {
+        const events = userEvent.setup()
+        const value = incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 12 * 60_000), refreshError: 'sin red' })
+
+        stream.mockReturnValue(value)
+        render(<IncidenceList />)
+
+        expect(screen.getByRole('link', { name: 'Aviso 1' })).toBeInTheDocument()
+        expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo actualizar\. Lo que ves es de las \d\d:\d\d \(hace 12 min\)\./)
+
+        await events.click(screen.getByRole('button', { name: 'Reintentar' }))
 
         expect(value.reload).toHaveBeenCalledOnce()
     })
@@ -300,6 +334,90 @@ describe('descarga por páginas de las incidencias', () => {
         expect(vi.mocked(loadIncidencePage).mock.calls[2][0]).toBe(1)
     })
 
+    it('apunta cuándo llegó la primera página, y no lo cambia al llegar las demás', async () => {
+        const useReal = await real()
+        let second: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low, moderate], 3))
+            .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
+
+        const { result } = renderHook(() => useReal())
+
+        expect(result.current.updatedAt).toBeUndefined()
+
+        await waitFor(() => expect(result.current.updatedAt).toBeInstanceOf(Date))
+        const first = result.current.updatedAt
+
+        await act(async () => second(page([critical], 3, 1)))
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(3))
+        expect(result.current.updatedAt).toBe(first)
+    })
+
+    it('al actualizar sigue viéndose lo anterior hasta que llega la primera página nueva', async () => {
+        const useReal = await real()
+        let fresh: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockReturnValueOnce(new Promise(resolve => { fresh = resolve }))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.refreshing).toBe(true))
+        expect(result.current).toMatchObject({ loading: false, error: '', refreshError: '' })
+        expect(result.current.rows).toEqual([low])
+
+        await act(async () => fresh(page([moderate, critical], 2)))
+
+        await waitFor(() => expect(result.current.rows).toEqual([moderate, critical]))
+        expect(result.current.refreshing).toBe(false)
+    })
+
+    it('si la actualización falla conserva lo anterior y lo dice, y reintentar lo vuelve a pedir', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockRejectedValueOnce(new Error('sin red'))
+            .mockResolvedValueOnce(page([moderate], 1))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.refreshError).toBe('sin red'))
+        expect(result.current).toMatchObject({ loading: false, error: '', refreshing: false })
+        expect(result.current.rows).toEqual([low])
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.rows).toEqual([moderate]))
+        expect(result.current.refreshError).toBe('')
+    })
+
+    it('si se actualiza otra vez antes de que llegue lo nuevo, sigue viéndose lo primero', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low], 1))
+            .mockReturnValue(new Promise(() => undefined))
+
+        const { result } = renderHook(() => useReal())
+        await waitFor(() => expect(result.current.rows).toEqual([low]))
+
+        act(() => result.current.reload())
+        act(() => result.current.reload())
+
+        expect(result.current.rows).toEqual([low])
+        expect(result.current.refreshing).toBe(true)
+    })
+
     it('recargar vuelve a empezar desde la primera página', async () => {
         const useReal = await real()
 
@@ -355,5 +473,56 @@ describe('descarga por páginas de las incidencias', () => {
         unmount()
 
         expect(signal?.aborted).toBe(true)
+    })
+})
+
+function Address() {
+    const { search } = useLocation()
+
+    return <output aria-label="Dirección">{search}</output>
+}
+
+describe('el listado guarda en la dirección lo que se ve', () => {
+    it('abre con los filtros, la vista y la página que trae la dirección', () => {
+        const many = Array.from({ length: 12 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+        stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 13 }))
+
+        render(<IncidenceList />, { route: '/incidencias?vista=historial&gravedad=LOW&pagina=2' })
+
+        expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
+        expect(screen.getByLabelText('Gravedad')).toHaveValue('LOW')
+        // Con filtros puestos, el panel llega abierto y dice cuántos hay.
+        expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
+        expect(screen.getByText('· 1 activo')).toBeInTheDocument()
+        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+        expect(names()).toHaveLength(2)
+    })
+
+    it('filtrar, cambiar de vista y de página escribe la dirección; limpiar la deja como al principio', async () => {
+        const events = userEvent.setup()
+        const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+        stream.mockReturnValue(incidenceStream({ rows: many, total: 11 }))
+        render(<><IncidenceList /><Address /></>, { route: '/incidencias' })
+        const address = screen.getByRole('status', { name: 'Dirección' })
+
+        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        expect(address).toHaveTextContent('?pagina=2')
+
+        await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
+        // Un filtro nuevo vuelve a la primera página.
+        expect(address).toHaveTextContent('?gravedad=LOW')
+
+        expect(screen.getByText('· 1 activo')).toBeInTheDocument()
+        await events.selectOptions(screen.getByLabelText('Causa'), 'OTHER')
+        expect(screen.getByText('· 2 activos')).toBeInTheDocument()
+        await events.selectOptions(screen.getByLabelText('Causa'), '')
+
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+        expect(address).toHaveTextContent('?gravedad=LOW&vista=historial')
+
+        await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(address).toHaveTextContent('?vista=historial')
     })
 })

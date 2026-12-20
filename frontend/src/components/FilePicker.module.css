@@ -1,0 +1,52 @@
+/* La misma caja que un campo de texto, con un botón secundario anidado y el nombre del archivo a su lado. */
+.picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    min-height: var(--target);
+    padding: var(--space-1);
+    background: var(--surface);
+    border: 2px solid var(--control-border);
+    border-radius: var(--radius-control);
+}
+
+/* El control real cubre toda la caja: cualquier punto abre el diálogo. Invisible, pero no oculto. */
+.picker .input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Su foco se dibuja en la caja, que es lo que se ve. */
+.picker:has(.input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.picker:has(.input[aria-invalid="true"]) { border-color: var(--error-text); }
+
+.button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: calc(var(--target) - 2 * var(--space-1) - 4px);
+    padding: 0 var(--space-3);
+    background: var(--surface);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-nested);
+    font: 700 var(--text-sm) / var(--leading-snug) var(--font-text);
+    transition: background var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .picker:hover .button { background: var(--surface-quiet); }
+}
+
+.picker:active .button { background: var(--pressed); }
+
+.chosen { min-width: 0; overflow: hidden; color: var(--muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }

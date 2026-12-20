@@ -5,18 +5,41 @@
     font-size: var(--text-sm);
 }
 
+/* Tres columnas en escritorio (quién, proyecto, datos) y una sola en el móvil; el aviso legal cierra debajo. */
 .inner {
     width: min(1240px, calc(100% - 2 * var(--space-5)));
     margin: 0 auto;
-    padding: var(--space-5) 0;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-5);
+    padding: var(--space-6) 0 var(--space-5);
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: var(--space-5) var(--space-7);
 }
 
-.name { color: var(--ink); font-family: var(--font-display); font-weight: 800; margin-right: var(--space-3); }
+.inner p { margin: 0 0 var(--space-2); max-width: 46ch; }
+
+.name, .title { margin: 0 0 var(--space-2); color: var(--ink); font-family: var(--font-display); line-height: var(--leading-snug); }
+.name { font-size: var(--text-lg); font-weight: 800; }
+.title { font-size: var(--text-sm); font-weight: 800; }
+
+.about a, .links a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--control-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .about a:hover, .links a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+}
+
+.links { margin: 0; padding: 0; list-style: none; }
+
+/* Una lista de enlaces se toca con el dedo: cada uno con el alto de un objetivo táctil. */
+.links li { display: flex; align-items: center; min-height: var(--target); }
+
+.legal { grid-column: 1 / -1; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.inner .legal { margin: 0; max-width: none; }
 
 @media (max-width: 720px) {
-    .inner { width: calc(100% - 2 * var(--space-4)); }
+    .inner { width: calc(100% - 2 * var(--space-4)); grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 }

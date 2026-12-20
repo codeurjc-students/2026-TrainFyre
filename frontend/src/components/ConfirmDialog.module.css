@@ -16,7 +16,7 @@
     color: inherit;
     width: min(34rem, 100%);
     padding: var(--space-5);
-    background: var(--surface);
+    background: var(--surface-raised);
     border: 3px solid var(--ink);
     border-radius: var(--radius-panel);
 }

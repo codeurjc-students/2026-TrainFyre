@@ -1,4 +1,5 @@
 import { LinePlate } from '../../components/LineChoice'
+import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { lineTypeLabels, routeName } from '../../model'
 import incidences from '../incidences/Incidences.module.css'
@@ -36,6 +37,7 @@ export function LinesTable({ lines, activeId, onEdit, onDelete }: LinesTableProp
                             <td data-label="Nombre" className={styles.cell}>
                                 {line.longName ? routeName(line.longName) : line.shortName}
                                 <small>{line.externalId}</small>
+                                {line.id === activeId && <span className={styles.editing}><Badge>En edición</Badge></span>}
                             </td>
                             <td data-label="Tipo">{lineTypeLabels[line.type]}</td>
                             <td data-label="Logo" className={styles.logoCell}>—</td>

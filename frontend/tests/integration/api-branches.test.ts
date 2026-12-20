@@ -234,8 +234,18 @@ describe('HTTP y sesión', () => {
         vi.stubGlobal('fetch', fetchMock)
 
         await expect(request('/bad', { public: true })).rejects.toMatchObject({ status: 400 })
-        await expect(request('/server', { public: true })).rejects.toThrow(/backend/)
-        await expect(request('/offline', { public: true })).rejects.toThrow(/conectar/)
+        await expect(request('/server', { public: true })).rejects.toThrow(/de nuestro lado/)
+        await expect(request('/offline', { public: true })).rejects.toThrow(/Comprueba tu conexión/)
+    })
+
+    it.each([
+        [403, 'Tu cuenta no tiene permiso para hacer esto.'],
+        [404, 'No se ha encontrado el recurso.'],
+        [418, 'Algo ha salido mal (código 418). Inténtalo de nuevo.'],
+    ])('explica el error %i sin jerga', async (status, message) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response('{}', status)))
+
+        await expect(request('/x', { public: true })).rejects.toThrow(message)
     })
 
     it('notifica cambios, actualiza usuarios y caduca sesiones', () => {

@@ -8,6 +8,10 @@ import type { IncidenceStream } from '../model'
 interface StreamState {
     readonly stream: IncidenceStream
     readonly error: string
+    /** Lo que se veía antes de actualizar: se sigue mostrando hasta que llega la primera página nueva, o si esta falla. */
+    readonly previous?: IncidenceStream
+    /** Cuándo llegó la primera página de lo que se muestra. */
+    readonly updatedAt?: Date
 }
 
 const INITIAL: StreamState = { stream: EMPTY_STREAM, error: '' }
@@ -31,7 +35,13 @@ export function useIncidences() {
             const page = await loadIncidencePage(progress.current.nextPage, controller.signal)
 
             progress.current = appendIncidencePage(progress.current, page)
-            if (!controller.signal.aborted) setState({ stream: progress.current, error: '' })
+            if (!controller.signal.aborted) {
+                setState(state => ({
+                    stream: progress.current,
+                    error: '',
+                    updatedAt: progress.current.nextPage === 1 ? new Date() : state.updatedAt,
+                }))
+            }
 
             await pull()
         }
@@ -40,7 +50,7 @@ export function useIncidences() {
             try {
                 await pull()
             } catch (reason) {
-                if (!controller.signal.aborted) setState({ stream: progress.current, error: messageOf(reason) })
+                if (!controller.signal.aborted) setState(state => ({ ...state, stream: progress.current, error: messageOf(reason) }))
             }
         }
 
@@ -49,10 +59,15 @@ export function useIncidences() {
         return () => controller.abort()
     }, [attempt])
 
-    /** Vuelve a empezar desde la primera página. */
+    /** Vuelve a empezar desde la primera página, sin quitar de la vista lo que ya había hasta que llegue lo nuevo. */
     const reload = useCallback(() => {
         progress.current = EMPTY_STREAM
-        setState(INITIAL)
+        setState(state => ({
+            stream: EMPTY_STREAM,
+            error: '',
+            previous: state.stream.nextPage > 0 ? state.stream : state.previous,
+            updatedAt: state.updatedAt,
+        }))
         setAttempt(value => value + 1)
     }, [])
 
@@ -62,20 +77,26 @@ export function useIncidences() {
         setAttempt(value => value + 1)
     }, [])
 
-    const { stream, error } = state
+    const { stream, error, previous, updatedAt } = state
     const started = stream.nextPage > 0
+    const shown = started ? stream : (previous ?? stream)
 
     return {
-        rows: stream.rows,
-        total: stream.total,
-        /** Todavía no ha llegado ni la primera página. */
-        loading: !started && !error,
+        rows: shown.rows,
+        total: shown.total,
+        /** Todavía no ha llegado ni la primera página, ni hay nada anterior que mostrar. */
+        loading: !started && !error && !previous,
         /** Siguen llegando páginas. */
         loadingMore: started && !stream.complete && !error,
-        /** Falló la primera página: no hay nada que mostrar. */
-        error: started ? '' : error,
+        /** Falló la primera página y no hay nada que mostrar. */
+        error: started || previous ? '' : error,
         /** Falló una página posterior: se muestra lo que hay. */
         partialError: started ? error : '',
+        /** Se pide una versión nueva y mientras tanto se ve la anterior. */
+        refreshing: !started && Boolean(previous) && !error,
+        /** Falló la actualización: se sigue viendo lo anterior. */
+        refreshError: !started && previous ? error : '',
+        updatedAt,
         reload,
         resume,
     }

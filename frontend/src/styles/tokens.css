@@ -14,11 +14,26 @@
     --paper: #f4f6f8;
     --surface: #ffffff;
     --surface-quiet: #eef1f4;
+    /* Lo que queda delante (diálogos, desplegables, paneles sobre el mapa, la barra inferior). En claro es la
+       superficie; en oscuro es más clara, que es como se ve la cercanía sin sombras. */
+    --surface-raised: var(--surface);
     --line: #d5dce4;
     --line-strong: #98a6b5;
     --control-border: #66788a;
     --text: var(--ink);
     --muted: #46586a;
+
+    /* Texto sobre el azul de señal y sobre el amarillo de aviso; cambian de lado con el tema. */
+    --on-signal: #ffffff;
+    --on-warning: #12263a;
+
+    /* Avisos dentro de una tarjeta. */
+    --notice-bg: #e9f1fa;
+    --error-bg: #fdecef;
+    /* El texto de un error de campo: rojo con 4,5:1 sobre la superficie. */
+    --error-text: #b00d29;
+    /* Texto y borde de lo destructivo (borrar, eliminar). En claro es el rojo de «Alta»; en oscuro, el rojo claro de error. */
+    --danger: var(--sev-high-bg);
 
     /* Gravedad: fondo, texto y marca propios. Siempre acompañados de texto. */
     --sev-informational-bg: #004b8d;
@@ -46,6 +61,22 @@
     --text-2xl: 1.953rem;
     --text-3xl: clamp(2rem, 4vw, 2.75rem);
 
+    /* Interlineado: cuanto más grande el texto, más apretado. Cifras y matrículas de una línea, 1; titulares, 110 %;
+       subtítulos y etiquetas compactas, 130 %; textos de la interfaz, 145 %; párrafos, 160 %. */
+    --leading-none: 1;
+    --leading-tight: 1.1;
+    --leading-snug: 1.3;
+    --leading-ui: 1.45;
+    --leading-body: 1.6;
+
+    /* Al pulsar: un velo del color del texto, así responde igual sobre una tarjeta que sobre un panel de color. */
+    --pressed: color-mix(in srgb, currentColor 14%, transparent);
+
+    /* Movimiento: funcional y corto; `prefers-reduced-motion` lo apaga entero en base.css. */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --duration-fast: 120ms;
+    --duration-base: 180ms;
+
     /* Espacio (base 4px) */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -59,6 +90,8 @@
     /* Forma */
     --radius-control: 10px;
     --radius-panel: 14px;
+    /* Un control dentro de otro: radio exterior − borde − relleno, sin bajar de la mitad del exterior. */
+    --radius-nested: max(calc(var(--radius-control) - 2px - var(--space-1)), calc(var(--radius-control) / 2));
     --border-panel: 4px;
     --target: 2.75rem;
 
@@ -69,6 +102,7 @@
     --border: var(--line);
     --radius: var(--radius-panel);
 
+    color-scheme: light;
     color: var(--text);
     background: var(--paper);
     font-family: var(--font-text);
@@ -76,4 +110,35 @@
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Tema oscuro: sigue el ajuste del dispositivo. Mismos nombres, otros valores: la tinta pasa a ser clara y el
+ * papel oscuro, así que los estados «elegido» (tinta con texto de superficie) se invierten solos. El azul de
+ * señal se aclara para tener 4,5:1 sobre las superficies. La gravedad no cambia: su color, su marca y su
+ * palabra van siempre juntos y llevan su propio texto.
+ */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ink: #e8eef4;
+        --signal: #6db0ee;
+        --signal-deep: #9ccaf6;
+
+        --paper: #0c1620;
+        --surface: #122230;
+        --surface-quiet: #1c2f40; /* mismo matiz que el resto de superficies (OKLCH ~247°) */
+        --surface-raised: #1c3346;
+        --line: #2a4256;
+        --line-strong: #56728a;
+        --control-border: #7f98ae;
+        --muted: #a8b9c9;
+
+        --on-signal: #0c1620;
+        --notice-bg: #15304a;
+        --error-bg: #3a1822;
+        --error-text: #ff9aab;
+        --danger: var(--error-text);
+
+        color-scheme: dark;
+    }
 }

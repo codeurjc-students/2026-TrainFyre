@@ -1,0 +1,15 @@
+.verdict { display: grid; gap: var(--space-4); }
+
+.headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    font-weight: 800;
+    line-height: var(--leading-tight);
+    text-wrap: balance;
+}
+
+.sentence { max-width: 46rem; margin: 0; font-size: var(--text-base); line-height: var(--leading-body); }
+.sentence strong { font-weight: 800; }
+
+.note { margin: 0; color: var(--muted); font-size: var(--text-sm); }

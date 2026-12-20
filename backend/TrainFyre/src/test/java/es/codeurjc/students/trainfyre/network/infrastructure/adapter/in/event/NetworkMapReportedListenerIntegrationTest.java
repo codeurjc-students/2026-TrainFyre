@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
+import es.codeurjc.students.trainfyre.network.application.service.MapChangeAnnouncer;
 import es.codeurjc.students.trainfyre.network.application.service.UpsertTransportMapService;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
@@ -13,6 +14,7 @@ import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.event.SpringMapChangePublisher;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql.TransportMapJPARepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({
         TransportMapJPARepository.class,
         UpsertTransportMapService.class,
+        MapChangeAnnouncer.class,
+        SpringMapChangePublisher.class,
         NetworkMapReportedListener.class,
         NetworkMapReportedListenerIntegrationTest.DatabaseConfiguration.class
 })

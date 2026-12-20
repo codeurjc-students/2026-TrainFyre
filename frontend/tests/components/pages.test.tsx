@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -107,7 +107,7 @@ describe('páginas de cuenta y administración', () => {
                 <AccountForm id={id} own user={user} onSaved={() => {}} />
                 <SubscriptionEditor initial={subscription} onSave={async () => {}} />
                 <SubscriptionsSection id={id} user={user} onChanged={() => {}} />
-                <DeleteAccount username="pablo" targetId={id} own={false} />
+                <DeleteAccount targetId={id} own={false} />
             </>,
         )
 
@@ -138,7 +138,6 @@ describe('páginas de cuenta y administración', () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
-        vi.stubGlobal('confirm', vi.fn(() => true))
         publishSession({
             id,
             token: 'token',
@@ -151,6 +150,9 @@ describe('páginas de cuenta y administración', () => {
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.getByText('Tipo de cuenta: Administrador')).toBeInTheDocument()
+        expect(screen.queryByText(/Identificador:/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/backend|API|UUID/)).not.toBeInTheDocument()
         expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
         const username = screen.getAllByRole('textbox')[0]
         await userEventApi.clear(username)
@@ -158,18 +160,17 @@ describe('páginas de cuenta y administración', () => {
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
-        await userEventApi.click(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
+        await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))
     })
 
-    it('rechaza guardar una cuenta sin cambios y respeta cancelación de borrado', async () => {
+    it('rechaza guardar una cuenta sin cambios y una sola pulsación no borra la cuenta', async () => {
         const userEventApi = userEvent.setup()
         const remove = vi.spyOn(api, 'deleteUser')
-        vi.stubGlobal('confirm', vi.fn(() => false))
         render(
             <>
                 <AccountForm id={id} own={false} user={user} onSaved={() => {}} />
-                <DeleteAccount username="pablo" targetId={id} own={false} />
+                <DeleteAccount targetId={id} own={false} />
             </>,
         )
 
@@ -182,14 +183,13 @@ describe('páginas de cuenta y administración', () => {
     it('edita, elimina y rechaza suscripciones duplicadas', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
-        vi.stubGlobal('confirm', vi.fn(() => true))
         Element.prototype.scrollIntoView = vi.fn()
         loaded(user)
         render(<SubscriptionsSection id={id} user={user} onChanged={() => {}} />)
 
         await userEventApi.click(screen.getByRole('button', { name: 'Editar' }))
         await userEventApi.click(screen.getByRole('button', { name: 'Cancelar edición' }))
-        await userEventApi.click(screen.getByRole('button', { name: 'Eliminar' }))
+        await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar' }))
         await waitFor(() => expect(update).toHaveBeenCalled())
 
         cleanup()
@@ -245,7 +245,44 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
 
         expect(screen.getByRole('heading', { name: 'Cuenta de otro' })).toBeInTheDocument()
-        expect(screen.getByText(/Roles:.*No proporcionados por el backend/)).toBeInTheDocument()
+        expect(screen.getByText('Tipo de cuenta: Sin datos')).toBeInTheDocument()
+        expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
+    })
+
+    it('una cuenta ajena que no existe lleva de vuelta a usuarios; la propia sigue ofreciendo reintentar', () => {
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        resource.mockReturnValue({ data: undefined, error: 'No existe.', missing: true, loading: false, reload: vi.fn() })
+
+        render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
+        expect(screen.getByRole('link', { name: 'Volver a usuarios' })).toHaveAttribute('href', '/admin/usuarios')
+
+        cleanup()
+        render(<UserPage />)
+        expect(screen.getByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
+    })
+
+    it.each([
+        ['una alerta nueva', undefined, '07:00', '09:00', null],
+        ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],
+        ['una alerta guardada con segundos', { ...subscription, startTime: '2099-11-03T07:00:30+01:00' }, '07:00:30', '09:00', '1'],
+    ])('las horas de %s se muestran sin segundos salvo que los tenga', (_case, initial, start, end, step) => {
+        loaded(user)
+        render(<SubscriptionEditor initial={initial} onSave={async () => {}} />)
+
+        expect(screen.getByLabelText('Desde las')).toHaveValue(start)
+        expect(screen.getByLabelText('Desde las').getAttribute('step')).toBe(step)
+        expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
+    })
+
+    it('desde y hasta forman la franja horaria, con la zona horaria como explicación del grupo', () => {
+        loaded(user)
+        render(<SubscriptionEditor onSave={async () => {}} />)
+
+        const range = screen.getByRole('group', { name: 'Franja horaria' })
+
+        expect(range).toHaveAccessibleDescription(/zona horaria .*no puede cruzar la medianoche/)
+        expect(within(range).getByLabelText('Desde las')).toBeInTheDocument()
+        expect(within(range).getByLabelText('Hasta las')).toBeInTheDocument()
     })
 })
 
@@ -270,6 +307,42 @@ describe('páginas de incidencias', () => {
         render(<IncidencePage id={id} />)
 
         expect(screen.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeInTheDocument()
+    })
+
+    it('pide la duración en horas y minutos, sin formatos técnicos, y la fecha hasta el minuto', () => {
+        render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT1H30M' } }} />)
+
+        // Horas, minutos y «sin retraso» forman un grupo con nombre y su explicación.
+        const duration = screen.getByRole('group', { name: 'Duración o retraso' })
+
+        expect(duration).toHaveAccessibleDescription(/Para incidencias pasadas/)
+        expect(within(duration).getByLabelText('Horas')).toHaveValue(1)
+        expect(within(duration).getByLabelText('Minutos')).toHaveValue(30)
+        expect(within(duration).getByRole('checkbox', { name: 'Sin retraso / instantánea' })).toBeInTheDocument()
+        expect(screen.queryByText(/ISO|PT15M/)).not.toBeInTheDocument()
+        expect(screen.getByLabelText('Fecha y hora')).not.toHaveAttribute('step')
+
+        cleanup()
+        render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:30Z', duration: 'PT15M' } }} />)
+
+        // Si la hora guardada tiene segundos, se muestran para no perderlos al guardar.
+        expect(screen.getByLabelText('Fecha y hora')).toHaveAttribute('step', '1')
+    })
+
+    it('una incidencia que no existe ofrece volver al listado en lugar de reintentar', () => {
+        resource.mockReturnValue({
+            data: undefined,
+            error: 'La incidencia no existe o ya no está disponible.',
+            missing: true,
+            loading: false,
+            reload: vi.fn(),
+        })
+
+        render(<IncidencePage id={id} />)
+
+        expect(screen.getByRole('alert')).toHaveTextContent('no existe')
+        expect(screen.getByRole('link', { name: 'Volver a incidencias' })).toHaveAttribute('href', '/incidencias')
+        expect(screen.queryByRole('button', { name: 'Volver a cargar' })).not.toBeInTheDocument()
     })
 
     it('muestra el estado de error de las páginas', () => {
@@ -315,7 +388,6 @@ describe('páginas de incidencias', () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateIncidence').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteIncidence')
-        vi.stubGlobal('confirm', vi.fn(() => false))
 
         publishSession({
             id,
@@ -336,6 +408,20 @@ describe('páginas de incidencias', () => {
         await userEventApi.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Actualizada')
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar incidencia' }))
         await waitFor(() => expect(update).toHaveBeenCalledWith(incidence.id, expect.anything()))
+    })
+
+    it('para un administrador, la acción principal del listado va antes que las secundarias', () => {
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
+
+        render(<IncidenceList />)
+
+        const actions = screen.getAllByRole('link', { name: 'Nueva incidencia' }).concat(screen.getAllByRole('button', { name: /Ver el historial|Actualizar/ }))
+        const [create, ...secondary] = actions
+
+        for (const other of secondary) {
+            expect(create.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+        }
     })
 
     it('aplica filtros y cambia de página en el listado', async () => {
@@ -363,6 +449,21 @@ describe('acceso y componentes de filtros', () => {
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
+        // No promete avisos que todavía no se envían, ni repite el mínimo que ya dice la barra.
+        expect(screen.getByText('Crea una cuenta para elegir tus líneas y guardar tus alertas.')).toBeInTheDocument()
+        expect(screen.queryByText(/recibir avisos|Entre 12/)).not.toBeInTheDocument()
+        expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()
+    })
+
+    it('al registrarse la contraseña lleva su barra de longitud, y al iniciar sesión no', () => {
+        const { unmount } = render(<Access register />)
+
+        expect(screen.getByRole('progressbar', { name: 'Longitud de contraseña' })).toHaveAttribute('max', '12')
+
+        unmount()
+        render(<Access />)
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     })
 
     it('completa un registro y muestra el error de login posterior', async () => {

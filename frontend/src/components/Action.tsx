@@ -15,7 +15,7 @@ export function Action({ children, danger = false, onClick }: ActionProps) {
 
     return (
         <div>
-            <Button variant={danger ? 'danger' : 'secondary'} disabled={busy} onClick={() => run(onClick)}>
+            <Button variant={danger ? 'danger' : 'secondary'} disabled={busy} aria-busy={busy} onClick={() => run(onClick)}>
                 {busy ? 'Procesando…' : children}
             </Button>
             <Notice error>{error}</Notice>

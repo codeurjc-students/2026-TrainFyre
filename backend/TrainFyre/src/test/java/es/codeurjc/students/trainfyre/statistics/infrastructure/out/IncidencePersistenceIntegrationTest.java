@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
@@ -14,8 +15,11 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import java.time.Duration;
+import java.time.ZonedDateTime;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -135,5 +139,54 @@ class IncidencePersistenceIntegrationTest {
         adapter.save(anIncidence().build());
 
         assertDoesNotThrow(() -> adapter.save(anIncidence().build()));
+    }
+
+    @Test
+    void shouldFindTheIncidencesOfTheMapThatStartBeforeTheInstantWhateverTheirDuration() {
+        ZonedDateTime before = ZonedDateTime.parse("2026-03-18T00:00:00Z");
+        Incidence earlyAndLong = anIncidence().withExternalId("a")
+                .withOccurrence(new Occurrence(before.minusDays(3), Duration.ofDays(10))).build();
+        Incidence justBefore = anIncidence().withExternalId("b")
+                .withOccurrence(new Occurrence(before.minusSeconds(1), Duration.ZERO)).build();
+        adapter.save(earlyAndLong);
+        adapter.save(justBefore);
+        adapter.save(anIncidence().withExternalId("c").withOccurrence(new Occurrence(before, Duration.ofMinutes(5))).build());
+        adapter.save(anIncidence().withExternalId("d").withOccurrence(new Occurrence(before.plusHours(1), Duration.ofMinutes(5))).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        List<Incidence> found = adapter.findAllByMapStartingBefore("renfe", "map-1", before);
+
+        assertThat(found).extracting(Incidence::getId).containsExactlyInAnyOrder(earlyAndLong.getId(), justBefore.getId());
+    }
+
+    @Test
+    void shouldLeaveOutTheIncidencesOfOtherMapsAndProviders() {
+        ZonedDateTime before = ZonedDateTime.parse("2026-03-18T00:00:00Z");
+        Occurrence early = new Occurrence(before.minusHours(2), Duration.ofMinutes(5));
+        Incidence mine = anIncidence().withExternalId("a").withOccurrence(early).build();
+        adapter.save(mine);
+        adapter.save(anIncidence().withExternalId("b").withOccurrence(early)
+                .withAffectedNetwork(new AffectedNetwork("renfe", "map-2", List.of("line-1"))).build());
+        adapter.save(anIncidence().withExternalId("c").withOccurrence(early)
+                .withAffectedNetwork(new AffectedNetwork("metro", "map-1", List.of("line-1"))).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", before)).extracting(Incidence::getId).containsExactly(mine.getId());
+    }
+
+    @Test
+    void shouldFindNothingWhenTheMapHasNoIncidenceBeforeTheInstant() {
+        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", ZonedDateTime.parse("2026-03-18T00:00:00Z"))).isEmpty();
+    }
+
+    @Test
+    void shouldThrowNullPointerExceptionWhenLookingForTheIncidencesOfAMapWithANullArgument() {
+        ZonedDateTime before = ZonedDateTime.parse("2026-03-18T00:00:00Z");
+
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore(null, "map-1", before));
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", null, before));
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", "map-1", null));
     }
 }

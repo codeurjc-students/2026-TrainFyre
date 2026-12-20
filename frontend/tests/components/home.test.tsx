@@ -141,8 +141,10 @@ describe('pantalla de estado de la red', () => {
 
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByText('2 líneas de la red tienen una incidencia vigente.')).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Crea una cuenta' })).toHaveAttribute('href', '/registro')
-        expect(screen.getByRole('link', { name: 'accede' })).toHaveAttribute('href', '/acceso')
+        const invite = screen.getByRole('region', { name: 'Sigue tus líneas' })
+
+        expect(within(invite).getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/registro')
+        expect(within(invite).getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/acceso')
         expect(screen.queryByRole('heading', { name: 'Mis líneas' })).not.toBeInTheDocument()
     })
 
@@ -156,14 +158,14 @@ describe('pantalla de estado de la red', () => {
         expect(within(l6).getByText(/Moderada\./)).toBeInTheDocument()
         expect(within(l6).getByRole('heading', { name: /Aviso 01/ })).toBeInTheDocument()
         expect(within(l6).getByRole('list', { name: 'Líneas afectadas' })).toHaveTextContent('L6')
-        expect(within(l6).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(l6).getByText(/^Hasta /)).toBeInTheDocument()
         expect(within(l6).getByRole('link', { name: /Ver incidencia/ }))
             .toHaveAttribute('href', `/incidencias/${delay.id}`)
 
         const l3 = screen.getByRole('article', { name: 'Informativa. Aviso 02. Línea L3' })
 
         expect(within(l3).getByText(/Informativa\./)).toBeInTheDocument()
-        expect(within(l3).queryByText(/hasta las/)).not.toBeInTheDocument()
+        expect(within(l3).queryByText(/^Hasta /)).not.toBeInTheDocument()
         expect(within(screen.getByRole('article', { name: 'Línea L1' })).getByText('Sin incidencias')).toBeInTheDocument()
     })
 
@@ -187,7 +189,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('1 línea de tus líneas tiene una incidencia vigente.')).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Mis líneas' })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: /^Otras incidencias/ })).toBeInTheDocument()
-        expect(screen.queryByRole('link', { name: 'Crea una cuenta' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Sigue tus líneas' })).not.toBeInTheDocument()
     })
 
     it('dice que va todo bien cuando las líneas del usuario no tienen incidencias', () => {
@@ -205,7 +207,10 @@ describe('pantalla de estado de la red', () => {
 
         render(<Home />)
 
-        expect(screen.getByRole('link', { name: 'tu cuenta' })).toHaveAttribute('href', '/cuenta')
+        // Sin líneas seguidas, el título no promete «tus líneas»: dice lo mismo que el resumen de la red.
+        expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
         expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()
     })
 
@@ -311,6 +316,56 @@ describe('pantalla de estado de la red', () => {
         await events.click(screen.getByRole('button', { name: 'Volver a cargar' }))
 
         expect(reload).toHaveBeenCalledOnce()
+    })
+
+    describe('de cuándo es lo que se ve', () => {
+        function withFreshness(extra: { refreshing?: boolean, refreshError?: string }, minutesAgo = 4) {
+            const updatedAt = new Date(Date.now() - minutesAgo * 60_000)
+
+            resource.mockImplementation(((key: string) => {
+                if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
+                if (key === 'incidences') return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
+
+                return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
+            }) as typeof useResource)
+        }
+
+        it('dice la hora real de los datos y cuánto hace, no la del pulsar de «Actualizar»', () => {
+            withFreshness({})
+
+            render(<Home />)
+
+            expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 4 min\)$/)).toBeInTheDocument()
+        })
+
+        it('no afirma ninguna hora mientras no ha llegado nada', () => {
+            loaded([metro], undefined)
+
+            render(<Home />)
+
+            expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
+        })
+
+        it('avisa de que se está actualizando mientras se sigue viendo lo anterior', () => {
+            withFreshness({ refreshing: true })
+
+            render(<Home />)
+
+            expect(screen.getByText(/· Actualizando…$/)).toBeInTheDocument()
+        })
+
+        it('si falla la actualización lo dice con la hora de lo que se ve y deja reintentar', async () => {
+            const events = userEvent.setup()
+            withFreshness({ refreshError: 'sin red' }, 12)
+
+            render(<Home />)
+
+            expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo actualizar\. Lo que ves es de las \d\d:\d\d \(hace 12 min\)\./)
+
+            await events.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+            expect(reload).toHaveBeenCalled()
+        })
     })
 
     it('recarga los datos al actualizar', async () => {
@@ -558,7 +613,7 @@ describe('lista de incidencias vigentes', () => {
         render(<IncidenceList />)
 
         expect(screen.getByRole('heading', { name: 'Incidencias vigentes' })).toBeInTheDocument()
-        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
 
         await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
 
@@ -601,12 +656,12 @@ describe('lista de incidencias vigentes', () => {
         await events.click(within(screen.getByRole('group', { name: 'Líneas de Metro' })).getByLabelText(/L1/))
 
         expect(screen.getByLabelText(/L1/)).toBeChecked()
-        expect(screen.getByText('0 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('0 vigentes')).toBeInTheDocument()
 
         await events.click(screen.getByLabelText(/L1/))
 
         expect(screen.getByLabelText(/L1/)).not.toBeChecked()
-        expect(screen.getByText('1 de 2 incidencias')).toBeInTheDocument()
+        expect(screen.getByText('1 vigente')).toBeInTheDocument()
 
         await events.clear(screen.getByRole('combobox', { name: 'Mapa' }))
 
@@ -634,14 +689,14 @@ describe('veredicto del detalle', () => {
         const panel = screen.getByRole('region', { name: 'Veredicto' })
 
         expect(within(panel).getByRole('heading', { name: /Moderada. Aviso 01/ })).toBeInTheDocument()
-        expect(within(panel).getByText(/Hasta las/)).toBeInTheDocument()
+        expect(within(panel).getByText(/^Hasta /)).toBeInTheDocument()
         expect(within(panel).getByText('L6')).toBeInTheDocument()
     })
 
     it('no promete hora de fin en un aviso instantáneo y oculta el identificador a quien no administra', async () => {
         await detail(notice)
 
-        expect(screen.queryByText(/Hasta las/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
         expect(screen.queryByText(/Identificador/)).not.toBeInTheDocument()
     })
 })

@@ -49,6 +49,7 @@ export function useMap(id: string | undefined) {
     const resource = useResource(
         id ? `map:${id}` : 'map:none',
         () => (id ? getMap(id) : Promise.resolve(undefined)),
+        { keepPrevious: true },
     )
     const hit = id ? cachedMap(id) : undefined
 

@@ -10,6 +10,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
 
 COPY frontend/ ./
+# The backend serves the SPA, so the API is on the same origin as the page.
+# A relative path works behind any host (localhost, a tunnel or a domain).
+ENV VITE_API_BASE_URL=/api/v2
 RUN npm run build
 
 FROM ${BUILD_IMAGE_BACKEND} AS build

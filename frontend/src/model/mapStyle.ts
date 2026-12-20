@@ -27,15 +27,41 @@ export const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright"
 /** El mundo solo vale de contexto: más cerca se ve borroso, así que se retira al acercarse. */
 const WORLD_MAX_ZOOM = 8
 
-const COLORS = {
-    land: '#eef1f4',
-    water: '#cfdbe6',
-    green: '#e2e9e3',
-    building: '#e3e8ed',
-    road: '#ffffff',
-    roadCasing: '#d5dce4',
-    boundary: '#b3bfcb',
-} as const
+interface Palette {
+    readonly land: string
+    readonly water: string
+    readonly green: string
+    readonly building: string
+    readonly road: string
+    readonly roadCasing: string
+    readonly boundary: string
+    /** El contorno de las líneas: tinta sobre el mapa claro, tinta clara sobre el oscuro. */
+    readonly outline: string
+}
+
+/** Los colores del mapa base y del contorno de las líneas, en tema claro y en tema oscuro. */
+const PALETTES: Readonly<Record<'light' | 'dark', Palette>> = {
+    light: {
+        land: '#eef1f4',
+        water: '#cfdbe6',
+        green: '#e2e9e3',
+        building: '#e3e8ed',
+        road: '#ffffff',
+        roadCasing: '#d5dce4',
+        boundary: '#b3bfcb',
+        outline: '#12263a',
+    },
+    dark: {
+        land: '#0f1c27',
+        water: '#0a2a40',
+        green: '#122820',
+        building: '#16293a',
+        road: '#21394e',
+        roadCasing: '#0a141d',
+        boundary: '#3b566e',
+        outline: '#e8eef4',
+    },
+}
 
 const GREEN_KINDS = ['park', 'nature_reserve', 'forest', 'wood', 'grassland', 'grass', 'garden', 'golf_course']
 const ROAD_KINDS = ['minor_road', 'medium_road', 'major_road', 'highway'] as const
@@ -49,7 +75,7 @@ function layerOf(source: string, id: string, rest: Record<string, unknown>): Lay
 }
 
 /** Las capas del mapa base de un fichero de teselas, de abajo arriba. */
-function basemapLayers(source: string, maxzoom?: number): LayerSpecification[] {
+function basemapLayers(source: string, colors: Palette, maxzoom?: number): LayerSpecification[] {
     const limit = maxzoom === undefined ? {} : { maxzoom }
     const roads = ROAD_KINDS.flatMap((kind, index) => {
         const width = [0.6 + index * 0.4, 1.4 + index * 1.2, 4 + index * 3]
@@ -58,29 +84,29 @@ function basemapLayers(source: string, maxzoom?: number): LayerSpecification[] {
         return [
             layerOf(source, `${kind}-casing`, {
                 ...base, type: 'line', minzoom: kind === 'minor_road' ? 13 : 8,
-                paint: { 'line-color': COLORS.roadCasing, 'line-width': zoomWidth([8, width[0] + 0.6], [14, width[1] + 1.2], [18, width[2] + 2]) },
+                paint: { 'line-color': colors.roadCasing, 'line-width': zoomWidth([8, width[0] + 0.6], [14, width[1] + 1.2], [18, width[2] + 2]) },
             }),
             layerOf(source, kind, {
                 ...base, type: 'line', minzoom: kind === 'minor_road' ? 13 : 8,
-                paint: { 'line-color': COLORS.road, 'line-width': zoomWidth([8, width[0]], [14, width[1]], [18, width[2]]) },
+                paint: { 'line-color': colors.road, 'line-width': zoomWidth([8, width[0]], [14, width[1]], [18, width[2]]) },
             }),
         ]
     })
 
     return [
-        layerOf(source, 'earth', { 'source-layer': 'earth', type: 'fill', paint: { 'fill-color': COLORS.land }, ...limit }),
+        layerOf(source, 'earth', { 'source-layer': 'earth', type: 'fill', paint: { 'fill-color': colors.land }, ...limit }),
         layerOf(source, 'green', {
             'source-layer': 'landuse', type: 'fill', filter: ['in', ['get', 'kind'], ['literal', GREEN_KINDS]],
-            paint: { 'fill-color': COLORS.green }, ...limit,
+            paint: { 'fill-color': colors.green }, ...limit,
         }),
-        layerOf(source, 'water', { 'source-layer': 'water', type: 'fill', paint: { 'fill-color': COLORS.water }, ...limit }),
+        layerOf(source, 'water', { 'source-layer': 'water', type: 'fill', paint: { 'fill-color': colors.water }, ...limit }),
         ...roads,
         layerOf(source, 'buildings', {
-            'source-layer': 'buildings', type: 'fill', minzoom: 14, paint: { 'fill-color': COLORS.building }, ...limit,
+            'source-layer': 'buildings', type: 'fill', minzoom: 14, paint: { 'fill-color': colors.building }, ...limit,
         }),
         layerOf(source, 'boundaries', {
             'source-layer': 'boundaries', type: 'line', maxzoom: 12,
-            paint: { 'line-color': COLORS.boundary, 'line-width': 1, 'line-dasharray': [3, 2] },
+            paint: { 'line-color': colors.boundary, 'line-width': 1, 'line-dasharray': [3, 2] },
         }),
     ]
 }
@@ -89,7 +115,7 @@ function basemapLayers(source: string, maxzoom?: number): LayerSpecification[] {
 export const MUTED_COLOR = '#6f869d'
 
 /** Dibujo de las líneas: halo de gravedad, contorno de tinta, color de la línea, resaltado al pasar el ratón y la elegida. */
-export function lineLayers(): LayerSpecification[] {
+export function lineLayers(outline: string = PALETTES.light.outline): LayerSpecification[] {
     const width = (quiet: number, base: number, strong: number): ExpressionSpecification => [
         'match', ['get', 'emphasis'], 'quiet', quiet, ['mine', 'affected'], strong, base,
     ]
@@ -113,7 +139,7 @@ export function lineLayers(): LayerSpecification[] {
             id: LINE_LAYERS.casing, source: LINES_SOURCE, type: 'line',
             layout: round,
             paint: {
-                'line-color': '#12263a',
+                'line-color': outline,
                 'line-width': zoomWidth([8, width(1.6, 3.4, 5.4)], [14, width(2.6, 5, 8)]),
                 // Las apagadas van sin contorno: un trazo fino y de un tono.
                 'line-opacity': mutedOr(0, ['match', ['get', 'emphasis'], 'quiet', 0.35, 'neutral', 0.6, 1]),
@@ -136,7 +162,7 @@ export function lineLayers(): LayerSpecification[] {
             id: LINE_LAYERS.hoverCasing, source: LINES_SOURCE, type: 'line',
             filter: ['==', ['get', 'lineId'], -1],
             layout: round,
-            paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 6], [14, 10]) },
+            paint: { 'line-color': outline, 'line-width': zoomWidth([8, 6], [14, 10]) },
         },
         {
             id: LINE_LAYERS.hover, source: LINES_SOURCE, type: 'line',
@@ -150,7 +176,7 @@ export function lineLayers(): LayerSpecification[] {
             id: LINE_LAYERS.selected, source: LINES_SOURCE, type: 'line',
             filter: selectedFilter([]),
             layout: round,
-            paint: { 'line-color': '#12263a', 'line-width': zoomWidth([8, 8], [14, 12]), 'line-opacity': 0.95 },
+            paint: { 'line-color': outline, 'line-width': zoomWidth([8, 8], [14, 12]), 'line-opacity': 0.95 },
         },
         {
             id: LINE_LAYERS.selectedLine, source: LINES_SOURCE, type: 'line',
@@ -178,9 +204,11 @@ export function hoverFilter(lineId: number | undefined): FilterSpecification {
 
 /**
  * El estilo completo: mapa base (mundo y Madrid) y la fuente vacía de las líneas, que se rellena al llegar el trazado.
- * `origin` es el del servidor que sirve `/basemap`.
+ * `origin` es el del servidor que sirve `/basemap`; `dark` elige la paleta oscura.
  */
-export function mapStyle(origin: string): StyleSpecification {
+export function mapStyle(origin: string, dark = false): StyleSpecification {
+    const colors = PALETTES[dark ? 'dark' : 'light']
+
     return {
         version: 8,
         sources: {
@@ -189,10 +217,10 @@ export function mapStyle(origin: string): StyleSpecification {
             [LINES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
         layers: [
-            { id: 'background', type: 'background', paint: { 'background-color': COLORS.land } },
-            ...basemapLayers(WORLD_SOURCE, WORLD_MAX_ZOOM),
-            ...basemapLayers(MADRID_SOURCE),
-            ...lineLayers(),
+            { id: 'background', type: 'background', paint: { 'background-color': colors.land } },
+            ...basemapLayers(WORLD_SOURCE, colors, WORLD_MAX_ZOOM),
+            ...basemapLayers(MADRID_SOURCE, colors),
+            ...lineLayers(colors.outline),
         ],
     }
 }

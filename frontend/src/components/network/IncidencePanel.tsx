@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, plateColors, routeName, severityLabels, timeLabel, withoutFinalStop } from '../../model'
+import { displayName, endLabel, plateColors, routeName, severityLabels, withoutFinalStop } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import linePanel from './LinePanel.module.css'
@@ -45,7 +45,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
                     <span className={linePanel.severity}>{severityLabels[severity]}.</span>{' '}{title}
                 </h3>
                 <p className={linePanel.route}>{count}</p>
-                {!instant && <p className={linePanel.until}>Hasta las {timeLabel(until)}</p>}
+                {!instant && <p className={linePanel.until}>{endLabel(until)}</p>}
             </div>
 
             <SeverityMark kind={severity} size={single ? 28 : 36} />

@@ -1,7 +1,8 @@
-import { api, notify } from '../../api'
-import { Action } from '../../components/Action'
+import { api, notifySuccess } from '../../api'
+import { HoldButton } from '../../components/HoldButton'
 import { Avatar } from '../../components/Avatar'
 import { Field } from '../../components/Field'
+import { FilePicker } from '../../components/FilePicker'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
 import { Card } from '../../components/ui/Card'
@@ -21,14 +22,12 @@ export function AvatarSection({ id }: AvatarSectionProps) {
 
     async function upload(data: FormData) {
         await api.uploadAvatar(id, avatarFromForm(data))
-        notify('Foto de perfil actualizada.')
+        notifySuccess('Foto de perfil actualizada.')
     }
 
     async function remove() {
-        if (!globalThis.confirm('¿Eliminar la foto de perfil?')) return
-
         await api.deleteAvatar(id)
-        notify('Foto de perfil eliminada.')
+        notifySuccess('Foto de perfil eliminada.')
     }
 
     return (
@@ -44,17 +43,17 @@ export function AvatarSection({ id }: AvatarSectionProps) {
 
             <Notice error>{error}</Notice>
 
-            <Form label="Subir foto" onSubmit={upload}>
+            {/* Subir y eliminar en la misma fila, cada una en un extremo: la acción que borra queda lejos de la principal. */}
+            <Form
+                label="Subir foto"
+                onSubmit={upload}
+                actionsClassName={styles.avatarActions}
+                secondary={url ? <HoldButton onConfirm={remove}>Eliminar foto</HoldButton> : undefined}
+            >
                 <Field label="Imagen" hint={`PNG, JPEG o WebP. Máximo ${AVATAR_MAX_MB} MB.`}>
-                    <input name="file" type="file" accept={ACCEPTED_TYPES} />
+                    <FilePicker name="file" accept={ACCEPTED_TYPES} noun="imagen" />
                 </Field>
             </Form>
-
-            {url && (
-                <Action danger onClick={remove}>
-                    Eliminar foto
-                </Action>
-            )}
         </Card>
     )
 }

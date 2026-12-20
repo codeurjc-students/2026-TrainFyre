@@ -224,9 +224,9 @@ describe('piezas de interfaz', () => {
     })
 
     it('muestra una etiqueta neutra y un estado de carga anunciado', () => {
-        render(<><Badge>MVP</Badge><Loading label="Cargando…"><Bar /></Loading></>)
+        render(<><Badge>En pruebas</Badge><Loading label="Cargando…"><Bar /></Loading></>)
 
-        expect(screen.getByText('MVP')).toBeInTheDocument()
+        expect(screen.getByText('En pruebas')).toBeInTheDocument()
         expect(screen.getByText('Cargando…')).toBeInTheDocument()
         expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
     })

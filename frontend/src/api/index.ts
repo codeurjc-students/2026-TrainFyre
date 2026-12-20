@@ -20,6 +20,8 @@ export {
     subscribeMapCache,
 } from './mapCache'
 export { API_BASE_URL } from './config'
+export { clearStatisticsCache, getLineStatistics, getStatistic } from './statistics'
+export type { LineStatisticsQuery } from './statistics'
 export { ApiError, request } from './http'
 export { networkApi } from './networkWrites'
 export {
@@ -27,6 +29,7 @@ export {
     getAuthState,
     logout,
     notify,
+    notifySuccess,
     subscribeAuth,
     updateCurrentUser,
 } from './session'

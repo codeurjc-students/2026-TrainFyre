@@ -120,24 +120,23 @@ describe('AvatarSection', () => {
         expect(screen.queryByRole('button', { name: 'Eliminar foto' })).not.toBeInTheDocument()
     })
 
-    it('muestra la foto actual y permite eliminarla tras confirmar', async () => {
+    it('muestra la foto actual y permite eliminarla con una segunda pulsación', async () => {
         const user = userEvent.setup()
 
         vi.spyOn(api, 'avatar').mockResolvedValue(png())
         const remove = vi.spyOn(api, 'deleteAvatar').mockResolvedValue(undefined)
-        const confirm = vi.fn(() => false)
-
-        vi.stubGlobal('confirm', confirm)
         render(<AvatarSection id={id} />)
 
         const button = await screen.findByRole('button', { name: 'Eliminar foto' })
 
         expect(screen.getByText('Foto de perfil actual.')).toBeInTheDocument()
+        // Va en la fila de acciones del formulario, junto a «Subir foto», pero sin enviarlo.
+        expect(screen.getByRole('button', { name: 'Subir foto' }).parentElement).toContainElement(button)
+        expect(button).toHaveAttribute('type', 'button')
 
         await user.click(button)
         expect(remove).not.toHaveBeenCalled()
 
-        confirm.mockReturnValue(true)
         await user.click(button)
 
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))

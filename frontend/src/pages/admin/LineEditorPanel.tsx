@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { networkApi, notify } from '../../api'
+import { networkApi, notifySuccess } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Form } from '../../components/Form'
 import { Button } from '../../components/ui/Button'
@@ -126,10 +126,10 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
             if (!changes) return
 
             await networkApi.updateLine(mapId, line.id, changes)
-            notify('Línea actualizada.')
+            notifySuccess('Línea actualizada.')
         } else {
             await networkApi.createLine(mapId, readLine(values))
-            notify('Línea creada.')
+            notifySuccess('Línea creada.')
         }
 
         onSaved(false)
@@ -138,7 +138,7 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
     /** Crea la línea y deja el panel listo para otra del mismo tipo y los mismos colores. */
     async function saveAndAddAnother() {
         await networkApi.createLine(mapId, readLine(values))
-        notify('Línea creada.')
+        notifySuccess('Línea creada.')
         setValues({ ...EMPTY_LINE, type: values.type, color: values.color, textColor: values.textColor })
         panel.current?.querySelector<HTMLElement>('input:not([readonly])')?.focus()
         onSaved(true)

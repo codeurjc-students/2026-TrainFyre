@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { networkApi, notify } from '../../api'
+import { networkApi, notifySuccess } from '../../api'
 import { Form } from '../../components/Form'
 import { Heading } from '../../components/Heading'
 import { Button } from '../../components/ui/Button'
@@ -57,7 +57,7 @@ export function MapCreate() {
                         throw error
                     })
 
-                    notify('Mapa creado.')
+                    notifySuccess('Mapa creado.')
                     navigate(isUuid(id) ? `/admin/mapas/${id}` : '/admin/mapas')
                 }}>
                     <MapFields defaults={defaults} originConflict={conflict} />

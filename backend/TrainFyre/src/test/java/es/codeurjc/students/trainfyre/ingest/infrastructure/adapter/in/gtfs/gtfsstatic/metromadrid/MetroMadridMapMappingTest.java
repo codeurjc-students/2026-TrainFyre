@@ -31,10 +31,10 @@ class MetroMadridMapMappingTest {
     private final MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
 
     @Test
-    void shouldAttributeTheReportsToMetroMadridAndReadTheGtfsOfTheConsortium() {
+    void shouldAttributeTheReportsToMetroMadridAndReadTheConsortiumGtfsFromTheMobilityDatabaseCopy() {
         assertThat(mapping.provider()).isEqualTo("metro-madrid");
         assertThat(mapping.feedUri()).isEqualTo(URI.create(
-                "https://crtm.maps.arcgis.com/sharing/rest/content/items/5c7f2951962540d69ffe8f640d94c246/data"));
+                "https://files.mobilitydatabase.org/mdb-794/mdb-794-202505310235/mdb-794-202505310235.zip"));
     }
 
     @Test

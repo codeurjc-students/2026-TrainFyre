@@ -115,7 +115,10 @@ describe('diálogo de confirmación', () => {
         render(<Harness onConfirm={onConfirm} onCancel={onCancel} />)
         await events.click(screen.getByRole('button', { name: 'Borrar ya' }))
 
-        expect(await screen.findByRole('button', { name: 'Procesando…' })).toBeDisabled()
+        const busy = await screen.findByRole('button', { name: 'Procesando…' })
+
+        expect(busy).toBeDisabled()
+        expect(busy).toHaveAttribute('aria-busy', 'true')
         expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
 
         await events.keyboard('{Escape}')

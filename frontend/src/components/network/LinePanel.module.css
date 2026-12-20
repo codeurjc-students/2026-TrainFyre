@@ -40,7 +40,7 @@
     font-family: var(--font-display);
     font-size: var(--text-xl);
     font-weight: 800;
-    line-height: 1;
+    line-height: var(--leading-none);
     white-space: nowrap;
 }
 
@@ -49,7 +49,7 @@
 .verdict {
     margin: 0;
     font-size: var(--text-lg);
-    line-height: 1.15;
+    line-height: var(--leading-tight);
 }
 
 .severity { font-weight: 800; }
@@ -118,8 +118,10 @@
     font-weight: 800;
     text-decoration: underline;
     text-underline-offset: 0.2em;
+    border-radius: var(--radius-control);
 }
 
+.locate:active { background: var(--pressed); }
 .locate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
 
 /* La línea que se mira en el mapa: un anillo de tinta, no solo un cambio de color. */

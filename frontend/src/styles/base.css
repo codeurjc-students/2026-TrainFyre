@@ -3,25 +3,27 @@
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
 * { box-sizing: border-box; }
-body { margin: 0; font-size: var(--text-base); line-height: 1.5; }
+body { margin: 0; font-size: var(--text-base); line-height: var(--leading-ui); }
 button, input, textarea, select { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 a { color: var(--signal); text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
-a:hover { text-decoration-thickness: 0.14em; }
+@media (hover: hover) and (pointer: fine) {
+    a:hover { text-decoration-thickness: 0.14em; }
+}
 h1, h2, h3, p { overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
-h1 { font-size: var(--text-3xl); font-weight: 800; letter-spacing: -.02em; line-height: 1.08; margin: var(--space-3) 0 var(--space-4); }
-h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; margin: 0 0 var(--space-4); }
-h3 { font-size: var(--text-lg); font-weight: 700; margin: 0 0 var(--space-3); }
-p { line-height: 1.6; max-width: 70ch; text-wrap: pretty; }
+h1 { font-size: var(--text-3xl); font-weight: 800; letter-spacing: -.02em; line-height: var(--leading-tight); margin: var(--space-3) 0 var(--space-4); }
+h2 { font-size: var(--text-xl); font-weight: 700; letter-spacing: -.01em; line-height: var(--leading-tight); margin: 0 0 var(--space-4); }
+h3 { font-size: var(--text-lg); font-weight: 700; line-height: var(--leading-snug); margin: 0 0 var(--space-3); }
+p { line-height: var(--leading-body); max-width: 70ch; text-wrap: pretty; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 700; padding: 0; margin-bottom: var(--space-3); }
 table { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 main:focus { outline: none; }
-::selection { background: var(--warning); color: var(--ink); }
+::selection { background: var(--warning); color: var(--on-warning); }
 :root { scrollbar-color: var(--line-strong) var(--paper); }
 
 .skip-link {
@@ -31,9 +33,9 @@ main:focus { outline: none; }
     z-index: 20;
     padding: var(--space-3) var(--space-4);
     background: var(--warning);
-    color: var(--ink);
+    color: var(--on-warning);
     font-weight: 700;
-    border: 3px solid var(--ink);
+    border: 3px solid var(--on-warning);
     border-radius: var(--radius-control);
 }
 
@@ -46,6 +48,40 @@ main:focus { outline: none; }
         animation: none !important;
     }
 }
+
+/* Despliegue de lo que se abre (secciones, panel de la barra, «Más datos»): aparece desde arriba en un instante. */
+@keyframes reveal {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+.reveal { transform-origin: top center; animation: reveal var(--duration-base) var(--ease-out); }
+
+/*
+ * Lo que se pliega y despliega (filtros, líneas tranquilas, valores de una gráfica) crece y encoge en lugar de
+ * aparecer de golpe: se ve de dónde sale. CSS nativo; donde el navegador no lo sabe hacer, se abre como siempre, y
+ * con movimiento reducido no hay transición. El margen de recorte deja ver los anillos de foco del borde.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    :root { interpolate-size: allow-keywords; }
+
+    details::details-content {
+        block-size: 0;
+        overflow-y: clip;
+        overflow-clip-margin: var(--space-1);
+        transition: block-size var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete;
+    }
+
+    details[open]::details-content { block-size: auto; }
+}
+
+/* Lo que llega donde antes había un esqueleto: aparece con un fundido en lugar de saltar. */
+@keyframes arrive {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.arrive { animation: arrive var(--duration-base) var(--ease-out); }
 
 /* Solo para lectores de pantalla. */
 .sr-only {
@@ -78,8 +114,12 @@ input:disabled,
 select:disabled,
 textarea:disabled { background: var(--surface-quiet); color: var(--muted); }
 textarea { resize: vertical; }
+
+/* Un campo con error: borde rojo (además del mensaje), para verlo sin leerlo. Mismo peso que la regla de arriba, y después. */
+input:not([type="checkbox"]):not([type="radio"])[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] { border-color: var(--error-text); }
 input[type="checkbox"] { width: 1.375rem; height: 1.375rem; flex: none; accent-color: var(--signal); }
-input[type="file"] { padding: var(--space-2); }
 
 .check {
     display: inline-flex;
@@ -88,3 +128,5 @@ input[type="file"] { padding: var(--space-2); }
     min-height: var(--target);
     margin-right: var(--space-4);
 }
+/* Una casilla suelta en un formulario es un grupo propio: deja el mismo aire que un campo antes del siguiente. */
+form > fieldset > .check { margin-bottom: var(--space-4); }

@@ -16,6 +16,7 @@ public class UpdateTransportMapService implements UpdateTransportMapUseCase {
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
     private final MapSourcePolicy mapSourcePolicy;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override
@@ -29,6 +30,7 @@ public class UpdateTransportMapService implements UpdateTransportMapUseCase {
 
         transportMap.updateMetadata(input.mapMetadata(), input.now());
         transportMapPort.save(transportMap);
+        mapChangeAnnouncer.announceChangeOf(transportMap.getId().value());
 
         return null;
     }

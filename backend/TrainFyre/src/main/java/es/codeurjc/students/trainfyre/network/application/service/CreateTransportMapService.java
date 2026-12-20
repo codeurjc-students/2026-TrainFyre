@@ -16,6 +16,7 @@ public class CreateTransportMapService implements CreateTransportMapUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapSourcePolicy mapSourcePolicy;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override
@@ -24,6 +25,7 @@ public class CreateTransportMapService implements CreateTransportMapUseCase {
 
         TransportMap transportMap = TransportMap.createTransportMap(input.mapMetadata(), input.lines(), input.now());
         transportMapPort.save(transportMap);
+        mapChangeAnnouncer.announceChangeOf(transportMap.getId().value());
 
         return transportMap.getId().value();
     }

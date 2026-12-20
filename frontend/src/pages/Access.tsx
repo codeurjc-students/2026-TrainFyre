@@ -7,6 +7,7 @@ import { api, login } from '../api'
 import { Field } from '../components/Field'
 import { Form } from '../components/Form'
 import { Notice } from '../components/Notice'
+import { PasswordField } from '../components/PasswordField'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
@@ -52,34 +53,33 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
                 autoComplete="username"
                 autoCapitalize="none"
                 spellCheck={false}
+                enterKeyHint="next"
             />
         </Field>
 
-        <Field
+        <PasswordField
             label="Contraseña"
-            hint={creating ? 'Entre 12 y 128 caracteres.' : undefined}
-        >
-            <input
-                name="password"
-                type="password"
-                required
-                minLength={creating ? 12 : 1}
-                maxLength={128}
-                autoComplete={creating ? 'new-password' : 'current-password'}
-            />
-        </Field>
+            hint={creating ? 'Como máximo 128 caracteres.' : undefined}
+            name="password"
+            required
+            minLength={creating ? 12 : 1}
+            maxLength={128}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            enterKeyHint={creating ? 'next' : 'go'}
+            progress={creating ? 'always' : undefined}
+        />
 
         {creating && (
-            <Field label="Repetir contraseña">
-                <input
-                    name="confirmation"
-                    type="password"
-                    required
-                    minLength={12}
-                    maxLength={128}
-                    autoComplete="new-password"
-                />
-            </Field>
+            <PasswordField
+                label="Repetir contraseña"
+                subject="repetición de la contraseña"
+                name="confirmation"
+                required
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                enterKeyHint="go"
+            />
         )}
         </>
     )
@@ -121,11 +121,7 @@ export function Access({ register = false }: AccessProps) {
         <section className={styles.layout}>
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
-                <p>Gestiona tu cuenta y configura tus preferencias de incidencias.</p>
-                <p className={shared.muted}>
-                    La sesión se mantiene únicamente mientras esta página permanezca abierta.
-                    Al recargar o caducar tendrás que identificarte nuevamente.
-                </p>
+                <p>{register ? 'Crea una cuenta para elegir tus líneas y guardar tus alertas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
             </div>
 
             <Card>
@@ -151,6 +147,7 @@ export function Access({ register = false }: AccessProps) {
                         {register ? 'Inicia sesión' : 'Regístrate'}
                     </Link>
                 </p>
+                <p className={`${shared.muted} ${shared.small}`}>Tu sesión se cierra al cerrar esta pestaña o pasado un rato.</p>
             </Card>
         </section>
     )

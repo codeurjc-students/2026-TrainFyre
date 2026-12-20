@@ -1,4 +1,4 @@
-import { durationSeconds, stripZone } from './datetime'
+import { dayPhrase, durationSeconds, endLabel, stripZone, timeLabel } from './datetime'
 
 import type {
     Incidence,
@@ -212,4 +212,15 @@ export function severitySections(groups: readonly IncidenceGroup[]): SeveritySec
     return severityOrder
         .map(severity => ({ severity, groups: groups.filter(group => group.severity === severity) }))
         .filter(section => section.groups.length > 0)
+}
+
+/** Cuándo pasa una incidencia respecto a ahora: si aún no ha empezado, hasta cuándo dura o cuándo terminó. */
+export function timingLabel(incidence: Incidence, now = new Date()): string {
+    const start = new Date(stripZone(incidence.occurrence.timestamp))
+    const end = incidenceEnd(incidence)
+
+    if (start > now) return `Empieza ${dayPhrase(start, now)} a las ${timeLabel(start)}`
+    if (end <= now) return `Terminó ${dayPhrase(end, now)} a las ${timeLabel(end)}`
+
+    return endLabel(end, now)
 }

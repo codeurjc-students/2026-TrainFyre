@@ -117,7 +117,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         ensureMapLibre()
         const map = new maplibregl.Map({
             container: container.current,
-            style: mapStyle(globalThis.location.origin),
+            // El mapa toma el tema del dispositivo al crearse; si cambia con la página abierta, se ve al recargar.
+            style: mapStyle(globalThis.location.origin, globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false),
             attributionControl: false,
             maxZoom: MAX_ZOOM,
             dragRotate: false,

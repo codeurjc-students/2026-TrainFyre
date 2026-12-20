@@ -8,7 +8,7 @@ const INCIDENCE_ID = '00000000-0000-4000-8000-000000000002'
 
 const API_ORIGIN = 'https://localhost:443'
 const API_PATH = '/api/v2'
-const APP_ORIGIN = 'http://localhost:5173'
+const APP_ORIGIN = 'http://localhost:4173'
 const INCIDENCE_NAME = 'Trabajos en la vía'
 const HEADING_LOGIN = 'Inicia sesión'
 
@@ -270,10 +270,22 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
 
     await expect(page.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeVisible()
     expect(calls).toContain(`POST ${API_PATH}/incidences`)
+
+    // En el veredicto, título, líneas y acciones comparten eje (la marca cuelga a la izquierda) y «Editar» no se
+    // estira hasta la altura del aviso de mantener pulsado.
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+    const line = await page.getByText('Línea C4').boundingBox()
+    const edit = await page.getByRole('link', { name: 'Editar' }).boundingBox()
+    const remove = await page.getByRole('button', { name: 'Eliminar' }).boundingBox()
+
+    expect(Math.abs(line!.x - title!.x)).toBeLessThan(2)
+    expect(Math.abs(edit!.x - title!.x)).toBeLessThan(2)
+    expect(Math.abs(edit!.height - remove!.height)).toBeLessThan(6)
 })
 
 test('muestra y recupera un error de carga de incidencias', async ({ page }) => {
-    let attempts = 0
+    // Falla hasta que se pide volver a cargar: no depende de cuántas peticiones haga la app (en desarrollo, React las dobla).
+    let failing = true
 
     await page.route(`${API_ORIGIN}${API_PATH}/**`, async route => {
         const path = new URL(route.request().url()).pathname
@@ -287,8 +299,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
             return
         }
 
-        attempts++
-        if (attempts <= 2) {
+        if (failing) {
             await route.fulfill({
                 status: 503,
                 contentType: 'application/json',
@@ -313,6 +324,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
 
     await page.goto('/incidencias')
     await expect(page.getByRole('button', { name: 'Volver a cargar' })).toBeVisible()
+    failing = false
     await page.getByRole('button', { name: 'Volver a cargar' }).click()
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
 })
@@ -684,6 +696,12 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await expect(page.getByRole('heading', { name: 'Metro de prueba', level: 1 })).toBeVisible()
     await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('L1')
 
+    // El aviso de éxito traza su marca de verificación
+    const created = page.getByRole('status').filter({ hasText: 'Mapa creado.' }).locator('svg')
+
+    await expect(created).toBeVisible()
+    expect(await created.evaluate(element => getComputedStyle(element).animationName)).toMatch(/check-draw/)
+
     // Añadir una línea y detectar el duplicado
     await page.getByRole('button', { name: 'Nueva línea' }).first().click()
     await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
@@ -714,12 +732,60 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
 
     await page.getByRole('button', { name: 'Borrar mapa' }).click()
 
+    // En oscuro, el diálogo queda delante con una superficie más clara que la de la página, sin sombras
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const [surface, raised] = await page.getByRole('alertdialog').evaluate(dialog => {
+        const probe = document.createElement('div')
+
+        probe.style.background = 'var(--surface)'
+        document.body.append(probe)
+        const base = getComputedStyle(probe).backgroundColor
+        probe.remove()
+
+        return [base, getComputedStyle(dialog).backgroundColor]
+    })
+
+    expect(raised).not.toBe(surface)
+    await page.emulateMedia({ colorScheme: 'light' })
+
     const confirm = page.getByRole('alertdialog').getByRole('button', { name: 'Borrar mapa' })
 
     await expect(confirm).toBeDisabled()
     await page.getByRole('alertdialog').getByRole('textbox').fill('Metro renombrado')
+
+    // El rojo de lo destructivo se aclara en oscuro: el botón de borrar, ya activo, sigue en AA (4,5:1).
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const dangerContrast = () => confirm.evaluate(button => {
+        const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+        const luminance = (color: string) => {
+            const [r, g, b] = channels(color).map(value => {
+                const v = value / 255
+
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+            })
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const style = getComputedStyle(button)
+        const [light, dark] = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a)
+
+        return (light + 0.05) / (dark + 0.05)
+    })
+
+    // Se espera a que acabe la transición de color del cambio de tema.
+    await expect.poll(dangerContrast).toBeGreaterThanOrEqual(4.5)
+    await page.emulateMedia({ colorScheme: 'light' })
+
     await confirm.click()
 
     await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
     expect(calls).toContain(`DELETE /maps/${MAP_ID}`)
+
+    // Con movimiento reducido la marca aparece ya trazada
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+
+    const deleted = page.getByRole('status').filter({ hasText: 'Mapa borrado.' }).locator('svg')
+
+    await expect(deleted).toBeVisible()
+    expect(await deleted.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
 })

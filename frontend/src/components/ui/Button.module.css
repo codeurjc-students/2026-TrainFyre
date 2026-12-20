@@ -9,19 +9,49 @@
     border-radius: var(--radius-control);
     font: 700 var(--text-sm) / 1.2 var(--font-text);
     text-align: center;
+    text-wrap: balance;
     text-decoration: none;
-    transition: background 120ms ease-out;
+    transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
-.button:hover { text-decoration: none; }
+/* Mientras se procesa, un hilo avanza por el borde de abajo: el botón pasa a ser su propio indicador de progreso. */
+.button[aria-busy="true"] { position: relative; overflow: hidden; }
+.button[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    height: 3px;
+    background: currentColor;
+    animation: sweep 1100ms var(--ease-out) infinite;
+}
 
-.primary { background: var(--signal); color: #ffffff; }
-.primary:hover { background: var(--signal-deep); }
+@keyframes sweep {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(260%); }
+}
+
+/* Responde al dedo: un hundimiento mínimo mientras se pulsa. */
+.button:not(:disabled):active { transform: translateY(1px) scale(0.985); }
+
+@media (hover: hover) and (pointer: fine) {
+    .button:hover { text-decoration: none; }
+}
+
+.primary { background: var(--signal); color: var(--on-signal); }
+@media (hover: hover) and (pointer: fine) {
+    .primary:hover { background: var(--signal-deep); }
+}
 
 .secondary { background: var(--surface); color: var(--ink); border-color: var(--ink); }
-.secondary:hover { background: var(--surface-quiet); }
+@media (hover: hover) and (pointer: fine) {
+    .secondary:hover { background: var(--surface-quiet); }
+}
 
-.danger { background: var(--surface); color: var(--sev-high-bg); border-color: var(--sev-high-bg); }
-.danger:hover { background: #fdecef; }
+.danger { background: var(--surface); color: var(--danger); border-color: var(--danger); }
+@media (hover: hover) and (pointer: fine) {
+    .danger:hover { background: var(--error-bg); }
+}
 
 .compact { min-height: var(--target); padding: var(--space-1) var(--space-3); }

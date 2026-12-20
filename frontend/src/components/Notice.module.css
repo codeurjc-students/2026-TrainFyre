@@ -1,13 +1,40 @@
 .notice {
     margin: var(--space-4) 0;
     padding: var(--space-3) var(--space-4);
-    background: #e9f1fa;
+    background: var(--notice-bg);
     color: var(--ink);
     border: 2px solid var(--signal);
     border-radius: var(--radius-control);
     font-size: var(--text-sm);
-    line-height: 1.55;
+    line-height: var(--leading-body);
     overflow-wrap: anywhere;
 }
 
-.error { background: #fdecef; border-color: var(--sev-high-bg); }
+.error { background: var(--error-bg); border-color: var(--error-text); }
+
+/* Acción completada: la marca de verificación se traza una vez al aparecer el aviso. */
+.success { display: flex; align-items: flex-start; gap: var(--space-2); }
+
+.check {
+    flex: none;
+    width: 1.25em;
+    height: 1.25em;
+    margin-top: 0.1em;
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: check-draw 420ms var(--ease-out) 80ms both;
+}
+
+@keyframes check-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+
+/* Con movimiento reducido la marca aparece ya trazada. */
+@media (prefers-reduced-motion: reduce) {
+    .check { animation: none; }
+}

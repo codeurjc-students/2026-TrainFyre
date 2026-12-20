@@ -56,11 +56,45 @@ export function durationSeconds(value: string): number {
     return total
 }
 
+/** Una duración en horas y minutos, para editarla en dos campos; los segundos sueltos se redondean al minuto. */
+export function durationParts(value: string): { readonly hours: number, readonly minutes: number } {
+    const minutes = Math.round(durationSeconds(value) / SECONDS_PER_MINUTE)
+
+    return { hours: Math.floor(minutes / MINUTES_PER_HOUR), minutes: minutes % MINUTES_PER_HOUR }
+}
+
+/** La duración ISO 8601 de unas horas y minutos (`PT1H30M`, `PT45M`, `PT2H`), sin que nadie tenga que escribirla. */
+export function durationFromParts(hours: number, minutes: number): string {
+    const valid = Number.isInteger(hours) && Number.isInteger(minutes) && hours >= 0 && minutes >= 0 && minutes < MINUTES_PER_HOUR
+
+    if (!valid) throw new Error('Indica las horas y los minutos con números enteros; los minutos, de 0 a 59.')
+    if (hours === 0 && minutes === 0) throw new Error('Indica cuánto dura (al menos 1 minuto) o marca «Sin retraso».')
+
+    const hoursPart = hours ? `${hours}H` : ''
+    const minutesPart = minutes ? `${minutes}M` : ''
+
+    return `PT${hoursPart}${minutesPart}`
+}
+
+/** Desde aquí una duración se dice en días: «13375 h 9 min» no se lee, «557 d» sí. */
+const LONG_DURATION = 2 * SECONDS_PER_DAY
+
+/** Los días y, mientras sean pocos, las horas que sobran; con muchos días las horas ya no importan. */
+function daysLabel(seconds: number): string {
+    const days = Math.floor(seconds / SECONDS_PER_DAY)
+    const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR)
+
+    return days < DAYS_WITH_HOURS && hours ? `${days} d ${hours} h` : `${days} d`
+}
+
+const DAYS_WITH_HOURS = 10
+
 export function durationLabel(value: string): string {
     try {
         const seconds = durationSeconds(value)
 
         if (seconds === 0) return 'Sin retraso'
+        if (seconds >= LONG_DURATION) return daysLabel(seconds)
 
         const hours = Math.floor(seconds / SECONDS_PER_HOUR)
         const minutes = Math.floor((seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE)
@@ -125,10 +159,8 @@ export function displayDate(value: string): string {
 
     if (Number.isNaN(date.getTime())) return value
 
-    return date.toLocaleString('es-ES', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    })
+    // La hora con dos cifras, como en los paneles («00:05», no «0:05»): una sola forma de escribirla en toda la app.
+    return `${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}, ${timeLabel(date)}`
 }
 
 export function defaultExpiration(now = new Date()): string {
@@ -172,9 +204,44 @@ export function localZone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** Cuánto hace de algo, para leerlo de un vistazo: «ahora mismo», «hace 3 min», «hace 2 h», «hace 4 d». */
+export function ageLabel(milliseconds: number): string {
+    if (milliseconds < MINUTE) return 'ahora mismo'
+    if (milliseconds < HOUR) return `hace ${Math.floor(milliseconds / MINUTE)} min`
+    if (milliseconds < DAY) return `hace ${Math.floor(milliseconds / HOUR)} h`
+
+    return `hace ${Math.floor(milliseconds / DAY)} d`
+}
+
 /** Hora local en formato 24 h, p. ej. `10:30`. */
 export function timeLabel(value: Date | string): string {
     const date = typeof value === 'string' ? new Date(stripZone(value)) : value
 
     return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+}
+
+function startOfDay(date: Date, offsetDays = 0): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime()
+}
+
+/** El día de una fecha en palabras respecto a ahora: «hoy», «mañana», «ayer» o «el 24 dic». */
+export function dayPhrase(date: Date, now = new Date()): string {
+    const day = startOfDay(date)
+
+    if (day === startOfDay(now)) return 'hoy'
+    if (day === startOfDay(now, 1)) return 'mañana'
+    if (day === startOfDay(now, -1)) return 'ayer'
+
+    return `el ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}`
+}
+
+/** Hasta cuándo dura algo que está en marcha, con el día siempre que no sea hoy: «Hasta mañana a las 08:45». */
+export function endLabel(end: Date, now = new Date()): string {
+    const day = dayPhrase(end, now)
+
+    return day === 'hoy' ? `Hasta las ${timeLabel(end)}` : `Hasta ${day} a las ${timeLabel(end)}`
 }

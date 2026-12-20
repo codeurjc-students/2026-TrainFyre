@@ -16,16 +16,21 @@ import org.springframework.stereotype.Service;
 public class UpsertTransportMapService implements UpsertTransportMapUseCase {
 
     private final TransportMapPort transportMapPort;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override
     public UpsertResult execute(UpsertTransportMapCommand input) {
+        UpsertResult result;
         try {
-            return upsert(input);
+            result = upsert(input);
         } catch (MapAlreadyExistsException | ConcurrentMapUpdateException conflict) {
             // Another report wrote the same map at the same time: read it again and apply this one on top, once.
-            return upsert(input);
+            result = upsert(input);
         }
+        mapChangeAnnouncer.announceChangeOf(input.mapMetadata().source());
+
+        return result;
     }
 
     private UpsertResult upsert(UpsertTransportMapCommand command) {

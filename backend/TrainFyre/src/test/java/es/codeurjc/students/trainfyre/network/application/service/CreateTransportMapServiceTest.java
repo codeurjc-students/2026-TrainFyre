@@ -32,6 +32,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,11 +47,13 @@ class CreateTransportMapServiceTest {
 
     @Mock
     private TransportMapPort transportMapPort;
+    @Mock
+    private MapChangeAnnouncer mapChangeAnnouncer;
     private CreateTransportMapUseCase createTransportMapUseCase;
 
     @BeforeEach
     void setUp() {
-        createTransportMapUseCase = new CreateTransportMapService(transportMapPort, new MapSourcePolicy(transportMapPort));
+        createTransportMapUseCase = new CreateTransportMapService(transportMapPort, new MapSourcePolicy(transportMapPort), mapChangeAnnouncer);
     }
 
     @Test
@@ -147,5 +150,24 @@ class CreateTransportMapServiceTest {
 
     private static Line newLine(String externalId) {
         return Line.createLine(externalId, new LineName(externalId, "Cercanias " + externalId), LineType.RAIL, null);
+    }
+
+    @Test
+    void shouldAnnounceTheChangeOfTheCreatedMapAfterSavingIt() {
+        UUID result = createTransportMapUseCase.execute(new CreateTransportMapCommand(METADATA, LINES, NOW));
+
+        var order = inOrder(transportMapPort, mapChangeAnnouncer);
+        order.verify(transportMapPort).save(any(TransportMap.class));
+        order.verify(mapChangeAnnouncer).announceChangeOf(result);
+    }
+
+    @Test
+    void shouldNotAnnounceAnythingWhenSavingFails() {
+        doThrow(new RuntimeException("Could not save transport map")).when(transportMapPort).save(any(TransportMap.class));
+        CreateTransportMapCommand command = new CreateTransportMapCommand(METADATA, LINES, NOW);
+
+        assertThatThrownBy(() -> createTransportMapUseCase.execute(command)).isInstanceOf(RuntimeException.class);
+
+        verifyNoInteractions(mapChangeAnnouncer);
     }
 }

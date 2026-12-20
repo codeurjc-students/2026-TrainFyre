@@ -1,0 +1,54 @@
+.wrap { display: grid; gap: var(--space-2); justify-items: start; }
+
+.hold { position: relative; overflow: hidden; }
+.label { position: relative; z-index: 1; }
+
+/*
+ * El relleno es una copia del botón, en blanco sobre rojo, recortada de izquierda a derecha: así el texto se lee
+ * a ambos lados de la línea de avance. Al soltar se vacía rápido; mientras se mantiene, avanza sin acelerar.
+ */
+.fill {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: inherit;
+    background: var(--sev-high-bg);
+    color: var(--sev-high-fg);
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--duration-base) var(--ease-out);
+}
+
+.filling {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path var(--hold) linear;
+}
+
+/* Con la primera pulsación hecha, el botón espera la segunda: un hilo que se acorta dice cuánto queda. */
+.armed { background: var(--error-bg); }
+.armed::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 4px;
+    background: var(--danger);
+    transform-origin: left center;
+}
+
+/* Con movimiento reducido el hilo se queda entero: el aviso escrito ya dice que falta la segunda pulsación. */
+@media (prefers-reduced-motion: no-preference) {
+    .armed::after { animation: runout 4000ms linear forwards; }
+}
+
+@keyframes runout {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+/* Sobre un panel de color (la ficha de una incidencia) el contenedor da su propio color de texto. */
+.hint { color: var(--hold-hint, var(--muted)); font-size: var(--text-sm); }

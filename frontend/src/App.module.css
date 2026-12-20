@@ -25,9 +25,13 @@
     background: none;
     border: 0;
     color: var(--muted);
-    font-size: var(--text-xl);
-    line-height: 1;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--radius-control);
 }
+
+/* Sin el resaltado del navegador al tocar, cada control dice que se ha pulsado. */
+.dismiss:active { background: var(--pressed); }
 
 @media (max-width: 720px) {
     /* La barra de navegación inferior ocupa espacio fijo. */

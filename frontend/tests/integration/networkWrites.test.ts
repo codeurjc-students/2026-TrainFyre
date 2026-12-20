@@ -116,7 +116,7 @@ describe('escrituras de mapas y líneas', () => {
     it.each([
         ['borrar un mapa que ya no existe', () => networkApi.deleteMap(MAP_ID), json({ detail: 'no map with id x exists' }, 404), 'Ese mapa o esa línea ya no existe.'],
         ['una zona horaria que el servidor rechaza', () => networkApi.updateMap(MAP_ID, metadata), json({ detail: 'Unknown time-zone ID' }, 400), 'La zona horaria no es válida. Elige una de la lista.'],
-        ['un error del servidor', () => networkApi.deleteLine(MAP_ID, 1), json({}, 500), 'El backend no pudo completar la operación. Comprueba su estado antes de reintentar.'],
+        ['un error del servidor', () => networkApi.deleteLine(MAP_ID, 1), json({}, 500), 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.'],
     ])('traduce %s', async (_name, run, response, message) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
 

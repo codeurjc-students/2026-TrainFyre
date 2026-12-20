@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router'
 
-import { api, loadIncidence, notify } from '../../api'
-import { Action } from '../../components/Action'
+import { api, loadIncidence, notifySuccess } from '../../api'
+import { HoldButton } from '../../components/HoldButton'
 import { Heading } from '../../components/Heading'
+import { LinePlate } from '../../components/LineChoice'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { ButtonLink } from '../../components/ui/Button'
@@ -16,9 +17,8 @@ import {
     describeNetwork,
     displayDate,
     durationLabel,
-    incidenceEnd,
     severityLabels,
-    timeLabel,
+    timingLabel,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
@@ -26,7 +26,7 @@ import { classNames } from '../../styles/classNames'
 import styles from './Incidences.module.css'
 
 import type { ReactNode } from 'react'
-import type { Incidence, TransportMap } from '../../model'
+import type { Incidence, NetworkLine, TransportMap } from '../../model'
 
 interface IncidencePageProps {
     readonly id: string
@@ -58,19 +58,11 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                         <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
                         {item.description.name}
                     </h1>
-                    {!instant && <p className={styles.until}>Hasta las {timeLabel(incidenceEnd(item))}</p>}
+                    {!instant && <p className={styles.until}>{timingLabel(item)}</p>}
                 </div>
                 <div className={styles.lines}>
-                    {network.lines.map(({ externalId, label, line }) => namesLoading ? (
-                        <InlineSkeleton key={externalId} width="3rem" />
-                    ) : (
-                        <span
-                            className={styles.lineTag}
-                            key={externalId}
-                            style={line ? { background: `#${line.color}`, color: `#${line.textColor}` } : undefined}
-                        >
-                            {line ? label : `Línea ${label}`}
-                        </span>
+                    {network.lines.map(({ externalId, label, line }) => (
+                        <AffectedLine key={externalId} label={label} line={line} loading={namesLoading} />
                     ))}
                 </div>
                 {actions && <div className={styles.actions}>{actions}</div>}
@@ -91,6 +83,20 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
     )
 }
 
+interface AffectedLineProps {
+    readonly label: string
+    readonly line: NetworkLine | undefined
+    readonly loading: boolean
+}
+
+/** Una línea afectada: su placa legible, la etiqueta si aún no se conoce su nombre, o un hueco mientras llega. */
+function AffectedLine({ label, line, loading }: AffectedLineProps) {
+    if (loading) return <InlineSkeleton width="3rem" />
+    if (line) return <LinePlate line={line} />
+
+    return <span className={styles.lineTag}>{`Línea ${label}`}</span>
+}
+
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     const navigate = useNavigate()
     const admin = useIsAdmin()
@@ -108,16 +114,16 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
         )
     }
 
-    if (resource.error) return <Retry error={resource.error} retry={resource.reload} />
+    if (resource.error) {
+        return <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: '/incidencias', label: 'Volver a incidencias' }} />
+    }
     if (!resource.data) return null
 
     const item = resource.data
 
     async function remove() {
-        if (!globalThis.confirm(`¿Eliminar "${item.description.name}"? Esta acción no se puede deshacer.`)) return
-
         await api.deleteIncidence(id)
-        notify('Incidencia eliminada.')
+        notifySuccess('Incidencia eliminada.')
         navigate('/incidencias')
     }
 
@@ -139,7 +145,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
                     actions={admin ? (
                         <>
                             <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
-                            <Action danger onClick={remove}>Eliminar</Action>
+                            <HoldButton onConfirm={remove}>Eliminar</HoldButton>
                         </>
                     ) : undefined}
                 />

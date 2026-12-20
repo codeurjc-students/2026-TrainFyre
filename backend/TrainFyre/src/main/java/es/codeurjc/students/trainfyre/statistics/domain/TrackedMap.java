@@ -1,0 +1,74 @@
+package es.codeurjc.students.trainfyre.statistics.domain;
+
+import org.jmolecules.ddd.annotation.AggregateRoot;
+import org.jmolecules.ddd.annotation.Identity;
+
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A map of the network module that statistics are made for, with the ids that module gave to the map and its lines
+ * and the time zone that its days follow. It is what statistics know about the network, so they can turn the external
+ * ids of an incidence into internal ones and know which maps and lines to generate statistics for, without asking
+ * the network module. It keeps only the lines the map has now; the statistics of the ones it lost are kept.
+ * <p>
+ * A map that was removed is inactive and has no lines. The lines are copied and cannot be modified.
+ *
+ * @throws NullPointerException if any value, or any line, is {@code null}
+ * @throws IllegalArgumentException if the provider or the external id is blank, two lines share a line id or an
+ *         external id, or an inactive map has lines
+ */
+@AggregateRoot
+public record TrackedMap(@Identity UUID mapId, String provider, String externalId, ZoneId timezone, List<TrackedLine> lines, boolean active) {
+
+    public TrackedMap {
+        Objects.requireNonNull(mapId, "map id should not be null");
+        Objects.requireNonNull(provider, "provider should not be null");
+        if (provider.isBlank()) throw new IllegalArgumentException("provider should not be blank");
+        Objects.requireNonNull(externalId, "external id should not be null");
+        if (externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
+        Objects.requireNonNull(timezone, "timezone should not be null");
+        Objects.requireNonNull(lines, "lines should not be null");
+        lines = List.copyOf(lines);
+        requireDistinctLines(lines);
+        if (!active && !lines.isEmpty()) throw new IllegalArgumentException("an inactive map should not have lines");
+    }
+
+    /** An active map with the given lines. */
+    public static TrackedMap of(UUID mapId, String provider, String externalId, ZoneId timezone, List<TrackedLine> lines) {
+        return new TrackedMap(mapId, provider, externalId, timezone, lines, true);
+    }
+
+    /**
+     * The line id of the line that the provider identifies with the external id.
+     *
+     * @throws NullPointerException if the external id is {@code null}
+     */
+    public Optional<Long> lineIdOf(String lineExternalId) {
+        Objects.requireNonNull(lineExternalId, "line external id should not be null");
+
+        return lines.stream()
+                .filter(line -> line.externalId().equals(lineExternalId))
+                .map(TrackedLine::lineId)
+                .findFirst();
+    }
+
+    /** The same map, inactive and without lines. */
+    public TrackedMap removed() {
+        return new TrackedMap(mapId, provider, externalId, timezone, List.of(), false);
+    }
+
+    private static void requireDistinctLines(List<TrackedLine> lines) {
+        Set<Long> lineIds = new HashSet<>();
+        Set<String> externalIds = new HashSet<>();
+        for (TrackedLine line : lines) {
+            if (!lineIds.add(line.lineId())) throw new IllegalArgumentException("line ids should not be repeated: " + line.lineId());
+            if (!externalIds.add(line.externalId())) throw new IllegalArgumentException("line external ids should not be repeated: " + line.externalId());
+        }
+    }
+}

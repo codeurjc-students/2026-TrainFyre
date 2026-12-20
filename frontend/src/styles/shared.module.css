@@ -33,6 +33,10 @@
 
 .stack { display: grid; gap: var(--space-5); }
 
+@media (max-width: 720px) {
+    .stack { gap: var(--space-4); }
+}
+
 /* Un bloque de formulario con su título, separado del anterior. */
 .block { margin-bottom: var(--space-4); }
 .block h2, .block h3 { margin-bottom: var(--space-2); font-size: var(--text-base); }
@@ -54,15 +58,30 @@
 
 .disclosure::-webkit-details-marker { display: none; }
 
+/* El mismo chevron dibujado que usa el resto (trazo de 2,5, puntas redondas), con el color del texto y girando al abrir. */
 .disclosure::after {
     content: "";
-    width: 0.6em;
-    height: 0.6em;
-    margin: 0 var(--space-2);
-    border-right: 3px solid currentColor;
-    border-bottom: 3px solid currentColor;
-    transform: rotate(45deg);
-    transition: transform 120ms ease-out;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7 10 12.5l5.5-5.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7 10 12.5l5.5-5.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    /* Ajuste óptico: centrado en la caja queda bajo el centro de las mayúsculas del título; se sube a su altura. */
+    translate: 0 -2px;
+    transition: transform var(--duration-base) var(--ease-out);
 }
 
-details[open] > .disclosure::after { transform: rotate(-135deg); }
+details[open] > .disclosure::after { transform: rotate(180deg); }
+
+/*
+ * Grupo de campos que dan una sola respuesta (duración, franja horaria): título y explicación pegados, los campos
+ * juntos y más aire por fuera del grupo que dentro, para que se lea como una unidad.
+ */
+.group { margin-bottom: var(--space-6); }
+.group legend { margin-bottom: var(--space-1); }
+.groupHint { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
+/* Dos cifras cortas (horas y minutos, desde y hasta): caben una al lado de la otra también en el móvil. */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); max-width: 30rem; }
+.group :global(.check) { margin-bottom: var(--space-2); }
+.disclosure:active { background: var(--pressed); }

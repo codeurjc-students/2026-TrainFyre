@@ -1,0 +1,7 @@
+.chartTitle { margin: var(--space-5) 0 var(--space-3); font-size: var(--text-base); }
+.chartTitle:first-child { margin-top: var(--space-3); }
+
+.daypart { margin: var(--space-4) 0 0; font-size: var(--text-base); }
+.daypart strong { font-weight: 800; }
+
+.note { margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--text-sm); }

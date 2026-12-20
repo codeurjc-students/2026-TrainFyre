@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import {
     INSTANT_WINDOW_HOURS,
+    dayPhrase,
+    displayDate,
+    endLabel,
     byRecent,
     incidenceGroups,
     severitySections,
     bySeverity,
     bySeverityThenRecent,
     incidenceEnd,
+    timingLabel,
     isActive,
     describeNetwork,
     displayName,
@@ -364,5 +368,43 @@ describe('severitySections', () => {
 
         expect(sections.map(section => [section.severity, section.groups.length])).toEqual([['CRITICAL', 1], ['LOW', 2]])
         expect(severitySections([])).toEqual([])
+    })
+})
+
+describe('cuándo pasa una incidencia, dicho con el día', () => {
+    // Fechas locales: el día que se nombra es el de quien mira.
+    const now = new Date(2026, 11, 19, 10, 0)
+    const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
+
+    it.each([
+        [at(19, 22), 'hoy'],
+        [at(20, 8), 'mañana'],
+        [at(18, 8), 'ayer'],
+        [at(24, 20), 'el 24 dic'],
+    ])('nombra el día de %s como «%s»', (date, phrase) => {
+        expect(dayPhrase(date, now)).toBe(phrase)
+    })
+
+    it.each([
+        [at(19, 12, 30), 'Hasta las 12:30'],
+        [at(20, 8, 45), 'Hasta mañana a las 08:45'],
+        [at(27, 8, 45), 'Hasta el 27 dic a las 08:45'],
+    ])('dice hasta cuándo dura con el día si no es hoy (%s)', (end, label) => {
+        expect(endLabel(end, now)).toBe(label)
+    })
+
+    it.each([
+        ['aún no ha empezado', at(24, 20, 30), 'PT12H15M', 'Empieza el 24 dic a las 20:30'],
+        ['está en marcha', at(19, 9), 'PT23H', 'Hasta mañana a las 08:00'],
+        ['ya terminó', at(18, 7), 'PT1H', 'Terminó ayer a las 08:00'],
+    ])('si %s lo dice así', (_case, start, duration, label) => {
+        expect(timingLabel(incidence({ start: start.toISOString(), duration }), now)).toBe(label)
+    })
+})
+
+describe('fechas completas', () => {
+    it('escriben la hora con dos cifras, como los paneles', () => {
+        expect(displayDate(new Date(2026, 11, 19, 0, 5).toISOString())).toBe('19 dic 2026, 00:05')
+        expect(displayDate('no es una fecha')).toBe('no es una fecha')
     })
 })

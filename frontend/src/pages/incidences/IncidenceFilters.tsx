@@ -1,8 +1,10 @@
+import { useState } from 'react'
+
 import { Field } from '../../components/Field'
 import { NetworkFilter } from './NetworkFilter'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { causeLabels, severityLabels } from '../../model'
+import { activeFilters, causeLabels, severityLabels } from '../../model'
 import shared from '../../styles/shared.module.css'
 import styles from './Incidences.module.css'
 
@@ -15,11 +17,20 @@ interface IncidenceFiltersProps {
 }
 
 export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFiltersProps) {
+    const active = activeFilters(filters)
+    // Si se llega con filtros (al volver atrás o por un enlace), se ven abiertos: lo que se está filtrando no queda escondido.
+    const [open] = useState(active > 0)
+
     return (
-        <Card>
-            <details>
-            <summary className={shared.disclosure}>Filtros</summary>
-            <div className={styles.filters}>
+        <Card flush>
+            <details open={open || undefined}>
+            <summary className={`${shared.disclosure} ${styles.filtersSummary}`}>
+                <span>
+                    Filtros
+                    {active > 0 && <span className={styles.activeCount}> · {active === 1 ? '1 activo' : `${active} activos`}</span>}
+                </span>
+            </summary>
+            <div className={`${styles.filters} ${styles.filtersBody}`}>
                 <Field label="Buscar">
                     <input
                         type="search"

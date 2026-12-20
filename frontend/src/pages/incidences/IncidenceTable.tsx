@@ -28,6 +28,16 @@ interface IncidenceTableProps {
     readonly onOpen?: () => void
     /** Catálogo para mostrar nombres; sin él se muestran los identificadores. */
     readonly maps?: TransportMap[]
+    /** Se ven solo las vigentes: el contador dice «3 vigentes», no «3 de 282», que parecería 3 de las 282 vigentes. */
+    readonly current?: boolean
+}
+
+/** Lo que cuenta el contador del encabezado: cuántas vigentes, o cuántas incidencias de todas las que hay. */
+function countLabel(current: boolean, filteredCount: number, total: number, loadingMore: boolean): string {
+    const currentNoun = filteredCount === 1 ? 'vigente' : 'vigentes'
+    const text = current ? `${filteredCount} ${currentNoun}` : `${filteredCount} de ${total} incidencias`
+
+    return loadingMore ? `${text} (cargando)` : text
 }
 
 export function IncidenceTable({
@@ -43,12 +53,13 @@ export function IncidenceTable({
     loaded = 0,
     onOpen,
     maps = [],
+    current = false,
 }: IncidenceTableProps) {
     return (
         <Card flush>
             <div className={`${shared.split} ${styles.heading}`}>
                 <h2>{title}</h2>
-                <Badge>{filteredCount} de {total} incidencias{loadingMore ? ' (cargando)' : ''}</Badge>
+                <Badge>{countLabel(current, filteredCount, total, loadingMore)}</Badge>
             </div>
 
             {filterNote && <p className={styles.note}>Solo se muestran las incidencias de {filterNote}.</p>}
@@ -74,7 +85,7 @@ export function IncidenceTable({
 
             {filteredCount > 0 && (
                 <>
-                    <div className={styles.scroll}>
+                    <div className={`${styles.scroll} arrive`}>
                         <table className={styles.table}>
                             <thead>
                                 <tr>
@@ -105,7 +116,7 @@ export function IncidenceTable({
                                             <SeverityBadge severity={row.classification.severity} />
                                         </td>
                                         <td data-label="Duración / retraso">{durationLabel(row.occurrence.duration)}</td>
-                                        <td data-label="Fecha">{displayDate(row.occurrence.timestamp)}</td>
+                                        <td data-label="Fecha" className={styles.date}>{displayDate(row.occurrence.timestamp)}</td>
                                     </tr>
                                     )
                                 })}

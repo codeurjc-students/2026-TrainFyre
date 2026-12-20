@@ -15,6 +15,7 @@ public class CreateLineService implements CreateLineUseCase {
 
     private final TransportMapPort transportMapPort;
     private final MapResolver mapResolver;
+    private final MapChangeAnnouncer mapChangeAnnouncer;
 
     @CommandHandler
     @Override
@@ -24,6 +25,7 @@ public class CreateLineService implements CreateLineUseCase {
 
         transportMap.addLine(line, input.now());
         transportMapPort.save(transportMap);
+        mapChangeAnnouncer.announceChangeOf(transportMap.getId().value());
 
         return null;
     }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { networkApi, notify } from '../../api'
+import { networkApi, notifySuccess } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
@@ -87,7 +87,7 @@ function MapEditor({ map, onCancel, onSaved }: MapEditorProps) {
                     setConflict(isOriginConflict(error))
                     throw error
                 })
-                notify('Mapa actualizado.')
+                notifySuccess('Mapa actualizado.')
                 onSaved()
             }}
         >
@@ -161,7 +161,7 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
                     onCancel={() => setRemoving(undefined)}
                     onConfirm={async () => {
                         await networkApi.deleteLine(map.id, removing.id)
-                        notify('Línea borrada.')
+                        notifySuccess('Línea borrada.')
                         setRemoving(undefined)
                         onSaved()
                     }}
@@ -243,7 +243,7 @@ export function MapDetail({ id }: { readonly id: string }) {
                     onCancel={() => setDeleting(false)}
                     onConfirm={async () => {
                         await networkApi.deleteMap(map.id)
-                        notify('Mapa borrado.')
+                        notifySuccess('Mapa borrado.')
                         navigate('/admin/mapas')
                     }}
                 >

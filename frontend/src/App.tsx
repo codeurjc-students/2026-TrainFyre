@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
+import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
 import { checkSession, notify } from './api'
+import { CloseIcon } from './components/CloseIcon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Notice } from './components/Notice'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
 import { useAuth } from './hooks/useAuth'
+import { useScrollMemory } from './hooks/useScrollMemory'
+import { pageTitle } from './model'
 import styles from './App.module.css'
 import { AppRoutes } from './Routes'
 
@@ -26,16 +29,18 @@ function useSessionWatch() {
 }
 
 export default function App() {
-    const { pathname: path } = useLocation()
-    const { session, notice } = useAuth()
+    const { pathname: path, key } = useLocation()
+    const back = useNavigationType() === NavigationType.Pop
+    const { session, notice, success } = useAuth()
     const main = useRef<HTMLElement>(null)
 
     useSessionWatch()
+    useScrollMemory(path, key, back)
 
     useEffect(() => {
-        globalThis.scrollTo({ top: 0 })
-        main.current?.focus()
-        document.title = `${path === '/' ? 'Inicio' : path.split('/').find(Boolean)} · TrainFyre`
+        // El foco va al contenido para los lectores de pantalla, pero sin desplazar la página: se queda arriba.
+        main.current?.focus({ preventScroll: true })
+        document.title = `${pageTitle(path)} · TrainFyre`
     }, [path])
 
     return (
@@ -51,9 +56,9 @@ export default function App() {
 
             <main id="main" ref={main} className={styles.main} tabIndex={-1}>
                 {notice && (
-                    <div className={styles.notice}>
-                        <Notice>{notice}</Notice>
-                        <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}>×</button>
+                    <div key={notice} className={styles.notice}>
+                        <Notice success={success}>{notice}</Notice>
+                        <button className={styles.dismiss} aria-label="Cerrar aviso" onClick={() => notify('')}><CloseIcon /></button>
                     </div>
                 )}
                 <ErrorBoundary key={`${path}:${session?.id ?? 'guest'}`}>

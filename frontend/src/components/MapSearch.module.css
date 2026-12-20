@@ -29,11 +29,11 @@
 .anchor input[role="combobox"]::selection { background: var(--ink); color: var(--surface); }
 
 .label { font-size: var(--text-sm); font-weight: 700; }
-.hint { color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+.hint { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-ui); }
 
 /* En móvil la lista va en el flujo, bajo el campo: no tapa el teclado ni se corta. */
 .dropdown {
-    background: var(--surface);
+    background: var(--surface-raised);
     border: 2px solid var(--ink);
     border-radius: var(--radius-control);
     overflow: hidden;
@@ -63,7 +63,8 @@
 }
 
 .option + .option { border-top: 1px solid var(--line); }
-.option[aria-selected="true"] { background: var(--surface-quiet); }
+/* Sobre la superficie elevada, el tono del elegido se mezcla con ella para seguir distinguiéndose en oscuro. */
+.option[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 10%, var(--surface-raised)); }
 .option[data-active] { background: var(--ink); color: var(--surface); }
 
 .name { font-weight: 700; overflow-wrap: anywhere; }

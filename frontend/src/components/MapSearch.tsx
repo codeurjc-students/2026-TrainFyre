@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 
 import { normalizeText, searchMaps } from '../model'
+import { classNames } from '../styles/classNames'
 import styles from './MapSearch.module.css'
 
 import type { KeyboardEvent } from 'react'
@@ -21,11 +22,32 @@ function keyAction(key: string, open: boolean): KeyAction | undefined {
     return key === 'Enter' ? 'choose' : undefined
 }
 
-function statusText(open: boolean, count: number): string {
+/** Los textos del buscador, para poder buscar otra cosa que mapas (líneas) con la misma mecánica. */
+export interface SearchLabels {
+    readonly placeholder: string
+    /** Lo que se anuncia a los lectores de pantalla al abrir la lista. */
+    readonly found: (count: number) => string
+    /** Lo que se dice cuando nada coincide con lo escrito. */
+    readonly none: (query: string) => string
+    readonly loadingMore: string
+}
+
+const MAP_LABELS: SearchLabels = {
+    placeholder: 'Busca un mapa: metro, cercanías…',
+    found: count => (count === 1 ? '1 mapa encontrado.' : `${count} mapas encontrados.`),
+    none: query => {
+        const within = query ? ` con «${query.trim()}»` : ''
+
+        return `No encontramos ningún mapa${within}. Prueba con otra palabra.`
+    },
+    loadingMore: 'Cargando más mapas…',
+}
+
+function statusText(open: boolean, count: number, labels: SearchLabels): string {
     if (!open) return ''
     if (!count) return 'Sin resultados.'
 
-    return count === 1 ? '1 mapa encontrado.' : `${count} mapas encontrados.`
+    return labels.found(count)
 }
 
 /**
@@ -40,6 +62,27 @@ function intendedMap(results: readonly TransportMapSummary[], query: string | un
     return results.find(map => normalizeText(map.name) === typed) ?? (results.length === 1 ? results[0] : undefined)
 }
 
+/**
+ * Lo que el usuario escribió sobre el nombre mostrado, sin ese nombre: «Metro de Madrid» más una «c» al final
+ * da «c»; borrar una letra da vacío. Así lo primero que se escribe sustituye al mapa elegido sin tener que
+ * seleccionar el texto antes.
+ */
+function typedOver(shown: string, next: string): string {
+    let start = 0
+
+    while (start < shown.length && start < next.length && shown[start] === next[start]) start++
+
+    let shownEnd = shown.length
+    let nextEnd = next.length
+
+    while (shownEnd > start && nextEnd > start && shown[shownEnd - 1] === next[nextEnd - 1]) {
+        shownEnd--
+        nextEnd--
+    }
+
+    return next.slice(start, nextEnd)
+}
+
 interface ResultsProps {
     readonly label: string
     readonly listId: string
@@ -52,14 +95,15 @@ interface ResultsProps {
     readonly onActive: (index: number) => void
     readonly onChoose: (map: TransportMapSummary) => void
     readonly loadingMore: boolean
+    readonly labels: SearchLabels
 }
 
 /** La lista desplegada: resultados, o el aviso de que no hay ninguno, y cuántos quedan por mostrar. */
-function Results({ label, listId, optionId, visible, total, query, active, selectedId, onActive, onChoose, loadingMore }: ResultsProps) {
+function Results({ label, listId, optionId, visible, total, query, active, selectedId, onActive, onChoose, loadingMore, labels }: ResultsProps) {
     const hidden = total - visible.length
 
     return (
-        <div className={styles.dropdown}>
+        <div className={classNames(styles.dropdown, 'reveal')}>
             {visible.length > 0 && (
                 <ul id={listId} className={styles.list} role="listbox" aria-label={label}>
                     {visible.map((map, index) => (
@@ -87,21 +131,19 @@ function Results({ label, listId, optionId, visible, total, query, active, selec
                                     </>
                                 )}
                             </span>
-                            <span className={styles.meta}>{map.country}</span>
+                            {map.country && <span className={styles.meta}>{map.country}</span>}
                         </li>
                     ))}
                 </ul>
             )}
 
             {total === 0 && (
-                <p className={styles.empty}>
-                    No encontramos ningún mapa{query ? ` con «${query.trim()}»` : ''}. Prueba con otra palabra.
-                </p>
+                <p className={styles.empty}>{labels.none(query ?? '')}</p>
             )}
 
             {hidden > 0 && <p className={styles.more}>Sigue escribiendo para acotar ({hidden} más).</p>}
 
-            {loadingMore && <p className={styles.more}>Cargando más mapas…</p>}
+            {loadingMore && <p className={styles.more}>{labels.loadingMore}</p>}
         </div>
     )
 }
@@ -118,6 +160,8 @@ interface MapSearchProps {
     /** Todavía llegan más mapas del servidor: los resultados pueden crecer. */
     readonly loadingMore?: boolean
     readonly onSelect: (map: TransportMapSummary | undefined) => void
+    /** Qué se busca; por defecto, mapas. */
+    readonly labels?: SearchLabels
 }
 
 /**
@@ -133,6 +177,7 @@ export function MapSearch({
     hint,
     loadingMore = false,
     onSelect,
+    labels = MAP_LABELS,
 }: MapSearchProps) {
     const base = useId()
     const inputId = `${base}-input`
@@ -208,14 +253,15 @@ export function MapSearch({
                     aria-controls={listed ? listId : undefined}
                     aria-autocomplete="list"
                     aria-activedescendant={listed ? optionId(active) : undefined}
-                    placeholder="Busca un mapa: metro, cercanías…"
+                    placeholder={labels.placeholder}
                     value={query ?? selected?.name ?? ''}
                     // Un clic reabre la lista aunque el campo ya tuviera el foco (p. ej. tras elegir un mapa).
                     onClick={() => setOpen(true)}
                     // Tabular hasta el campo no abre la lista: se abre con un clic, al escribir o con la flecha.
-                    onFocus={event => event.target.select()}
+                    // Enfocar o pulsar no selecciona el texto (en el móvil sacaba la barra de selección sobre un
+                    // campo que es, ante todo, un selector): lo primero que se escribe sustituye al mapa mostrado.
                     onChange={event => {
-                        const value = event.target.value
+                        const value = query === undefined && selected ? typedOver(selected.name, event.target.value) : event.target.value
 
                         setQuery(value)
                         setOpen(true)
@@ -240,13 +286,14 @@ export function MapSearch({
                         onActive={setActive}
                         onChoose={choose}
                         loadingMore={loadingMore}
+                        labels={labels}
                     />
                 )}
             </div>
 
             {hint && <small className={styles.hint}>{hint}</small>}
 
-            <output className="sr-only">{statusText(open, results.length)}</output>
+            <output className="sr-only">{statusText(open, results.length, labels)}</output>
         </div>
     )
 }

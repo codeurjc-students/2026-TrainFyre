@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { api, notify } from '../../api'
+import { api, notifySuccess } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Notice } from '../../components/Notice'
@@ -9,6 +9,7 @@ import { Card } from '../../components/ui/Card'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
     causeLabels,
+    durationParts,
     durationSeconds,
     isUuid,
     localInput,
@@ -24,13 +25,20 @@ interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
+/** Fecha y hora hasta el minuto; los segundos solo se muestran si la incidencia guardada los tiene. */
+function timestampField(initial?: Incidence): { defaultValue: string, step?: number } {
+    const value = localInput(initial?.occurrence.timestamp ?? new Date().toISOString())
+
+    return initial && !value.endsWith(':00') ? { defaultValue: value, step: 1 } : { defaultValue: value.slice(0, 16) }
+}
+
 function defaultsOf(initial?: Incidence) {
     return {
         name: initial?.description.name ?? '',
         summary: initial?.description.summary ?? '',
         cause: initial?.classification.cause ?? 'OTHER',
-        duration: initial?.occurrence.duration ?? 'PT15M',
-        timestamp: localInput(initial?.occurrence.timestamp ?? new Date().toISOString()),
+        duration: durationParts(initial?.occurrence.duration ?? 'PT15M'),
+        timestamp: timestampField(initial),
     }
 }
 
@@ -45,20 +53,21 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
         initial ? durationSeconds(initial.occurrence.duration) === 0 : false,
     )
     const informational = severity === 'INFORMATIONAL'
+    const durationHint = useId()
 
     async function submit(data: FormData) {
         const payload = buildIncidencePayload(data, { initial, severity, instant })
 
         if (initial) {
             await api.updateIncidence(initial.id, payload)
-            notify('Incidencia actualizada.')
+            notifySuccess('Incidencia actualizada.')
             navigate(`/incidencias/${initial.id}`)
             return
         }
 
         const id = await api.createIncidence(payload)
 
-        notify('Incidencia creada.')
+        notifySuccess('Incidencia creada.')
         navigate(isUuid(id) ? `/incidencias/${id}` : '/incidencias')
     }
 
@@ -99,41 +108,59 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                         </select>
                     </Field>
                     <Field label="Fecha y hora" hint={`Zona horaria del navegador: ${LOCAL_ZONE}.`}>
-                        <input
-                            name="timestamp"
-                            type="datetime-local"
-                            step="1"
-                            required
-                            defaultValue={defaults.timestamp}
-                        />
-                    </Field>
-                    <Field label="Duración ISO 8601" hint="PT15M = 15 minutos; PT1H30M = 1 hora y 30 minutos.">
-                        <input
-                            name="duration"
-                            required={!instant && !informational}
-                            disabled={instant || informational}
-                            defaultValue={defaults.duration}
-                        />
+                        <input name="timestamp" type="datetime-local" required {...defaults.timestamp} />
                     </Field>
                 </div>
 
-                <label className="check">
-                    <input
-                        type="checkbox"
-                        checked={instant}
-                        disabled={informational}
-                        onChange={event => setInstant(event.target.checked)}
-                    />
-                    <span>Sin retraso / instantánea</span>
-                </label>
+                {/* Horas, minutos, «sin retraso» y su explicación van juntos: son una sola respuesta. */}
+                <fieldset className={shared.group} aria-describedby={durationHint}>
+                    <legend>Duración o retraso</legend>
+                    <p id={durationHint} className={shared.groupHint}>
+                        Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.
+                    </p>
+                    {/* La duración se da en horas y minutos; la app la convierte al formato que guarda el servidor. */}
+                    <div className={shared.pair}>
+                        <Field label="Horas">
+                            <input
+                                name="durationHours"
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                step={1}
+                                required={!instant && !informational}
+                                disabled={instant || informational}
+                                defaultValue={defaults.duration.hours}
+                            />
+                        </Field>
+                        <Field label="Minutos" hint="De 0 a 59.">
+                            <input
+                                name="durationMinutes"
+                                type="number"
+                                inputMode="numeric"
+                                min={0}
+                                max={59}
+                                step={1}
+                                required={!instant && !informational}
+                                disabled={instant || informational}
+                                defaultValue={defaults.duration.minutes}
+                            />
+                        </Field>
+                    </div>
 
-                {informational && (
-                    <Notice>Las incidencias informativas se guardan con duración PT0S.</Notice>
-                )}
+                    <label className="check">
+                        <input
+                            type="checkbox"
+                            checked={instant}
+                            disabled={informational}
+                            onChange={event => setInstant(event.target.checked)}
+                        />
+                        <span>Sin retraso / instantánea</span>
+                    </label>
 
-                <p className={`${shared.muted} ${shared.small}`}>
-                    Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.
-                </p>
+                    {informational && (
+                        <Notice>Las incidencias informativas se guardan sin duración.</Notice>
+                    )}
+                </fieldset>
             </Form>
         </Card>
     )

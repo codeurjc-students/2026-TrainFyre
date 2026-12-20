@@ -52,6 +52,28 @@ describe('estilo del mapa', () => {
     })
 })
 
+describe('tema oscuro del mapa', () => {
+    const dark = mapStyle('https://localhost', true)
+    const background = (spec: typeof style) => (spec.layers[0] as { paint: Record<string, string> }).paint['background-color']
+    const outlines = (spec: typeof style) => spec.layers
+        .filter(layer => [LINE_LAYERS.casing, LINE_LAYERS.hoverCasing, LINE_LAYERS.selected].includes(layer.id as never))
+        .map(layer => (layer as { paint: Record<string, string> }).paint['line-color'])
+
+    it('usa un fondo oscuro y claro según el tema', () => {
+        expect(background(style)).toBe('#eef1f4')
+        expect(background(dark)).toBe('#0f1c27')
+    })
+
+    it('contornea las líneas con tinta oscura sobre el mapa claro y con tinta clara sobre el oscuro', () => {
+        expect(outlines(style)).toEqual(['#12263a', '#12263a', '#12263a'])
+        expect(outlines(dark)).toEqual(['#e8eef4', '#e8eef4', '#e8eef4'])
+    })
+
+    it('conserva las mismas capas en los dos temas', () => {
+        expect(dark.layers.map(layer => layer.id)).toEqual(style.layers.map(layer => layer.id))
+    })
+})
+
 describe('capas de las líneas', () => {
     const layers = lineLayers()
 

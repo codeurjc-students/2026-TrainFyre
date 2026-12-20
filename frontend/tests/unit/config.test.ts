@@ -16,6 +16,17 @@ describe('Configuración de la API', () => {
         expect(() => resolveApiBaseUrl('http://api.example.com')).toThrow(/HTTPS/)
     })
 
+    it('acepta una ruta del mismo origen y elimina barras finales', () => {
+        expect(resolveApiBaseUrl('/api/v2')).toBe('/api/v2')
+        expect(resolveApiBaseUrl('/api/v2///')).toBe('/api/v2')
+    })
+
+    it('rechaza rutas que apuntan a otro origen o que no son rutas', () => {
+        expect(() => resolveApiBaseUrl('//evil.example.com/api/v2')).toThrow(/mismo origen/)
+        expect(() => resolveApiBaseUrl('/\\evil.example.com/api/v2')).toThrow(/mismo origen/)
+        expect(() => resolveApiBaseUrl('/')).toThrow(/mismo origen/)
+    })
+
     it('rechaza URLs inválidas, esquemas peligrosos y credenciales embebidas', () => {
         expect(() => resolveApiBaseUrl('no es una url')).toThrow()
         expect(() => resolveApiBaseUrl('javascript:alert(1)')).toThrow(/HTTPS/)

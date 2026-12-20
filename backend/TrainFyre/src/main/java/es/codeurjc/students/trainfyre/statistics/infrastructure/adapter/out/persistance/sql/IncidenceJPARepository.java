@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -87,6 +88,22 @@ public class IncidenceJPARepository implements IncidencePort {
         Objects.requireNonNull(externalId, "external id should not be null");
 
         return repository.findByMapProviderAndExternalId(provider, externalId).map(IncidenceEntity::toDomain);
+    }
+
+    /**
+     * Incidences expire after a short time, so the ones that start before the instant are few and the caller can
+     * filter them by the period it needs.
+     */
+    @Override
+    public List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
+        Objects.requireNonNull(provider, "provider should not be null");
+        Objects.requireNonNull(mapExternalId, "map external id should not be null");
+        Objects.requireNonNull(before, "before should not be null");
+
+        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBefore(provider, mapExternalId, before)
+                .stream()
+                .map(IncidenceEntity::toDomain)
+                .toList();
     }
 
     /**

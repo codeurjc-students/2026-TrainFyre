@@ -70,7 +70,10 @@ export function durationFromParts(hours: number, minutes: number): string {
     if (!valid) throw new Error('Indica las horas y los minutos con números enteros; los minutos, de 0 a 59.')
     if (hours === 0 && minutes === 0) throw new Error('Indica cuánto dura (al menos 1 minuto) o marca «Sin retraso».')
 
-    return `PT${hours ? `${hours}H` : ''}${minutes ? `${minutes}M` : ''}`
+    const hoursPart = hours ? `${hours}H` : ''
+    const minutesPart = minutes ? `${minutes}M` : ''
+
+    return `PT${hoursPart}${minutesPart}`
 }
 
 /** Desde aquí una duración se dice en días: «13375 h 9 min» no se lee, «557 d» sí. */

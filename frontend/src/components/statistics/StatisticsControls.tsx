@@ -68,7 +68,11 @@ function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly m
 const LINE_LABELS: SearchLabels = {
     placeholder: 'Todo el mapa. Busca una línea por su código',
     found: count => (count === 1 ? '1 línea encontrada.' : `${count} líneas encontradas.`),
-    none: query => `No encontramos ninguna línea${query ? ` con «${query.trim()}»` : ''}. Prueba con su código, por ejemplo N18.`,
+    none: query => {
+        const within = query ? ` con «${query.trim()}»` : ''
+
+        return `No encontramos ninguna línea${within}. Prueba con su código, por ejemplo N18.`
+    },
     loadingMore: 'Cargando más líneas…',
 }
 

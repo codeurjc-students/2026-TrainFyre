@@ -35,7 +35,11 @@ export interface SearchLabels {
 const MAP_LABELS: SearchLabels = {
     placeholder: 'Busca un mapa: metro, cercanías…',
     found: count => (count === 1 ? '1 mapa encontrado.' : `${count} mapas encontrados.`),
-    none: query => `No encontramos ningún mapa${query ? ` con «${query.trim()}»` : ''}. Prueba con otra palabra.`,
+    none: query => {
+        const within = query ? ` con «${query.trim()}»` : ''
+
+        return `No encontramos ningún mapa${within}. Prueba con otra palabra.`
+    },
     loadingMore: 'Cargando más mapas…',
 }
 

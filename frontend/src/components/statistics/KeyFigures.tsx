@@ -34,7 +34,7 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
             label: 'Incidencias',
             value: String(metrics.incidenceCount),
             pending: true,
-            change: change && describeChange(change.incidences, amount => String(amount)),
+            change: change && describeChange(change.incidences, String),
         },
         {
             label: 'Tiempo afectado',

@@ -34,9 +34,8 @@ interface IncidenceTableProps {
 
 /** Lo que cuenta el contador del encabezado: cuántas vigentes, o cuántas incidencias de todas las que hay. */
 function countLabel(current: boolean, filteredCount: number, total: number, loadingMore: boolean): string {
-    const text = current
-        ? `${filteredCount} ${filteredCount === 1 ? 'vigente' : 'vigentes'}`
-        : `${filteredCount} de ${total} incidencias`
+    const currentNoun = filteredCount === 1 ? 'vigente' : 'vigentes'
+    const text = current ? `${filteredCount} ${currentNoun}` : `${filteredCount} de ${total} incidencias`
 
     return loadingMore ? `${text} (cargando)` : text
 }

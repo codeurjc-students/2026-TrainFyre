@@ -38,7 +38,11 @@
     height: 4px;
     background: var(--danger);
     transform-origin: left center;
-    animation: runout 4000ms linear forwards;
+}
+
+/* Con movimiento reducido el hilo se queda entero: el aviso escrito ya dice que falta la segunda pulsación. */
+@media (prefers-reduced-motion: no-preference) {
+    .armed::after { animation: runout 4000ms linear forwards; }
 }
 
 @keyframes runout {

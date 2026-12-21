@@ -42,7 +42,9 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
             return
         }
 
-        notifySuccess('Datos de la cuenta actualizados.')
+        notifySuccess(changes.email
+            ? `Te hemos enviado un enlace a ${changes.email} para confirmarlo. Hasta entonces seguimos usando tu correo actual.`
+            : 'Datos de la cuenta actualizados.')
         onSaved()
     }
 

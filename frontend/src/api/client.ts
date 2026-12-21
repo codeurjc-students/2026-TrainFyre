@@ -35,6 +35,22 @@ export const api = {
         return created.id
     },
 
+    /** Confirma el correo con el token del enlace; no necesita sesión. */
+    confirmEmail(token: string) {
+        return request<void>(`${USERS_PATH}/email-confirmation`, {
+            method: 'POST',
+            public: true,
+            body: { token },
+        })
+    },
+
+    /** Vuelve a enviar el enlace del correo que espera confirmación en la cuenta `id` (UUID o `me`). */
+    resendConfirmationEmail(id: string) {
+        return request<void>(`${USERS_PATH}/${encode(id)}/confirmation-email`, {
+            method: 'POST',
+        })
+    },
+
     async user(id: string, signal?: AbortSignal) {
         const user = await request<UserDetails>(`${USERS_PATH}/${encode(id)}`, { signal })
 

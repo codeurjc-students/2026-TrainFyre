@@ -10,6 +10,7 @@ import { roleLabels } from '../../model'
 import { AccountForm } from './AccountForm'
 import { AvatarSection } from './AvatarSection'
 import { DeleteAccount } from './DeleteAccount'
+import { EmailStatus } from './EmailStatus'
 import { SubscriptionsSection } from './SubscriptionsSection'
 
 import shared from '../../styles/shared.module.css'
@@ -75,6 +76,8 @@ export function UserPage({ id = 'me' }: UserPageProps) {
                     <p className={`${shared.muted} ${shared.small}`}>
                         Tipo de cuenta: {accountType(user, own, session?.user.roles)}
                     </p>
+
+                    <EmailStatus id={id} own={own} user={user} />
 
                     <AccountForm id={id} own={own} user={user} onSaved={resource.reload} />
                 </Card>

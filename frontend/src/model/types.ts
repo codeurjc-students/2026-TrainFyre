@@ -46,6 +46,10 @@ export interface Subscription {
 
 export interface UserDetails {
     email: string
+    /** Solo las cuentas con el correo confirmado reciben avisos. Si no llega, la cuenta se da por confirmada. */
+    emailConfirmed?: boolean
+    /** El correo nuevo que espera confirmación, si lo hay. */
+    pendingEmail?: string | null
     alertSubscriptions: Subscription[]
     // Compatibilidad temporal con el backend actual.
     roles?: Role[]

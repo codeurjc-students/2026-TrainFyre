@@ -4,6 +4,7 @@ import { Heading } from './components/Heading'
 import { Require } from './components/Require'
 import { isUuid } from './model'
 import { Access } from './pages/Access'
+import { ConfirmEmail } from './pages/ConfirmEmail'
 import { AdminUsers } from './pages/AdminUsers'
 import { MapCreate } from './pages/admin/MapCreate'
 import { MapDetail } from './pages/admin/MapDetail'
@@ -38,6 +39,7 @@ export function AppRoutes() {
             <Route path="/" element={<Home />} />
             <Route path="/acceso" element={<Access />} />
             <Route path="/registro" element={<Access register />} />
+            <Route path="/confirmar-correo" element={<ConfirmEmail />} />
             <Route path="/incidencias" element={<IncidenceList />} />
             <Route path="/estadisticas" element={<Statistics />} />
             <Route path="/incidencias/nueva" element={<NewIncidence />} />

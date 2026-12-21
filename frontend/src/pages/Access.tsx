@@ -125,8 +125,8 @@ export function Access({ register = false }: AccessProps) {
 
                 {created && (
                     <Notice>
-                        Tu cuenta ya está creada. Puedes volver a intentar el inicio de sesión
-                        sin repetir el registro.
+                        Tu cuenta ya está creada y te hemos enviado un enlace para confirmar tu correo. Puedes
+                        volver a intentar el inicio de sesión sin repetir el registro.
                     </Notice>
                 )}
 

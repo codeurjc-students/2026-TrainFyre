@@ -28,6 +28,8 @@ public record TransportMapSynchronized(UUID mapId, String provider, String exter
         if (provider.isBlank()) throw new IllegalArgumentException("provider should not be blank");
         Objects.requireNonNull(externalId, "external id should not be null");
         if (externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
+        Objects.requireNonNull(name, "name should not be null");
+        if (name.isBlank()) throw new IllegalArgumentException("name should not be blank");
         Objects.requireNonNull(timezone, "timezone should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
         lines = List.copyOf(lines);

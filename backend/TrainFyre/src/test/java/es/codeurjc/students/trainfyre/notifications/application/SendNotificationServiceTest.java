@@ -20,6 +20,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -54,7 +56,10 @@ class SendNotificationServiceTest {
 
     @Test
     void shouldKeepSendingToTheOtherRecipientsWhenTheEmailOfOneCannotBeDelivered() {
-        doThrow(new EmailDeliveryException("rejected", null)).when(sender).send(new Email(LUIS, MESSAGE));
+        doAnswer(invocation -> {
+            if (invocation.<Email>getArgument(0).to().equals(LUIS)) throw new EmailDeliveryException("rejected", null);
+            return null;
+        }).when(sender).send(any(Email.class));
 
         assertThatCode(() -> sendNotificationUseCase.execute(new NotificationRequested(Set.of(ANA, LUIS, EVA), MESSAGE)))
                 .doesNotThrowAnyException();

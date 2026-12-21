@@ -27,6 +27,8 @@ app:
       path-style: ${S3_PATH_STYLE:false}
 
 trainfyre:
+  # Address where riders open the app; links in emails (such as the email confirmation) start with it.
+  public-url: ${TRAINFYRE_PUBLIC_URL:https://localhost}
   mail:
     # Sender of every notification; it must be an address the SMTP provider lets the application send from.
     from: ${MAIL_FROM:alertas@trainfyre.example}

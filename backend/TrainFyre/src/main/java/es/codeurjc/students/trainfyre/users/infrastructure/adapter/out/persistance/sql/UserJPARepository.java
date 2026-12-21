@@ -11,6 +11,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
@@ -72,5 +73,23 @@ public class UserJPARepository implements UserPort {
 
         return repository.findByEmail(email.value())
                 .map(UserEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByEmail(EmailAddress email) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByPendingTokenHash(String tokenHash) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @Override
+    @Transactional
+    public int deleteUnconfirmedRegisteredUpTo(Instant instant) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 }

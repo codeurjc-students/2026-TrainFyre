@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persista
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -23,8 +24,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
@@ -557,6 +560,82 @@ class UserJPARepositoryIntegrationTest {
                         ))
                         .toDomain()
         );
+    }
+
+    private static final Instant REGISTERED_AT = Instant.parse("2026-12-21T10:00:00Z");
+
+    @Test
+    void saveShouldKeepTheAddressWaitingForConfirmationOfANewAccount() {
+        var user = User.register(new EmailAddress("new@trainfyre.test"), "encoded-password",
+                EmailConfirmation.hashOf("token"), REGISTERED_AT);
+
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(user.getVerification(), adapter.findById(user.getId(), User.class).getVerification());
+    }
+
+    @Test
+    void saveShouldKeepTheChangeAConfirmedAccountWaitsFor() {
+        var user = newTestUser();
+        user.requestEmailChange(new EmailAddress("other@trainfyre.test"), EmailConfirmation.hashOf("token"),
+                REGISTERED_AT);
+
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        var persisted = adapter.findById(user.getId(), User.class);
+        assertEquals(user.getEmail(), persisted.getEmail());
+        assertEquals(user.getVerification(), persisted.getVerification());
+    }
+
+    @Test
+    void existsByEmailShouldTellWhetherAnAccountHasTheAddress() {
+        var user = newTestUser();
+        adapter.save(user);
+
+        assertTrue(adapter.existsByEmail(user.getEmail()));
+        assertFalse(adapter.existsByEmail(new EmailAddress("nobody@trainfyre.test")));
+    }
+
+    @Test
+    void findByPendingTokenHashShouldFindOnlyTheAccountWaitingWithThatToken() {
+        String tokenHash = EmailConfirmation.hashOf("token-" + UUID.randomUUID());
+        var user = User.register(new EmailAddress("waiting-" + UUID.randomUUID() + "@trainfyre.test"),
+                "encoded-password", tokenHash, REGISTERED_AT);
+        adapter.save(user);
+
+        assertEquals(Optional.of(user.getId()), adapter.findByPendingTokenHash(tokenHash).map(User::getId));
+        assertEquals(Optional.empty(), adapter.findByPendingTokenHash(EmailConfirmation.hashOf("unknown")));
+    }
+
+    @Test
+    void deleteUnconfirmedRegisteredUpToShouldDeleteOnlyOldAccountsNeverConfirmedWithTheirAlerts() {
+        var expired = unconfirmedUser(REGISTERED_AT.minusSeconds(1));
+        expired.addAlertSubscription(subscription(1L));
+        var atTheLimit = unconfirmedUser(REGISTERED_AT);
+        var recent = unconfirmedUser(REGISTERED_AT.plusSeconds(1));
+        var confirmed = newTestUser();
+        List.of(expired, atTheLimit, recent, confirmed).forEach(adapter::save);
+        entityManager.flush();
+        entityManager.clear();
+
+        int deleted = adapter.deleteUnconfirmedRegisteredUpTo(REGISTERED_AT);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(2, deleted);
+        assertFalse(repository.existsById(expired.getId()));
+        assertFalse(repository.existsById(atTheLimit.getId()));
+        assertTrue(repository.existsById(recent.getId()));
+        assertTrue(repository.existsById(confirmed.getId()));
+    }
+
+    private static User unconfirmedUser(Instant registeredAt) {
+        return User.register(new EmailAddress("unconfirmed-" + UUID.randomUUID() + "@trainfyre.test"),
+                "encoded-password", EmailConfirmation.hashOf(UUID.randomUUID().toString()), registeredAt);
     }
 
     private User newTestUser() {

@@ -32,6 +32,6 @@ public class UserExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleInvalidValue(IllegalArgumentException exception) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 }

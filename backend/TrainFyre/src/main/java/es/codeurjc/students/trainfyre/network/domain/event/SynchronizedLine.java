@@ -11,7 +11,7 @@ import java.util.Objects;
  * @throws IllegalArgumentException if the external id is blank
  */
 @ValueObject
-public record SynchronizedLine(Long lineId, String externalId) {
+public record SynchronizedLine(Long lineId, String externalId, String code) {
 
     public SynchronizedLine {
         Objects.requireNonNull(lineId, "line id should not be null");

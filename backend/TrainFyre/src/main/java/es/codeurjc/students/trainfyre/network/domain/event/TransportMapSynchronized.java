@@ -19,7 +19,8 @@ import java.util.UUID;
  *         external id
  */
 @DomainEvent
-public record TransportMapSynchronized(UUID mapId, String provider, String externalId, ZoneId timezone, List<SynchronizedLine> lines) {
+public record TransportMapSynchronized(UUID mapId, String provider, String externalId, String name, ZoneId timezone,
+                                       List<SynchronizedLine> lines) {
 
     public TransportMapSynchronized {
         Objects.requireNonNull(mapId, "map id should not be null");

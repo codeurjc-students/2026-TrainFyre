@@ -43,7 +43,8 @@ class MapChangeAnnouncerTest {
     private static final LineName NAME = new LineName("C1", "Cercanias C1");
     private static final LineColors COLORS = new LineColors(new HexColor("0178BC"), new HexColor("FFFFFF"));
     private static final TransportMapSynchronized EXPECTED = new TransportMapSynchronized(
-            ID, "renfe", "madrid", ZONE, List.of(new SynchronizedLine(1L, "C1"), new SynchronizedLine(2L, "C2")));
+            ID, "renfe", "madrid", "Renfe Madrid", ZONE,
+            List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "Ramal")));
 
     @Mock
     private TransportMapPort transportMapPort;
@@ -60,7 +61,7 @@ class MapChangeAnnouncerTest {
         return TransportMap.reconstitute(new MapId(ID), 3L, new MapMetadata(SOURCE, "Renfe Madrid", ZONE, "ES", null),
                 Instant.parse("2026-12-01T10:00:00Z"),
                 List.of(Line.reconstitute(new LineId(1L), "C1", NAME, LineType.RAIL, COLORS),
-                        Line.reconstitute(new LineId(2L), "C2", NAME, LineType.RAIL, COLORS)));
+                        Line.reconstitute(new LineId(2L), "C2", new LineName(null, "Ramal"), LineType.RAIL, COLORS)));
     }
 
     @Test

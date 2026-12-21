@@ -72,11 +72,11 @@ public class MapChangeAnnouncer {
     private void announce(TransportMap map) {
         DataSource source = map.getMapMetadata().source();
         List<SynchronizedLine> lines = map.lines().stream()
-                .map(line -> new SynchronizedLine(line.getId().value(), line.getExternalId()))
+                .map(line -> new SynchronizedLine(line.getId().value(), line.getExternalId(), null))
                 .sorted(Comparator.comparing(SynchronizedLine::lineId))
                 .toList();
 
         mapChangePublisherPort.publishSynchronized(new TransportMapSynchronized(
-                map.getId().value(), source.provider(), source.externalId(), map.getMapMetadata().timezone(), lines));
+                map.getId().value(), source.provider(), source.externalId(), null, map.getMapMetadata().timezone(), lines));
     }
 }

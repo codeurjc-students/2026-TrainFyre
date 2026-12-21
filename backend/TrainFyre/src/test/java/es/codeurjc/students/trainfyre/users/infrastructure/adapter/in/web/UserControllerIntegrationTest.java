@@ -21,6 +21,7 @@ import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -297,8 +298,15 @@ class UserControllerIntegrationTest {
                 .toList();
     }
 
-    @Test
-    void updateWithInvalidSubscriptionIsABadRequest() throws Exception {
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "no lines                  | []  | 08:00 | 10:00 | Europe/Madrid",
+            "window crossing midnight  | [1] | 22:00 | 02:00 | Europe/Madrid",
+            "fixed offset as the zone  | [1] | 08:00 | 10:00 | +02:00",
+            "unknown zone              | [1] | 08:00 | 10:00 | Mars/Olympus"
+    })
+    void updateWithInvalidSubscriptionIsABadRequest(String scenario, String lines, String start, String end,
+                                                    String zone) throws Exception {
         UUID id = UUID.randomUUID();
 
         mockMvc.perform(put("/api/v2/users/{id}", id)
@@ -307,15 +315,15 @@ class UserControllerIntegrationTest {
                         .content("""
                                 {
                                   "alertSubscriptionListToAdd": [{
-                                    "lines": [],
-                                    "startTime": "08:00",
-                                    "endTime": "10:00",
-                                    "zone": "Europe/Madrid",
+                                    "lines": %s,
+                                    "startTime": "%s",
+                                    "endTime": "%s",
+                                    "zone": "%s",
                                     "daysOfTheWeek": ["MONDAY"],
                                     "expiration": "2026-11-19T08:00:00Z"
                                   }]
                                 }
-                                """))
+                                """.formatted(lines, start, end, zone)))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(userPort);

@@ -37,4 +37,13 @@ class UserExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
         assertThat(problem.getDetail()).isEqualTo("Resource not found");
     }
+
+    @Test
+    void shouldAnswerBadRequestWithTheReasonWhenAValueBreaksADomainRule() {
+        ProblemDetail problem = handler.handleInvalidValue(
+                new IllegalArgumentException("the window should end after it starts, on the same day"));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("the window should end after it starts, on the same day");
+    }
 }

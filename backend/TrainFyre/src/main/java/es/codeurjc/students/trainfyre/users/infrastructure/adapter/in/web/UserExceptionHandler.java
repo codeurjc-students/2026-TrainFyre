@@ -29,4 +29,9 @@ public class UserExceptionHandler {
     public ProblemDetail handleNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Resource not found");
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleInvalidValue(IllegalArgumentException exception) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 }

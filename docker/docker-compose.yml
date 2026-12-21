@@ -40,9 +40,9 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-}
       S3_PATH_STYLE: ${S3_PATH_STYLE:-false}
-      MAIL_HOST: ${MAIL_HOST:-smtp.resend.com}
+      MAIL_HOST: ${MAIL_HOST:-smtp-relay.brevo.com}
       MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:-resend}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Define MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?Define MAIL_PASSWORD}
       MAIL_SMTP_AUTH: "true"
       MAIL_SMTP_STARTTLS: "true"

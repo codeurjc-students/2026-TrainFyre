@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.command.Cre
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ public class CreateIncidenceService implements CreateIncidenceUseCase{
         Incidence incidence = Incidence.createIncidence(input.externalId(), input.affectedNetwork(), input.occurrence(), input.description(), input.classification());
 
         incidencePort.save(incidence);
+        changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
 
         return incidence.getId();
 

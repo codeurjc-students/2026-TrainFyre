@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceC
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
 import lombok.AllArgsConstructor;
@@ -38,7 +39,7 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     }
 
     private UpsertResult create(UpsertIncidenceCommand command) {
-        incidencePort.save(Incidence.createIncidence(
+        saveAndPublish(Incidence.createIncidence(
                 command.externalId(), command.affectedNetwork(), command.occurrence(), command.description(), command.classification()));
 
         return UpsertResult.CREATED;
@@ -53,8 +54,13 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
         }
 
         stored.changeDetails(command.affectedNetwork(), command.occurrence(), command.description(), command.classification());
-        incidencePort.save(stored);
+        saveAndPublish(stored);
 
         return UpsertResult.UPDATED;
+    }
+
+    private void saveAndPublish(Incidence incidence) {
+        incidencePort.save(incidence);
+        changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
     }
 }

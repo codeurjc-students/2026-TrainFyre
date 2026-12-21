@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 /**
  * Publishes the changes as Spring application events, in a transaction, so the modules that listen after the
@@ -19,7 +22,9 @@ public class SpringIncidenceChangePublisher implements IncidenceChangePublisherP
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
+    @Transactional
     public void publish(IncidenceChanged event) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(event, "event should not be null");
+        eventPublisher.publishEvent(event);
     }
 }

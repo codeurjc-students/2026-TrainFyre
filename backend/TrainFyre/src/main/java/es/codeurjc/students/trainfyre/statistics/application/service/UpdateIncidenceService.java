@@ -5,6 +5,8 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.command.Upd
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ public class UpdateIncidenceService implements UpdateIncidenceUseCase {
     @Override
     public Void execute(UpdateIncidenceCommand input) {
         Incidence incidence = incidencePort.findById(input.uuid(), Incidence.class);
+        IncidenceDetails before = incidence.getIncidenceDetails();
 
         // The parts that the command does not change keep their current value, so the domain validates them together.
         incidence.changeDetails(
@@ -33,6 +36,10 @@ public class UpdateIncidenceService implements UpdateIncidenceUseCase {
 
         incidencePort.save(incidence);
 
+        // Only a real change is news for the other modules.
+        if (!incidence.getIncidenceDetails().equals(before)) {
+            changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
+        }
         return null;
     }
 }

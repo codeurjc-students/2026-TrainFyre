@@ -133,7 +133,7 @@ public class Incidence {
      * adds one with each saved change.
      */
     public long versionOnceSaved() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return version == null ? 0L : version + 1;
     }
 
     public IncidenceDetails getIncidenceDetails(){

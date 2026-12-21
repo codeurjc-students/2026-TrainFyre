@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.notifications.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import org.jmolecules.event.annotation.DomainEvent;
 
 import java.util.Objects;

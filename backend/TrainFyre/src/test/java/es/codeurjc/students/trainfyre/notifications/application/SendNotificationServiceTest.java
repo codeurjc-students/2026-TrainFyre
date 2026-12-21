@@ -5,7 +5,7 @@ import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDe
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailSenderPort;
 import es.codeurjc.students.trainfyre.notifications.application.service.SendNotificationService;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import es.codeurjc.students.trainfyre.notifications.domain.NotificationRequested;
 import org.junit.jupiter.api.BeforeEach;

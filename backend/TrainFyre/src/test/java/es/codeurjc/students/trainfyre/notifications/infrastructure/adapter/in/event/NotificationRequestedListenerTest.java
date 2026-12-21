@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.notifications.infrastructure.adapter.in.event;
 
 import es.codeurjc.students.trainfyre.notifications.application.port.in.SendNotificationUseCase;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import es.codeurjc.students.trainfyre.notifications.domain.NotificationRequested;
 import org.junit.jupiter.api.BeforeEach;

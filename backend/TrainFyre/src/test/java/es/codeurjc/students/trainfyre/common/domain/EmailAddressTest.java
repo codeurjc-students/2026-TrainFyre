@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.notifications.domain;
+package es.codeurjc.students.trainfyre.common.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

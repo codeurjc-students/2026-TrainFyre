@@ -3,7 +3,7 @@ package es.codeurjc.students.trainfyre.notifications.infrastructure.adapter.out.
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDeliveryException;
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailSenderPort;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;

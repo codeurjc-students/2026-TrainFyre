@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.notifications.domain;
+package es.codeurjc.students.trainfyre.common.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 

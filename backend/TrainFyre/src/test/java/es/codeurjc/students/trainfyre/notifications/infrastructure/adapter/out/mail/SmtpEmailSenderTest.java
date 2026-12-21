@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.notifications.infrastructure.adapter.out.
 
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDeliveryException;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.notifications;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import es.codeurjc.students.trainfyre.notifications.domain.NotificationRequested;
 import jakarta.mail.internet.MimeMessage;

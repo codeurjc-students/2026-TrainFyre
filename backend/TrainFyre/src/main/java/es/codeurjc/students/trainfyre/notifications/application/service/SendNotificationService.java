@@ -4,7 +4,7 @@ import es.codeurjc.students.trainfyre.notifications.application.port.in.SendNoti
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDeliveryException;
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailSenderPort;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.NotificationRequested;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

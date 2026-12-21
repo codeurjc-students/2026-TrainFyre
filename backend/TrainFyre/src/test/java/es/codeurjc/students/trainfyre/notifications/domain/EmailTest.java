@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.notifications.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;

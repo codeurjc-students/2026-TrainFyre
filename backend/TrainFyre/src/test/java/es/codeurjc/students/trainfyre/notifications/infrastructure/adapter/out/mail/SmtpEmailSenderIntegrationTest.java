@@ -4,7 +4,7 @@ import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDeliveryException;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
-import es.codeurjc.students.trainfyre.notifications.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;

@@ -1,6 +1,20 @@
 spring:
   application:
     name: TrainFyre
+  # SMTP server of the notifications. The defaults point at a local Mailpit (no authentication, no TLS); in production
+  # set the provider's host, port 587, credentials and MAIL_SMTP_AUTH / MAIL_SMTP_STARTTLS to true.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${MAIL_SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${MAIL_SMTP_STARTTLS:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
 
 app:
   storage:
@@ -13,6 +27,9 @@ app:
       path-style: ${S3_PATH_STYLE:false}
 
 trainfyre:
+  mail:
+    # Sender of every notification; it must be an address the SMTP provider lets the application send from.
+    from: ${MAIL_FROM:alertas@trainfyre.example}
   security:
     jwt:
       issuer: trainfyre

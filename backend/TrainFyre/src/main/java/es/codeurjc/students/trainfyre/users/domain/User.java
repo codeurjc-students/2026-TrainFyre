@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -18,38 +19,38 @@ public class User {
     @Identity
     private final UUID id;
     private final Long version;
-    private String username;
+    private EmailAddress email;
     private String password;
     private final Set<Role> roles;
     private final List<AlertSubscription> alertSubscriptions;
 
 
-    private User(UUID id, Long version, String username, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
 
         this.id = id;
         this.version = version;
-        this.username = username;
+        this.email = email;
         this.password = password;
         this.roles = Set.copyOf(roles);
         this.alertSubscriptions = new ArrayList<>(alertSubscriptions);
 
     }
 
-    public static User createUser(String username, String password){
+    public static User createUser(EmailAddress email, String password){
 
-        Objects.requireNonNull(username, "Username should not be null");
+        Objects.requireNonNull(email, "email should not be null");
         Objects.requireNonNull(password, "Password should not be null");
 
         UUID id = UUID.randomUUID();
 
-        return new User(id, null, username, password, Set.of(Role.USER), new ArrayList<>());
+        return new User(id, null, email, password, Set.of(Role.USER), new ArrayList<>());
 
     }
 
-    public static User reconstitute(UUID id, Long version, String username, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
 
         Objects.requireNonNull(id, "id should not be null");
-        Objects.requireNonNull(username, "Username should not be null");
+        Objects.requireNonNull(email, "email should not be null");
         Objects.requireNonNull(password, "Password should not be null");
         Objects.requireNonNull(roles, "roles should not be null");
         Objects.requireNonNull(alertSubscriptions, "alertSubscriptions should not be null");
@@ -58,7 +59,7 @@ public class User {
             throw new IllegalArgumentException("A user must have at least one role");
         }
 
-        return new User(id, version, username, password, roles, alertSubscriptions);
+        return new User(id, version, email, password, roles, alertSubscriptions);
     }
 
 
@@ -83,9 +84,9 @@ public class User {
         }
     }
 
-    public void changeUsername(String newUsername){
-        Objects.requireNonNull(newUsername, "username should not be null");
-        username = newUsername;
+    public void changeEmail(EmailAddress newEmail){
+        Objects.requireNonNull(newEmail, "email should not be null");
+        email = newEmail;
     }
 
     public void changePassword(String newPassword){

@@ -22,7 +22,7 @@ public class GetUserByIdService implements GetUserByIdUseCase {
 
         User user = userPort.findById(input.id(), User.class);
 
-        return new UserDetails(user.getUsername(), user.getAlertSubscriptions(), user.getRoles());
+        return new UserDetails(user.getEmail(), user.getAlertSubscriptions(), user.getRoles());
 
     }
 

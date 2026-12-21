@@ -25,8 +25,8 @@ public class UpdateUserService implements UpdateUserUseCase {
 
         User user = userPort.findById(input.id(), User.class);
 
-        if (input.username() != null) {
-            user.changeUsername(input.username());
+        if (input.email() != null) {
+            user.changeEmail(input.email());
         }
 
         if (input.password() != null) {

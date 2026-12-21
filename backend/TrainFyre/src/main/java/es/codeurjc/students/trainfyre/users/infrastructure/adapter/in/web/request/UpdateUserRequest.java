@@ -1,22 +1,21 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
 import java.util.UUID;
 
 public record UpdateUserRequest(
-        @Size(min = UserConstraints.USERNAME_MIN_LENGTH, max = UserConstraints.USERNAME_MAX_LENGTH)
-        @Pattern(regexp = UserConstraints.USERNAME_PATTERN)
-        String username,
+        @Size(max = UserConstraints.EMAIL_MAX_LENGTH)
+        String email,
 
         @Size(min = UserConstraints.PASSWORD_MIN_LENGTH, max = UserConstraints.PASSWORD_MAX_LENGTH)
         String password,
@@ -28,7 +27,7 @@ public record UpdateUserRequest(
     @JsonIgnore
     @AssertTrue(message = "At least one modification must be provided")
     public boolean isModifying() {
-        return username != null
+        return email != null
                 || password != null
                 || (alertSubscriptionListToAdd != null && !alertSubscriptionListToAdd.isEmpty())
                 || (alertSubscriptionListToDelete != null && !alertSubscriptionListToDelete.isEmpty());
@@ -38,7 +37,7 @@ public record UpdateUserRequest(
         return new UpdateUserCommand(
                 requester,
                 id,
-                username,
+                email == null ? null : new EmailAddress(email),
                 password,
                 toDomain(alertSubscriptionListToAdd),
                 toDomain(alertSubscriptionListToDelete)
@@ -51,7 +50,7 @@ public record UpdateUserRequest(
 
     @Override
     public String toString() {
-        return "UpdateUserRequest[username=" + username
+        return "UpdateUserRequest[email=" + email
                 + ", password=" + (password == null ? null : "****")
                 + ", alertSubscriptionListToAdd=" + alertSubscriptionListToAdd
                 + ", alertSubscriptionListToDelete=" + alertSubscriptionListToDelete + "]";

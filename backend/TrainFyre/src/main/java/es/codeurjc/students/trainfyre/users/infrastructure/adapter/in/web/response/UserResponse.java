@@ -9,11 +9,11 @@ import java.util.Set;
 /**
  * A user as the API shows it: never its id, password nor persistence version.
  */
-public record UserResponse(String username, List<AlertSubscriptionResponse> alertSubscriptions, Set<Role> roles) {
+public record UserResponse(String email, List<AlertSubscriptionResponse> alertSubscriptions, Set<Role> roles) {
 
     public static UserResponse from(UserDetails details) {
         return new UserResponse(
-                details.username(),
+                details.email().value(),
                 details.alertSubscriptions().stream().map(AlertSubscriptionResponse::from).toList(),
                 details.roles()
         );

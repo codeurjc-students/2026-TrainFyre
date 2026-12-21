@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
 import java.util.List;
@@ -19,15 +19,16 @@ import java.util.stream.Stream;
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MIN_LENGTH;
-import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.USERNAME_MAX_LENGTH;
+import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.EMAIL_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class UpdateUserRequestTest {
 
     private static final UUID ID = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
     private static final AuthenticatedUser REQUESTER = new AuthenticatedUser(ID, Set.of(Role.USER));
-    private static final String USERNAME = "new.name";
+    private static final String EMAIL = "new@trainfyre.test";
     private static final String PASSWORD = "a-long-enough-password";
     private static final AlertSubscription DOMAIN_SUBSCRIPTION = anAlertSubscription().build();
     private static final AlertSubscriptionRequest SUBSCRIPTION = new AlertSubscriptionRequest(
@@ -48,16 +49,17 @@ class UpdateUserRequestTest {
         assertThat(violatedPaths(request)).containsExactly("modifying");
     }
 
-    @ParameterizedTest(name = "[{index}] username=''{0}''")
-    @ValueSource(strings = {"ab", "has space", "bad/name"})
-    void shouldRejectUsernameThatIsShortOrWithForbiddenCharacters(String username) {
-        assertThat(violatedPaths(new UpdateUserRequest(username, null, null, null))).containsExactly("username");
+    @Test
+    void shouldRejectEmailLongerThanTheMaximum() {
+        assertThat(violatedPaths(new UpdateUserRequest("a".repeat(EMAIL_MAX_LENGTH + 1), null, null, null)))
+                .containsExactly("email");
     }
 
     @Test
-    void shouldRejectUsernameLongerThanTheMaximum() {
-        assertThat(violatedPaths(new UpdateUserRequest("a".repeat(USERNAME_MAX_LENGTH + 1), null, null, null)))
-                .containsExactly("username");
+    void shouldRejectAMalformedEmailWhenBuildingTheCommand() {
+        UpdateUserRequest request = new UpdateUserRequest("not-an-email", null, null, null);
+
+        assertThatThrownBy(() -> request.toCommand(REQUESTER, ID)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -80,16 +82,16 @@ class UpdateUserRequestTest {
 
     @Test
     void shouldBuildTheCommandWithTheRequesterTheIdAndTheDomainSubscriptions() {
-        UpdateUserRequest request = new UpdateUserRequest(USERNAME, PASSWORD, List.of(SUBSCRIPTION),
+        UpdateUserRequest request = new UpdateUserRequest(EMAIL, PASSWORD, List.of(SUBSCRIPTION),
                 List.of(SUBSCRIPTION));
 
-        assertThat(request.toCommand(REQUESTER, ID)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, USERNAME, PASSWORD,
+        assertThat(request.toCommand(REQUESTER, ID)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, new EmailAddress(EMAIL), PASSWORD,
                 List.of(DOMAIN_SUBSCRIPTION), List.of(DOMAIN_SUBSCRIPTION)));
     }
 
     @Test
     void shouldKeepAbsentSubscriptionListsAsNullInTheCommand() {
-        UpdateUserCommand command = new UpdateUserRequest(USERNAME, null, null, null).toCommand(REQUESTER, ID);
+        UpdateUserCommand command = new UpdateUserRequest(EMAIL, null, null, null).toCommand(REQUESTER, ID);
 
         assertThat(command.alertSubscriptionListToAdd()).isNull();
         assertThat(command.alertSubscriptionListToDelete()).isNull();
@@ -97,21 +99,21 @@ class UpdateUserRequestTest {
 
     @Test
     void shouldHideThePasswordWhenPrinted() {
-        assertThat(new UpdateUserRequest(USERNAME, PASSWORD, null, null))
-                .hasToString("UpdateUserRequest[username=" + USERNAME + ", password=****"
+        assertThat(new UpdateUserRequest(EMAIL, PASSWORD, null, null))
+                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=****"
                         + PRINTED_WITHOUT_SUBSCRIPTIONS);
     }
 
     @Test
     void shouldPrintAbsentPasswordAsNull() {
-        assertThat(new UpdateUserRequest(USERNAME, null, null, null))
-                .hasToString("UpdateUserRequest[username=" + USERNAME + ", password=null"
+        assertThat(new UpdateUserRequest(EMAIL, null, null, null))
+                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=null"
                         + PRINTED_WITHOUT_SUBSCRIPTIONS);
     }
 
     private static Stream<Arguments> requestsWithAModification() {
         return Stream.of(
-                Arguments.of("username", new UpdateUserRequest(USERNAME, null, null, null)),
+                Arguments.of("email", new UpdateUserRequest(EMAIL, null, null, null)),
                 Arguments.of("password", new UpdateUserRequest(null, PASSWORD, null, null)),
                 Arguments.of("subscription to add", new UpdateUserRequest(null, null, List.of(SUBSCRIPTION), null)),
                 Arguments.of("subscription to delete", new UpdateUserRequest(null, null, null, List.of(SUBSCRIPTION)))

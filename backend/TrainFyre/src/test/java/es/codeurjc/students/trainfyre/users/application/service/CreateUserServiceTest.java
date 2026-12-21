@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.CreateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.User;
@@ -15,6 +16,8 @@ import static org.mockito.Mockito.*;
 
 class CreateUserServiceTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+
     private static final String PASSWORD_HASH = "encoded-password-for-test";
 
     private final UserPort userPort = mock(UserPort.class);
@@ -27,7 +30,7 @@ class CreateUserServiceTest {
     void shouldSaveUserWithEncodedPasswordAndReturnItsId() {
         // Given
         CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
+                new CreateUserCommand(PABLO, "valid-password");
 
         when(passwordEncoder.encode(command.password()))
                 .thenReturn(PASSWORD_HASH);
@@ -44,7 +47,7 @@ class CreateUserServiceTest {
         assertAll(
                 () -> assertNotNull(savedUser.getId()),
                 () -> assertEquals(savedUser.getId(), result),
-                () -> assertEquals(command.username(), savedUser.getUsername()),
+                () -> assertEquals(command.email(), savedUser.getEmail()),
                 () -> assertEquals(PASSWORD_HASH, savedUser.getPassword()),
                 () -> assertTrue(savedUser.getAlertSubscriptions().isEmpty())
         );
@@ -54,7 +57,7 @@ class CreateUserServiceTest {
     void shouldPropagateExceptionWhenSavingFails() {
         // Given
         CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
+                new CreateUserCommand(PABLO, "valid-password");
 
         when(passwordEncoder.encode(command.password()))
                 .thenReturn(PASSWORD_HASH);
@@ -80,7 +83,7 @@ class CreateUserServiceTest {
     void shouldPropagateEncodingFailureWithoutSaving() {
         // Given
         CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
+                new CreateUserCommand(PABLO, "valid-password");
 
         RuntimeException encodingFailure =
                 new RuntimeException("Could not encode password");

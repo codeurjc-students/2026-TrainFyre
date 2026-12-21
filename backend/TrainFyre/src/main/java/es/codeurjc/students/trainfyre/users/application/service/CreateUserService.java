@@ -24,7 +24,7 @@ public class CreateUserService implements CreateUserUseCase {
 
         String passwordHash = passwordEncoder.encode(input.password());
 
-        User user = User.createUser(input.username(), passwordHash);
+        User user = User.createUser(input.email(), passwordHash);
 
         userPort.save(user);
 

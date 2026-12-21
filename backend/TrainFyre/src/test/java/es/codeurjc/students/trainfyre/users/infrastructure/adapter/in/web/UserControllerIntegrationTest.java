@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
@@ -10,6 +11,7 @@ import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfigur
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.AlertSubscriptionRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
@@ -61,6 +63,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UserControllerIntegrationTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+    private static final EmailAddress ORIGINAL_EMAIL = new EmailAddress("original@trainfyre.test");
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -88,7 +93,7 @@ class UserControllerIntegrationTest {
                         .accept(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "pablo",
+                                  "email": "pablo@trainfyre.test",
                                   "password": "test-password-123"
                                 }
                                 """))
@@ -110,7 +115,7 @@ class UserControllerIntegrationTest {
 
         assertThat(returnedId).isNotNull();
         assertThat(savedUser.getId()).isEqualTo(returnedId);
-        assertThat(savedUser.getUsername()).isEqualTo("pablo");
+        assertThat(savedUser.getEmail()).isEqualTo(PABLO);
         assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword())).isTrue();
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getVersion()).isNull();
@@ -131,7 +136,7 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "pablo",
+                PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
                 subscriptions
@@ -146,7 +151,7 @@ class UserControllerIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.username").value("pablo"))
+                .andExpect(jsonPath("$.email").value("pablo@trainfyre.test"))
                 .andExpect(jsonPath("$.alertSubscriptions").isArray())
                 .andExpect(jsonPath("$.alertSubscriptions.length()")
                         .value(subscriptionCount))
@@ -157,11 +162,11 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails("pablo", subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER));
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(
-                        objectMapper.writeValueAsString(expectedDetails)
+                        objectMapper.writeValueAsString(UserResponse.from(expectedDetails))
                 ));
 
         verify(userPort).findById(id, User.class);
@@ -169,13 +174,13 @@ class UserControllerIntegrationTest {
 
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {
-            "updated username",
+            "updated email",
             "updated password",
             "added subscriptions",
             "removed subscription",
             "removed all subscriptions",
             "combined changes",
-            "updated username with empty subscription lists"
+            "updated email with empty subscription lists"
     })
     void updateShouldSaveExpectedChangesUsingRealService(
             String scenario
@@ -190,25 +195,25 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "original-username",
+                ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
                 List.of(first, second)
         );
 
-        String username = null;
+        String email = null;
         String password = null;
         List<AlertSubscription> subscriptionsToAdd = null;
         List<AlertSubscription> subscriptionsToDelete = null;
 
-        String expectedUsername = "original-username";
+        String expectedEmail = "original@trainfyre.test";
         String expectedPassword = "original-password";
         List<AlertSubscription> expectedSubscriptions = List.of(first, second);
 
         switch (scenario) {
-            case "updated username" -> {
-                username = "updated-username";
-                expectedUsername = username;
+            case "updated email" -> {
+                email = "updated@trainfyre.test";
+                expectedEmail = email;
             }
             case "updated password" -> {
                 password = "updated-password-123";
@@ -227,21 +232,21 @@ class UserControllerIntegrationTest {
                 expectedSubscriptions = List.of();
             }
             case "combined changes" -> {
-                username = "updated-username";
+                email = "updated@trainfyre.test";
                 password = "updated-password-123";
                 subscriptionsToAdd = List.of(third, fourth);
                 subscriptionsToDelete = List.of(first);
 
-                expectedUsername = username;
+                expectedEmail = email;
                 expectedPassword = password;
                 expectedSubscriptions = List.of(second, third, fourth);
             }
-            case "updated username with empty subscription lists" -> {
-                username = "updated-username";
+            case "updated email with empty subscription lists" -> {
+                email = "updated@trainfyre.test";
                 subscriptionsToAdd = List.of();
                 subscriptionsToDelete = List.of();
 
-                expectedUsername = username;
+                expectedEmail = email;
             }
             default -> throw new AssertionError(
                     "Unexpected scenario: " + scenario
@@ -249,7 +254,7 @@ class UserControllerIntegrationTest {
         }
 
         var request = new UpdateUserRequest(
-                username,
+                email,
                 password,
                 toRequests(subscriptionsToAdd),
                 toRequests(subscriptionsToDelete)
@@ -273,7 +278,7 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
-        assertThat(savedUser.getUsername()).isEqualTo(expectedUsername);
+        assertThat(savedUser.getEmail().value()).isEqualTo(expectedEmail);
         if (password == null) {
             assertThat(savedUser.getPassword()).isEqualTo(expectedPassword);
         } else {
@@ -392,7 +397,7 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "hijacked-name"
+                                  "email": "hijacked@trainfyre.test"
                                 }
                                 """))
                 .andExpect(status().isForbidden());
@@ -431,7 +436,7 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "pablo",
+                                  "email": "pablo@trainfyre.test",
                                   "password": "short"
                                 }
                                 """))
@@ -455,14 +460,14 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "original-username",
+                ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
                 List.of(subscription)
         );
 
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -486,7 +491,7 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
-        assertThat(savedUser.getUsername()).isEqualTo("updated-username");
+        assertThat(savedUser.getEmail().value()).isEqualTo("updated@trainfyre.test");
         assertThat(savedUser.getPassword()).isEqualTo("original-password");
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())
@@ -496,7 +501,7 @@ class UserControllerIntegrationTest {
     @Test
     void updateMeWithoutTokenIsUnauthorized() throws Exception {
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -513,7 +518,7 @@ class UserControllerIntegrationTest {
     @Test
     void updateMeWithMalformedTokenIsUnauthorized() throws Exception {
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -557,7 +562,7 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "pablo",
+                PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
                 subscriptions
@@ -572,7 +577,7 @@ class UserControllerIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.username").value("pablo"))
+                .andExpect(jsonPath("$.email").value("pablo@trainfyre.test"))
                 .andExpect(jsonPath("$.alertSubscriptions").isArray())
                 .andExpect(jsonPath("$.alertSubscriptions.length()").value(1))
                 .andExpect(jsonPath("$.password").doesNotExist())
@@ -583,11 +588,11 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails("pablo", subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER));
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(
-                        objectMapper.writeValueAsString(expectedDetails)
+                        objectMapper.writeValueAsString(UserResponse.from(expectedDetails))
                 ));
 
         verify(userPort).findById(id, User.class);

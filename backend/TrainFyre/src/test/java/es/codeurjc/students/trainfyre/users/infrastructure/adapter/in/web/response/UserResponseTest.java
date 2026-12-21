@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.UserDetails;
@@ -16,16 +17,16 @@ class UserResponseTest {
     private static final AlertSubscription SUBSCRIPTION = anAlertSubscription().build();
 
     @Test
-    void shouldExposeTheUsernameTheRolesAndTheSubscriptionsWithPlainValues() {
-        UserResponse response = UserResponse.from(new UserDetails("pablo", List.of(SUBSCRIPTION), Set.of(Role.USER)));
+    void shouldExposeTheEmailTheRolesAndTheSubscriptionsWithPlainValues() {
+        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(SUBSCRIPTION), Set.of(Role.USER)));
 
-        assertThat(response).isEqualTo(new UserResponse("pablo",
+        assertThat(response).isEqualTo(new UserResponse("pablo@trainfyre.test",
                 List.of(AlertSubscriptionResponse.from(SUBSCRIPTION)), Set.of(Role.USER)));
     }
 
     @Test
     void shouldExposeNoSubscriptionsWhenTheUserHasNone() {
-        UserResponse response = UserResponse.from(new UserDetails("pablo", List.of(), Set.of(Role.USER)));
+        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(), Set.of(Role.USER)));
 
         assertThat(response.alertSubscriptions()).isEmpty();
     }

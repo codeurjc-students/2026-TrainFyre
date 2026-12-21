@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.*;
@@ -19,8 +20,8 @@ import java.util.stream.Collectors;
 @Table(
         name = "users",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_users_username",
-                columnNames = "username"
+                name = "uk_users_email",
+                columnNames = "email"
         )
 )
 @Getter
@@ -35,8 +36,8 @@ public class UserEntity {
     private Long version;
 
     @Setter
-    @Column(nullable = false)
-    private String username;
+    @Column(nullable = false, length = 254)
+    private String email;
 
     @Setter
     @Column(nullable = false)
@@ -68,7 +69,7 @@ public class UserEntity {
     public UserEntity(User user) {
         this.id = user.getId();
         this.version = user.getVersion();
-        this.username = user.getUsername();
+        this.email = user.getEmail().value();
         this.password = user.getPassword();
         this.roles = new HashSet<>(user.getRoles());
 
@@ -87,7 +88,7 @@ public class UserEntity {
         return User.reconstitute(
                 id,
                 version,
-                username,
+                new EmailAddress(email),
                 password,
                 roles,
                 subscriptions

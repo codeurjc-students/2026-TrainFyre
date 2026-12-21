@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
@@ -54,7 +55,7 @@ class UserJPARepositoryIntegrationTest {
     @Test
     void saveShouldPersistNewUserWithSubscription() {
         var subscription = anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
-        var user = User.createUser("pablo", "encoded-password");
+        var user = User.createUser(new EmailAddress("pablo@trainfyre.test"), "encoded-password");
         user.addAlertSubscription(subscription);
 
         adapter.save(user);
@@ -71,8 +72,8 @@ class UserJPARepositoryIntegrationTest {
         assertAll(
                 () -> assertEquals(user.getId(), persistedUser.getId()),
                 () -> assertEquals(
-                        user.getUsername(),
-                        persistedUser.getUsername()
+                        user.getEmail(),
+                        persistedUser.getEmail()
                 ),
                 () -> assertEquals(
                         user.getPassword(),
@@ -104,7 +105,7 @@ class UserJPARepositoryIntegrationTest {
     void saveShouldUpdateExistingUser(String scenario) {
         var firstSubscription = anAlertSubscription().build();
         var secondSubscription = anAlertSubscription().withLines(2L).withDays(DayOfWeek.WEDNESDAY).build();
-        var user = User.createUser("pablo", "encoded-password");
+        var user = User.createUser(new EmailAddress("pablo@trainfyre.test"), "encoded-password");
         user.addAlertSubscription(firstSubscription);
         user.addAlertSubscription(secondSubscription);
 
@@ -125,7 +126,7 @@ class UserJPARepositoryIntegrationTest {
             case "unchanged user" -> {
             }
             case "updated credentials" -> {
-                existingUser.changeUsername("updated-username");
+                existingUser.changeEmail(new EmailAddress("updated@trainfyre.test"));
                 existingUser.changePassword("updated-encoded-password");
             }
             case "added subscription" -> existingUser.addAlertSubscription(
@@ -143,7 +144,7 @@ class UserJPARepositoryIntegrationTest {
         }
 
         var expectedId = existingUser.getId();
-        var expectedUsername = existingUser.getUsername();
+        var expectedEmail = existingUser.getEmail();
         var expectedPassword = existingUser.getPassword();
         var expectedSubscriptions = existingUser.getAlertSubscriptions();
 
@@ -161,8 +162,8 @@ class UserJPARepositoryIntegrationTest {
         assertAll(
                 () -> assertEquals(expectedId, persistedUser.getId()),
                 () -> assertEquals(
-                        expectedUsername,
-                        persistedUser.getUsername()
+                        expectedEmail,
+                        persistedUser.getEmail()
                 ),
                 () -> assertEquals(
                         expectedPassword,
@@ -238,8 +239,8 @@ class UserJPARepositoryIntegrationTest {
                             "Saving an existing aggregate must advance its version"
                     ),
                     () -> assertEquals(
-                            user.getUsername(),
-                            persistedUser.getUsername()
+                            user.getEmail(),
+                            persistedUser.getEmail()
                     ),
                     () -> assertEquals(
                             user.getPassword(),
@@ -400,8 +401,8 @@ class UserJPARepositoryIntegrationTest {
                             persistedUser.getAlertSubscriptions()
                     ),
                     () -> assertEquals(
-                            initialUser.getUsername(),
-                            persistedUser.getUsername()
+                            initialUser.getEmail(),
+                            persistedUser.getEmail()
                     ),
                     () -> assertEquals(
                             initialUser.getPassword(),
@@ -520,8 +521,8 @@ class UserJPARepositoryIntegrationTest {
                             foundUser.getVersion()
                     ),
                     () -> assertEquals(
-                            user.getUsername(),
-                            foundUser.getUsername()
+                            user.getEmail(),
+                            foundUser.getEmail()
                     ),
                     () -> assertEquals(
                             user.getPassword(),
@@ -560,7 +561,7 @@ class UserJPARepositoryIntegrationTest {
 
     private User newTestUser() {
         return User.createUser(
-                "test-" + UUID.randomUUID(),
+                new EmailAddress("test-" + UUID.randomUUID() + "@trainfyre.test"),
                 "encoded-password"
         );
     }
@@ -704,8 +705,8 @@ class UserJPARepositoryIntegrationTest {
                             otherUserAfterDelete.getVersion()
                     ),
                     () -> assertEquals(
-                            otherUserBeforeDelete.getUsername(),
-                            otherUserAfterDelete.getUsername()
+                            otherUserBeforeDelete.getEmail(),
+                            otherUserAfterDelete.getEmail()
                     ),
                     () -> assertEquals(
                             otherUserBeforeDelete.getPassword(),

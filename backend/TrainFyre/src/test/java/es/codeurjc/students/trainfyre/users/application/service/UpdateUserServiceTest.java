@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
@@ -26,13 +27,16 @@ import static org.mockito.Mockito.*;
 
 class UpdateUserServiceTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
+
     private static final UUID USER_ID =
             UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     private static final AuthenticatedUser REQUESTER =
             new AuthenticatedUser(USER_ID, Set.of(Role.USER));
 
-    private static final String ORIGINAL_USERNAME = "pablo";
+    
 
     private static final String ORIGINAL_PASSWORD_HASH = "original-hash-for-test";
     private static final String NEW_PASSWORD_HASH = "new-hash-for-test";
@@ -44,12 +48,12 @@ class UpdateUserServiceTest {
     private final UpdateUserService service =
             new UpdateUserService(userPort, passwordEncoder);
 
-    @ParameterizedTest(name = "[{index}] username={0}")
+    @ParameterizedTest(name = "[{index}] email={0}")
     @MethodSource("credentialUpdates")
     void shouldUpdateProvidedCredentialsAndPreserveOtherFields(
-            String username,
+            EmailAddress email,
             String password,
-            String expectedUsername,
+            EmailAddress expectedEmail,
             String expectedPasswordHash
     ) {
         // Given
@@ -64,7 +68,7 @@ class UpdateUserServiceTest {
         }
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, username, password, null, null
+                REQUESTER, USER_ID, email, password, null, null
         );
 
         // When
@@ -73,7 +77,7 @@ class UpdateUserServiceTest {
         // Then
         assertNull(result);
         assertSavedUser(
-                expectedUsername,
+                expectedEmail,
                 expectedPasswordHash,
                 List.of(existingSubscription)
         );
@@ -92,7 +96,7 @@ class UpdateUserServiceTest {
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, List.of(), List.of()
+                REQUESTER, USER_ID, NEW_EMAIL, null, List.of(), List.of()
         );
 
         // When
@@ -100,7 +104,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                "new-username",
+                NEW_EMAIL,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(existingSubscription)
         );
@@ -129,7 +133,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(existingSubscription, firstToAdd, secondToAdd)
         );
@@ -162,7 +166,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(remainingSubscription)
         );
@@ -182,7 +186,7 @@ class UpdateUserServiceTest {
 
         UpdateUserCommand command = new UpdateUserCommand(
                 REQUESTER, USER_ID,
-                "new-username",
+                NEW_EMAIL,
                 NEW_RAW_PASSWORD,
                 List.of(toAdd),
                 List.of(toDelete)
@@ -193,7 +197,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                "new-username",
+                NEW_EMAIL,
                 NEW_PASSWORD_HASH,
                 List.of(toKeep, toAdd)
         );
@@ -259,7 +263,7 @@ class UpdateUserServiceTest {
                 .thenThrow(retrievalFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
         );
 
         // When
@@ -288,7 +292,7 @@ class UpdateUserServiceTest {
                 .save(any(User.class));
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
         );
 
         // When
@@ -336,7 +340,7 @@ class UpdateUserServiceTest {
     }
 
     private void assertSavedUser(
-            String expectedUsername,
+            EmailAddress expectedEmail,
             String expectedPasswordHash,
             List<AlertSubscription> expectedSubscriptions
     ) {
@@ -349,7 +353,7 @@ class UpdateUserServiceTest {
 
         assertAll(
                 () -> assertEquals(USER_ID, savedUser.getId()),
-                () -> assertEquals(expectedUsername, savedUser.getUsername()),
+                () -> assertEquals(expectedEmail, savedUser.getEmail()),
                 () -> assertEquals(
                         expectedPasswordHash,
                         savedUser.getPassword()
@@ -368,7 +372,7 @@ class UpdateUserServiceTest {
         return User.reconstitute(
                 USER_ID,
                 0L,
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 Set.of(Role.USER),
                 new ArrayList<>(List.of(subscriptions))
@@ -382,21 +386,21 @@ class UpdateUserServiceTest {
     private static Stream<Arguments> credentialUpdates() {
         return Stream.of(
                 Arguments.of(
-                        "new-username",
+                        NEW_EMAIL,
                         null,
-                        "new-username",
+                        NEW_EMAIL,
                         ORIGINAL_PASSWORD_HASH
                 ),
                 Arguments.of(
                         null,
                         NEW_RAW_PASSWORD,
-                        ORIGINAL_USERNAME,
+                        PABLO,
                         NEW_PASSWORD_HASH
                 ),
                 Arguments.of(
-                        "new-username",
+                        NEW_EMAIL,
                         NEW_RAW_PASSWORD,
-                        "new-username",
+                        NEW_EMAIL,
                         NEW_PASSWORD_HASH
                 )
         );

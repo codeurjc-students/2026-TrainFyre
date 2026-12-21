@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
@@ -19,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GetUserByIdServiceTest {
+
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
 
     private static final UUID USER_ID =
             UUID.fromString("73a06591-345c-4eae-9f49-dfeef592a148");
@@ -41,7 +44,7 @@ class GetUserByIdServiceTest {
         User user = User.reconstitute(
                 USER_ID,
                 0L,
-                "pablo",
+                PABLO,
                 "stored-password",
                 Set.of(Role.USER),
                 subscriptions
@@ -55,7 +58,7 @@ class GetUserByIdServiceTest {
         // Then
         assertNotNull(result);
         assertAll(
-                () -> assertEquals("pablo", result.username()),
+                () -> assertEquals(PABLO, result.email()),
                 () -> assertEquals(subscriptions, result.alertSubscriptions())
         );
     }
@@ -68,7 +71,7 @@ class GetUserByIdServiceTest {
         User user = User.reconstitute(
                 USER_ID,
                 0L,
-                "pablo",
+                PABLO,
                 "stored-password",
                 Set.of(Role.USER),
                 List.of()
@@ -82,7 +85,7 @@ class GetUserByIdServiceTest {
         // Then
         assertNotNull(result);
         assertAll(
-                () -> assertEquals("pablo", result.username()),
+                () -> assertEquals(PABLO, result.email()),
                 () -> assertEquals(List.of(), result.alertSubscriptions())
         );
     }

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
@@ -21,6 +22,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class UserOwnershipServicesTest {
+
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
 
     private final UUID targetId = UUID.randomUUID();
     private final AuthenticatedUser anotherUser = new AuthenticatedUser(UUID.randomUUID(), Set.of(Role.USER));
@@ -44,7 +47,7 @@ class UserOwnershipServicesTest {
     @Test
     void updateIsDeniedForAnotherUser() {
         var service = new UpdateUserService(userPort, passwordEncoder);
-        var command = new UpdateUserCommand(anotherUser, targetId, "new-name", null, null, null);
+        var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, null, null);
 
         assertThatThrownBy(() -> service.execute(command))
                 .isInstanceOf(UserAccessDeniedException.class);

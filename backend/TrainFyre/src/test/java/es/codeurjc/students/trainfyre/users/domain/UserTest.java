@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import org.junit.jupiter.api.Test;
@@ -16,27 +18,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UserTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("nullCredentials")
     void createUserShouldThrowNullPointerExceptionWhenCredentialsAreNull(
             String scenario,
-            String username,
+            EmailAddress email,
             String password
     ) {
-        assertThrows(NullPointerException.class, () -> User.createUser(username, password));
+        assertThrows(NullPointerException.class, () -> User.createUser(email, password));
     }
 
     private static Stream<Arguments> nullCredentials() {
         return Stream.of(
-                Arguments.of("username null", null, "valid-password"),
-                Arguments.of("password null", "pablo", null),
+                Arguments.of("email null", null, "valid-password"),
+                Arguments.of("password null", PABLO, null),
                 Arguments.of("ambos null", null, null)
         );
     }
 
     @Test
     void shouldAddAlertSubscription() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
         var subscription = anAlertSubscription().build();
 
         user.addAlertSubscription(subscription);
@@ -46,7 +50,7 @@ class UserTest {
 
     @Test
     void shouldRejectNullSubscription() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
 
         assertThrows(
                 NullPointerException.class,
@@ -57,27 +61,27 @@ class UserTest {
     }
 
     @Test
-    void changeUsernameShouldThrowNullPointerExceptionWhenUsernameIsNull() {
-        var user = User.createUser("pablo", "valid-password");
+    void changeEmailShouldThrowNullPointerExceptionWhenEmailIsNull() {
+        var user = User.createUser(PABLO, "valid-password");
 
         assertThrows(
                 NullPointerException.class,
-                () -> user.changeUsername(null)
+                () -> user.changeEmail(null)
         );
     }
 
     @Test
-    void changeUsernameShouldUpdateUsername() {
-        var user = User.createUser("pablo", "valid-password");
+    void changeEmailShouldUpdateEmail() {
+        var user = User.createUser(PABLO, "valid-password");
 
-        user.changeUsername("nuevo-username");
+        user.changeEmail(new EmailAddress("nuevo@trainfyre.test"));
 
-        assertEquals("nuevo-username", user.getUsername());
+        assertEquals(new EmailAddress("nuevo@trainfyre.test"), user.getEmail());
     }
 
     @Test
     void changePasswordShouldThrowNullPointerExceptionWhenPasswordIsNull() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
 
         assertThrows(
                 NullPointerException.class,
@@ -87,7 +91,7 @@ class UserTest {
 
     @Test
     void changePasswordShouldUpdatePassword() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
 
         user.changePassword("new-password");
 
@@ -96,7 +100,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowNullPointerExceptionWhenSubscriptionIsNull() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
 
         assertThrows(
                 NullPointerException.class,
@@ -106,7 +110,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldRemoveSubscription() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
         var subscription = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
@@ -117,7 +121,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionDoesNotExist() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
         var subscription = anAlertSubscription().build();
 
         assertThrows(
@@ -129,7 +133,7 @@ class UserTest {
 
     @Test
     void addAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionAlreadyExists() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.createUser(PABLO, "valid-password");
         var subscription = anAlertSubscription().build();
         var duplicate = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
@@ -148,13 +152,13 @@ class UserTest {
     void reconstituteShouldThrowNullPointerExceptionWhenArgumentIsNull(
             String scenario,
             UUID id,
-            String username,
+            EmailAddress email,
             String password,
             List<AlertSubscription> alertSubscriptions
     ) {
         assertThrows(
                 NullPointerException.class,
-                () -> User.reconstitute(id,0L, username, password, Set.of(Role.USER), alertSubscriptions)
+                () -> User.reconstitute(id,0L, email, password, Set.of(Role.USER), alertSubscriptions)
         );
     }
 
@@ -163,26 +167,26 @@ class UserTest {
         List<AlertSubscription> subscriptions = List.of();
 
         return Stream.of(
-                Arguments.of("id null", null, "pablo", "valid-password", subscriptions),
-                Arguments.of("username null", id, null, "valid-password", subscriptions),
-                Arguments.of("password null", id, "pablo", null, subscriptions),
-                Arguments.of("alertSubscriptions null", id, "pablo", "valid-password", null)
+                Arguments.of("id null", null, PABLO, "valid-password", subscriptions),
+                Arguments.of("email null", id, null, "valid-password", subscriptions),
+                Arguments.of("password null", id, PABLO, null, subscriptions),
+                Arguments.of("alertSubscriptions null", id, PABLO, "valid-password", null)
         );
     }
 
     @Test
     void reconstituteShouldRestoreUserState() {
         var id = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        var username = "pablo";
+        var email = PABLO;
         var password = "valid-password";
         var subscription = anAlertSubscription().build();
         var subscriptions = List.of(subscription);
 
-        var user = User.reconstitute(id,0L, username, password, Set.of(Role.USER), subscriptions);
+        var user = User.reconstitute(id,0L, email, password, Set.of(Role.USER), subscriptions);
 
         assertNotNull(user);
         assertEquals(id, user.getId());
-        assertEquals(username, user.getUsername());
+        assertEquals(email, user.getEmail());
         assertEquals(password, user.getPassword());
         assertEquals(subscriptions, user.getAlertSubscriptions());
     }
@@ -203,7 +207,7 @@ class UserTest {
         var user = User.reconstitute(
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 0L,
-                "pablo",
+                PABLO,
                 "valid-password",
                 Set.of(Role.USER),
                 subscriptions

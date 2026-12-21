@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
@@ -66,10 +67,10 @@ public class UserJPARepository implements UserPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<User> findByUsername(String username) {
-        Objects.requireNonNull(username, "username should not be null");
+    public Optional<User> findByEmail(EmailAddress email) {
+        Objects.requireNonNull(email, "email should not be null");
 
-        return repository.findByUsername(username)
+        return repository.findByEmail(email.value())
                 .map(UserEntity::toDomain);
     }
 }

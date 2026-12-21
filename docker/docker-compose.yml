@@ -47,6 +47,7 @@ services:
       MAIL_SMTP_AUTH: "true"
       MAIL_SMTP_STARTTLS: "true"
       MAIL_FROM: ${MAIL_FROM:-alertas@trainfyre.live}
+      TRAINFYRE_PUBLIC_URL: ${TRAINFYRE_PUBLIC_URL:-https://trainfyre.live}
     volumes:
       - type: bind
         source: ${TRAINFYRE_SECRETS_DIR:-../backend/TrainFyre/secrets}/trainfyre-local.p12

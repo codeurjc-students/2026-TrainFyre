@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.users.application.port.in.GetUserByIdUseCa
 import es.codeurjc.students.trainfyre.users.application.port.in.ResendEmailConfirmationUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
+import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.ConfirmEmailRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.CreateUserRequest;
@@ -77,7 +78,7 @@ public class UserController {
     @PostMapping("/email-confirmation")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Void confirmEmail(@Valid @RequestBody ConfirmEmailRequest request) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return confirmEmailUseCase.execute(request.toCommand());
     }
 
     /** Sends the confirmation link of the address waiting again. */
@@ -85,13 +86,13 @@ public class UserController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Void resendConfirmationEmail(@PathVariable("id") UUID id,
                                         @AuthenticationPrincipal AuthenticatedUser requester) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return resendEmailConfirmationUseCase.execute(new ResendEmailConfirmationCommand(requester, id));
     }
 
     @PostMapping("/me/confirmation-email")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Void resendConfirmationEmail(@AuthenticationPrincipal AuthenticatedUser requester) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return resendEmailConfirmationUseCase.execute(new ResendEmailConfirmationCommand(requester, requester.id()));
     }
 
     @DeleteMapping("/{id}")

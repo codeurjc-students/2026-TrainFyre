@@ -25,6 +25,7 @@ public class UnconfirmedUsersPurgeScheduler {
     @Scheduled(fixedDelayString = "${trainfyre.users.purge-interval:PT1H}",
             initialDelayString = "${trainfyre.users.purge-interval:PT1H}")
     public void purge() {
-        throw new UnsupportedOperationException("not implemented yet");
+        int deleted = purgeUnconfirmedUsersUseCase.execute(clock.instant());
+        if (deleted > 0) log.info("Deleted {} accounts that did not confirm their email in time", deleted);
     }
 }

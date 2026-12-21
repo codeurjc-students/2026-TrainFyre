@@ -18,8 +18,8 @@ public record UserResponse(String email, List<AlertSubscriptionResponse> alertSu
                 details.email().value(),
                 details.alertSubscriptions().stream().map(AlertSubscriptionResponse::from).toList(),
                 details.roles(),
-                false,
-                null
+                details.emailConfirmed(),
+                details.pendingEmail() == null ? null : details.pendingEmail().value()
         );
     }
 }

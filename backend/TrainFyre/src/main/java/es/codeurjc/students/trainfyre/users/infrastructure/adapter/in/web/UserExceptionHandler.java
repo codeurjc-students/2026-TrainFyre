@@ -36,12 +36,12 @@ public class UserExceptionHandler {
     /** Also when two requests race for the same address and the database unique constraint stops the second. */
     @ExceptionHandler({EmailAlreadyRegisteredException.class, DataIntegrityViolationException.class})
     public ProblemDetail handleEmailAlreadyRegistered() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Email already registered");
     }
 
     @ExceptionHandler(InvalidEmailConfirmationException.class)
     public ProblemDetail handleInvalidEmailConfirmation() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The confirmation link is not valid or has expired");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

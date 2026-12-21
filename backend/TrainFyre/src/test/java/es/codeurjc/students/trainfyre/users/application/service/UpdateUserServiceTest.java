@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
-import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
@@ -21,6 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -375,7 +376,8 @@ class UpdateUserServiceTest {
                 PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 Set.of(Role.USER),
-                new ArrayList<>(List.of(subscriptions))
+                new ArrayList<>(List.of(subscriptions)),
+                CONFIRMED
         );
     }
 

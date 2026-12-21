@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
-import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
@@ -16,6 +15,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -47,7 +48,8 @@ class GetUserByIdServiceTest {
                 PABLO,
                 "stored-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
@@ -74,7 +76,8 @@ class GetUserByIdServiceTest {
                 PABLO,
                 "stored-password",
                 Set.of(Role.USER),
-                List.of()
+                List.of(),
+                CONFIRMED
         );
 
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);

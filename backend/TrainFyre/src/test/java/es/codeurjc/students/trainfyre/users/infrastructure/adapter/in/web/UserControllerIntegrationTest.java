@@ -1,6 +1,5 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
-import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
@@ -39,13 +38,14 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.DayOfWeek;
 import java.util.*;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
 
 @WebMvcTest(UserController.class)
 @Import({
@@ -59,7 +59,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         NimbusAccessTokenIssuer.class,
         AuthenticatedUserJwtConverter.class
 })
-
 
 class UserControllerIntegrationTest {
 
@@ -139,7 +138,8 @@ class UserControllerIntegrationTest {
                 PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
@@ -198,7 +198,8 @@ class UserControllerIntegrationTest {
                 ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
-                List.of(first, second)
+                List.of(first, second),
+                CONFIRMED
         );
 
         String email = null;
@@ -463,7 +464,8 @@ class UserControllerIntegrationTest {
                 ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
-                List.of(subscription)
+                List.of(subscription),
+                CONFIRMED
         );
 
         var request = new UpdateUserRequest(
@@ -546,7 +548,6 @@ class UserControllerIntegrationTest {
         verifyNoInteractions(userPort);
     }
 
-
     @ParameterizedTest(name = "[{index}] authenticatedUserId={0}")
     @ValueSource(strings = {
             "123e4567-e89b-12d3-a456-426614174000",
@@ -565,7 +566,8 @@ class UserControllerIntegrationTest {
                 PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
@@ -616,6 +618,5 @@ class UserControllerIntegrationTest {
 
         verifyNoInteractions(userPort);
     }
-
 
 }

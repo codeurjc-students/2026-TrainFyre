@@ -10,8 +10,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
-import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.EMAIL_MAX_LENGTH;
+import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LoginRequestTest {

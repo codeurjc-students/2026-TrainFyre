@@ -1,6 +1,5 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
-import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
@@ -28,6 +27,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")

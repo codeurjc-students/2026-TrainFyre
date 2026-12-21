@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -23,9 +24,10 @@ public class User {
     private String password;
     private final Set<Role> roles;
     private final List<AlertSubscription> alertSubscriptions;
+    private EmailVerification verification;
 
 
-    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         this.id = id;
         this.version = version;
@@ -33,6 +35,7 @@ public class User {
         this.password = password;
         this.roles = Set.copyOf(roles);
         this.alertSubscriptions = new ArrayList<>(alertSubscriptions);
+        this.verification = verification;
 
     }
 
@@ -43,23 +46,34 @@ public class User {
 
         UUID id = UUID.randomUUID();
 
-        return new User(id, null, email, password, Set.of(Role.USER), new ArrayList<>());
+        return new User(id, null, email, password, Set.of(Role.USER), new ArrayList<>(), EmailVerification.confirmedSince(Instant.EPOCH));
 
     }
 
-    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    /**
+     * A new account with the role {@code USER}, registered at {@code now}, waiting for {@code email} to be confirmed
+     * with the token of {@code tokenHash}.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public static User register(EmailAddress email, String password, String tokenHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(email, "email should not be null");
         Objects.requireNonNull(password, "Password should not be null");
         Objects.requireNonNull(roles, "roles should not be null");
         Objects.requireNonNull(alertSubscriptions, "alertSubscriptions should not be null");
+        Objects.requireNonNull(verification, "verification should not be null");
 
         if (roles.isEmpty()) {
             throw new IllegalArgumentException("A user must have at least one role");
         }
 
-        return new User(id, version, email, password, roles, alertSubscriptions);
+        return new User(id, version, email, password, roles, alertSubscriptions, verification);
     }
 
 
@@ -99,5 +113,40 @@ public class User {
         return List.copyOf(alertSubscriptions);
     }
 
+
+
+    /**
+     * Confirms the address waiting with the token of {@code tokenHash}: it becomes the address of the account.
+     *
+     * @throws InvalidEmailConfirmationException if nothing waits, the token is another or it has expired
+     */
+    public void confirmEmail(String tokenHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    /**
+     * Waits for {@code newEmail} to be confirmed with the token of {@code tokenHash}. A confirmed account keeps its
+     * address until then; one that is not confirmed takes the new address at once, still without confirming it.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code newEmail} is already the address of the account
+     */
+    public void requestEmailChange(EmailAddress newEmail, String tokenHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    /**
+     * Replaces the token of the address waiting, to send the link again, and tells where to send it.
+     *
+     * @throws InvalidEmailConfirmationException if nothing waits or it has expired
+     */
+    public EmailAddress renewEmailConfirmation(String tokenHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    /** Only an account whose address has been confirmed receives alerts. */
+    public boolean canReceiveAlerts() {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 
 }

@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -57,7 +58,7 @@ class LoginServiceTest {
     @Test
     void issuesTokenForValidCredentials() {
         UUID id = UUID.randomUUID();
-        User user = User.reconstitute(id, 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of());
+        User user = User.reconstitute(id, 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of(), CONFIRMED);
         AccessToken token = new AccessToken("jwt", Duration.ofMinutes(15));
 
         when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
@@ -69,7 +70,7 @@ class LoginServiceTest {
 
     @Test
     void rejectsWrongPassword() {
-        User user = User.reconstitute(UUID.randomUUID(), 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of());
+        User user = User.reconstitute(UUID.randomUUID(), 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of(), CONFIRMED);
 
         when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "stored-hash")).thenReturn(false);

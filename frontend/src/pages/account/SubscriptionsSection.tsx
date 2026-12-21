@@ -5,8 +5,9 @@ import { HoldButton } from '../../components/HoldButton'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { useLineLabels } from '../../hooks/useMapCatalog'
+import { LOCAL_ZONE } from '../../lib/browser'
 import {
-    clock,
+    clockLabel,
     dayLabels,
     displayDate,
     sameSubscription,
@@ -116,7 +117,10 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                                 )
                             })}
                         </div>
-                        <p>{clock(subscription.startTime)} – {clock(subscription.endTime)}</p>
+                        <p>
+                            {clockLabel(subscription.startTime)} – {clockLabel(subscription.endTime)}
+                            {subscription.zone !== LOCAL_ZONE && ` (hora de ${subscription.zone})`}
+                        </p>
                         <p>{subscription.daysOfTheWeek.map(day => dayLabels[day]).join(', ')}</p>
                         <p className={`${shared.muted} ${shared.small}`}>Expira: {displayDate(subscription.expiration)}</p>
                         <div className={shared.actions}>

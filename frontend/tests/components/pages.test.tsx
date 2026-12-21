@@ -36,8 +36,9 @@ const id = '00000000-0000-4000-8000-000000000001'
 
 const subscription: Subscription = {
     lines: [1, 2],
-    startTime: '2099-11-03T07:00:00+01:00',
-    endTime: '2099-11-03T09:00:00+01:00',
+    startTime: '07:00',
+    endTime: '09:00',
+    zone: 'Europe/Madrid',
     daysOfTheWeek: ['MONDAY'],
     expiration: '2099-12-03T10:00:00Z',
 }
@@ -264,7 +265,7 @@ describe('páginas de cuenta y administración', () => {
     it.each([
         ['una alerta nueva', undefined, '07:00', '09:00', null],
         ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],
-        ['una alerta guardada con segundos', { ...subscription, startTime: '2099-11-03T07:00:30+01:00' }, '07:00:30', '09:00', '1'],
+        ['una alerta guardada con segundos', { ...subscription, startTime: '07:00:30' }, '07:00:30', '09:00', '1'],
     ])('las horas de %s se muestran sin segundos salvo que los tenga', (_case, initial, start, end, step) => {
         loaded(user)
         render(<SubscriptionEditor initial={initial} onSave={async () => {}} />)
@@ -272,6 +273,20 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByLabelText('Desde las')).toHaveValue(start)
         expect(screen.getByLabelText('Desde las').getAttribute('step')).toBe(step)
         expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
+    })
+
+    it('una alerta de otra zona horaria dice de qué zona son sus horas, en la lista y al editarla', () => {
+        const elsewhere: Subscription = { ...subscription, zone: 'Pacific/Chatham' }
+        const owner = { ...user, alertSubscriptions: [elsewhere] }
+
+        loaded(owner)
+        render(<SubscriptionsSection id={id} user={owner} onChanged={() => {}} />)
+        expect(screen.getByText('07:00 – 09:00 (hora de Pacific/Chatham)')).toBeInTheDocument()
+
+        cleanup()
+        render(<SubscriptionEditor initial={elsewhere} onSave={async () => {}} />)
+        expect(screen.getByRole('group', { name: 'Franja horaria' }))
+            .toHaveAccessibleDescription(/zona horaria de esta alerta \(Pacific\/Chatham\)/)
     })
 
     it('desde y hasta forman la franja horaria, con la zona horaria como explicación del grupo', () => {

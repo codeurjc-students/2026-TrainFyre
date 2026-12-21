@@ -35,8 +35,11 @@ export interface Incidence extends IncidenceDetails {
 
 export interface Subscription {
     lines: number[]
+    /** Hora local del día, `07:00` o `07:00:00`, en la zona `zone`. */
     startTime: string
     endTime: string
+    /** Zona horaria de la franja, p. ej. `Europe/Madrid`. */
+    zone: string
     daysOfTheWeek: Day[]
     expiration: string
 }

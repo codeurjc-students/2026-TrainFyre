@@ -6,11 +6,12 @@ import {
     localInput,
     localToIso,
     makeSubscription,
+    sameSubscription,
     stripZone,
     subscriptionKey,
     validateNewCredentials,
 } from '../../src/model'
-import { localOffset, localZone, normalizeClock } from '../../src/model/datetime'
+import { clockLabel, localZone, normalizeClock } from '../../src/model/datetime'
 
 import type { Subscription } from '../../src/model'
 
@@ -65,8 +66,9 @@ describe('subscriptionKey', () => {
     it('no depende del orden de líneas ni de días', () => {
         const base: Subscription = {
             lines: [2, 1],
-            startTime: '2026-11-03T07:00:00+01:00',
-            endTime: '2026-11-03T09:00:00+01:00',
+            startTime: '07:00',
+            endTime: '09:00',
+            zone: 'Europe/Madrid',
             daysOfTheWeek: ['TUESDAY', 'MONDAY'],
             expiration: '2030-12-03T10:00:00Z',
         }
@@ -103,10 +105,12 @@ describe('validateNewCredentials', () => {
             const iso = localToIso('2099-11-03T10:20:30')
 
             expect(localInput(iso)).toBe('2099-11-03T10:20:30')
-            expect(clock(`${iso}[Europe/Madrid]`)).toBe(iso.slice(11, 19))
+            expect(clock('07:05')).toBe('07:05:00')
+            expect(clock('07:05:30')).toBe('07:05:30')
             expect(clock('sin hora')).toBe('00:00:00')
+            expect(clockLabel('07:05:00')).toBe('07:05')
+            expect(clockLabel('07:05:30')).toBe('07:05:30')
             expect(normalizeClock('10:20')).toBe('10:20:00')
-            expect(localOffset(new Date('2026-01-01T00:00:00Z'))).toMatch(/^[+-]\d{2}:\d{2}$/)
             expect(() => localToIso('')).toThrow()
             expect(() => normalizeClock('25:00')).toThrow()
             expect(localInput('no es una fecha')).toBe('')
@@ -125,23 +129,19 @@ describe('validateNewCredentials', () => {
 
             expect(created.lines).toEqual([1, 2])
             expect(created.daysOfTheWeek).toEqual(['MONDAY'])
-            expect(created.startTime).toContain('T07:00:00')
-            // La hora de una alerta nueva lleva la zona horaria de quien la crea.
-            expect(created.startTime).toMatch(/T07:00:00[+-]\d{2}:\d{2}\[.+\]$/)
-            expect(created.startTime.endsWith(`[${localZone()}]`)).toBe(true)
-            expect(created.endTime.endsWith(`[${localZone()}]`)).toBe(true)
+            expect(created.startTime).toBe('07:00:00')
+            expect(created.endTime).toBe('09:00:00')
+            // Una alerta nueva usa la zona horaria de quien la crea.
+            expect(created.zone).toBe(localZone())
 
-            const edited = makeSubscription(data, {
-                ...created,
-                startTime: '2099-11-03T07:00:00+01:00[Europe/Madrid]',
-                endTime: '2099-11-03T09:00:00+01:00[Europe/Madrid]',
-                expiration,
-            })
+            const original = { ...created, startTime: '07:00', endTime: '09:00', zone: 'Pacific/Auckland', expiration }
+            const edited = makeSubscription(data, original)
 
-            expect(edited.startTime).toContain('T07:00:00')
-            // Al editar se conserva la zona con la que se creó.
-            expect(edited.startTime).toBe('2099-11-03T07:00:00+01:00[Europe/Madrid]')
-            expect(edited.expiration).toBe(expiration)
+            // Al editar se conservan la zona y las horas tal como llegaron si no cambian.
+            expect(edited).toEqual(original)
+            expect(sameSubscription(edited, { ...original, startTime: '07:00:00' })).toBe(true)
+            expect(makeSubscription(subscriptionForm({ lines: '1', startTime: '07:30', endTime: '09:00', expiration: '2099-11-03T10:20:30' }), original)
+                .startTime).toBe('07:30:00')
         })
 
         it('rechaza franjas, días y expiraciones no válidas', () => {
@@ -152,7 +152,7 @@ describe('validateNewCredentials', () => {
                 expiration: '2099-11-03T10:20:30',
             }
 
-            expect(() => makeSubscription(subscriptionForm(base))).toThrow(/medianoche/)
+            expect(() => makeSubscription(subscriptionForm(base))).toThrow(/posterior a la de inicio/)
             expect(() => makeSubscription(subscriptionForm({
                 ...base,
                 startTime: '07:00',

@@ -62,6 +62,7 @@ export type { ControlState } from './fieldMessage'
 export {
     ageLabel,
     clock,
+    clockLabel,
     dayPhrase,
     defaultExpiration,
     displayDate,

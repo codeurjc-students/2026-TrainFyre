@@ -52,7 +52,10 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
             <fieldset className={shared.group} aria-describedby={rangeHint}>
                 <legend>Franja horaria</legend>
                 <p id={rangeHint} className={shared.groupHint}>
-                    Horas de tu zona horaria ({LOCAL_ZONE}). La franja no puede cruzar la medianoche.
+                    {initial && initial.zone !== LOCAL_ZONE
+                        ? `Horas de la zona horaria de esta alerta (${initial.zone}).`
+                        : `Horas de tu zona horaria (${LOCAL_ZONE}).`}
+                    {' '}La franja no puede cruzar la medianoche.
                 </p>
                 <div className={shared.pair}>
                     <Field label="Desde las">

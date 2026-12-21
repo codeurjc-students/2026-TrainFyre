@@ -78,18 +78,27 @@ public class UserJPARepository implements UserPort {
     @Override
     @Transactional(readOnly = true)
     public boolean existsByEmail(EmailAddress email) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(email, "email should not be null");
+
+        return repository.existsByEmail(email.value());
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findByPendingTokenHash(String tokenHash) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+
+        return repository.findByPendingTokenHash(tokenHash).map(UserEntity::toDomain);
     }
 
     @Override
     @Transactional
     public int deleteUnconfirmedRegisteredUpTo(Instant instant) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(instant, "instant should not be null");
+
+        // Entity by entity, not a bulk delete, so their roles and alerts are deleted too.
+        var expired = repository.findByEmailConfirmedFalseAndRegisteredAtLessThanEqual(instant);
+        repository.deleteAll(expired);
+        return expired.size();
     }
 }

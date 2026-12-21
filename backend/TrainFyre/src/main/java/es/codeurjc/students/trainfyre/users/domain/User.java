@@ -57,7 +57,13 @@ public class User {
      * @throws NullPointerException if any argument is {@code null}
      */
     public static User register(EmailAddress email, String password, String tokenHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(email, "email should not be null");
+        Objects.requireNonNull(password, "password should not be null");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+        Objects.requireNonNull(now, "now should not be null");
+
+        return new User(UUID.randomUUID(), null, email, password, Set.of(Role.USER), new ArrayList<>(),
+                EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
     public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
@@ -121,7 +127,9 @@ public class User {
      * @throws InvalidEmailConfirmationException if nothing waits, the token is another or it has expired
      */
     public void confirmEmail(String tokenHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        EmailVerification confirmed = verification.confirm(tokenHash, now);
+        email = verification.pending().email();
+        verification = confirmed;
     }
 
     /**
@@ -132,7 +140,12 @@ public class User {
      * @throws IllegalArgumentException if {@code newEmail} is already the address of the account
      */
     public void requestEmailChange(EmailAddress newEmail, String tokenHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(newEmail, "newEmail should not be null");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+        if (newEmail.equals(email)) throw new IllegalArgumentException("the account already has that address");
+
+        verification = verification.requestChange(newEmail, tokenHash, now);
+        if (!verification.confirmed()) email = newEmail;
     }
 
     /**
@@ -141,12 +154,13 @@ public class User {
      * @throws InvalidEmailConfirmationException if nothing waits or it has expired
      */
     public EmailAddress renewEmailConfirmation(String tokenHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        verification = verification.renew(tokenHash, now);
+        return verification.pending().email();
     }
 
     /** Only an account whose address has been confirmed receives alerts. */
     public boolean canReceiveAlerts() {
-        throw new UnsupportedOperationException("not implemented yet");
+        return verification.confirmed();
     }
 
 }

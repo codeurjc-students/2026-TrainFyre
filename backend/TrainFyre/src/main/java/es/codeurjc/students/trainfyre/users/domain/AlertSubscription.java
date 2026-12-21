@@ -4,8 +4,10 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
@@ -33,6 +35,15 @@ public record AlertSubscription(Set<Long> lines, LocalTime startTime, LocalTime 
         Objects.requireNonNull(daysOfTheWeek, "daysOfTheWeek should not be null");
         Objects.requireNonNull(expiration, "expiration should not be null");
 
+        if (lines.isEmpty()) throw new IllegalArgumentException("lines should not be empty");
+        if (daysOfTheWeek.isEmpty()) throw new IllegalArgumentException("daysOfTheWeek should not be empty");
+        if (!startTime.isBefore(endTime)) {
+            throw new IllegalArgumentException("the window should end after it starts, on the same day");
+        }
+        if (zone instanceof ZoneOffset) {
+            throw new IllegalArgumentException("zone should be a region, such as Europe/Madrid, not an offset");
+        }
+
         lines = Set.copyOf(lines);
         daysOfTheWeek = daysOfTheWeek.clone();
     }
@@ -51,6 +62,31 @@ public record AlertSubscription(Set<Long> lines, LocalTime startTime, LocalTime 
      * @throws IllegalArgumentException if {@code end} is before {@code start}
      */
     public boolean isAffectedBy(Set<Long> lineIds, Instant start, Instant end, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(lineIds, "lineIds should not be null");
+        Objects.requireNonNull(start, "start should not be null");
+        Objects.requireNonNull(end, "end should not be null");
+        Objects.requireNonNull(now, "now should not be null");
+        if (end.isBefore(start)) throw new IllegalArgumentException("end should not be before start");
+
+        if (lineIds.stream().noneMatch(lines::contains)) return false;
+
+        // Only the part of the incidence that has not finished yet and is not after the expiration matters.
+        Instant from = start.isAfter(now) ? start : now;
+        Instant to = end.isBefore(expiration) ? end : expiration;
+        return !from.isAfter(to) && overlapsAWindow(from, to);
+    }
+
+    private boolean overlapsAWindow(Instant from, Instant to) {
+        LocalDate lastDay = to.atZone(zone).toLocalDate();
+        for (LocalDate day = from.atZone(zone).toLocalDate(); !day.isAfter(lastDay); day = day.plusDays(1)) {
+            if (daysOfTheWeek.contains(day.getDayOfWeek()) && windowOverlaps(day, from, to)) return true;
+        }
+        return false;
+    }
+
+    private boolean windowOverlaps(LocalDate day, Instant from, Instant to) {
+        Instant windowStart = day.atTime(startTime).atZone(zone).toInstant();
+        Instant windowEnd = day.atTime(endTime).atZone(zone).toInstant();
+        return !windowStart.isAfter(to) && !windowEnd.isBefore(from);
     }
 }

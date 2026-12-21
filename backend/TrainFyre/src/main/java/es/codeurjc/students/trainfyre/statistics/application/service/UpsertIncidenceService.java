@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.application.service;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 public class UpsertIncidenceService implements UpsertIncidenceUseCase {
 
     private final IncidencePort incidencePort;
+    private final IncidenceChangePublisherPort changePublisher;
 
     @CommandHandler
     @Override

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
@@ -42,6 +44,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -59,11 +62,13 @@ class UpsertIncidenceServiceTest {
 
     @Mock
     private IncidencePort incidencePort;
+    @Mock
+    private IncidenceChangePublisherPort changePublisher;
     private UpsertIncidenceUseCase upsertIncidenceUseCase;
 
     @BeforeEach
     void setUp() {
-        upsertIncidenceUseCase = new UpsertIncidenceService(incidencePort);
+        upsertIncidenceUseCase = new UpsertIncidenceService(incidencePort, changePublisher);
     }
 
     private static UpsertIncidenceCommand commandWithTheDefaultData() {
@@ -274,4 +279,47 @@ class UpsertIncidenceServiceTest {
 
         verify(incidencePort, times(2)).save(any(Incidence.class));
     }
+
+    @Test
+    void shouldPublishTheCreatedIncidenceWithTheFirstVersion() {
+        whenTheStoreHas(null);
+
+        upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort).save(captor.capture());
+        verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
+    }
+
+    @Test
+    void shouldPublishTheUpdatedIncidenceWithItsNextVersion() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(4L).build();
+        whenTheStoreHas(stored);
+
+        upsertIncidenceUseCase.execute(new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION));
+
+        verify(changePublisher).publish(IncidenceChanged.of(stored, 5L));
+    }
+
+    @Test
+    void shouldNotPublishAnythingWhenTheReportChangesNothing() {
+        whenTheStoreHas(storedWithTheDefaultData());
+
+        upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        verifyNoInteractions(changePublisher);
+    }
+
+    @Test
+    void shouldNotPublishAnythingWhenSavingFails() {
+        whenTheStoreHas(null);
+        RuntimeException failure = new RuntimeException("database down");
+        doThrow(failure).when(incidencePort).save(any(Incidence.class));
+        UpsertIncidenceCommand command = commandWithTheDefaultData();
+
+        assertThatThrownBy(() -> upsertIncidenceUseCase.execute(command)).isSameAs(failure);
+
+        verifyNoInteractions(changePublisher);
+    }
+
 }

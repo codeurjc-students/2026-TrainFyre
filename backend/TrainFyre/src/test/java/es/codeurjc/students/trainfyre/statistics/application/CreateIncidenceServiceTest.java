@@ -1,5 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import org.mockito.InOrder;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.CreateIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
@@ -16,15 +19,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
-
 
 @ExtendWith(MockitoExtension.class)
 class CreateIncidenceServiceTest {
 
-
     @Mock
     private IncidencePort incidencePort;
+    @Mock
+    private IncidenceChangePublisherPort changePublisher;
     private CreateIncidenceUseCase createIncidenceUseCase;
 
     private final AffectedNetwork affectedNetwork = IncidenceTestBuilder.generateDefaultAffectedNetwork();
@@ -35,9 +39,8 @@ class CreateIncidenceServiceTest {
 
     @BeforeEach
     void setUp(){
-        createIncidenceUseCase = new CreateIncidenceService(incidencePort);
+        createIncidenceUseCase = new CreateIncidenceService(incidencePort, changePublisher);
     }
-
 
     @Test
     void shouldCreateAndSaveAnIncidence() {
@@ -70,6 +73,16 @@ class CreateIncidenceServiceTest {
 
         assertThat(captor.getValue().getExternalId()).isEqualTo("ext-9");
 
+    }
+
+    @Test
+    void shouldTellTheOtherModulesAboutTheNewIncidenceOnceSaved() {
+        createIncidenceUseCase.execute(createIncidenceCommand);
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        InOrder order = inOrder(incidencePort, changePublisher);
+        order.verify(incidencePort).save(captor.capture());
+        order.verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
     }
 
 }

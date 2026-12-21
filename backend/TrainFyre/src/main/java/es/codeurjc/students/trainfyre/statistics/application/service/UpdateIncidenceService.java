@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.application.service;
 
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import lombok.AllArgsConstructor;
@@ -15,6 +16,7 @@ import static java.util.Objects.requireNonNullElse;
 public class UpdateIncidenceService implements UpdateIncidenceUseCase {
 
     private final IncidencePort incidencePort;
+    private final IncidenceChangePublisherPort changePublisher;
 
     @CommandHandler
     @Override

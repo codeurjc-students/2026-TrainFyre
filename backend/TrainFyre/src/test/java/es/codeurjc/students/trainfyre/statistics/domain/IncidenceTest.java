@@ -323,4 +323,15 @@ class IncidenceTest {
 
         assertThat(incidence.getIncidenceDetails()).isEqualTo(before);
     }
+
+    @Test
+    void shouldExpectTheFirstVersionOnceANewIncidenceIsSaved() {
+        assertEquals(0L, anIncidence().build().versionOnceSaved());
+    }
+
+    @Test
+    void shouldExpectTheNextVersionOnceAChangeOfAStoredIncidenceIsSaved() {
+        assertEquals(5L, anIncidence().withVersion(4L).build().versionOnceSaved());
+    }
+
 }

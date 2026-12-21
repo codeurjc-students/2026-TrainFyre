@@ -14,20 +14,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class UserResponseTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final AlertSubscription SUBSCRIPTION = anAlertSubscription().build();
 
     @Test
-    void shouldExposeTheEmailTheRolesAndTheSubscriptionsWithPlainValues() {
-        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(SUBSCRIPTION), Set.of(Role.USER), true, null));
+    void shouldExposeTheEmailItsConfirmationTheRolesAndTheSubscriptionsWithPlainValues() {
+        UserResponse response = UserResponse.from(new UserDetails(PABLO, List.of(SUBSCRIPTION), Set.of(Role.USER),
+                true, new EmailAddress("new@trainfyre.test")));
 
         assertThat(response).isEqualTo(new UserResponse("pablo@trainfyre.test",
-                List.of(AlertSubscriptionResponse.from(SUBSCRIPTION)), Set.of(Role.USER)));
+                List.of(AlertSubscriptionResponse.from(SUBSCRIPTION)), Set.of(Role.USER), true, "new@trainfyre.test"));
     }
 
     @Test
-    void shouldExposeNoSubscriptionsWhenTheUserHasNone() {
-        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(), Set.of(Role.USER), true, null));
+    void shouldExposeNoPendingEmailWhenNoneWaits() {
+        UserResponse response = UserResponse.from(new UserDetails(PABLO, List.of(), Set.of(Role.USER), false, null));
 
+        assertThat(response.emailConfirmed()).isFalse();
+        assertThat(response.pendingEmail()).isNull();
         assertThat(response.alertSubscriptions()).isEmpty();
     }
 }

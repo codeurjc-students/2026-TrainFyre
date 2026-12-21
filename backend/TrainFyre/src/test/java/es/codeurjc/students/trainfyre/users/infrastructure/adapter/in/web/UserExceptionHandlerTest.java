@@ -46,4 +46,21 @@ class UserExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(problem.getDetail()).isEqualTo("the window should end after it starts, on the same day");
     }
+
+    @Test
+    void shouldAnswerConflictWhenTheEmailBelongsToAnotherAccount() {
+        ProblemDetail problem = handler.handleEmailAlreadyRegistered();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getDetail()).isEqualTo("Email already registered");
+    }
+
+    @Test
+    void shouldAnswerBadRequestWithoutTellingWhyWhenAConfirmationLinkIsNotValid() {
+        ProblemDetail problem = handler.handleInvalidEmailConfirmation();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("The confirmation link is not valid or has expired");
+    }
+
 }

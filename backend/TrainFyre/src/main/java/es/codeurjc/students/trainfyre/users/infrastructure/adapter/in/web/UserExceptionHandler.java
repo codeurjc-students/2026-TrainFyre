@@ -1,8 +1,11 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
+import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,6 +31,17 @@ public class UserExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     public ProblemDetail handleNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Resource not found");
+    }
+
+    /** Also when two requests race for the same address and the database unique constraint stops the second. */
+    @ExceptionHandler({EmailAlreadyRegisteredException.class, DataIntegrityViolationException.class})
+    public ProblemDetail handleEmailAlreadyRegistered() {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @ExceptionHandler(InvalidEmailConfirmationException.class)
+    public ProblemDetail handleInvalidEmailConfirmation() {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -15,7 +15,11 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.respon
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.application.service.ConfirmEmailService;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
+import es.codeurjc.students.trainfyre.users.application.service.ResendEmailConfirmationService;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
 import es.codeurjc.students.trainfyre.users.application.service.UpdateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.DeleteUserService;
@@ -39,11 +43,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.util.*;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -53,6 +59,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(UserController.class)
 @Import({
         CreateUserService.class,
+        ConfirmEmailService.class,
+        ResendEmailConfirmationService.class,
         GetUserByIdService.class,
         UpdateUserService.class,
         DeleteUserService.class,
@@ -631,6 +639,87 @@ class UserControllerIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(userPort);
+    }
+
+
+    @Test
+    void confirmEmailWithoutSessionLetsTheAccountReceiveAlerts() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("link-token"),
+                Instant.now().minusSeconds(60));
+        when(userPort.findByPendingTokenHash(EmailConfirmation.hashOf("link-token"))).thenReturn(Optional.of(user));
+
+        mockMvc.perform(post("/api/v2/users/email-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "link-token"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(userPort).save(user);
+        assertThat(user.canReceiveAlerts()).isTrue();
+    }
+
+    @Test
+    void confirmEmailWithAnUnknownTokenIsABadRequest() throws Exception {
+        when(userPort.findByPendingTokenHash(any())).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/v2/users/email-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "unknown-token"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The confirmation link is not valid or has expired"));
+    }
+
+    @Test
+    void createWithAnEmailAnotherAccountHasIsAConflict() throws Exception {
+        when(userPort.existsByEmail(PABLO)).thenReturn(true);
+
+        mockMvc.perform(post("/api/v2/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "pablo@trainfyre.test",
+                                  "password": "test-password-123"
+                                }
+                                """))
+                .andExpect(status().isConflict());
+
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void resendConfirmationEmailForMeSendsANewLink() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("old-token"),
+                Instant.now().minusSeconds(60));
+        when(userPort.findById(user.getId(), User.class)).thenReturn(user);
+
+        mockMvc.perform(post("/api/v2/users/me/confirmation-email")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))
+                .andExpect(status().isAccepted());
+
+        verify(mailPort).sendEmailConfirmation(PABLO, "confirmation-token", ConfirmationPurpose.NEW_ACCOUNT);
+    }
+
+    @Test
+    void resendConfirmationEmailOfAnotherUserIsForbidden() throws Exception {
+        mockMvc.perform(post("/api/v2/users/{id}/confirmation-email", UUID.randomUUID())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void getShowsWhetherTheEmailIsConfirmed() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("token"), Instant.now());
+        when(userPort.findById(user.getId(), User.class)).thenReturn(user);
+
+        mockMvc.perform(get("/api/v2/users/me").header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailConfirmed").value(false))
+                .andExpect(jsonPath("$.pendingEmail").isEmpty());
     }
 
 }

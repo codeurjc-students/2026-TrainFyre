@@ -20,7 +20,7 @@ public record EmailAddress(String value) {
 
     private static final int MAX_LENGTH = 254;
     private static final Pattern FORMAT =
-            Pattern.compile("^[a-z0-9_%+-]++(?:\.[a-z0-9_%+-]++)*+@(?:[a-z0-9-]++\.)++[a-z]{2,}+$");
+            Pattern.compile("^[a-z0-9_%+-]++(?:\\.[a-z0-9_%+-]++)*+@(?:[a-z0-9-]++\\.)++[a-z]{2,}+$");
 
     public EmailAddress {
         Objects.requireNonNull(value, "email address should not be null");

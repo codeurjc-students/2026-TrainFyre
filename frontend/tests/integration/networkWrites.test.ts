@@ -17,7 +17,7 @@ beforeEach(() => {
         id: '00000000-0000-4000-8000-000000000001',
         token: 'token',
         deadline: Date.now() + 60_000,
-        user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
+        user: { email: 'admin@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] },
     })
 })
 

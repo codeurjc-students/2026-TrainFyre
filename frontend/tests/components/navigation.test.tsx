@@ -27,7 +27,7 @@ vi.mock('../../src/api', async importOriginal => ({
 }))
 
 const id = '00000000-0000-4000-8000-000000000001'
-const user: UserDetails = { username: 'pablo', roles: ['ADMIN'], alertSubscriptions: [] }
+const user: UserDetails = { email: 'pablo@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] }
 const incidence: Incidence = {
     id,
     affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101'] },
@@ -75,7 +75,7 @@ describe('navegación tras las acciones', () => {
 
         cleanup()
         render(<><AdminUsers /><Where /></>, { route: '/admin/usuarios' })
-        await events.type(screen.getAllByRole('textbox')[1], 'nuevo')
+        await events.type(screen.getAllByRole('textbox')[1], 'nuevo@trainfyre.test')
         await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await events.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
         await events.click(screen.getByRole('button', { name: 'Crear usuario' }))
@@ -161,7 +161,7 @@ describe('navegación tras las acciones', () => {
         vi.mocked(login).mockResolvedValue(undefined)
 
         render(<><Access /><Where /></>, { route: '/acceso' })
-        await events.type(screen.getByLabelText('Usuario'), 'pablo')
+        await events.type(screen.getByLabelText('Correo electrónico'), 'pablo@trainfyre.test')
         await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await events.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
 

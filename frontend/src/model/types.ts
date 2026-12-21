@@ -45,14 +45,14 @@ export interface Subscription {
 }
 
 export interface UserDetails {
-    username: string
+    email: string
     alertSubscriptions: Subscription[]
     // Compatibilidad temporal con el backend actual.
     roles?: Role[]
 }
 
 export interface UpdateUser {
-    username?: string
+    email?: string
     password?: string
     alertSubscriptionListToAdd?: Subscription[]
     alertSubscriptionListToDelete?: Subscription[]

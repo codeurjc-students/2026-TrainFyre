@@ -34,7 +34,7 @@ beforeEach(() => {
         id: USER_ID,
         token: 'token',
         deadline: Date.now() + 60_000,
-        user: { username: 'pablo', alertSubscriptions: [] },
+        user: { email: 'pablo@trainfyre.test', alertSubscriptions: [] },
     })
 })
 
@@ -182,12 +182,12 @@ describe('Subida y borrado de avatares', () => {
     it('mantiene intacto el envío JSON de las demás peticiones', async () => {
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
 
-        await api.updateUser(USER_ID, { username: 'nuevo' })
+        await api.updateUser(USER_ID, { email: 'nuevo@trainfyre.test' })
 
         const [, options] = lastCall(fetchMock)
 
         expect(options.headers['Content-Type']).toBe('application/json')
         expect(options.headers.Accept).toBe('application/json')
-        expect(options.body).toBe(JSON.stringify({ username: 'nuevo' }))
+        expect(options.body).toBe(JSON.stringify({ email: 'nuevo@trainfyre.test' }))
     })
 })

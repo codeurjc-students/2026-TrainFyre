@@ -77,7 +77,7 @@ describe('cuenta mientras carga', () => {
             id,
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'pablo', roles: ['USER'], alertSubscriptions: [] },
+            user: { email: 'pablo@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
         })
         resource.mockReturnValue({ data: undefined, error: '', loading: true, reload: vi.fn() })
 

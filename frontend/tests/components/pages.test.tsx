@@ -44,7 +44,7 @@ const subscription: Subscription = {
 }
 
 const user: UserDetails = {
-    username: 'pablo',
+    email: 'pablo@trainfyre.test',
     roles: ['ADMIN'],
     alertSubscriptions: [subscription],
 }
@@ -112,7 +112,7 @@ describe('páginas de cuenta y administración', () => {
             </>,
         )
 
-        expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo')
+        expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo@trainfyre.test')
         expect(screen.getByRole('button', { name: 'Guardar alerta' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
         expect(screen.getByText('Línea 1')).toBeInTheDocument()
@@ -127,12 +127,12 @@ describe('páginas de cuenta y administración', () => {
         render(<AdminUsers />)
 
         const fields = screen.getAllByRole('textbox')
-        await user.type(fields[1], 'nuevo')
+        await user.type(fields[1], 'nuevo@trainfyre.test')
         await user.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await user.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
         await user.click(screen.getByRole('button', { name: 'Crear usuario' }))
 
-        await waitFor(() => expect(register).toHaveBeenCalledWith('nuevo', 'contraseña-segura'))
+        await waitFor(() => expect(register).toHaveBeenCalledWith('nuevo@trainfyre.test', 'contraseña-segura'))
     })
 
     it('actualiza la cuenta, muestra el perfil y ejecuta eliminación', async () => {
@@ -155,9 +155,9 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.queryByText(/Identificador:/)).not.toBeInTheDocument()
         expect(screen.queryByText(/backend|API|UUID/)).not.toBeInTheDocument()
         expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
-        const username = screen.getAllByRole('textbox')[0]
-        await userEventApi.clear(username)
-        await userEventApi.type(username, 'pablo-nuevo')
+        const email = screen.getByRole('textbox', { name: 'Correo electrónico' })
+        await userEventApi.clear(email)
+        await userEventApi.type(email, 'nuevo@trainfyre.test')
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
@@ -208,7 +208,7 @@ describe('páginas de cuenta y administración', () => {
         ['propia indicada por UUID', id, true],
     ])('el cargador de una cuenta %s %s la sesión', async (_name, userId, updatesSession) => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
-        const renamed = { ...user, username: 'renombrado' }
+        const renamed = { ...user, email: 'renombrado@trainfyre.test' }
         vi.spyOn(api, 'user').mockResolvedValue(renamed)
         loaded(renamed)
 
@@ -216,12 +216,12 @@ describe('páginas de cuenta y administración', () => {
 
         const load = resource.mock.calls[0][1]
         await expect(load(new AbortController().signal)).resolves.toBe(renamed)
-        expect(getAuthState().session?.user.username).toBe(updatesSession ? 'renombrado' : 'pablo')
+        expect(getAuthState().session?.user.email).toBe(updatesSession ? 'renombrado@trainfyre.test' : 'pablo@trainfyre.test')
     })
 
     it('no actualiza la sesión si la carga se canceló', async () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
-        vi.spyOn(api, 'user').mockResolvedValue({ ...user, username: 'renombrado' })
+        vi.spyOn(api, 'user').mockResolvedValue({ ...user, email: 'renombrado@trainfyre.test' })
         loaded(user)
 
         render(<UserPage />)
@@ -230,11 +230,11 @@ describe('páginas de cuenta y administración', () => {
         const pending = resource.mock.calls[0][1](controller.signal)
         controller.abort()
         await pending
-        expect(getAuthState().session?.user.username).toBe('pablo')
+        expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
     it('muestra perfiles ajenos sin roles proporcionados', () => {
-        const other = { ...user, username: 'otro', roles: undefined }
+        const other = { ...user, email: 'otro@trainfyre.test', roles: undefined }
         publishSession({
             id,
             token: 'token',
@@ -245,7 +245,7 @@ describe('páginas de cuenta y administración', () => {
 
         render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
 
-        expect(screen.getByRole('heading', { name: 'Cuenta de otro' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Cuenta de otro@trainfyre.test' })).toBeInTheDocument()
         expect(screen.getByText('Tipo de cuenta: Sin datos')).toBeInTheDocument()
         expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
@@ -499,7 +499,7 @@ describe('acceso y componentes de filtros', () => {
         vi.stubGlobal('fetch', fetchMock)
 
         render(<Access register />)
-        await userEventApi.type(screen.getByRole('textbox', { name: /Usuario/ }), 'nuevo')
+        await userEventApi.type(screen.getByRole('textbox', { name: /Correo electrónico/ }), 'nuevo@trainfyre.test')
         await userEventApi.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await userEventApi.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
         await userEventApi.click(screen.getByRole('button', { name: 'Crear cuenta y entrar' }))
@@ -514,7 +514,7 @@ describe('acceso y componentes de filtros', () => {
             id,
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'user', roles: ['USER'], alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
         })
 
         render(<Access />)

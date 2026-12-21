@@ -23,7 +23,7 @@ import { emptyFilters } from '../../src/model'
 import { render } from './render'
 
 const user = {
-    username: 'admin',
+    email: 'admin@trainfyre.test',
     roles: ['ADMIN' as const],
     alertSubscriptions: [],
 }
@@ -113,7 +113,7 @@ describe('componentes de presentación y rutas públicas', () => {
             id: '00000000-0000-4000-8000-000000000001',
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'user', roles: ['USER'], alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
         })
         notify('Aviso de prueba')
 
@@ -130,7 +130,7 @@ describe('componentes de presentación y rutas públicas', () => {
             id: '00000000-0000-4000-8000-000000000001',
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'user', roles: ['USER'], alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
         })
 
         expect(sessionStorage.getItem('trainfyre.session')).toContain('"token":"token"')
@@ -207,7 +207,7 @@ describe('componentes de presentación y rutas públicas', () => {
             </>,
         )
 
-        expect(getAuthState().session?.user.username).toBe('admin')
+        expect(getAuthState().session?.user.email).toBe('admin@trainfyre.test')
         expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Administración' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Mantenimiento' })).toBeInTheDocument()

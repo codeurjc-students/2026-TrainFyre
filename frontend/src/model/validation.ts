@@ -1,5 +1,7 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const USERNAME_PATTERN = /^[\w.-]{3,32}$/
+// La misma forma que acepta el backend: palabras separadas por puntos, una @ y un dominio con extensión.
+const EMAIL_PATTERN = /^[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@(?:[a-z0-9-]+\.)+[a-z]{2,}$/
+const EMAIL_MAX_LENGTH = 254
 const INTEGER_PATTERN = /^-?\d+$/
 
 export const PASSWORD_MISMATCH = 'Las contraseñas no coinciden.'
@@ -50,14 +52,15 @@ export function parseExternalIds(value: string): string[] {
     return [...new Set(ids)]
 }
 
-export function validateUsername(value: string): string {
-    if (!USERNAME_PATTERN.test(value)) {
-        throw new Error(
-            'El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.',
-        )
+/** El correo como lo guarda el backend: sin espacios alrededor y en minúsculas. */
+export function validateEmail(value: string): string {
+    const email = value.trim().toLowerCase()
+
+    if (email.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(email)) {
+        throw new Error('Escribe un correo electrónico válido, por ejemplo nombre@dominio.es.')
     }
 
-    return value
+    return email
 }
 
 export function validatePassword(value: string): string {
@@ -70,13 +73,13 @@ export function validatePassword(value: string): string {
     return value
 }
 
-export function validateNewCredentials(data: FormData): { username: string; password: string } {
-    const username = validateUsername(text(data, 'username'))
+export function validateNewCredentials(data: FormData): { email: string; password: string } {
+    const email = validateEmail(text(data, 'email'))
     const password = validatePassword(text(data, 'password'))
 
     if (password !== text(data, 'confirmation')) {
         throw new Error(PASSWORD_MISMATCH)
     }
 
-    return { username, password }
+    return { email, password }
 }

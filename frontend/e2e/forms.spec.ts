@@ -6,8 +6,8 @@ test('el formulario de registro dice en línea qué falta, en español y sin bur
     await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
     await expect(page.getByRole('alert').first()).toHaveText('Rellena este campo.')
-    await expect(page.getByLabel('Usuario')).toBeFocused()
-    await expect(page.getByLabel('Usuario')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Correo electrónico')).toBeFocused()
+    await expect(page.getByLabel('Correo electrónico')).toHaveAttribute('aria-invalid', 'true')
 })
 
 test('avisa de cuántos caracteres faltan al salir de una contraseña corta y deja verla', async ({ page }) => {

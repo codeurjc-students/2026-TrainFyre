@@ -41,7 +41,7 @@ async function authenticate(
         )
         .mockResolvedValueOnce(
             new Response(JSON.stringify({
-                username: 'pablo',
+                email: 'pablo@trainfyre.test',
                 roles: ['USER'],
                 alertSubscriptions: [],
             })),

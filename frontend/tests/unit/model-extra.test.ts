@@ -81,11 +81,11 @@ describe('subscriptionKey', () => {
 
 describe('validateNewCredentials', () => {
     const secret = 'x'.repeat(16)
-    const valid = { username: 'usuario.1', password: secret, confirmation: secret }
+    const valid = { email: 'Usuario.1@TrainFyre.test', password: secret, confirmation: secret }
 
     it('devuelve las credenciales válidas', () => {
         expect(validateNewCredentials(form(valid))).toEqual({
-            username: 'usuario.1',
+            email: 'usuario.1@trainfyre.test',
             password: secret,
         })
     })
@@ -174,7 +174,7 @@ describe('validateNewCredentials', () => {
     })
 
     it('rechaza usuarios y contraseñas inválidos', () => {
-        expect(() => validateNewCredentials(form({ ...valid, username: 'a b' }))).toThrow()
+        expect(() => validateNewCredentials(form({ ...valid, email: 'a b@trainfyre.test' }))).toThrow()
         expect(() => validateNewCredentials(form({ ...valid, password: 'corta', confirmation: 'corta' }))).toThrow()
     })
 })

@@ -54,7 +54,7 @@ export {
     text,
     validateNewCredentials,
     validatePassword,
-    validateUsername,
+    validateEmail,
 } from './validation'
 export { fieldMessage } from './fieldMessage'
 export { pageTitle } from './pageTitle'

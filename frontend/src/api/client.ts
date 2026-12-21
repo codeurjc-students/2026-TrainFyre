@@ -25,11 +25,11 @@ const MAPS_PATH = '/maps'
 const HTTP_NOT_FOUND = 404
 
 export const api = {
-    async register(username: string, password: string) {
+    async register(email: string, password: string) {
         const created = await request<Created>(USERS_PATH, {
             method: 'POST',
             public: true,
-            body: { username, password },
+            body: { email, password },
         })
 
         return created.id

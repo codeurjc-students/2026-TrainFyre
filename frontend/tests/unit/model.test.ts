@@ -12,7 +12,7 @@ import {
     sameSubscription,
     subscriptionPatch,
     validatePassword,
-    validateUsername,
+    validateEmail,
 } from '../../src/model'
 
 import type {
@@ -53,12 +53,13 @@ describe('Identificadores y credenciales', () => {
         expect(() => parseExternalIds(' , ')).toThrow(/al menos una línea/)
     })
 
-    it('aplica las restricciones del usuario', () => {
-        expect(validateUsername('pablo.sainz')).toBe('pablo.sainz')
+    it('acepta un correo como lo guarda el backend y rechaza los que no lo son', () => {
+        expect(validateEmail('  Pablo.Sainz@TrainFyre.test ')).toBe('pablo.sainz@trainfyre.test')
 
-        expect(() => validateUsername('ab')).toThrow()
-        expect(() => validateUsername('usuario con espacios')).toThrow()
-        expect(() => validateUsername('x'.repeat(33))).toThrow()
+        expect(() => validateEmail('pablo')).toThrow(/correo electrónico válido/)
+        expect(() => validateEmail('pablo@trainfyre')).toThrow()
+        expect(() => validateEmail('con espacios@trainfyre.test')).toThrow()
+        expect(() => validateEmail(`${'x'.repeat(250)}@a.es`)).toThrow()
     })
 
     it('aplica las restricciones de contraseña', () => {

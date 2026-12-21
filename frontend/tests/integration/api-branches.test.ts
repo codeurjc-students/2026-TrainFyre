@@ -52,7 +52,7 @@ describe('validación de identidad y perfiles', () => {
     it('rechaza perfiles y JWT que no cumplen el contrato', () => {
         expect(() => validateUser(null as never)).toThrow(/perfil no válido/)
         expect(() => validateUser({
-            username: 'user',
+            email: 'user@trainfyre.test',
             alertSubscriptions: [],
             roles: 'ADMIN' as never,
         })).toThrow(/roles/)
@@ -147,7 +147,7 @@ describe('paginación e incidencias', () => {
             id: ID,
             token: jwt(),
             deadline: Date.now() + 60_000,
-            user: { username: 'user', alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', alertSubscriptions: [] },
         })
 
         await expect(loadIncidence(ID, true, new AbortController().signal))
@@ -169,7 +169,7 @@ describe('paginación e incidencias', () => {
             id: ID,
             token: jwt(),
             deadline: Date.now() + 60_000,
-            user: { username: 'user', alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', alertSubscriptions: [] },
         })
 
         await expect(loadIncidence(ID, true, new AbortController().signal))
@@ -203,11 +203,11 @@ describe('operaciones de API', () => {
             id: ID,
             token: jwt(),
             deadline: Date.now() + 60_000,
-            user: { username: 'user', alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', alertSubscriptions: [] },
         })
 
         await expect(api.register('new-user', 'password')).resolves.toBe(OTHER_ID)
-        await api.updateUser(ID, { username: 'changed' })
+        await api.updateUser(ID, { email: 'changed@trainfyre.test' })
         await api.deleteUser(ID)
         await expect(api.createIncidence(incidence)).resolves.toBe(ID)
         await api.updateIncidence(ID, incidence)
@@ -251,7 +251,7 @@ describe('HTTP y sesión', () => {
     it('notifica cambios, actualiza usuarios y caduca sesiones', () => {
         const listener = vi.fn()
         const unsubscribe = subscribeAuth(listener)
-        const user = { username: 'user', alertSubscriptions: [] }
+        const user = { email: 'user@trainfyre.test', alertSubscriptions: [] }
 
         notify('aviso')
         expect(getAuthState().notice).toBe('aviso')
@@ -267,7 +267,7 @@ describe('HTTP y sesión', () => {
     it('invalida intentos de login anteriores y actualiza solo la sesión correcta', () => {
         const first = beginLogin()
         const second = beginLogin()
-        const user = { username: 'updated', alertSubscriptions: [] }
+        const user = { email: 'updated@trainfyre.test', alertSubscriptions: [] }
 
         expect(isCurrentLogin(first)).toBe(false)
         expect(isCurrentLogin(second)).toBe(true)

@@ -7,7 +7,7 @@ import { PasswordField } from '../../components/PasswordField'
 import {
     text,
     validatePassword,
-    validateUsername,
+    validateEmail,
 } from '../../model'
 
 import type { UpdateUser, UserDetails } from '../../model'
@@ -23,11 +23,11 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
     const navigate = useNavigate()
 
     async function submit(data: FormData) {
-        const username = validateUsername(text(data, 'username'))
+        const email = validateEmail(text(data, 'email'))
         const password = text(data, 'password')
         const changes: UpdateUser = {}
 
-        if (username !== user.username) changes.username = username
+        if (email !== user.email) changes.email = email
         if (password) changes.password = validatePassword(password)
 
         if (Object.keys(changes).length === 0) {
@@ -48,8 +48,8 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
 
     return (
         <Form onSubmit={submit}>
-            <Field label="Nombre de usuario" hint="Entre 3 y 32 caracteres.">
-                <input name="username" required minLength={3} maxLength={32} defaultValue={user.username} autoComplete="username" />
+            <Field label="Correo electrónico">
+                <input name="email" type="email" required maxLength={254} defaultValue={user.email} autoComplete="email" />
             </Field>
             <PasswordField
                 label="Nueva contraseña"

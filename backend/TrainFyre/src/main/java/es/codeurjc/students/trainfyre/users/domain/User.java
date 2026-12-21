@@ -39,17 +39,6 @@ public class User {
 
     }
 
-    public static User createUser(EmailAddress email, String password){
-
-        Objects.requireNonNull(email, "email should not be null");
-        Objects.requireNonNull(password, "Password should not be null");
-
-        UUID id = UUID.randomUUID();
-
-        return new User(id, null, email, password, Set.of(Role.USER), new ArrayList<>(), EmailVerification.confirmedSince(Instant.EPOCH));
-
-    }
-
     /**
      * A new account with the role {@code USER}, registered at {@code now}, waiting for {@code email} to be confirmed
      * with the token of {@code tokenHash}.
@@ -102,11 +91,6 @@ public class User {
                     "Subscription does not belong to this user"
             );
         }
-    }
-
-    public void changeEmail(EmailAddress newEmail){
-        Objects.requireNonNull(newEmail, "email should not be null");
-        email = newEmail;
     }
 
     public void changePassword(String newPassword){

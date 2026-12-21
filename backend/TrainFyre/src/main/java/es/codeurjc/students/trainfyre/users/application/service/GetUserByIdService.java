@@ -25,7 +25,8 @@ public class GetUserByIdService implements GetUserByIdUseCase {
 
         User user = userPort.findById(input.id(), User.class);
 
-        return new UserDetails(user.getEmail(), user.getAlertSubscriptions(), user.getRoles(), false, null);
+        return new UserDetails(user.getEmail(), user.getAlertSubscriptions(), user.getRoles(),
+                user.canReceiveAlerts(), user.getVerification().pendingChange(clock.instant()).orElse(null));
 
     }
 

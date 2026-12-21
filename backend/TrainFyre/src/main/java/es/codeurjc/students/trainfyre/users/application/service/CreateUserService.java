@@ -5,6 +5,9 @@ import es.codeurjc.students.trainfyre.users.application.port.in.command.CreateUs
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -27,14 +30,15 @@ public class CreateUserService implements CreateUserUseCase {
     @CommandHandler
     @Override
     public UUID execute(CreateUserCommand input) {
+        if (userPort.existsByEmail(input.email())) throw new EmailAlreadyRegisteredException();
 
         String passwordHash = passwordEncoder.encode(input.password());
+        String token = tokenPort.newToken();
 
-        User user = User.createUser(input.email(), passwordHash);
-
+        User user = User.register(input.email(), passwordHash, EmailConfirmation.hashOf(token), clock.instant());
         userPort.save(user);
+        mailPort.sendEmailConfirmation(user.getEmail(), token, ConfirmationPurpose.NEW_ACCOUNT);
 
         return user.getId();
-
     }
 }

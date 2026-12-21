@@ -14,7 +14,12 @@ public interface AccountMailPort {
         /** A new account, deleted if it is not confirmed in time. */
         NEW_ACCOUNT,
         /** A confirmed account moving to another address, which keeps the old one until then. */
-        EMAIL_CHANGE
+        EMAIL_CHANGE;
+
+        /** A confirmed account confirms a change; one that is not confirmed is still a new account. */
+        public static ConfirmationPurpose forAccount(boolean confirmed) {
+            return confirmed ? EMAIL_CHANGE : NEW_ACCOUNT;
+        }
     }
 
     /** Sends {@code to} the link that confirms it with {@code token}. */

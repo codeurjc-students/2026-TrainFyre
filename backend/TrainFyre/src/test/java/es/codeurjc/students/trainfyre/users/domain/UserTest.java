@@ -22,27 +22,9 @@ class UserTest {
 
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
 
-    @ParameterizedTest(name = "[{index}] {0}")
-    @MethodSource("nullCredentials")
-    void createUserShouldThrowNullPointerExceptionWhenCredentialsAreNull(
-            String scenario,
-            EmailAddress email,
-            String password
-    ) {
-        assertThrows(NullPointerException.class, () -> User.createUser(email, password));
-    }
-
-    private static Stream<Arguments> nullCredentials() {
-        return Stream.of(
-                Arguments.of("email null", null, "valid-password"),
-                Arguments.of("password null", PABLO, null),
-                Arguments.of("ambos null", null, null)
-        );
-    }
-
     @Test
     void shouldAddAlertSubscription() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
         var subscription = anAlertSubscription().build();
 
         user.addAlertSubscription(subscription);
@@ -52,7 +34,7 @@ class UserTest {
 
     @Test
     void shouldRejectNullSubscription() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -63,27 +45,8 @@ class UserTest {
     }
 
     @Test
-    void changeEmailShouldThrowNullPointerExceptionWhenEmailIsNull() {
-        var user = User.createUser(PABLO, "valid-password");
-
-        assertThrows(
-                NullPointerException.class,
-                () -> user.changeEmail(null)
-        );
-    }
-
-    @Test
-    void changeEmailShouldUpdateEmail() {
-        var user = User.createUser(PABLO, "valid-password");
-
-        user.changeEmail(new EmailAddress("nuevo@trainfyre.test"));
-
-        assertEquals(new EmailAddress("nuevo@trainfyre.test"), user.getEmail());
-    }
-
-    @Test
     void changePasswordShouldThrowNullPointerExceptionWhenPasswordIsNull() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -93,7 +56,7 @@ class UserTest {
 
     @Test
     void changePasswordShouldUpdatePassword() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         user.changePassword("new-password");
 
@@ -102,7 +65,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowNullPointerExceptionWhenSubscriptionIsNull() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -112,7 +75,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldRemoveSubscription() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
         var subscription = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
@@ -123,7 +86,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionDoesNotExist() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
         var subscription = anAlertSubscription().build();
 
         assertThrows(
@@ -134,7 +97,7 @@ class UserTest {
 
     @Test
     void addAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionAlreadyExists() {
-        var user = User.createUser(PABLO, "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
         var subscription = anAlertSubscription().build();
         var duplicate = anAlertSubscription().build();
         user.addAlertSubscription(subscription);

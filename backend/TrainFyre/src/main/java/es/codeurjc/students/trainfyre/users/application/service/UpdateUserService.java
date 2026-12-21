@@ -5,6 +5,10 @@ import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUs
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
 import lombok.AllArgsConstructor;
@@ -32,9 +36,7 @@ public class UpdateUserService implements UpdateUserUseCase {
 
         User user = userPort.findById(input.id(), User.class);
 
-        if (input.email() != null) {
-            user.changeEmail(input.email());
-        }
+        String token = input.email() == null ? null : requestEmailChange(user, input.email());
 
         if (input.password() != null) {
             String passwordHash = passwordEncoder.encode(input.password());
@@ -52,6 +54,21 @@ public class UpdateUserService implements UpdateUserUseCase {
         }
 
         userPort.save(user);
+
+        if (token != null) {
+            mailPort.sendEmailConfirmation(user.getVerification().pending().email(), token,
+                    ConfirmationPurpose.forAccount(user.getVerification().confirmed()));
+        }
         return null;
+    }
+
+    /** Asks to confirm {@code newEmail} and returns the token of its link. */
+    private String requestEmailChange(User user, EmailAddress newEmail) {
+        if (!newEmail.equals(user.getEmail()) && userPort.existsByEmail(newEmail)) {
+            throw new EmailAlreadyRegisteredException();
+        }
+        String token = tokenPort.newToken();
+        user.requestEmailChange(newEmail, EmailConfirmation.hashOf(token), clock.instant());
+        return token;
     }
 }

@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.users.application.port.in.PurgeUnconfirmedUsersUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,6 @@ public class PurgeUnconfirmedUsersService implements PurgeUnconfirmedUsersUseCas
     @CommandHandler
     @Override
     public Integer execute(Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return userPort.deleteUnconfirmedRegisteredUpTo(now.minus(EmailVerification.CONFIRMATION_PERIOD));
     }
 }

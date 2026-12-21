@@ -22,6 +22,7 @@ import es.codeurjc.students.trainfyre.users.application.service.DeleteUserServic
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserDetails;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -87,6 +88,11 @@ class UserControllerIntegrationTest {
 
     @MockitoBean
     private AccountMailPort mailPort;
+
+    @BeforeEach
+    void setUp() {
+        when(tokenPort.newToken()).thenReturn("confirmation-token");
+    }
 
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
@@ -222,7 +228,6 @@ class UserControllerIntegrationTest {
         switch (scenario) {
             case "updated email" -> {
                 email = "updated@trainfyre.test";
-                expectedEmail = email;
             }
             case "updated password" -> {
                 password = "updated-password-123";
@@ -245,8 +250,6 @@ class UserControllerIntegrationTest {
                 password = "updated-password-123";
                 subscriptionsToAdd = List.of(third, fourth);
                 subscriptionsToDelete = List.of(first);
-
-                expectedEmail = email;
                 expectedPassword = password;
                 expectedSubscriptions = List.of(second, third, fourth);
             }
@@ -254,8 +257,6 @@ class UserControllerIntegrationTest {
                 email = "updated@trainfyre.test";
                 subscriptionsToAdd = List.of();
                 subscriptionsToDelete = List.of();
-
-                expectedEmail = email;
             }
             default -> throw new AssertionError(
                     "Unexpected scenario: " + scenario
@@ -287,7 +288,11 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
+        // A confirmed account keeps its address until the new one is confirmed.
         assertThat(savedUser.getEmail().value()).isEqualTo(expectedEmail);
+        if (email != null) {
+            assertThat(savedUser.getVerification().pending().email().value()).isEqualTo(email);
+        }
         if (password == null) {
             assertThat(savedUser.getPassword()).isEqualTo(expectedPassword);
         } else {
@@ -501,7 +506,8 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
-        assertThat(savedUser.getEmail().value()).isEqualTo("updated@trainfyre.test");
+        assertThat(savedUser.getEmail()).isEqualTo(ORIGINAL_EMAIL);
+        assertThat(savedUser.getVerification().pending().email().value()).isEqualTo("updated@trainfyre.test");
         assertThat(savedUser.getPassword()).isEqualTo("original-password");
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())

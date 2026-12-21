@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.User;
@@ -25,12 +26,15 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
@@ -58,7 +62,7 @@ class UserJPARepositoryIntegrationTest {
     @Test
     void saveShouldPersistNewUserWithSubscription() {
         var subscription = anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
-        var user = User.createUser(new EmailAddress("pablo@trainfyre.test"), "encoded-password");
+        var user = confirmedUser(new EmailAddress("pablo@trainfyre.test"));
         user.addAlertSubscription(subscription);
 
         adapter.save(user);
@@ -108,7 +112,7 @@ class UserJPARepositoryIntegrationTest {
     void saveShouldUpdateExistingUser(String scenario) {
         var firstSubscription = anAlertSubscription().build();
         var secondSubscription = anAlertSubscription().withLines(2L).withDays(DayOfWeek.WEDNESDAY).build();
-        var user = User.createUser(new EmailAddress("pablo@trainfyre.test"), "encoded-password");
+        var user = confirmedUser(new EmailAddress("pablo@trainfyre.test"));
         user.addAlertSubscription(firstSubscription);
         user.addAlertSubscription(secondSubscription);
 
@@ -129,7 +133,8 @@ class UserJPARepositoryIntegrationTest {
             case "unchanged user" -> {
             }
             case "updated credentials" -> {
-                existingUser.changeEmail(new EmailAddress("updated@trainfyre.test"));
+                existingUser.requestEmailChange(new EmailAddress("updated@trainfyre.test"),
+                        EmailConfirmation.hashOf("token"), REGISTERED_AT);
                 existingUser.changePassword("updated-encoded-password");
             }
             case "added subscription" -> existingUser.addAlertSubscription(
@@ -639,10 +644,12 @@ class UserJPARepositoryIntegrationTest {
     }
 
     private User newTestUser() {
-        return User.createUser(
-                new EmailAddress("test-" + UUID.randomUUID() + "@trainfyre.test"),
-                "encoded-password"
-        );
+        return confirmedUser(new EmailAddress("test-" + UUID.randomUUID() + "@trainfyre.test"));
+    }
+
+    private static User confirmedUser(EmailAddress email) {
+        return User.reconstitute(UUID.randomUUID(), null, email, "encoded-password", Set.of(Role.USER),
+                new ArrayList<>(), CONFIRMED);
     }
 
     private AlertSubscription subscription(long lineId) {

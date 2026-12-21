@@ -3,7 +3,9 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.respo
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Set;
 
 /**
@@ -11,10 +13,11 @@ import java.util.Set;
  */
 public record AlertSubscriptionResponse(
         Set<Long> lines,
-        ZonedDateTime startTime,
-        ZonedDateTime endTime,
+        LocalTime startTime,
+        LocalTime endTime,
+        ZoneId zone,
         Set<DayOfWeek> daysOfTheWeek,
-        ZonedDateTime expiration
+        Instant expiration
 ) {
 
     public static AlertSubscriptionResponse from(AlertSubscription subscription) {
@@ -22,6 +25,7 @@ public record AlertSubscriptionResponse(
                 subscription.lines(),
                 subscription.startTime(),
                 subscription.endTime(),
+                subscription.zone(),
                 subscription.daysOfTheWeek(),
                 subscription.expiration()
         );

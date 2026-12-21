@@ -1,14 +1,12 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -39,14 +37,7 @@ class UserTest {
     @Test
     void shouldAddAlertSubscription() {
         var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
 
         user.addAlertSubscription(subscription);
 
@@ -116,14 +107,7 @@ class UserTest {
     @Test
     void deleteAlertSubscriptionShouldRemoveSubscription() {
         var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
         user.deleteAlertSubscription(subscription);
@@ -134,14 +118,7 @@ class UserTest {
     @Test
     void deleteAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionDoesNotExist() {
         var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -153,21 +130,8 @@ class UserTest {
     @Test
     void addAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionAlreadyExists() {
         var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
-        var duplicate = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
+        var duplicate = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
         assertThrows(
@@ -211,14 +175,7 @@ class UserTest {
         var id = UUID.fromString("00000000-0000-0000-0000-000000000001");
         var username = "pablo";
         var password = "valid-password";
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
         var subscriptions = List.of(subscription);
 
         var user = User.reconstitute(id,0L, username, password, Set.of(Role.USER), subscriptions);
@@ -237,14 +194,7 @@ class UserTest {
             "immutable input still allows aggregate operations"
     })
     void shouldProtectSubscriptionsFromExternalMutation(String scenario) {
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
         List<AlertSubscription> subscriptions =
                 scenario.equals("immutable input still allows aggregate operations")
                         ? List.of(subscription)

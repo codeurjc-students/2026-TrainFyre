@@ -5,19 +5,15 @@ import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import org.junit.jupiter.api.Test;
 
-import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserResponseTest {
 
-    private static final ZonedDateTime START = ZonedDateTime.parse("2026-10-19T08:00:00+02:00[Europe/Madrid]");
-    private static final AlertSubscription SUBSCRIPTION = new AlertSubscription(Set.of(1L), START, START.plusHours(2),
-            EnumSet.of(DayOfWeek.MONDAY), START.plusMonths(1));
+    private static final AlertSubscription SUBSCRIPTION = anAlertSubscription().build();
 
     @Test
     void shouldExposeTheUsernameTheRolesAndTheSubscriptionsWithPlainValues() {

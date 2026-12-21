@@ -7,7 +7,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
@@ -18,14 +20,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AlertSubscriptionRequestTest {
 
-    private static final ZonedDateTime START = ZonedDateTime.parse("2026-10-19T08:00:00+02:00[Europe/Madrid]");
-    private static final ZonedDateTime END = START.plusHours(2);
-    private static final ZonedDateTime EXPIRATION = START.plusMonths(1);
+    private static final LocalTime START = LocalTime.of(8, 0);
+    private static final LocalTime END = LocalTime.of(10, 0);
+    private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
+    private static final Instant EXPIRATION = Instant.parse("2026-11-19T06:00:00Z");
     private static final Set<Long> LINES = Set.of(1L, 10L);
     private static final Set<DayOfWeek> DAYS = Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY);
 
     private static AlertSubscriptionRequest valid() {
-        return new AlertSubscriptionRequest(LINES, START, END, DAYS, EXPIRATION);
+        return new AlertSubscriptionRequest(LINES, START, END, ZONE, DAYS, EXPIRATION);
     }
 
     @Test
@@ -43,7 +46,7 @@ class AlertSubscriptionRequestTest {
     void shouldBuildTheSubscriptionWithTheSameData() {
         AlertSubscription subscription = valid().toDomain();
 
-        assertThat(subscription).isEqualTo(new AlertSubscription(LINES, START, END,
+        assertThat(subscription).isEqualTo(new AlertSubscription(LINES, START, END, ZONE,
                 EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), EXPIRATION));
     }
 
@@ -54,21 +57,22 @@ class AlertSubscriptionRequestTest {
         daysWithNull.add(null);
 
         return Stream.of(
-                Arguments.of("null lines", new AlertSubscriptionRequest(null, START, END, DAYS, EXPIRATION), "lines"),
-                Arguments.of("empty lines", new AlertSubscriptionRequest(Set.of(), START, END, DAYS, EXPIRATION),
+                Arguments.of("null lines", new AlertSubscriptionRequest(null, START, END, ZONE, DAYS, EXPIRATION), "lines"),
+                Arguments.of("empty lines", new AlertSubscriptionRequest(Set.of(), START, END, ZONE, DAYS, EXPIRATION),
                         "lines"),
-                Arguments.of("null line", new AlertSubscriptionRequest(linesWithNull, START, END, DAYS, EXPIRATION),
+                Arguments.of("null line", new AlertSubscriptionRequest(linesWithNull, START, END, ZONE, DAYS, EXPIRATION),
                         "lines[].<iterable element>"),
-                Arguments.of("null start", new AlertSubscriptionRequest(LINES, null, END, DAYS, EXPIRATION),
+                Arguments.of("null start", new AlertSubscriptionRequest(LINES, null, END, ZONE, DAYS, EXPIRATION),
                         "startTime"),
-                Arguments.of("null end", new AlertSubscriptionRequest(LINES, START, null, DAYS, EXPIRATION), "endTime"),
-                Arguments.of("null days", new AlertSubscriptionRequest(LINES, START, END, null, EXPIRATION),
+                Arguments.of("null end", new AlertSubscriptionRequest(LINES, START, null, ZONE, DAYS, EXPIRATION), "endTime"),
+                Arguments.of("null zone", new AlertSubscriptionRequest(LINES, START, END, null, DAYS, EXPIRATION), "zone"),
+                Arguments.of("null days", new AlertSubscriptionRequest(LINES, START, END, ZONE, null, EXPIRATION),
                         "daysOfTheWeek"),
-                Arguments.of("empty days", new AlertSubscriptionRequest(LINES, START, END, Set.of(), EXPIRATION),
+                Arguments.of("empty days", new AlertSubscriptionRequest(LINES, START, END, ZONE, Set.of(), EXPIRATION),
                         "daysOfTheWeek"),
-                Arguments.of("null day", new AlertSubscriptionRequest(LINES, START, END, daysWithNull, EXPIRATION),
+                Arguments.of("null day", new AlertSubscriptionRequest(LINES, START, END, ZONE, daysWithNull, EXPIRATION),
                         "daysOfTheWeek[].<iterable element>"),
-                Arguments.of("null expiration", new AlertSubscriptionRequest(LINES, START, END, DAYS, null),
+                Arguments.of("null expiration", new AlertSubscriptionRequest(LINES, START, END, ZONE, DAYS, null),
                         "expiration")
         );
     }

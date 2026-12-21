@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
@@ -33,7 +34,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -121,20 +121,10 @@ class UserControllerIntegrationTest {
     void getByIdShouldReturnUserDetailsUsingRealService(int subscriptionCount) throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-
         var subscriptions = new ArrayList<AlertSubscription>();
 
         for (int i = 0; i < subscriptionCount; i++) {
-            subscriptions.add(new AlertSubscription(
-                    Set.of((long) i + 1, (long) i + 10),
-                    start.plusHours(i * 3L),
-                    start.plusHours(i * 3L + 2),
-                    EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                    start.plusMonths(i + 1L)
-            ));
+            subscriptions.add(anAlertSubscription().withLines((long) i + 1, (long) i + 10).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build());
         }
 
         var user = User.reconstitute(
@@ -301,6 +291,7 @@ class UserControllerIntegrationTest {
                         subscription.lines(),
                         subscription.startTime(),
                         subscription.endTime(),
+                        subscription.zone(),
                         subscription.daysOfTheWeek(),
                         subscription.expiration()))
                 .toList();
@@ -317,8 +308,9 @@ class UserControllerIntegrationTest {
                                 {
                                   "alertSubscriptionListToAdd": [{
                                     "lines": [],
-                                    "startTime": "2026-10-19T08:00:00Z",
-                                    "endTime": "2026-10-19T10:00:00Z",
+                                    "startTime": "08:00",
+                                    "endTime": "10:00",
+                                    "zone": "Europe/Madrid",
                                     "daysOfTheWeek": ["MONDAY"],
                                     "expiration": "2026-11-19T08:00:00Z"
                                   }]
@@ -330,15 +322,7 @@ class UserControllerIntegrationTest {
     }
 
     private AlertSubscription updateSubscription(long lineId) {
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-
-        return new AlertSubscription(
-                Set.of(lineId),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
+        return anAlertSubscription().withLines(lineId).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
     }
 
     @Test

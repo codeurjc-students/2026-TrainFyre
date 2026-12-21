@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
@@ -22,11 +23,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -55,16 +53,7 @@ class UserJPARepositoryIntegrationTest {
 
     @Test
     void saveShouldPersistNewUserWithSubscription() {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-        var subscription = new AlertSubscription(
-                Set.of(1L, 2L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
         var user = User.createUser("pablo", "encoded-password");
         user.addAlertSubscription(subscription);
 
@@ -113,23 +102,8 @@ class UserJPARepositoryIntegrationTest {
             "removed all subscriptions"
     })
     void saveShouldUpdateExistingUser(String scenario) {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-        var firstSubscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
-        var secondSubscription = new AlertSubscription(
-                Set.of(2L),
-                start.plusHours(3),
-                start.plusHours(5),
-                EnumSet.of(DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
+        var firstSubscription = anAlertSubscription().build();
+        var secondSubscription = anAlertSubscription().withLines(2L).withDays(DayOfWeek.WEDNESDAY).build();
         var user = User.createUser("pablo", "encoded-password");
         user.addAlertSubscription(firstSubscription);
         user.addAlertSubscription(secondSubscription);
@@ -155,13 +129,7 @@ class UserJPARepositoryIntegrationTest {
                 existingUser.changePassword("updated-encoded-password");
             }
             case "added subscription" -> existingUser.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(3L),
-                            start.plusHours(6),
-                            start.plusHours(8),
-                            EnumSet.of(DayOfWeek.FRIDAY),
-                            start.plusMonths(1)
-                    )
+                    anAlertSubscription().withLines(3L).withDays(DayOfWeek.FRIDAY).build()
             );
             case "removed subscription" ->
                     existingUser.deleteAlertSubscription(firstSubscription);
@@ -513,34 +481,15 @@ class UserJPARepositoryIntegrationTest {
         var user = newTestUser();
 
         if (scenario.equals("existing user with ordered subscriptions")) {
-            var start = ZonedDateTime.parse(
-                    "2026-10-19T08:00:00+02:00[Europe/Madrid]"
+
+            user.addAlertSubscription(
+                    anAlertSubscription().withLines(3L, 4L).withDays(DayOfWeek.WEDNESDAY,
+                                    DayOfWeek.FRIDAY).build()
             );
 
             user.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(3L, 4L),
-                            start.plusHours(3),
-                            start.plusHours(5),
-                            EnumSet.of(
-                                    DayOfWeek.WEDNESDAY,
-                                    DayOfWeek.FRIDAY
-                            ),
-                            start.plusMonths(2)
-                    )
-            );
-
-            user.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(1L, 2L),
-                            start,
-                            start.plusHours(2),
-                            EnumSet.of(
-                                    DayOfWeek.MONDAY,
-                                    DayOfWeek.THURSDAY
-                            ),
-                            start.plusMonths(1)
-                    )
+                    anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY,
+                                    DayOfWeek.THURSDAY).build()
             );
         }
 
@@ -617,17 +566,8 @@ class UserJPARepositoryIntegrationTest {
     }
 
     private AlertSubscription subscription(long lineId) {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
 
-        return new AlertSubscription(
-                Set.of(lineId),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        return anAlertSubscription().withLines(lineId).build();
     }
 
     private void deleteTestUser(UUID id) {

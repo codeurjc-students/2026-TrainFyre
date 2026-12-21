@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
@@ -10,8 +11,6 @@ import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -35,13 +34,7 @@ class GetUserByIdServiceTest {
         // Given
         GetUserByIdQuery query = new GetUserByIdQuery(REQUESTER, USER_ID);
 
-        AlertSubscription subscription = new AlertSubscription(
-                Set.of(1L, 2L),
-                ZonedDateTime.parse("2026-10-22T08:00:00Z"),
-                ZonedDateTime.parse("2026-10-22T10:00:00Z"),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.THURSDAY),
-                ZonedDateTime.parse("2026-12-31T23:59:59Z")
-        );
+        AlertSubscription subscription = anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY, DayOfWeek.THURSDAY).build();
 
         List<AlertSubscription> subscriptions = List.of(subscription);
 

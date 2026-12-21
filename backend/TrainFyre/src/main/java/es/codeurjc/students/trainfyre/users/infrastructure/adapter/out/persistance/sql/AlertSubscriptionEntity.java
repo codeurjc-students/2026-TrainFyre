@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -55,61 +56,14 @@ public class AlertSubscriptionEntity {
     @Column(name = "line_id", nullable = false)
     private Set<Long> lines = new HashSet<>();
 
-    @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(
-                    name = "date",
-                    column = @Column(name = "start_date", nullable = false)
-            ),
-            @AttributeOverride(
-                    name = "time",
-                    column = @Column(
-                            name = "start_time",
-                            nullable = false,
-                            secondPrecision = 6
-                    )
-            ),
-            @AttributeOverride(
-                    name = "zoneId",
-                    column = @Column(name = "start_zone_id", nullable = false)
-            ),
-            @AttributeOverride(
-                    name = "offsetSeconds",
-                    column = @Column(
-                            name = "start_offset_seconds",
-                            nullable = false
-                    )
-            )
-    })
-    private ZonedDateTimeEmbeddable startTime;
+    @Column(name = "start_time", nullable = false, secondPrecision = 6)
+    private LocalTime startTime;
 
-    @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(
-                    name = "date",
-                    column = @Column(name = "end_date", nullable = false)
-            ),
-            @AttributeOverride(
-                    name = "time",
-                    column = @Column(
-                            name = "end_time",
-                            nullable = false,
-                            secondPrecision = 6
-                    )
-            ),
-            @AttributeOverride(
-                    name = "zoneId",
-                    column = @Column(name = "end_zone_id", nullable = false)
-            ),
-            @AttributeOverride(
-                    name = "offsetSeconds",
-                    column = @Column(
-                            name = "end_offset_seconds",
-                            nullable = false
-                    )
-            )
-    })
-    private ZonedDateTimeEmbeddable endTime;
+    @Column(name = "end_time", nullable = false, secondPrecision = 6)
+    private LocalTime endTime;
+
+    @Column(name = "zone_id", nullable = false)
+    private String zoneId;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
@@ -127,9 +81,6 @@ public class AlertSubscriptionEntity {
     @Column(name = "expiration", nullable = false, secondPrecision = 6)
     private Instant expiration;
 
-    @Column(name = "expiration_zone_id", nullable = false)
-    private String expirationZoneId;
-
     public AlertSubscriptionEntity(
             AlertSubscription subscription,
             UserEntity user
@@ -137,15 +88,12 @@ public class AlertSubscriptionEntity {
         this.id = UUID.randomUUID();
         this.user = user;
         this.lines = new HashSet<>(subscription.lines());
-        this.startTime =
-                new ZonedDateTimeEmbeddable(subscription.startTime());
-        this.endTime =
-                new ZonedDateTimeEmbeddable(subscription.endTime());
+        this.startTime = subscription.startTime();
+        this.endTime = subscription.endTime();
+        this.zoneId = subscription.zone().getId();
         this.daysOfTheWeek =
                 new HashSet<>(subscription.daysOfTheWeek());
-        this.expiration = subscription.expiration().toInstant();
-        this.expirationZoneId =
-                subscription.expiration().getZone().getId();
+        this.expiration = subscription.expiration();
     }
 
     public AlertSubscription toDomain() {
@@ -154,10 +102,11 @@ public class AlertSubscriptionEntity {
 
         return new AlertSubscription(
                 new HashSet<>(lines),
-                startTime.toDomain(),
-                endTime.toDomain(),
+                startTime,
+                endTime,
+                ZoneId.of(zoneId),
                 days,
-                expiration.atZone(ZoneId.of(expirationZoneId))
+                expiration
         );
     }
 }

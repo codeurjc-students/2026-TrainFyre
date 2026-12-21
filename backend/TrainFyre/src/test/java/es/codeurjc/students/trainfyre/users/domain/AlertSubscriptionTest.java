@@ -6,228 +6,74 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AlertSubscriptionTest {
 
-    private final AlertSubscription subscription = new AlertSubscription(
-            Set.of(1L, 2L),
-            ZonedDateTime.parse("2026-10-19T08:00:00Z"),
-            ZonedDateTime.parse("2026-10-19T10:00:00Z"),
-            EnumSet.of(DayOfWeek.MONDAY),
-            ZonedDateTime.parse("2026-10-26T09:00:00Z")
-    );
+    private static final Set<Long> LINES = Set.of(1L, 2L);
+    private static final LocalTime START = LocalTime.of(8, 0);
+    private static final LocalTime END = LocalTime.of(10, 0);
+    private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
+    private static final EnumSet<DayOfWeek> MONDAY = EnumSet.of(DayOfWeek.MONDAY);
+    private static final Instant EXPIRATION = Instant.parse("2026-11-03T00:00:00Z");
 
-    @ParameterizedTest(name = "[{index}] {0} null")
+    @ParameterizedTest(name = "{0} null")
     @MethodSource("nullFields")
-    void shouldRejectNullFields(
-            String field,
-            Set<Long> lines,
-            ZonedDateTime start,
-            ZonedDateTime end,
-            EnumSet<DayOfWeek> days,
-            ZonedDateTime expiration
-    ) {
-        assertThrows(
-                NullPointerException.class,
-                () -> new AlertSubscription(
-                        lines, start, end, days, expiration
-                )
-        );
+    void shouldRejectNullFields(String field, Set<Long> lines, LocalTime start, LocalTime end, ZoneId zone,
+                                EnumSet<DayOfWeek> days, Instant expiration) {
+        assertThatThrownBy(() -> new AlertSubscription(lines, start, end, zone, days, expiration))
+                .isInstanceOf(NullPointerException.class);
     }
 
     private static Stream<Arguments> nullFields() {
-        var lines = Set.of(1L);
-        var start = ZonedDateTime.parse("2026-10-20T08:00:00Z");
-        var end = start.plusHours(1);
-        var days = EnumSet.of(DayOfWeek.TUESDAY);
-        var expiration = start.plusMonths(1);
-
         return Stream.of(
-                Arguments.of(
-                        "lines", null, start, end, days, expiration
-                ),
-                Arguments.of(
-                        "startTime", lines, null, end, days, expiration
-                ),
-                Arguments.of(
-                        "endTime", lines, start, null, days, expiration
-                ),
-                Arguments.of(
-                        "daysOfTheWeek", lines, start, end, null, expiration
-                ),
-                Arguments.of(
-                        "expiration", lines, start, end, days, null
-                )
-        );
-    }
-
-    @ParameterizedTest(name = "[{index}] {0}")
-    @MethodSource("affectedCases")
-    void shouldDetermineWhetherSubscriptionIsAffected(
-            String scenario,
-            List<Long> lines,
-            String timestamp,
-            boolean expected
-    ) {
-        assertEquals(
-                expected,
-                subscription.isAffected(
-                        lines,
-                        ZonedDateTime.parse(timestamp)
-                )
-        );
-    }
-
-    private static Stream<Arguments> affectedCases() {
-        return Stream.of(
-                Arguments.of("first subscribed line",
-                        List.of(1L), "2026-10-19T09:00:00Z", true),
-                Arguments.of("second subscribed line",
-                        List.of(2L), "2026-10-19T09:00:00Z", true),
-                Arguments.of("one matching line is enough",
-                        List.of(3L, 2L), "2026-10-19T09:00:00Z", true),
-                Arguments.of("no matching line",
-                        List.of(3L), "2026-10-19T09:00:00Z", false),
-                Arguments.of("empty list of lines",
-                        List.of(), "2026-10-19T09:00:00Z", false),
-                Arguments.of("antes del inicio",
-                        List.of(1L), "2026-10-19T07:59:59Z", false),
-                Arguments.of("inicio incluido",
-                        List.of(1L), "2026-10-19T08:00:00Z", true),
-                Arguments.of("final incluido",
-                        List.of(1L), "2026-10-19T10:00:00Z", true),
-                Arguments.of("after the end",
-                        List.of(1L), "2026-10-19T10:00:01Z", false),
-                Arguments.of("day not subscribed",
-                        List.of(1L), "2026-10-20T09:00:00Z", false),
-                Arguments.of("recurrencia la siguiente semana",
-                        List.of(1L), "2026-10-26T08:30:00Z", true),
-                Arguments.of("expiration included",
-                        List.of(1L), "2026-10-26T09:00:00Z", true),
-                Arguments.of("expired subscription inside the time window",
-                        List.of(1L), "2026-10-26T09:00:01Z", false)
+                Arguments.of("lines", null, START, END, MADRID, MONDAY, EXPIRATION),
+                Arguments.of("startTime", LINES, null, END, MADRID, MONDAY, EXPIRATION),
+                Arguments.of("endTime", LINES, START, null, MADRID, MONDAY, EXPIRATION),
+                Arguments.of("zone", LINES, START, END, null, MONDAY, EXPIRATION),
+                Arguments.of("daysOfTheWeek", LINES, START, END, MADRID, null, EXPIRATION),
+                Arguments.of("expiration", LINES, START, END, MADRID, MONDAY, null)
         );
     }
 
     @Test
-    void shouldNotChangeWhenOriginalLinesAreModified() {
-        var originalLines = new HashSet<>(Set.of(1L, 2L));
-        var actual = subscriptionWith(
-                originalLines,
-                EnumSet.of(DayOfWeek.MONDAY)
-        );
+    void shouldNotChangeWhenTheGivenCollectionsAreModified() {
+        var lines = new HashSet<>(LINES);
+        var days = EnumSet.of(DayOfWeek.MONDAY);
+        var subscription = new AlertSubscription(lines, START, END, MADRID, days, EXPIRATION);
 
-        originalLines.clear();
-        originalLines.add(3L);
+        lines.add(3L);
+        days.add(DayOfWeek.TUESDAY);
 
-        assertEquals(Set.of(1L, 2L), actual.lines());
+        assertThat(subscription.lines()).isEqualTo(LINES);
+        assertThat(subscription.daysOfTheWeek()).isEqualTo(MONDAY);
     }
 
     @Test
-    void shouldNotChangeWhenOriginalDaysAreModified() {
-        var originalDays = EnumSet.of(DayOfWeek.MONDAY);
-        var actual = subscriptionWith(
-                Set.of(1L, 2L),
-                originalDays
-        );
+    void shouldNotChangeWhenTheExposedCollectionsAreModified() {
+        var subscription = new AlertSubscription(LINES, START, END, MADRID, MONDAY, EXPIRATION);
+        var exposedLines = subscription.lines();
 
-        originalDays.clear();
-        originalDays.add(DayOfWeek.TUESDAY);
+        subscription.daysOfTheWeek().add(DayOfWeek.TUESDAY);
 
-        assertEquals(
-                EnumSet.of(DayOfWeek.MONDAY),
-                actual.daysOfTheWeek()
-        );
+        assertThatThrownBy(() -> exposedLines.add(3L)).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(subscription.daysOfTheWeek()).isEqualTo(MONDAY);
     }
 
     @Test
-    void shouldExposeUnmodifiableLines() {
-        var actual = subscriptionWith(
-                new HashSet<>(Set.of(1L, 2L)),
-                EnumSet.of(DayOfWeek.MONDAY)
-        );
-        var exposedLines = actual.lines();
+    void shouldBeEqualWhenItHasTheSameData() {
+        var subscription = new AlertSubscription(LINES, START, END, MADRID, MONDAY, EXPIRATION);
 
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> exposedLines.add(3L)
-        );
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> exposedLines.remove(1L)
-        );
-        assertThrows(
-                UnsupportedOperationException.class,
-                exposedLines::clear
-        );
-
-        assertEquals(Set.of(1L, 2L), actual.lines());
-    }
-
-    @Test
-    void shouldNotChangeWhenReturnedDaysAreModified() {
-        var actual = subscriptionWith(
-                Set.of(1L, 2L),
-                EnumSet.of(DayOfWeek.MONDAY)
-        );
-        var exposedDays = actual.daysOfTheWeek();
-
-        exposedDays.clear();
-        exposedDays.add(DayOfWeek.TUESDAY);
-
-        assertEquals(
-                EnumSet.of(DayOfWeek.MONDAY),
-                actual.daysOfTheWeek()
-        );
-    }
-
-    @Test
-    void shouldKeepEmptyCollectionsIsolatedFromExternalChanges() {
-        var originalLines = new HashSet<Long>();
-        var originalDays = EnumSet.noneOf(DayOfWeek.class);
-        var actual = subscriptionWith(originalLines, originalDays);
-
-        assertEquals(Set.of(), actual.lines());
-        assertEquals(
-                EnumSet.noneOf(DayOfWeek.class),
-                actual.daysOfTheWeek()
-        );
-
-        originalLines.add(1L);
-        originalDays.add(DayOfWeek.MONDAY);
-        actual.daysOfTheWeek().add(DayOfWeek.TUESDAY);
-
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> actual.lines().add(2L)
-        );
-
-        assertEquals(Set.of(), actual.lines());
-        assertEquals(
-                EnumSet.noneOf(DayOfWeek.class),
-                actual.daysOfTheWeek()
-        );
-    }
-
-    private AlertSubscription subscriptionWith(
-            Set<Long> lines,
-            EnumSet<DayOfWeek> days
-    ) {
-        return new AlertSubscription(
-                lines,
-                subscription.startTime(),
-                subscription.endTime(),
-                days,
-                subscription.expiration()
-        );
+        assertThat(subscription).isEqualTo(new AlertSubscription(Set.of(2L, 1L), START, END, MADRID,
+                EnumSet.of(DayOfWeek.MONDAY), EXPIRATION));
     }
 }

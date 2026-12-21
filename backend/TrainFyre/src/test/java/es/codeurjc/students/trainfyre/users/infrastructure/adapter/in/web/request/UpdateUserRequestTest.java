@@ -11,8 +11,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +20,7 @@ import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPa
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MIN_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.USERNAME_MAX_LENGTH;
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UpdateUserRequestTest {
@@ -30,11 +29,10 @@ class UpdateUserRequestTest {
     private static final AuthenticatedUser REQUESTER = new AuthenticatedUser(ID, Set.of(Role.USER));
     private static final String USERNAME = "new.name";
     private static final String PASSWORD = "a-long-enough-password";
-    private static final ZonedDateTime START = ZonedDateTime.parse("2026-10-19T08:00:00Z");
+    private static final AlertSubscription DOMAIN_SUBSCRIPTION = anAlertSubscription().build();
     private static final AlertSubscriptionRequest SUBSCRIPTION = new AlertSubscriptionRequest(
-            Set.of(1L), START, START.plusHours(2), Set.of(DayOfWeek.MONDAY), START.plusMonths(1));
-    private static final AlertSubscription DOMAIN_SUBSCRIPTION = new AlertSubscription(
-            Set.of(1L), START, START.plusHours(2), EnumSet.of(DayOfWeek.MONDAY), START.plusMonths(1));
+            DOMAIN_SUBSCRIPTION.lines(), DOMAIN_SUBSCRIPTION.startTime(), DOMAIN_SUBSCRIPTION.endTime(),
+            DOMAIN_SUBSCRIPTION.zone(), Set.of(DayOfWeek.MONDAY), DOMAIN_SUBSCRIPTION.expiration());
     private static final String PRINTED_WITHOUT_SUBSCRIPTIONS =
             ", alertSubscriptionListToAdd=null, alertSubscriptionListToDelete=null]";
 
@@ -72,8 +70,8 @@ class UpdateUserRequestTest {
 
     @Test
     void shouldValidateEverySubscriptionToAddAndToDelete() {
-        AlertSubscriptionRequest invalid = new AlertSubscriptionRequest(Set.of(), START, START.plusHours(2),
-                Set.of(DayOfWeek.MONDAY), START.plusMonths(1));
+        AlertSubscriptionRequest invalid = new AlertSubscriptionRequest(Set.of(), SUBSCRIPTION.startTime(),
+                SUBSCRIPTION.endTime(), SUBSCRIPTION.zone(), SUBSCRIPTION.daysOfTheWeek(), SUBSCRIPTION.expiration());
 
         assertThat(violatedPaths(new UpdateUserRequest(null, null, List.of(invalid), List.of(invalid))))
                 .containsExactlyInAnyOrder("alertSubscriptionListToAdd[0].lines",

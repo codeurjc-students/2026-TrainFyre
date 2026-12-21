@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
@@ -13,10 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -378,13 +376,7 @@ class UpdateUserServiceTest {
     }
 
     private static AlertSubscription subscription(long lineId) {
-        return new AlertSubscription(
-                Set.of(lineId),
-                ZonedDateTime.parse("2026-10-19T08:00:00Z"),
-                ZonedDateTime.parse("2026-10-19T10:00:00Z"),
-                EnumSet.of(DayOfWeek.MONDAY),
-                ZonedDateTime.parse("2026-12-31T23:59:59Z")
-        );
+        return anAlertSubscription().withLines(lineId).build();
     }
 
     private static Stream<Arguments> credentialUpdates() {

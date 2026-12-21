@@ -30,7 +30,7 @@ class UserDetailsTest {
         // When / Then
         assertThrows(
                 NullPointerException.class,
-                () -> new UserDetails(email, alertSubscriptions, roles)
+                () -> new UserDetails(email, alertSubscriptions, roles, true, null)
         );
     }
 
@@ -46,7 +46,7 @@ class UserDetailsTest {
     void shouldKeepSubscriptionsImmutable() {
         var subscription = anAlertSubscription().build();
         var originalSubscriptions = new ArrayList<>(List.of(subscription));
-        var details = new UserDetails(PABLO, originalSubscriptions, Set.of(Role.USER));
+        var details = new UserDetails(PABLO, originalSubscriptions, Set.of(Role.USER), true, null);
 
         originalSubscriptions.clear();
 

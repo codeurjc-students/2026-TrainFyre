@@ -12,6 +12,8 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reques
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
@@ -79,6 +81,12 @@ class UserControllerIntegrationTest {
 
     @MockitoBean
     private UserPort userPort;
+
+    @MockitoBean
+    private ConfirmationTokenPort tokenPort;
+
+    @MockitoBean
+    private AccountMailPort mailPort;
 
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
@@ -162,7 +170,7 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER), true, null);
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(
@@ -590,7 +598,7 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER), true, null);
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(

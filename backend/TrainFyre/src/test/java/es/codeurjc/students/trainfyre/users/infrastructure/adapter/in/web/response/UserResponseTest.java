@@ -18,7 +18,7 @@ class UserResponseTest {
 
     @Test
     void shouldExposeTheEmailTheRolesAndTheSubscriptionsWithPlainValues() {
-        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(SUBSCRIPTION), Set.of(Role.USER)));
+        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(SUBSCRIPTION), Set.of(Role.USER), true, null));
 
         assertThat(response).isEqualTo(new UserResponse("pablo@trainfyre.test",
                 List.of(AlertSubscriptionResponse.from(SUBSCRIPTION)), Set.of(Role.USER)));
@@ -26,7 +26,7 @@ class UserResponseTest {
 
     @Test
     void shouldExposeNoSubscriptionsWhenTheUserHasNone() {
-        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(), Set.of(Role.USER)));
+        UserResponse response = UserResponse.from(new UserDetails(new EmailAddress("pablo@trainfyre.test"), List.of(), Set.of(Role.USER), true, null));
 
         assertThat(response.alertSubscriptions()).isEmpty();
     }

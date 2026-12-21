@@ -6,6 +6,8 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,7 +40,7 @@ class UserOwnershipServicesTest {
 
     @Test
     void getByIdIsDeniedForAnotherUser() {
-        var service = new GetUserByIdService(userPort);
+        var service = new GetUserByIdService(userPort, CLOCK);
 
         assertThatThrownBy(() -> service.execute(new GetUserByIdQuery(anotherUser, targetId)))
                 .isInstanceOf(UserAccessDeniedException.class);
@@ -46,7 +50,8 @@ class UserOwnershipServicesTest {
 
     @Test
     void updateIsDeniedForAnotherUser() {
-        var service = new UpdateUserService(userPort, passwordEncoder);
+        var service = new UpdateUserService(userPort, passwordEncoder, mock(ConfirmationTokenPort.class),
+                mock(AccountMailPort.class), CLOCK);
         var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, null, null);
 
         assertThatThrownBy(() -> service.execute(command))

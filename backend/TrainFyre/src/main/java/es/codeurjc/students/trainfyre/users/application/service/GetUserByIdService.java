@@ -9,11 +9,14 @@ import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+
 @Service
 @AllArgsConstructor
 public class GetUserByIdService implements GetUserByIdUseCase {
 
     private final UserPort userPort;
+    private final Clock clock;
 
     @Override
     public UserDetails execute(GetUserByIdQuery input) {
@@ -22,7 +25,7 @@ public class GetUserByIdService implements GetUserByIdUseCase {
 
         User user = userPort.findById(input.id(), User.class);
 
-        return new UserDetails(user.getEmail(), user.getAlertSubscriptions(), user.getRoles());
+        return new UserDetails(user.getEmail(), user.getAlertSubscriptions(), user.getRoles(), false, null);
 
     }
 

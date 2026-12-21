@@ -2,6 +2,8 @@ package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
@@ -10,6 +12,8 @@ import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+
 @Service
 @AllArgsConstructor
 public class UpdateUserService implements UpdateUserUseCase {
@@ -17,6 +21,9 @@ public class UpdateUserService implements UpdateUserUseCase {
     private final UserPort userPort;
 
     private final PasswordEncoder passwordEncoder;
+    private final ConfirmationTokenPort tokenPort;
+    private final AccountMailPort mailPort;
+    private final Clock clock;
 
     @CommandHandler
     @Override

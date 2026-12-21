@@ -11,12 +11,16 @@ import es.codeurjc.students.trainfyre.users.domain.UserDetails;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -31,7 +35,7 @@ class GetUserByIdServiceTest {
             new AuthenticatedUser(USER_ID, Set.of(Role.USER));
 
     private final UserPort userPort = mock(UserPort.class);
-    private final GetUserByIdService service = new GetUserByIdService(userPort);
+    private final GetUserByIdService service = new GetUserByIdService(userPort, CLOCK);
 
     @Test
     void shouldReturnUserDetailsWhenUserExists() {
@@ -113,4 +117,43 @@ class GetUserByIdServiceTest {
         // Then
         assertSame(persistenceFailure, thrown);
     }
+
+    @Test
+    void shouldTellAConfirmedAccountAndTheNewAddressItWaitsFor() {
+        var newEmail = new EmailAddress("new@trainfyre.test");
+        User user = User.reconstitute(USER_ID, 0L, PABLO, "stored-password", Set.of(Role.USER), List.of(), CONFIRMED);
+        user.requestEmailChange(newEmail, TOKEN_HASH, NOW);
+        when(userPort.findById(USER_ID, User.class)).thenReturn(user);
+
+        UserDetails result = service.execute(new GetUserByIdQuery(REQUESTER, USER_ID));
+
+        assertAll(
+                () -> assertTrue(result.emailConfirmed()),
+                () -> assertEquals(newEmail, result.pendingEmail())
+        );
+    }
+
+    @Test
+    void shouldTellANewAccountIsNotConfirmedWithoutAnyNewAddress() {
+        User user = User.register(PABLO, "stored-password", TOKEN_HASH, NOW);
+        when(userPort.findById(user.getId(), User.class)).thenReturn(user);
+        var owner = new AuthenticatedUser(user.getId(), Set.of(Role.USER));
+
+        UserDetails result = service.execute(new GetUserByIdQuery(owner, user.getId()));
+
+        assertAll(
+                () -> assertFalse(result.emailConfirmed()),
+                () -> assertNull(result.pendingEmail())
+        );
+    }
+
+    @Test
+    void shouldForgetAChangeThatHasExpired() {
+        User user = User.reconstitute(USER_ID, 0L, PABLO, "stored-password", Set.of(Role.USER), List.of(), CONFIRMED);
+        user.requestEmailChange(new EmailAddress("new@trainfyre.test"), TOKEN_HASH, NOW.minus(Duration.ofHours(24)));
+        when(userPort.findById(USER_ID, User.class)).thenReturn(user);
+
+        assertNull(service.execute(new GetUserByIdQuery(REQUESTER, USER_ID)).pendingEmail());
+    }
+
 }

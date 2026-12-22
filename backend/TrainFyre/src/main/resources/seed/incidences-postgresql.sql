@@ -5,7 +5,7 @@
 -- duration es un BIGINT en NANOSEGUNDOS (mapeo numérico de java.time.Duration).
 -- INFORMATIONAL siempre lleva duration=0 para respetar la invariante del dominio.
 -- Usar únicamente con el esquema JPA generado y spring.sql.init.mode=always,
--- spring.jpa.defer-datasource-initialization=true y ddl-auto=create-drop.
+-- db/changelog/db.changelog-dev.yaml, sobre el esquema vacio que crea Liquibase.
 
 INSERT INTO incidence
     (id, map_provider, map_external_id, line_external_ids, timestamp, duration, name, summary, severity, cause)

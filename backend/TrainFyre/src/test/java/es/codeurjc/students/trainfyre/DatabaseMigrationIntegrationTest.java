@@ -53,4 +53,9 @@ class DatabaseMigrationIntegrationTest {
         assertThat(constraints).contains(
                 "uk_transport_map_source", "uk_line_map_external_id", "uk_incidence_external_id", "uk_users_email");
     }
+
+    @Test
+    void shouldNotCreateAnyAccountBecauseTheOnesOfTheSeedHavePublicPasswords() {
+        assertThat(jdbcTemplate.queryForObject("select count(*) from users", Integer.class)).isZero();
+    }
 }

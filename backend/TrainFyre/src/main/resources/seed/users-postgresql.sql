@@ -2,7 +2,7 @@
 -- alice@trainfyre.test / TrainFyre-dev-Alice-2026!
 -- bob@trainfyre.test   / TrainFyre-dev-Bob-2026!
 -- admin@trainfyre.test / admin123456789
--- Requiere esquema vacio generado por Hibernate (ddl-auto=create-drop).
+-- Requiere el esquema vacio que crea Liquibase.
 -- Argon2id v=19, m=16384 KiB, t=2, p=1; salt=16 bytes, hash=32 bytes.
 -- Para Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(), sin prefijo {argon2}.
 -- Las tres cuentas tienen el correo confirmado. No crea suscripciones. version=0 para las entidades persistidas.

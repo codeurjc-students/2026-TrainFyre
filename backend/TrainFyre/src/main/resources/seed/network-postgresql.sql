@@ -6,7 +6,7 @@
 --   proveedor 'emt-madrid': mapa 'madrid' con las 238 lineas reales de EMT Madrid (GTFS estatico de EMT:
 --   external_id = route_id, p. ej. '027'), con sus nombres y colores reales, para que coincida con el feed
 --   GTFS-Realtime de alertas que lee ingest.
--- Requiere esquema vacio generado por Hibernate (ddl-auto=create-drop). version=0.
+-- Requiere el esquema vacio que crea Liquibase. version=0.
 -- last_updated_at en UTC. Los ids de linea los genera la base de datos.
 
 INSERT INTO transport_map (id, version, provider, external_id, name, timezone, country, website, last_updated_at)

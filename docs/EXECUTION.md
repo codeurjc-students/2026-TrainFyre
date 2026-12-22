@@ -164,8 +164,8 @@ The published version is installed on a Linux machine reached by SSH with one co
 
 | Requirement | Detail |
 | --- | --- |
-| Machine | Linux with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
-| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/), and Git. The user has to be able to run `docker` (or use `sudo`) |
+| Machine | Linux on an x86-64 processor (the image is not published for ARM), with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
+| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/) 2.23.1 or newer, and Git. The user has to be able to run `docker` (or use `sudo`) |
 | Network | TCP ports 80 and 443 open **from the Internet**, and free on the machine. Let's Encrypt connects to them to give the certificate, so it is not possible if the server is only reachable from the network of the university. Outgoing connections are also needed, to download the images, the maps and the incidences |
 | Domain | A DNS record of type `A` with the public IP of the server. Without a domain, a free name made from the IP can be used |
 | Email | An SMTP login and key, to send the confirmations and alerts. The author provides them apart: they are not in the repository |

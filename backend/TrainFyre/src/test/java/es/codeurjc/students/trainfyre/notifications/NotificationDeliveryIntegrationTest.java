@@ -51,6 +51,18 @@ class NotificationDeliveryIntegrationTest {
     }
 
     @Test
+    void shouldEmailAMessageLongerThanAShortDatabaseColumn() throws Exception {
+        // The event publication registry stores the serialized event: a real email body is longer than 255 characters.
+        Message longMessage = new Message("Confirma tu correo en TrainFyre", "Texto largo del correo. ".repeat(100));
+
+        transaction.executeWithoutResult(status -> events.publishEvent(new NotificationRequested(
+                Set.of(new EmailAddress("ana@example.com")), longMessage)));
+
+        assertThat(smtp.waitForIncomingEmail(TIMEOUT_MILLIS, 1)).isTrue();
+        assertThat(smtp.getReceivedMessages()[0].getSubject()).isEqualTo(longMessage.subject());
+    }
+
+    @Test
     void shouldNotEmailAnybodyWhenThePublisherRollsBack() {
         transaction.executeWithoutResult(status -> {
             events.publishEvent(new NotificationRequested(Set.of(new EmailAddress("ana@example.com")), MESSAGE));

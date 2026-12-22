@@ -23,7 +23,7 @@ import java.util.List;
  * the smallest rectangle that contains them as bounds. A feed with no routes reports nothing, so a broken or empty file never replaces the map.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class EmtMadridMapMapping extends GeometryGtfsStaticMapMapping {
 

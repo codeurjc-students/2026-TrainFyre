@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * Each line also gets the simplified paths of all its routes and the map the envelope of them as bounds. A feed with no Madrid routes reports nothing, so a broken or empty file never replaces the map.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class RenfeMapMapping extends GeometryGtfsStaticMapMapping {
 

@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * all of them, or none if no line has shapes.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
 

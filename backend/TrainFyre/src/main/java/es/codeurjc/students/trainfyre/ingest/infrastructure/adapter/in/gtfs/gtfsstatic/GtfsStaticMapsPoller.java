@@ -24,7 +24,7 @@ import java.util.Set;
  */
 @Slf4j
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class GtfsStaticMapsPoller implements NetworkMapPoller {
 

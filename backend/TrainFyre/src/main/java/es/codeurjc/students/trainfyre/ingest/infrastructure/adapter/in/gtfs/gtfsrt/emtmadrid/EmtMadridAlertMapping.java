@@ -39,7 +39,7 @@ import java.util.Optional;
  * line there is no network to affect.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 

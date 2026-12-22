@@ -79,7 +79,9 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         // Edición en una única petición: añadir el nuevo valor y borrar el original.
         await api.updateUser(id, changes)
         setEditing(undefined)
-        notifySuccess('Alerta guardada. El envío de notificaciones sigue en fase de prueba.')
+        notifySuccess(user.emailConfirmed === false
+            ? 'Alerta guardada. Confirma tu correo para recibir sus avisos.'
+            : 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.')
         onChanged()
     }
 

@@ -117,7 +117,7 @@ export function Access({ register = false }: AccessProps) {
         <section className={styles.layout}>
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
-                <p>{register ? 'Crea una cuenta para elegir tus líneas y guardar tus alertas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
+                <p>{register ? 'Crea una cuenta para elegir tus líneas y recibir avisos por correo cuando les afecte una incidencia.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
             </div>
 
             <Card>

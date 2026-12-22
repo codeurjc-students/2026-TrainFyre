@@ -202,7 +202,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Ninguna incidencia vigente en tus líneas.')).toBeInTheDocument()
     })
 
-    it('invita a un usuario sin suscripciones a crear una alerta y no promete el correo', () => {
+    it('invita a un usuario sin suscripciones a crear una alerta y le dice que le avisaremos por correo', () => {
         signIn([])
         loaded([metro], [])
 
@@ -212,7 +212,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
-        expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()
+        expect(screen.getByText(/te escribiremos si una incidencia les afecta en tu horario/)).toBeInTheDocument()
     })
 
     it('abre el primer mapa, permite buscar otro y recuerda la elección', async () => {

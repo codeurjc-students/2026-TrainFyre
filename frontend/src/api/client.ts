@@ -23,14 +23,28 @@ const USERS_PATH = '/users'
 const AVATARS_PATH = '/avatars'
 const MAPS_PATH = '/maps'
 const HTTP_NOT_FOUND = 404
+const HTTP_CONFLICT = 409
+
+/** El conflicto de un alta o un cambio de correo solo puede ser uno: el correo ya es de otra cuenta. */
+async function withEmailConflict<T>(pending: Promise<T>, message: string): Promise<T> {
+    try {
+        return await pending
+    } catch (error) {
+        if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
+            throw new ApiError(HTTP_CONFLICT, message, error.detail)
+        }
+
+        throw error
+    }
+}
 
 export const api = {
     async register(email: string, password: string) {
-        const created = await request<Created>(USERS_PATH, {
+        const created = await withEmailConflict(request<Created>(USERS_PATH, {
             method: 'POST',
             public: true,
             body: { email, password },
-        })
+        }), 'Ya hay una cuenta con ese correo. Inicia sesión o usa otro correo.')
 
         return created.id
     },
@@ -58,10 +72,10 @@ export const api = {
     },
 
     updateUser(id: string, body: UpdateUser) {
-        return request<void>(`${USERS_PATH}/${encode(id)}`, {
+        return withEmailConflict(request<void>(`${USERS_PATH}/${encode(id)}`, {
             method: 'PUT',
             body,
-        })
+        }), 'Ese correo ya lo usa otra cuenta. Escribe otro.')
     },
 
     deleteUser(id: string) {

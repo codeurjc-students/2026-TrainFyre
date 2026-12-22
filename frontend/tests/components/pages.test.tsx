@@ -150,7 +150,8 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage />)
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Avisos por correo' })).toBeInTheDocument()
+        expect(screen.getByText(/te escribimos a pablo@trainfyre.test: al publicarse y cada vez que cambie/)).toBeInTheDocument()
         expect(screen.getByText('Tipo de cuenta: Administrador')).toBeInTheDocument()
         expect(screen.queryByText(/Identificador:/)).not.toBeInTheDocument()
         expect(screen.queryByText(/backend|API|UUID/)).not.toBeInTheDocument()
@@ -179,6 +180,22 @@ describe('páginas de cuenta y administración', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(/cambios/)
         await userEventApi.click(screen.getByRole('button', { name: 'Eliminar esta cuenta' }))
         expect(remove).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        ['confirmado', true, 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.'],
+        ['sin confirmar', false, 'Alerta guardada. Confirma tu correo para recibir sus avisos.'],
+    ])('al guardar una alerta con el correo %s dice qué pasará con sus avisos', async (_case, emailConfirmed, notice) => {
+        const userEventApi = userEvent.setup()
+        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        const owner = { ...user, alertSubscriptions: [], emailConfirmed }
+        loaded(owner)
+        render(<SubscriptionsSection id={id} user={owner} onChanged={() => {}} />)
+
+        await userEventApi.type(screen.getByRole('textbox', { name: /IDs de líneas/ }), '3')
+        await userEventApi.click(screen.getByRole('button', { name: 'Añadir alerta' }))
+
+        await waitFor(() => expect(getAuthState().notice).toBe(notice))
     })
 
     it('edita, elimina y rechaza suscripciones duplicadas', async () => {
@@ -464,9 +481,9 @@ describe('acceso y componentes de filtros', () => {
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
-        // No promete avisos que todavía no se envían, ni repite el mínimo que ya dice la barra.
-        expect(screen.getByText('Crea una cuenta para elegir tus líneas y guardar tus alertas.')).toBeInTheDocument()
-        expect(screen.queryByText(/recibir avisos|Entre 12/)).not.toBeInTheDocument()
+        // Dice que los avisos llegan por correo, y no repite el mínimo que ya dice la barra.
+        expect(screen.getByText('Crea una cuenta para elegir tus líneas y recibir avisos por correo cuando les afecte una incidencia.')).toBeInTheDocument()
+        expect(screen.queryByText(/Entre 12/)).not.toBeInTheDocument()
         expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()
     })
 

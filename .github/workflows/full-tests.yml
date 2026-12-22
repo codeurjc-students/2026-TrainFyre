@@ -235,7 +235,7 @@ jobs:
         run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
 
       - name: Start the published version
-        run: docker compose up -d --wait --wait-timeout 180
+        run: docker compose up -d
 
       - name: Check HTTPS, the client, the API and the administrator, before and after a restart
         run: bash .github/scripts/smoke-test.sh

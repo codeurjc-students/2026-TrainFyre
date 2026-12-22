@@ -22,12 +22,23 @@ expect() {
   echo "ok   $name ($actual)"
 }
 
+# The proxy starts when the application is healthy, so an answer means that everything is ready.
+wait_until_ready() {
+  for _ in $(seq 1 60); do
+    if request -f -o /dev/null "$BASE_URL/actuator/health" 2> /dev/null; then return; fi
+    sleep 3
+  done
+  echo "FAIL the application is not ready after three minutes"
+  exit 1
+}
+
 login() {
   request -X POST "$BASE_URL/api/v2/auth/login" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$TRAINFYRE_ADMIN_EMAIL\",\"password\":\"$TRAINFYRE_ADMIN_PASSWORD\"}" \
     | sed -n 's/.*"accessToken" *: *"\([^"]*\)".*/\1/p'
 }
 
+wait_until_ready
 expect 308 "HTTP redirects to HTTPS" "${BASE_URL/https:/http:}/"
 expect 200 "health" "$BASE_URL/actuator/health"
 expect 200 "client" "$BASE_URL/"
@@ -49,7 +60,7 @@ location="$(request -D - -o /dev/null -X POST "$BASE_URL/api/v2/maps" -H "Author
 echo "ok   Location keeps the public address"
 
 docker compose restart app > /dev/null
-docker compose up -d --wait --wait-timeout 180 > /dev/null 2>&1
+wait_until_ready
 
 expect 200 "the data survives a restart" "$location"
 expect 200 "the session survives a restart" "$BASE_URL/api/v2/users/me" -H "Authorization: Bearer $token"

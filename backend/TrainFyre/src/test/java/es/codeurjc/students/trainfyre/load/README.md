@@ -1,6 +1,6 @@
 # TrainFyre Load Tests (Gatling + Garage)
 
-This folder contains the Gatling simulation for the real TrainFyre API. It does not start PostgreSQL, Garage, LocalStack, or the Spring Boot application. Start your existing Docker Compose stack first and run Gatling against the published backend port.
+This folder contains the Gatling simulation for the real TrainFyre API. The results of version 0.2 are in `docs/TESTING.md`. It does not start PostgreSQL, Garage, or the Spring Boot application. Start your existing Docker Compose stack first and run Gatling against the published backend port.
 
 
 ## Important: use the real Garage service
@@ -133,7 +133,7 @@ Rates represent new user journeys per second, not raw HTTP requests per second. 
 | Line CRUD | 0.15 | Admin login, create an empty map, then create, read, update and delete one line by external id, and delete the map. It uses its own map because every write bumps the map version and concurrent writes to a shared map would fail with 409. |
 | Network view | 5.0 | What the web client requests when a rider opens one of the maps that were already stored (the real networks in the `dev` profile): the catalogue, the map, the geometry of its lines, 100 incidences and the daily statistics of its lines. It is skipped if there are no maps. |
 
-The network journeys are a read-heavy baseline: reads are about 14 journeys per second against 0.25 for writes, a ratio of roughly 55 to 1, taken before any optimisation of the persistence layer (lazy lines, no cache). Keep it to compare against later runs.
+The network journeys are read-heavy: reads are about 19 journeys per second against 0.25 for writes.
 
 Before load starts, the simulation reads existing incidence IDs and creates enough temporary test incidences to reach `seedIncidenceCount` (100 by default). It also creates `seedMapCount` maps (30 by default) with `seedLinesPerMap` lines each (40 by default), under the provider `loadtest`, and reads the ids of their lines. It removes only the setup incidences and maps it created (deleting a map deletes its lines). Incidence CRUD, user lifecycle, map CRUD and line CRUD journeys delete their own records on successful completion.
 
@@ -182,6 +182,17 @@ The avatar journey measures these API operations separately in the Gatling repor
 3. `DELETE /api/v2/avatars/me` — remove the avatar through the backend.
 
 Gatling measures end-to-end API latency, not Garage's internal latency in isolation. To isolate Garage as the bottleneck, correlate these request timings with backend CPU/heap, application logs, and Garage/container resource metrics. The upload size is approximately 200 KB; tune it in `createTemporaryAvatarFile()` if your real avatar policy uses a different maximum size.
+
+## Loading the published version
+
+The proxy of `docker/docker-compose.yml` chooses the certificate by the name of the host, and Java does not send that name for `localhost`. Start it with `DOMAIN=trainfyre.localhost`, write a file with the line `127.0.0.1 trainfyre.localhost localhost`, and add these options:
+
+```bash
+-DbaseUrl=https://trainfyre.localhost \
+-Dgatling.jvmArgs=-Djdk.net.hosts.file=/path/to/that/file
+```
+
+Set `MAIL_HOST` to a server that is not real, because the simulation registers users and each one is sent an email.
 
 ## Reports and bottleneck analysis
 

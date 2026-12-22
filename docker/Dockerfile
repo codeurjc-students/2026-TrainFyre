@@ -48,9 +48,9 @@ ARG AOT_PROFILES=dev
 ENV SPRING_PROFILES_ACTIVE=${AOT_PROFILES}
 
 # Heap: at most half of the memory limit of the container, because classes, compiled code and threads take about 300 MB more. When the
-# application is idle, G1 collects once a minute and gives the memory it does not need back to the system. If the heap
+# application is idle, G1 collects every 20 seconds; it needs three collections to give the unused memory back to the system. If the heap
 # is exhausted the process ends and Docker starts it again, instead of staying half alive.
-ENV JDK_JAVA_OPTIONS="-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10 -XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:+ExitOnOutOfMemoryError"
+ENV JDK_JAVA_OPTIONS="-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10 -XX:+UseG1GC -XX:G1PeriodicGCInterval=20000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:+ExitOnOutOfMemoryError"
 
 WORKDIR /app
 

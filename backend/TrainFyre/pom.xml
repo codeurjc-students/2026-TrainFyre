@@ -14,7 +14,7 @@
 
     <groupId>es.codeurjc.students</groupId>
     <artifactId>TrainFyre</artifactId>
-    <version>0.2.0</version>
+    <version>1.0.0-SNAPSHOT</version>
     <name>TrainFyre</name>
     <description>TrainFyre</description>
     <url>https://github.com/codeurjc-students/2026-TrainFyre</url>

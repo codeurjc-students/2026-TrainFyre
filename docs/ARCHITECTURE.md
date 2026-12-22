@@ -29,7 +29,7 @@ flowchart LR
 | Service | Role |
 | --- | --- |
 | `proxy` | Publishes ports 80 and 443 (TCP and UDP) and forwards requests to `app:8080`. It obtains and renews a Let's Encrypt certificate for `DOMAIN` and uses a self-signed certificate for `localhost`. |
-| `app` | Runs the TrainFyre 0.2.0 image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
+| `app` | Runs the TrainFyre image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
 | `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
 | `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
 | `basemap` | Downloads the streets of the map into a volume the first time, with the image of the application, then exits. `app` does not wait for it. |

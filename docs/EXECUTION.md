@@ -66,7 +66,7 @@ In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.co
 ### From the repository
 
 ```bash
-git clone https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 docker compose -f docker/docker-compose.yml up -d
 ```
@@ -164,8 +164,8 @@ The published version is installed on a Linux machine reached by SSH with one co
 
 | Requirement | Detail |
 | --- | --- |
-| Machine | Linux with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
-| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/), and Git. The user has to be able to run `docker` (or use `sudo`) |
+| Machine | Linux on an x86-64 processor (the image is not published for ARM), with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
+| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/) 2.23.1 or newer, and Git. The user has to be able to run `docker` (or use `sudo`) |
 | Network | TCP ports 80 and 443 open **from the Internet**, and free on the machine. Let's Encrypt connects to them to give the certificate, so it is not possible if the server is only reachable from the network of the university. Outgoing connections are also needed, to download the images, the maps and the incidences |
 | Domain | A DNS record of type `A` with the public IP of the server. Without a domain, a free name made from the IP can be used |
 | Email | An SMTP login and key, to send the confirmations and alerts. The author provides them apart: they are not in the repository |
@@ -242,7 +242,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_TLS_PASSWORD` | development | Required. Password of the keystore |
 | `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
 | `TRAINFYRE_DATA` | published | `dev` to create the sample accounts in the first start (`master`, without them). Never on a server |
-| `IMAGE_TAG` | published | Version of the image (`0.2.0`), or `latest` |
+| `IMAGE_TAG` | published | Version of the image, or `latest`. By default, the version of the Compose file. The `main` branch has the next version, which is not published yet |
 | `DOMAIN` | published | Domain of the certificate (`localhost`) |
 | `HTTP_PORT`, `HTTPS_PORT` | published | Ports of the host (`80` and `443`). Let's Encrypt needs those two |
 | `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |

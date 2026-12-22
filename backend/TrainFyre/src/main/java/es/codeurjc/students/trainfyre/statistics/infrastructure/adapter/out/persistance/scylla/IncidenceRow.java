@@ -1,0 +1,66 @@
+package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
+
+import com.datastax.oss.driver.api.core.cql.Row;
+import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.statistics.domain.Cause;
+import es.codeurjc.students.trainfyre.statistics.domain.Classification;
+import es.codeurjc.students.trainfyre.statistics.domain.Description;
+import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import es.codeurjc.students.trainfyre.statistics.domain.Severity;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.util.List;
+
+/**
+ * Translates between an {@link Incidence} and a row of the table {@code incidences}.
+ */
+final class IncidenceRow {
+
+    private IncidenceRow() {
+    }
+
+    /**
+     * The values of the columns, in the order of the {@code UPDATE} of the adapter. The start is kept as text because
+     * the timestamps of the database only have milliseconds and no time zone.
+     */
+    static Object[] valuesOf(Incidence incidence, Instant savedAt) {
+        AffectedNetwork network = incidence.getAffectedNetwork();
+        Occurrence occurrence = incidence.getOccurrence();
+
+        return new Object[]{
+                network.provider(),
+                incidence.getExternalId(),
+                network.mapExternalId(),
+                List.copyOf(network.lineExternalIds()),
+                occurrence.timestamp().toString(),
+                occurrence.duration().toNanos(),
+                occurrence.endsAt().toInstant(),
+                incidence.getDescription().name(),
+                incidence.getDescription().summary(),
+                incidence.getClassification().severity().name(),
+                incidence.getClassification().cause().name(),
+                savedAt
+        };
+    }
+
+    static Incidence toDomain(Row row) {
+        return Incidence.reconstitute(
+                row.getUuid("id"),
+                row.getLong("version"),
+                new IncidenceDetails(
+                        new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
+                                row.getList("line_external_ids", String.class)),
+                        new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos"))),
+                        new Description(row.getString("name"), row.getString("summary")),
+                        new Classification(Severity.valueOf(row.getString("severity")), Cause.valueOf(row.getString("cause"))),
+                        row.getString("external_id")));
+    }
+
+    static ZonedDateTime startOf(Row row) {
+        return ZonedDateTime.parse(row.getString("started_at"));
+    }
+}

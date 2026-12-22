@@ -37,6 +37,9 @@ services:
       TRAINFYRE_JWT_PRIVATE_KEY: file:/run/trainfyre/jwt-private.pem
       TRAINFYRE_JWT_PUBLIC_KEY: file:/run/trainfyre/jwt-public.pem
       TRAINFYRE_PUBLIC_URL: ${TRAINFYRE_PUBLIC_URL:-https://${DOMAIN:-localhost}}
+      # postgres, or scylla together with COMPOSE_PROFILES=scylla
+      INCIDENCE_STORE: ${INCIDENCE_STORE:-postgres}
+      SCYLLA_HOST: scylla
       TRAINFYRE_ADMIN_EMAIL: ${TRAINFYRE_ADMIN_EMAIL:-}
       TRAINFYRE_ADMIN_PASSWORD: ${TRAINFYRE_ADMIN_PASSWORD:-}
       # The Garage service below, unless S3_* points to another S3-compatible storage
@@ -64,6 +67,9 @@ services:
         condition: service_started
       jwt-keys:
         condition: service_completed_successfully
+      scylla:
+        condition: service_healthy
+        required: false
     read_only: true
     tmpfs:
       - /tmp
@@ -113,6 +119,24 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Optional storage of the incidences, only started with the profile "scylla". It runs in developer mode, which skips the
+  # disk and memory requirements of a dedicated ScyllaDB server.
+  scylla:
+    image: scylladb/scylla:2026.4.2
+    profiles: ["scylla"]
+    command: ["--smp", "1", "--memory", "512M", "--overprovisioned", "1", "--developer-mode", "1"]
+    volumes:
+      - scylla-data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local"]
+      interval: 10s
+      timeout: 8s
+      retries: 20
+      start_period: 90s
+    mem_limit: 1g
+    restart: unless-stopped
+    logging: *logging
+
   # S3-compatible storage of the avatars, only reachable by the application
   garage:
     image: dxflrs/garage:v2.5.0
@@ -151,5 +175,6 @@ volumes:
   proxy-data:
   jwt-keys:
   db-data:
+  scylla-data:
   garage-metadata:
   garage-data:

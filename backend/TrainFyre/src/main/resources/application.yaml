@@ -62,6 +62,11 @@ app:
       path-style: ${S3_PATH_STYLE:false}
 
 trainfyre:
+  # Storage of the incidences: postgres or scylla. The statistics are always in PostgreSQL.
+  incidences:
+    store: ${INCIDENCE_STORE:postgres}
+    scylla:
+      host: ${SCYLLA_HOST:localhost}
   # Administrator created at startup if no account has this email; without both values none is created.
   admin:
     email: ${TRAINFYRE_ADMIN_EMAIL:}

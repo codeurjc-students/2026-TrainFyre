@@ -11,11 +11,15 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Locale;
 import java.util.NoSuchElementException;
 
 @Slf4j
 @RestControllerAdvice(assignableTypes = {UserController.class, AuthController.class})
 public class UserExceptionHandler {
+
+    /** The unique constraint of the email in the users table. */
+    private static final String EMAIL_CONSTRAINT = "uk_users_email";
 
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail handleInvalidCredentials() {
@@ -44,7 +48,11 @@ public class UserExceptionHandler {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
-        throw new UnsupportedOperationException("not implemented yet");
+        String cause = exception.getMostSpecificCause().getMessage();
+        if (cause != null && cause.toLowerCase(Locale.ROOT).contains(EMAIL_CONSTRAINT)) return handleEmailAlreadyRegistered();
+
+        log.error("Unexpected data integrity violation", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
     @ExceptionHandler(InvalidEmailConfirmationException.class)

@@ -131,6 +131,7 @@ Rates represent new user journeys per second, not raw HTTP requests per second. 
 | Line reads | 4.0 | Public list of the lines of a map, then one line by id and one by external id. |
 | Map CRUD | 0.10 | Admin login, create a map with `crudMapLines` lines, read, replace its metadata, and delete it. |
 | Line CRUD | 0.15 | Admin login, create an empty map, then create, read, update and delete one line by external id, and delete the map. It uses its own map because every write bumps the map version and concurrent writes to a shared map would fail with 409. |
+| Network view | 5.0 | What the web client requests when a rider opens one of the maps that were already stored (the real networks in the `dev` profile): the catalogue, the map, the geometry of its lines, 100 incidences and the daily statistics of its lines. It is skipped if there are no maps. |
 
 The network journeys are a read-heavy baseline: reads are about 14 journeys per second against 0.25 for writes, a ratio of roughly 55 to 1, taken before any optimisation of the persistence layer (lazy lines, no cache). Keep it to compare against later runs.
 
@@ -158,6 +159,7 @@ Before load starts, the simulation reads existing incidence IDs and creates enou
 | `lineReadRate` | `4.0` | Public line read journeys per second. |
 | `mapCrudRate` | `0.10` | Map CRUD journeys per second. |
 | `lineCrudRate` | `0.15` | Line CRUD journeys per second. |
+| `networkViewRate` | `5.0` | Real network view journeys per second. |
 | `seedMapCount` | `30` | Maps created before load starts (at least 1). |
 | `seedLinesPerMap` | `40` | Lines of each seeded map (at least 1). |
 | `crudMapLines` | `5` | Lines of each map created by the map CRUD journey (0 or more). |

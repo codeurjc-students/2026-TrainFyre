@@ -20,6 +20,7 @@ import java.security.cert.X509Certificate;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,6 +63,9 @@ public final class TrainFyreLoadSimulation extends Simulation {
             "\"accessToken\"\\s*:\\s*\"([^\"]+)\""
     );
     private static final Pattern LINE_ID_PATTERN = Pattern.compile("\"id\"\\s*:\\s*(\\d+)");
+    private static final Pattern MAP_SOURCE_PATTERN = Pattern.compile(
+            "\"id\":\"([^\"]+)\",\"provider\":\"([^\"]+)\",\"externalId\":\"([^\"]+)\""
+    );
     private static final String LOAD_PROVIDER = "loadtest";
     private static final String[] LINE_TYPES = {"TRAM", "METRO", "RAIL", "BUS"};
 
@@ -69,6 +73,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private final String runId = UUID.randomUUID().toString().substring(0, 8);
     private volatile List<String> incidenceIds = List.of();
     private volatile List<SeedMap> seedMaps = List.of();
+    private volatile List<PublishedMap> publishedMaps = List.of();
     private final List<String> createdSeedIncidenceIds = new CopyOnWriteArrayList<>();
     private final List<String> createdSeedMapIds = new CopyOnWriteArrayList<>();
     private String avatarFilePath = "";
@@ -79,6 +84,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
         HttpProtocolBuilder httpProtocol = http
                 .baseUrl(config.baseUrl())
                 .acceptHeader(CONTENT_TYPE_JSON)
+                .acceptEncodingHeader("gzip, deflate")
                 .userAgentHeader("TrainFyre-load-test/1.0");
 
         ScenarioBuilder browseScenario = scenario("01 - Public incidence browsing")
@@ -157,7 +163,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .body(StringBody(session -> createUserBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(201))
-                        .check(jsonPath("$").saveAs("createdUserId")))
+                        .check(jsonPath("$.id").saveAs("createdUserId")))
                 .exitHereIfFailed()
                 .exec(http("POST /api/v2/auth/login [new user]")
                         .post("/api/v2/auth/login")
@@ -195,7 +201,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .body(StringBody(session -> createUserBody(
                                 session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(201))
-                        .check(jsonPath("$").saveAs("createdUserId")))
+                        .check(jsonPath("$.id").saveAs("createdUserId")))
                 .exitHereIfFailed()
                 .exec(http("POST /api/v2/auth/login [avatar user]")
                         .post("/api/v2/auth/login")
@@ -343,6 +349,31 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{accessToken}")
                         .check(status().is(204)));
 
+        // What the web client requests when a rider opens a network: the catalogue, the map, the drawing of its
+        // lines, the incidences and the statistics of its lines. It reads the maps that were already stored.
+        ScenarioBuilder networkViewScenario = scenario("13 - Rider opens a real network")
+                .doIf(session -> !publishedMaps.isEmpty()).then(
+                        exec(this::withRandomPublishedMap)
+                        .exec(http("GET /api/v2/maps [network view]")
+                                .get("/api/v2/maps?page=0&size=20")
+                                .check(status().is(200)))
+                        .exec(http("GET /api/v2/maps/sources/{provider}/{externalId} [network view]")
+                                .get("/api/v2/maps/sources/#{mapProvider}/#{mapExternalId}")
+                                .check(status().is(200)))
+                        .exec(http("GET /api/v2/maps/{id}/geometry [network view]")
+                                .get("/api/v2/maps/#{mapId}/geometry")
+                                .header("Accept", "application/geo+json")
+                                .check(status().is(200)))
+                        .exec(http("GET /api/v2/incidences [network view]")
+                                .get("/api/v2/incidences?page=0&size=100")
+                                .check(status().is(200)))
+                        .pause(1, 3)
+                        .exec(http("GET /api/v2/statistics/lines [network view]")
+                                .get("/api/v2/statistics/lines?mapId=#{mapId}&granularity=DAY&date=#{yesterday}")
+                                .check(status().is(200)))
+                        .pause(1, 3)
+                );
+
         List<PopulationBuilder> populations = new ArrayList<>();
         addPopulation(populations, browseScenario, config.browseRate());
         addPopulation(populations, loginScenario, config.loginRate());
@@ -355,6 +386,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
         addPopulation(populations, lineReadScenario, config.lineReadRate());
         addPopulation(populations, mapCrudScenario, config.mapCrudRate());
         addPopulation(populations, lineCrudScenario, config.lineCrudRate());
+        addPopulation(populations, networkViewScenario, config.networkViewRate());
         if (config.includeAvatarTests()) {
             addPopulation(populations, avatarScenario, config.avatarRate());
         }
@@ -428,6 +460,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
 
             verifyAdminAccess(client, token, ids.getFirst());
             incidenceIds = List.copyOf(ids);
+            publishedMaps = readPublishedMaps(client);
             seedMaps = createSeedMaps(client, token);
 
             if (config.includeAvatarTests()) {
@@ -435,10 +468,10 @@ public final class TrainFyreLoadSimulation extends Simulation {
             }
 
             System.out.printf(
-                    "TrainFyre load setup: profile=%s, baseUrl=%s, incidences=%d, maps=%d x %d lines, "
+                    "TrainFyre load setup: profile=%s, baseUrl=%s, incidences=%d, maps=%d x %d lines, real maps=%d, "
                             + "garageAvatarFlow=%s%n",
                     config.profile(), config.baseUrl(), incidenceIds.size(), seedMaps.size(),
-                    config.seedLinesPerMap(), config.includeAvatarTests()
+                    config.seedLinesPerMap(), publishedMaps.size(), config.includeAvatarTests()
             );
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
@@ -522,6 +555,32 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private Session withRandomMap(Session session, String idKey, String providerKey, String externalIdKey) {
         SeedMap map = seedMaps.get(ThreadLocalRandom.current().nextInt(seedMaps.size()));
         return session.set(idKey, map.id()).set(providerKey, map.provider()).set(externalIdKey, map.externalId());
+    }
+
+    private Session withRandomPublishedMap(Session session) {
+        PublishedMap map = publishedMaps.get(ThreadLocalRandom.current().nextInt(publishedMaps.size()));
+        return session
+                .set("mapId", map.id())
+                .set("mapProvider", map.provider())
+                .set("mapExternalId", map.externalId())
+                .set("yesterday", LocalDate.now().minusDays(1).toString());
+    }
+
+    /** The maps stored before the test, which come from the real sources and carry the geometry of their lines. */
+    private List<PublishedMap> readPublishedMaps(HttpClient client) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(config.baseUrl() + "/api/v2/maps?page=0&size=100"))
+                .header("Accept", CONTENT_TYPE_JSON)
+                .GET()
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("GET /api/v2/maps failed: HTTP " + response.statusCode());
+        }
+        return MAP_SOURCE_PATTERN.matcher(response.body()).results()
+                .map(match -> new PublishedMap(match.group(1), match.group(2), match.group(3)))
+                .filter(map -> !LOAD_PROVIDER.equals(map.provider()))
+                .toList();
     }
 
     private Session withRandomLine(Session session) {
@@ -793,6 +852,9 @@ public final class TrainFyreLoadSimulation extends Simulation {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
+    private record PublishedMap(String id, String provider, String externalId) {
+    }
+
     private record SeedMap(
             String id,
             String provider,
@@ -827,6 +889,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
             double lineReadRate,
             double mapCrudRate,
             double lineCrudRate,
+            double networkViewRate,
             int seedMapCount,
             int seedLinesPerMap,
             int crudMapLines,
@@ -861,6 +924,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
                     doubleProperty("lineReadRate", 4.0) * loadFactor,
                     doubleProperty("mapCrudRate", 0.10) * loadFactor,
                     doubleProperty("lineCrudRate", 0.15) * loadFactor,
+                    doubleProperty("networkViewRate", 5.0) * loadFactor,
                     intProperty("seedMapCount", 30),
                     intProperty("seedLinesPerMap", 40),
                     intProperty("crudMapLines", 5),

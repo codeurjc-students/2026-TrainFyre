@@ -1,0 +1,34 @@
+# Event publication registry of Spring Modulith.
+databaseChangeLog:
+  - changeSet:
+      id: 0.2.0-event-publication
+      author: psainz
+      changes:
+        - createTable:
+            tableName: event_publication
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: listener_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: event_type, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: serialized_event, type: "text" }
+              - column: { name: publication_date, type: "timestamp(6) with time zone", constraints: { nullable: false } }
+              - column: { name: completion_date, type: "timestamp(6) with time zone" }
+              - column: { name: status, type: "varchar(255)" }
+              - column: { name: completion_attempts, type: "integer", constraints: { nullable: false } }
+              - column: { name: last_resubmission_date, type: "timestamp(6) with time zone" }
+  - changeSet:
+      id: 0.2.0-event-publication-archive
+      author: psainz
+      changes:
+        - createTable:
+            tableName: event_publication_archive
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: listener_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: event_type, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: serialized_event, type: "text" }
+              - column: { name: publication_date, type: "timestamp(6) with time zone", constraints: { nullable: false } }
+              - column: { name: completion_date, type: "timestamp(6) with time zone" }
+              - column: { name: status, type: "varchar(255)" }
+              - column: { name: completion_attempts, type: "integer", constraints: { nullable: false } }
+              - column: { name: last_resubmission_date, type: "timestamp(6) with time zone" }

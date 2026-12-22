@@ -14,7 +14,7 @@
 
     <groupId>es.codeurjc.students</groupId>
     <artifactId>TrainFyre</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>TrainFyre</name>
     <description>TrainFyre</description>
     <url>https://github.com/codeurjc-students/2026-TrainFyre</url>
@@ -94,6 +94,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-liquibase</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
         <!-- Spring Modulith -->

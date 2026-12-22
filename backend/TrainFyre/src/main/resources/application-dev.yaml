@@ -1,7 +1,8 @@
 spring:
+  liquibase:
+    # Every start rebuilds the schema, so the sample data is loaded on an empty database.
+    drop-first: true
   jpa:
-    hibernate:
-      ddl-auto: create-drop
     defer-datasource-initialization: true
   sql:
     init:

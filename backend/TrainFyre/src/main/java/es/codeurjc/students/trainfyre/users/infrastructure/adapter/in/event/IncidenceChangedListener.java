@@ -2,6 +2,9 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.event;
 
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.users.application.port.in.NotifyIncidenceUseCase;
+import es.codeurjc.students.trainfyre.users.application.port.in.command.NotifyIncidenceCommand;
+import es.codeurjc.students.trainfyre.users.application.port.in.command.NotifyIncidenceCommand.IncidenceLines;
+import es.codeurjc.students.trainfyre.users.domain.IncidenceSummary;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -20,6 +23,11 @@ public class IncidenceChangedListener {
 
     @ApplicationModuleListener
     public void onIncidenceChanged(IncidenceChanged event) {
-        throw new UnsupportedOperationException("not implemented yet");
+        IncidenceChanged.Lines lines = event.lines();
+        IncidenceChanged.Details details = event.details();
+        notifyIncidenceUseCase.execute(new NotifyIncidenceCommand(event.incidenceId(), event.version(),
+                new IncidenceLines(lines.provider(), lines.mapExternalId(), lines.lineExternalIds()),
+                event.start(), event.end(),
+                new IncidenceSummary(details.name(), details.summary(), details.severity(), details.cause())));
     }
 }

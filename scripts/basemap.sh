@@ -1,11 +1,14 @@
 #!/usr/bin/env sh
-# Generates the PMTiles files of the self-hosted base map in ./basemap (ignored by git):
+# Generates the PMTiles files of the self-hosted base map:
 #   world.pmtiles   the whole world at low zoom, as context
 #   madrid.pmtiles  the region of Madrid with street detail
-# They are extracts of the daily Protomaps build of OpenStreetMap, so only the needed byte ranges are
-# downloaded. Needs the `pmtiles` command line tool: https://github.com/protomaps/go-pmtiles/releases
+# They are extracts of the daily Protomaps build of OpenStreetMap, so only the needed byte ranges are downloaded. A file
+# that already exists is kept: delete it to download a newer one.
 #
-#   scripts/basemap.sh                 world and Madrid
+# The published Compose file runs it by itself the first time. For the development version, run it by hand; it needs the
+# `pmtiles` command line tool (https://github.com/protomaps/go-pmtiles/releases) and wget or curl:
+#
+#   scripts/basemap.sh                 world and Madrid, in ./basemap (ignored by git)
 #   BASEMAP_DIR=/data scripts/basemap.sh
 set -eu
 
@@ -16,23 +19,47 @@ MADRID_MAX_ZOOM="${MADRID_MAX_ZOOM:-15}"
 # frontend/src/model/mapView.ts (MADRID_COVERAGE) keeps the map inside this rectangle: change both together.
 MADRID_BBOX="${MADRID_BBOX:--4.6,39.8,-3.0,41.0}"
 
-command -v pmtiles >/dev/null 2>&1 || {
-    echo "The pmtiles tool is missing: download it from https://github.com/protomaps/go-pmtiles/releases" >&2
+fail() {
+    echo "Base map: $1. The map will show the lines without streets." >&2
     exit 1
 }
+
+exists() {
+    if command -v curl >/dev/null 2>&1; then curl -fsI "$1" >/dev/null 2>&1; else wget -q --spider "$1" 2>/dev/null; fi
+}
+
+# The day some days ago, for the date commands of GNU, BusyBox (seconds with @) and macOS (-r).
+day_before() {
+    seconds=$(($(date +%s) - $1 * 86400))
+    date -u -d "@$seconds" +%Y%m%d 2>/dev/null || date -u -r "$seconds" +%Y%m%d
+}
+
+# extract <file> <pmtiles options>: a file that is not complete never has its final name.
+extract() {
+    file="$OUT/$1"
+    shift
+    pmtiles extract "$SOURCE" "$file.part" "$@" || { rm -f "$file.part"; fail "the download failed"; }
+    chmod 644 "$file.part"
+    mv "$file.part" "$file"
+}
+
+if [ -s "$OUT/world.pmtiles" ] && [ -s "$OUT/madrid.pmtiles" ]; then
+    echo "Base map: the files already exist"
+    exit 0
+fi
+command -v pmtiles >/dev/null 2>&1 || fail "the pmtiles tool is missing (https://github.com/protomaps/go-pmtiles/releases)"
 
 # The newest daily build that exists, looking back up to a week.
 SOURCE=""
 for days in 0 1 2 3 4 5 6 7; do
-    day="$(date -u -d "-$days day" +%Y%m%d 2>/dev/null || date -u -v-"$days"d +%Y%m%d)"
-    url="https://build.protomaps.com/$day.pmtiles"
-    if curl -fsI "$url" >/dev/null 2>&1; then SOURCE="$url"; break; fi
+    url="https://build.protomaps.com/$(day_before "$days").pmtiles"
+    if exists "$url"; then SOURCE="$url"; break; fi
 done
-[ -n "$SOURCE" ] || { echo "No Protomaps build found in the last week" >&2; exit 1; }
+[ -n "$SOURCE" ] || fail "no Protomaps build of the last week can be reached"
 
 mkdir -p "$OUT"
-echo "Source: $SOURCE"
-pmtiles extract "$SOURCE" "$OUT/world.pmtiles" --maxzoom="$WORLD_MAX_ZOOM"
-pmtiles extract "$SOURCE" "$OUT/madrid.pmtiles" --bbox="$MADRID_BBOX" --maxzoom="$MADRID_MAX_ZOOM"
+echo "Base map: extracting from $SOURCE"
+[ -s "$OUT/world.pmtiles" ] || extract world.pmtiles --maxzoom="$WORLD_MAX_ZOOM"
+[ -s "$OUT/madrid.pmtiles" ] || extract madrid.pmtiles --bbox="$MADRID_BBOX" --maxzoom="$MADRID_MAX_ZOOM"
 ls -lh "$OUT"/*.pmtiles
-echo "Base map data © OpenStreetMap contributors, tiles by Protomaps (ODbL)."
+echo "Base map: done. Data © OpenStreetMap contributors, tiles by Protomaps (ODbL)."

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { pageTitle } from '../../src/model'
 
-describe('título de la pestaña', () => {
+describe('title of the tab', () => {
     it.each([
         ['/', 'Estado de la red'],
         ['/acceso', 'Iniciar sesión'],
@@ -23,7 +23,7 @@ describe('título de la pestaña', () => {
         ['/admin/mapas/abc', 'Página no encontrada'],
         ['/no-existe', 'Página no encontrada'],
         ['/incidencias/a/b/c', 'Página no encontrada'],
-    ])('%s se titula «%s»', (path, title) => {
+    ])('%s is titled «%s»', (path, title) => {
         expect(pageTitle(path)).toBe(title)
     })
 })

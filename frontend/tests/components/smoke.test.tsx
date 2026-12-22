@@ -46,8 +46,8 @@ afterEach(() => {
     logout('')
 })
 
-describe('componentes de presentación y rutas públicas', () => {
-    it('muestra la página de error cuando falla un componente inesperadamente', () => {
+describe('presentation components and public routes', () => {
+    it('shows the error page when a component fails unexpectedly', () => {
         const error = new Error('fallo de prueba')
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -69,7 +69,7 @@ describe('componentes de presentación y rutas públicas', () => {
         )
     })
 
-    it('renderiza los hijos cuando no hay errores y permite recargar desde la página de error', async () => {
+    it('renders the children when there are no errors and allows reloading from the error page', async () => {
         const user = userEvent.setup()
         const reload = vi.fn()
         vi.stubGlobal('location', { reload })
@@ -89,7 +89,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/')
     })
 
-    it('monta la aplicación y actualiza el título de la ruta', () => {
+    it('mounts the application and updates the title of the route', () => {
         vi.stubGlobal('scrollTo', vi.fn())
         const focus = vi.spyOn(HTMLElement.prototype, 'focus')
         render(<App />)
@@ -103,7 +103,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeInTheDocument()
     })
 
-    it('cierra avisos globales y mueve el foco al contenido', async () => {
+    it('closes global notices and moves the focus to the content', async () => {
         const user = userEvent.setup()
 
         render(<App />)
@@ -125,7 +125,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(main).toHaveFocus()
     })
 
-    it('conserva la sesión en la pestaña y la elimina al cerrar sesión', () => {
+    it('keeps the session in the tab and removes it on signing out', () => {
         publishSession({
             id: '00000000-0000-4000-8000-000000000001',
             token: 'token',
@@ -140,7 +140,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(sessionStorage.getItem('trainfyre.session')).toBeNull()
     })
 
-    it('renderiza componentes básicos y sus variantes', () => {
+    it('renders basic components and their variants', () => {
         render(
             <>
                 <Field label="Nombre" hint="Ayuda"><input /></Field>
@@ -163,7 +163,7 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.getByText(/TrainFyre/)).toBeInTheDocument()
     })
 
-    it('renderiza el encabezado para visitante', () => {
+    it('renders the header for a visitor', () => {
         render(<SiteHeader />)
 
         expect(screen.getByRole('link', { name: 'TrainFyre, inicio' })).toBeInTheDocument()
@@ -171,14 +171,14 @@ describe('componentes de presentación y rutas públicas', () => {
         expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     })
 
-    it.each(['/acceso', '/registro'])('en %s no ofrece «Acceder», que llevaría a donde ya se está', route => {
+    it.each(['/acceso', '/registro'])('on %s it does not offer «Acceder», which would lead to where one already is', route => {
         render(<SiteHeader />, { route })
 
         expect(screen.queryByRole('link', { name: 'Acceder' })).not.toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'TrainFyre, inicio' })).toBeInTheDocument()
     })
 
-    it('renderiza estados autenticados, filtros y tabla de incidencias', () => {
+    it('renders signed-in states, filters and the incidence table', () => {
         publishSession({
             id: '00000000-0000-4000-8000-000000000001',
             token: 'token',
@@ -219,7 +219,7 @@ describe('componentes de presentación y rutas públicas', () => {
         ['/registro', 'Tu próximo viaje empieza aquí.'],
         ['/ruta-inexistente', 'Página no encontrada'],
         ['/incidencias/incorrecto', 'Página no encontrada'],
-    ])('resuelve la ruta pública %s', (path, text) => {
+    ])('resolves the public route %s', (path, text) => {
         render(<AppRoutes />, { route: path })
 
         expect(screen.getByText(text, { exact: false })).toBeInTheDocument()

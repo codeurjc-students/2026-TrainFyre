@@ -11,8 +11,8 @@ type Loader = (signal: AbortSignal) => Promise<string>
 
 const never = () => new Promise<string>(() => undefined)
 
-describe('useResource conservando lo anterior', () => {
-    it('sin pedirlo, al recargar no hay datos hasta que llega lo nuevo', async () => {
+describe('useResource keeping the previous data', () => {
+    it('without requesting it, on reload there is no data until the new data arrives', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockImplementationOnce(never)
         const { result } = renderHook(() => useResource('k', loader))
 
@@ -22,7 +22,7 @@ describe('useResource conservando lo anterior', () => {
         expect(result.current).toMatchObject({ data: undefined, loading: true, refreshing: false })
     })
 
-    it('pidiéndolo, al recargar sigue dando lo anterior, dice que actualiza y apunta cuándo llegó', async () => {
+    it('requesting it, on reload it still gives the previous data, says that it refreshes and notes when it arrived', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockImplementationOnce(never)
         const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
 
@@ -36,7 +36,7 @@ describe('useResource conservando lo anterior', () => {
         expect(result.current.updatedAt).toBe(first)
     })
 
-    it('al llegar lo nuevo lo sustituye y deja de decir que actualiza', async () => {
+    it('when the new data arrives it replaces it and stops saying that it refreshes', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockResolvedValueOnce('dos')
         const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
 
@@ -47,7 +47,7 @@ describe('useResource conservando lo anterior', () => {
         expect(result.current).toMatchObject({ refreshing: false, refreshError: '', error: '' })
     })
 
-    it('si la recarga falla conserva lo anterior y da el motivo aparte', async () => {
+    it('if the reload fails it keeps the previous data and gives the reason apart', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockRejectedValueOnce(new Error('sin red'))
         const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
 
@@ -58,7 +58,7 @@ describe('useResource conservando lo anterior', () => {
         expect(result.current).toMatchObject({ data: 'uno', error: '', loading: false, refreshing: false })
     })
 
-    it('si falla la primera carga no hay nada que conservar y es un error completo', async () => {
+    it('if the first load fails there is nothing to keep and it is a complete error', async () => {
         const loader = vi.fn<Loader>().mockRejectedValue(new Error('roto'))
         const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
 
@@ -66,7 +66,7 @@ describe('useResource conservando lo anterior', () => {
         expect(result.current).toMatchObject({ data: undefined, loading: false, refreshError: '' })
     })
 
-    it('al cambiar de clave no enseña lo de la clave anterior', async () => {
+    it('on changing the key it does not show the data of the previous key', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockImplementationOnce(never)
         const { result, rerender } = renderHook(({ id }) => useResource(id, loader, { keepPrevious: true }), { initialProps: { id: 'a' } })
 
@@ -77,11 +77,11 @@ describe('useResource conservando lo anterior', () => {
     })
 })
 
-describe('useResource con lo que no existe', () => {
+describe('useResource with what does not exist', () => {
     it.each([
-        ['un 404 dice que no existe', new ApiError(404, 'No existe.'), true],
-        ['otro error deja reintentar', new ApiError(503, 'Fuera de servicio.'), false],
-        ['un fallo de red deja reintentar', new TypeError('Failed to fetch'), false],
+        ['a 404 says that it does not exist', new ApiError(404, 'No existe.'), true],
+        ['another error allows retrying', new ApiError(503, 'Fuera de servicio.'), false],
+        ['a network failure allows retrying', new TypeError('Failed to fetch'), false],
     ])('%s', async (_case, reason, missing) => {
         const loader = vi.fn<Loader>().mockRejectedValue(reason)
         const { result } = renderHook(() => useResource('k', loader))
@@ -90,7 +90,7 @@ describe('useResource con lo que no existe', () => {
         expect(result.current.missing).toBe(missing)
     })
 
-    it('si ya había algo que mostrar, un 404 al recargar no lo marca como inexistente', async () => {
+    it('if there was already something to show, a 404 on reload does not mark it as missing', async () => {
         const loader = vi.fn<Loader>().mockResolvedValueOnce('uno').mockRejectedValueOnce(new ApiError(404, 'No existe.'))
         const { result } = renderHook(() => useResource('k', loader, { keepPrevious: true }))
 

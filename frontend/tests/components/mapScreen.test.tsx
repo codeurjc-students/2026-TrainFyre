@@ -100,8 +100,8 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('inicio con trazados reales en pantalla ancha', () => {
-    it('dibuja el mapa de fondo y marca la pantalla como flotante', async () => {
+describe('home with real paths on a wide screen', () => {
+    it('draws the map in the background and marks the screen as floating', async () => {
         const { container } = show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
 
         const stage = await screen.findByRole('region', { name: 'Mapa de la red' })
@@ -111,7 +111,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
         expect(loadGeometry).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222201', expect.any(AbortSignal))
     })
 
-    it('"Ver en el mapa" elige la línea y su panel queda marcado como el actual', async () => {
+    it('"Ver en el mapa" chooses the line and its panel is marked as the current one', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
 
         const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
@@ -123,7 +123,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
         expect(screen.getByRole('article', { name: 'Línea L1' })).not.toHaveAttribute('aria-current')
     })
 
-    it('elegir en el mapa una línea con incidencia marca su panel y lo trae a la vista', async () => {
+    it('choosing on the map a line with an incidence marks its panel and brings it into view', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
@@ -133,7 +133,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }))
     })
 
-    it('elegir en el mapa una línea que va bien abre el grupo de líneas sin incidencias para enseñar su panel', async () => {
+    it('choosing on the map a line that runs well opens the group of lines without incidences to show its panel', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
         const group = (await screen.findByText('1 línea sin incidencias')).closest('details')!
@@ -146,7 +146,7 @@ describe('inicio con trazados reales en pantalla ancha', () => {
         expect(screen.getByRole('article', { name: 'Línea L1' })).toHaveAttribute('aria-current', 'true')
     })
 
-    it('si el trazado falla, avisa con un botón para reintentar y deja el esquema', async () => {
+    it('if the geometry fails, says so with a button to retry and leaves the diagram', async () => {
         show(network([line(1, 'L1', true)]), { wide: true })
         vi.mocked(loadGeometry).mockRejectedValue(new Error('caído'))
 
@@ -155,8 +155,8 @@ describe('inicio con trazados reales en pantalla ancha', () => {
     })
 })
 
-describe('inicio con trazados reales en el móvil', () => {
-    it('lleva el mapa plegado y no descarga el trazado hasta desplegarlo', async () => {
+describe('home with real paths on phones', () => {
+    it('has the map folded and does not download the geometry until it is unfolded', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
         const fold = (await screen.findByText(/^Mapa de la red/)).closest('details')!
@@ -173,8 +173,8 @@ describe('inicio con trazados reales en el móvil', () => {
     })
 })
 
-describe('inicio con un mapa sin trazados', () => {
-    it.each([true, false])('sigue enseñando el esquema de siempre y no ofrece "Ver en el mapa" (ancho: %s)', async wide => {
+describe('home with a map without paths', () => {
+    it.each([true, false])('still shows the usual diagram and does not offer "Ver en el mapa" (width: %s)', async wide => {
         show(network([line(1, 'L1'), line(2, 'L2')]), { wide })
 
         expect(await screen.findByRole('img', { name: /Esquema/ })).toBeInTheDocument()
@@ -184,8 +184,8 @@ describe('inicio con un mapa sin trazados', () => {
     })
 })
 
-describe('móvil: "Ver en el mapa" despliega el mapa', () => {
-    it('al pulsarlo en un panel abre el mapa plegado, baja hasta él y descarga el trazado', async () => {
+describe('phones: "Ver en el mapa" unfolds the map', () => {
+    it('pressing it in a panel opens the folded map, scrolls to it and downloads the geometry', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
         const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
@@ -197,13 +197,13 @@ describe('móvil: "Ver en el mapa" despliega el mapa', () => {
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }))
     })
 
-    it('el encabezado del mapa dice cuántas líneas tienen incidencia', async () => {
+    it('the heading of the map says how many lines have incidences', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
         expect(await screen.findByText('Mapa de la red · 1 línea con incidencia')).toBeInTheDocument()
     })
 
-    it('el encabezado del mapa es un solo elemento: el resumen es flex y partir el texto perdía el espacio tras el punto', async () => {
+    it('the heading of the map is a single element: the summary is flex and splitting the text lost the space after the period', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
         const heading = await screen.findByText('Mapa de la red · 1 línea con incidencia')
@@ -213,8 +213,8 @@ describe('móvil: "Ver en el mapa" despliega el mapa', () => {
     })
 })
 
-describe('inicio ancho: teclado y bloques de gravedad', () => {
-    it('ofrece saltar al mapa y lleva el foco al lienzo', async () => {
+describe('wide home: keyboard and severity blocks', () => {
+    it('offers to skip to the map and focuses the canvas', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
         const canvas = document.createElement('canvas')
 
@@ -229,7 +229,7 @@ describe('inicio ancho: teclado y bloques de gravedad', () => {
         canvas.remove()
     })
 
-    it('las incidencias van en bloques por gravedad con su número, el más grave abierto', async () => {
+    it('the incidences go in blocks by severity with their number, the most serious one open', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
 
         expect(await screen.findByRole('heading', { name: 'Incidencias vigentes (1)' })).toBeInTheDocument()

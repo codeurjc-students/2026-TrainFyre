@@ -10,8 +10,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('lectura pública del trazado de un mapa', () => {
-    it('lo pide como GeoJSON y sin credenciales', async () => {
+describe('public read of the geometry of a map', () => {
+    it('requests it as GeoJSON and without credentials', async () => {
         const collection = { type: 'FeatureCollection', features: [] }
         const fetchMock = vi.fn().mockResolvedValueOnce(json(collection))
         vi.stubGlobal('fetch', fetchMock)
@@ -24,10 +24,10 @@ describe('lectura pública del trazado de un mapa', () => {
     })
 
     it.each([
-        ['una respuesta vacía', new Response('')],
-        ['algo que no es una colección', json({ type: 'Feature' })],
-        ['una colección sin elementos', json({ type: 'FeatureCollection' })],
-    ])('rechaza %s', async (_name, response) => {
+        ['an empty response', new Response('')],
+        ['something that is not a collection', json({ type: 'Feature' })],
+        ['a collection without items', json({ type: 'FeatureCollection' })],
+    ])('rejects %s', async (_name, response) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response))
 
         await expect(loadGeometry('a', signal())).rejects.toThrow('trazado no válido')

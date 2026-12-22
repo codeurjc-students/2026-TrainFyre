@@ -48,8 +48,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('validación de identidad y perfiles', () => {
-    it('rechaza perfiles y JWT que no cumplen el contrato', () => {
+describe('validation of identity and profiles', () => {
+    it('rejects profiles and JWTs that do not meet the contract', () => {
         expect(() => validateUser(null as never)).toThrow(/perfil no válido/)
         expect(() => validateUser({
             email: 'user@trainfyre.test',
@@ -60,7 +60,7 @@ describe('validación de identidad y perfiles', () => {
         expect(() => readIdentity(jwt('not-an-id'))).toThrow(/identificador/)
     })
 
-    it('valida expiración, tipo de token y límites del JWT', () => {
+    it('validates expiration, token type and limits of the JWT', () => {
         const now = 1_000_000
         const token = jwt(ID, ['ADMIN'], 1_100)
 
@@ -84,8 +84,8 @@ describe('validación de identidad y perfiles', () => {
     })
 })
 
-describe('paginación e incidencias', () => {
-    it('combina páginas, elimina duplicados y detiene la búsqueda al encontrar el ID', async () => {
+describe('pagination and incidences', () => {
+    it('joins pages, removes duplicates and stops the search on finding the ID', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(response({
                 content: [incidence],
@@ -116,7 +116,7 @@ describe('paginación e incidencias', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    it('rechaza páginas repetidas y respuestas inválidas', async () => {
+    it('rejects repeated pages and invalid responses', async () => {
         vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(response({
             content: [incidence],
             totalElements: 2,
@@ -134,7 +134,7 @@ describe('paginación e incidencias', () => {
             .rejects.toThrow(/respuesta paginada/)
     })
 
-    it('carga detalles administrativos y públicos y valida identificadores', async () => {
+    it('loads administrative and public details and validates identifiers', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(response(incidence))
             .mockResolvedValueOnce(response({
@@ -158,7 +158,7 @@ describe('paginación e incidencias', () => {
             .rejects.toThrow(/UUID/)
     })
 
-    it('rechaza detalles incompletos o con identificadores externos no válidos', async () => {
+    it('rejects incomplete details or with external identifiers that are not valid', async () => {
         vi.stubGlobal('fetch', vi.fn()
             .mockResolvedValueOnce(response({ ...incidence, description: undefined }))
             .mockResolvedValueOnce(response({
@@ -178,7 +178,7 @@ describe('paginación e incidencias', () => {
             .rejects.toThrow(/identificadores externos/)
     })
 
-    it('devuelve 404 para incidencias públicas ausentes', async () => {
+    it('returns 404 for missing public incidences', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
             content: [],
             totalElements: 0,
@@ -189,8 +189,8 @@ describe('paginación e incidencias', () => {
     })
 })
 
-describe('operaciones de API', () => {
-    it('construye las peticiones de usuarios e incidencias', async () => {
+describe('API operations', () => {
+    it('builds the requests of users and incidences', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(response({ id: OTHER_ID }, 201))
             .mockResolvedValueOnce(response(undefined, 204))
@@ -224,8 +224,8 @@ describe('operaciones de API', () => {
     })
 })
 
-describe('HTTP y sesión', () => {
-    it('mapea errores HTTP, respuestas no JSON y errores de red', async () => {
+describe('HTTP and session', () => {
+    it('maps HTTP errors, responses that are not JSON and network errors', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(response('texto', 400))
             .mockResolvedValueOnce(response(undefined, 500))
@@ -242,13 +242,13 @@ describe('HTTP y sesión', () => {
         [403, 'Tu cuenta no tiene permiso para hacer esto.'],
         [404, 'No se ha encontrado el recurso.'],
         [418, 'Algo ha salido mal (código 418). Inténtalo de nuevo.'],
-    ])('explica el error %i sin jerga', async (status, message) => {
+    ])('explains the error %i without jargon', async (status, message) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response('{}', status)))
 
         await expect(request('/x', { public: true })).rejects.toThrow(message)
     })
 
-    it('notifica cambios, actualiza usuarios y caduca sesiones', () => {
+    it('notifies changes, updates users and expires sessions', () => {
         const listener = vi.fn()
         const unsubscribe = subscribeAuth(listener)
         const user = { email: 'user@trainfyre.test', alertSubscriptions: [] }
@@ -264,7 +264,7 @@ describe('HTTP y sesión', () => {
         expect(() => { throw new ApiError(409, 'conflicto') }).toThrow('conflicto')
     })
 
-    it('invalida intentos de login anteriores y actualiza solo la sesión correcta', () => {
+    it('invalidates earlier login attempts and updates only the right session', () => {
         const first = beginLogin()
         const second = beginLogin()
         const user = { email: 'updated@trainfyre.test', alertSubscriptions: [] }

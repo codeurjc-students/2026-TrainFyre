@@ -11,7 +11,7 @@ import { render } from './render'
 afterEach(cleanup)
 
 describe('Form', () => {
-    it('ignora envíos duplicados mientras hay uno en curso', async () => {
+    it('ignores duplicate submissions while one is in progress', async () => {
         let release: () => void = () => {}
         const onSubmit = vi.fn(() => new Promise<void>(resolve => { release = resolve }))
 
@@ -29,7 +29,7 @@ describe('Form', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
     })
 
-    it('muestra el mensaje de error de la tarea', async () => {
+    it('shows the error message of the task', async () => {
         render(<Form onSubmit={async () => { throw new Error('Fallo controlado') }}><input name="a" /></Form>)
 
         await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
@@ -39,7 +39,7 @@ describe('Form', () => {
 })
 
 describe('Action', () => {
-    it('muestra errores y vuelve a habilitarse', async () => {
+    it('shows errors and is enabled again', async () => {
         render(<Action onClick={async () => { throw new Error('No se pudo') }}>Borrar</Action>)
 
         await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
@@ -59,7 +59,7 @@ describe('useResource', () => {
         return <button onClick={resource.reload}>{resource.data}</button>
     }
 
-    it('carga, recarga y notifica errores', async () => {
+    it('loads, reloads and reports errors', async () => {
         const loader = vi.fn<(signal: AbortSignal) => Promise<string>>()
             .mockResolvedValueOnce('uno')
             .mockResolvedValueOnce('dos')
@@ -74,7 +74,7 @@ describe('useResource', () => {
         expect(loader).toHaveBeenCalledTimes(3)
     })
 
-    it('cancela la petición al desmontar', async () => {
+    it('cancels the request on unmount', async () => {
         let captured: AbortSignal | undefined
         const loader = (signal: AbortSignal) => {
             captured = signal

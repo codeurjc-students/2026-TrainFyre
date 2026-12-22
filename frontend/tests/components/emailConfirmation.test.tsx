@@ -34,8 +34,8 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe('página de confirmación del correo', () => {
-    it('confirma el correo con el token del enlace una sola vez y lo quita de la dirección', async () => {
+describe('email confirmation page', () => {
+    it('confirms the email with the token of the link only once and removes it from the address', async () => {
         const confirm = vi.spyOn(api, 'confirmEmail').mockResolvedValue(undefined)
 
         renderConfirmation('/confirmar-correo?token=abc_DEF-123')
@@ -47,7 +47,7 @@ describe('página de confirmación del correo', () => {
         expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
     })
 
-    it('mientras comprueba el enlace lo dice y queda ocupada', () => {
+    it('while it checks the link it says so and is busy', () => {
         vi.spyOn(api, 'confirmEmail').mockReturnValue(new Promise(() => {}))
 
         renderConfirmation('/confirmar-correo?token=abc')
@@ -56,7 +56,7 @@ describe('página de confirmación del correo', () => {
             .toHaveAttribute('aria-busy', 'true')
     })
 
-    it('con sesión lleva a la cuenta tras confirmar', async () => {
+    it('with a session it leads to the account after confirming', async () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user: confirmed })
         vi.spyOn(api, 'confirmEmail').mockResolvedValue(undefined)
 
@@ -66,9 +66,9 @@ describe('página de confirmación del correo', () => {
     })
 
     it.each([
-        ['sin sesión', false, 'Iniciar sesión para pedir otro', '/acceso'],
-        ['con sesión', true, 'Pedir otro enlace desde mi cuenta', '/cuenta'],
-    ])('explica un enlace que ya no sirve %s y ofrece pedir otro', async (_case, signedIn, label, href) => {
+        ['without a session', false, 'Iniciar sesión para pedir otro', '/acceso'],
+        ['with a session', true, 'Pedir otro enlace desde mi cuenta', '/cuenta'],
+    ])('explains a link that no longer works %s and offers to request another one', async (_case, signedIn, label, href) => {
         if (signedIn) publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user: confirmed })
         vi.spyOn(api, 'confirmEmail').mockRejectedValue(new ApiError(400, 'Revisa los datos e inténtalo de nuevo.'))
 
@@ -80,7 +80,7 @@ describe('página de confirmación del correo', () => {
         expect(screen.getByRole('link', { name: 'Crear una cuenta' })).toHaveAttribute('href', '/registro')
     })
 
-    it('sin token no llama al servidor y dice que el enlace no sirve', () => {
+    it('without a token it does not call the server and says that the link does not work', () => {
         const confirm = vi.spyOn(api, 'confirmEmail')
 
         renderConfirmation('/confirmar-correo')
@@ -90,14 +90,14 @@ describe('página de confirmación del correo', () => {
     })
 })
 
-describe('estado del correo en la cuenta', () => {
-    it('no muestra nada si el correo está confirmado y no espera ningún cambio', () => {
+describe('status of the email in the account', () => {
+    it('shows nothing if the email is confirmed and waits for no change', () => {
         const { container } = render(<EmailStatus id="me" own user={confirmed} />)
 
         expect(container).toBeEmptyDOMElement()
     })
 
-    it('pide confirmar una cuenta nueva y reenvía el enlace a su correo', async () => {
+    it('asks to confirm a new account and sends the link to its email again', async () => {
         const resend = vi.spyOn(api, 'resendConfirmationEmail').mockResolvedValue(undefined)
         const user = userEvent.setup()
 
@@ -111,7 +111,7 @@ describe('estado del correo en la cuenta', () => {
         expect(screen.getByRole('button', { name: 'Reenviar enlace' })).toBeEnabled()
     })
 
-    it('dice que los avisos siguen llegando al correo actual mientras el nuevo espera confirmación', async () => {
+    it('says that alerts still go to the current email while the new one waits for confirmation', async () => {
         vi.spyOn(api, 'resendConfirmationEmail').mockResolvedValue(undefined)
         const user = userEvent.setup()
 
@@ -122,13 +122,13 @@ describe('estado del correo en la cuenta', () => {
         await waitFor(() => expect(getAuthState().notice).toBe('Te hemos enviado un enlace nuevo a nuevo@trainfyre.test.'))
     })
 
-    it('a quien administra otra cuenta le habla de esa cuenta', () => {
+    it('talks about that account to whoever manages another account', () => {
         render(<EmailStatus id={id} own={false} user={{ ...confirmed, emailConfirmed: false }} />)
 
         expect(screen.getByText(/Esta cuenta aún no ha confirmado su correo/)).toBeInTheDocument()
     })
 
-    it('avisa si no se pudo reenviar el enlace y deja volver a intentarlo', async () => {
+    it('says that the link could not be sent again and lets it be tried again', async () => {
         vi.spyOn(api, 'resendConfirmationEmail').mockRejectedValue(new ApiError(400, 'Revisa los datos e inténtalo de nuevo.'))
         const user = userEvent.setup()
 
@@ -141,11 +141,11 @@ describe('estado del correo en la cuenta', () => {
     })
 })
 
-describe('cambio de correo desde la cuenta', () => {
+describe('change of email from the account', () => {
     it.each([
-        ['un correo nuevo', 'nuevo@trainfyre.test', 'Te hemos enviado un enlace a nuevo@trainfyre.test para confirmarlo. Hasta entonces seguimos usando tu correo actual.'],
-        ['solo la contraseña', 'pablo@trainfyre.test', 'Datos de la cuenta actualizados.'],
-    ])('al guardar %s lo dice', async (_case, email, notice) => {
+        ['a new email', 'nuevo@trainfyre.test', 'Te hemos enviado un enlace a nuevo@trainfyre.test para confirmarlo. Hasta entonces seguimos usando tu correo actual.'],
+        ['only the password', 'pablo@trainfyre.test', 'Datos de la cuenta actualizados.'],
+    ])('on saving %s it says so', async (_case, email, notice) => {
         vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const user = userEvent.setup()
         render(<AccountForm id={id} own={false} user={confirmed} onSaved={vi.fn()} />)

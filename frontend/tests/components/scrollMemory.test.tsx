@@ -48,8 +48,8 @@ afterEach(() => {
     disconnect.mockReset()
 })
 
-describe('recuerdo del desplazamiento', () => {
-    it('al ir a otra página empieza arriba y deja el desplazamiento en manos de la aplicación', () => {
+describe('scroll memory', () => {
+    it('on going to another page it starts at the top and leaves the scroll in the hands of the application', () => {
         Object.defineProperty(history, 'scrollRestoration', { value: 'auto', writable: true, configurable: true })
         mount({ path: '/incidencias', entry: 'a', back: false })
 
@@ -57,7 +57,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(history.scrollRestoration).toBe('manual')
     })
 
-    it('al volver atrás espera a que la página crezca y vuelve al punto en que se dejó', () => {
+    it('on going back it waits for the page to grow and returns to the point where it was left', () => {
         const { rerender } = mount({ path: '/incidencias', entry: 'lista', back: false })
 
         scrollBy(1500)
@@ -75,7 +75,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(disconnect).toHaveBeenCalled()
     })
 
-    it('si ya mide lo bastante, vuelve enseguida', () => {
+    it('if it is already tall enough, it returns at once', () => {
         height = 5000
         const { rerender } = mount({ path: '/', entry: 'inicio', back: false })
 
@@ -86,7 +86,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(scrollTo).toHaveBeenLastCalledWith({ top: 900 })
     })
 
-    it('al volver a una entrada que se dejó arriba, o sin punto guardado, empieza arriba', () => {
+    it('on returning to an entry left at the top, or without a stored point, it starts at the top', () => {
         const { rerender } = mount({ path: '/', entry: 'inicio', back: false })
 
         rerender({ path: '/cuenta', entry: 'cuenta', back: false })
@@ -96,7 +96,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(scrollTo.mock.calls.every(([options]) => options.top === 0)).toBe(true)
     })
 
-    it('ir hacia delante a una página ya visitada por un enlace también empieza arriba', () => {
+    it('going forward to an already visited page through a link also starts at the top', () => {
         height = 5000
         const { rerender } = mount({ path: '/', entry: 'inicio', back: false })
 
@@ -107,7 +107,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 })
     })
 
-    it('cambiar solo los filtros de la dirección no mueve la vista', () => {
+    it('changing only the filters of the address does not move the view', () => {
         const { rerender } = mount({ path: '/incidencias', entry: 'a', back: false })
 
         scrollTo.mockClear()
@@ -116,7 +116,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(scrollTo).not.toHaveBeenCalled()
     })
 
-    it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])('si la persona se mueve antes (%s), deja de buscar el punto', type => {
+    it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])('if the person moves before (%s), it stops looking for the point', type => {
         const { rerender } = mount({ path: '/incidencias', entry: 'lista', back: false })
 
         scrollBy(1500)
@@ -131,7 +131,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(scrollTo).not.toHaveBeenCalled()
     })
 
-    it('se rinde si la página no llega a crecer a tiempo', () => {
+    it('gives up if the page does not grow in time', () => {
         vi.useFakeTimers()
         const { rerender } = mount({ path: '/incidencias', entry: 'lista', back: false })
 
@@ -145,7 +145,7 @@ describe('recuerdo del desplazamiento', () => {
         expect(disconnect).toHaveBeenCalled()
     })
 
-    it('sin ResizeObserver lo intenta una vez y deja de escuchar al desmontar', () => {
+    it('without ResizeObserver it tries once and stops listening on unmount', () => {
         vi.stubGlobal('ResizeObserver', undefined)
         height = 5000
         const { rerender, unmount } = mount({ path: '/', entry: 'inicio', back: false })

@@ -67,7 +67,7 @@ function line(lineId: number, incidenceCount: number, affectedSeconds: number): 
 }
 
 describe('toStatistic', () => {
-    it('convierte las duraciones ISO a segundos y conserva el resto', () => {
+    it('converts the ISO durations to seconds and keeps the rest', () => {
         const statistic = toStatistic(response())
 
         expect(statistic.metrics.totalSeconds).toBe(7200)
@@ -80,15 +80,15 @@ describe('toStatistic', () => {
     })
 
     it.each([
-        ['sin mapa', { mapId: '' }],
-        ['con una granularidad desconocida', { granularity: 'DECADE' as Granularity }],
-        ['con una fecha que no es ISO', { periodStart: '1/3/2026' }],
-        ['con un fin que no es ISO', { periodEnd: 'marzo' }],
-    ])('rechaza una estadística %s', (_name, overrides) => {
+        ['without a map', { mapId: '' }],
+        ['with an unknown granularity', { granularity: 'DECADE' as Granularity }],
+        ['with a date that is not ISO', { periodStart: '1/3/2026' }],
+        ['with an end that is not ISO', { periodEnd: 'marzo' }],
+    ])('rejects a statistic %s', (_name, overrides) => {
         expect(() => toStatistic(response(overrides))).toThrow('estadística no válida')
     })
 
-    it('rechaza un histograma que no tiene 24 horas o 7 días', () => {
+    it('rejects a histogram that does not have 24 hours or 7 days', () => {
         const base = response()
 
         expect(() => toStatistic({ ...base, metrics: { ...base.metrics, countByStartHour: [0] } })).toThrow('estadística no válida')
@@ -96,7 +96,7 @@ describe('toStatistic', () => {
     })
 })
 
-describe('Periodos', () => {
+describe('Periods', () => {
     it.each<[Granularity, string, string]>([
         ['DAY', '2026-03-18', '2026-03-18'],
         ['WEEK', '2026-03-18', '2026-03-16'],
@@ -105,7 +105,7 @@ describe('Periodos', () => {
         ['WEEK', '2026-01-01', '2025-12-29'],
         ['MONTH', '2026-03-18', '2026-03-01'],
         ['YEAR', '2026-03-18', '2026-01-01'],
-    ])('el %s de %s empieza el %s', (granularity, date, expected) => {
+    ])('the %s of %s starts on %s', (granularity, date, expected) => {
         expect(periodStartOf(granularity, date)).toBe(expected)
     })
 
@@ -116,7 +116,7 @@ describe('Periodos', () => {
         ['MONTH', '2026-02-01', '2026-02-28'],
         ['MONTH', '2028-02-01', '2028-02-29'],
         ['YEAR', '2026-01-01', '2026-12-31'],
-    ])('el %s que empieza el %s termina el %s', (granularity, start, expected) => {
+    ])('the %s that starts on %s ends on %s', (granularity, start, expected) => {
         expect(periodEndOf(granularity, start)).toBe(expected)
     })
 
@@ -128,7 +128,7 @@ describe('Periodos', () => {
         ['MONTH', '2026-01-01', -1, '2025-12-01'],
         ['MONTH', '2026-03-01', 11, '2027-02-01'],
         ['YEAR', '2026-01-01', -2, '2024-01-01'],
-    ])('desplaza un %s desde %s en %i pasos hasta %s', (granularity, start, steps, expected) => {
+    ])('moves a %s from %s by %i steps to %s', (granularity, start, steps, expected) => {
         expect(shiftPeriod(granularity, start, steps)).toBe(expected)
     })
 
@@ -139,28 +139,28 @@ describe('Periodos', () => {
         ['MONTH', '2026-04-01', '2026-03-01'],
         ['MONTH', '2026-03-31', '2026-02-01'],
         ['YEAR', '2026-01-01', '2025-01-01'],
-    ])('el último %s cerrado en %s empieza el %s', (granularity, today, expected) => {
+    ])('the last %s closed on %s starts on %s', (granularity, today, expected) => {
         expect(lastClosedPeriod(granularity, today)).toBe(expected)
     })
 
-    it('lista los periodos que terminan en uno, del más antiguo al más reciente', () => {
+    it('lists the periods that end in one, from the oldest to the most recent', () => {
         expect(periodsUntil('MONTH', '2026-03-01', 4)).toEqual(['2025-12-01', '2026-01-01', '2026-02-01', '2026-03-01'])
         expect(periodsUntil('DAY', '2026-03-01', 1)).toEqual(['2026-03-01'])
     })
 
-    it('sabe si un periodo ha terminado antes de hoy', () => {
+    it('knows whether a period ended before today', () => {
         expect(isClosed('MONTH', '2026-03-01', '2026-04-01')).toBe(true)
         expect(isClosed('MONTH', '2026-03-01', '2026-03-31')).toBe(false)
         expect(isClosed('DAY', '2026-03-22', '2026-03-23')).toBe(true)
         expect(isClosed('DAY', '2026-03-23', '2026-03-23')).toBe(false)
     })
 
-    it('rechaza una fecha que no es ISO', () => {
+    it('rejects a date that is not ISO', () => {
         expect(() => periodStartOf('DAY', '18/03/2026')).toThrow('Fecha no válida')
     })
 })
 
-describe('Etiquetas de periodo', () => {
+describe('Period labels', () => {
     it.each<[Granularity, string, string]>([
         ['DAY', '2026-03-18', '18 de marzo de 2026'],
         ['WEEK', '2026-03-16', 'semana del 16 al 22 de marzo de 2026'],
@@ -168,7 +168,7 @@ describe('Etiquetas de periodo', () => {
         ['WEEK', '2025-12-29', 'semana del 29 de diciembre de 2025 al 4 de enero de 2026'],
         ['MONTH', '2026-03-01', 'marzo de 2026'],
         ['YEAR', '2026-01-01', '2026'],
-    ])('describe el %s que empieza el %s', (granularity, start, expected) => {
+    ])('describes the %s that starts on %s', (granularity, start, expected) => {
         expect(periodLabel(granularity, start)).toBe(expected)
     })
 
@@ -178,34 +178,34 @@ describe('Etiquetas de periodo', () => {
         ['MONTH', '2026-03-01', 'mar'],
         ['MONTH', '2026-01-01', 'ene 26'],
         ['YEAR', '2026-01-01', '2026'],
-    ])('abrevia el %s que empieza el %s', (granularity, start, expected) => {
+    ])('abbreviates the %s that starts on %s', (granularity, start, expected) => {
         expect(shortPeriodLabel(granularity, start)).toBe(expected)
     })
 })
 
-describe('Frase del periodo', () => {
+describe('Sentence of the period', () => {
     it.each<[Granularity, string, string]>([
         ['DAY', '2026-03-18', 'El 18 de marzo de 2026'],
         ['WEEK', '2026-03-16', 'En la semana del 16 al 22 de marzo de 2026'],
         ['MONTH', '2026-03-01', 'En marzo de 2026'],
         ['YEAR', '2026-01-01', 'En 2026'],
-    ])('empieza una frase sobre el %s que empieza el %s', (granularity, start, expected) => {
+    ])('starts a sentence about the %s that starts on %s', (granularity, start, expected) => {
         expect(periodPhrase(granularity, start)).toBe(expected)
     })
 })
 
-describe('Periodo como complemento', () => {
+describe('Period as a complement', () => {
     it.each<[Granularity, string, string]>([
         ['DAY', '2026-03-18', 'el 18 de marzo de 2026'],
         ['WEEK', '2026-03-16', 'la semana del 16 al 22 de marzo de 2026'],
         ['MONTH', '2026-03-01', 'marzo de 2026'],
         ['YEAR', '2026-01-01', '2026'],
-    ])('refiere el %s que empieza el %s', (granularity, start, expected) => {
+    ])('refers to the %s that starts on %s', (granularity, start, expected) => {
         expect(periodReference(granularity, start)).toBe(expected)
     })
 })
 
-describe('Formato', () => {
+describe('Format', () => {
     it.each([
         [0, '0 min'],
         [20, 'menos de 1 min'],
@@ -214,7 +214,7 @@ describe('Formato', () => {
         [7200, '2 h'],
         [9000, '2 h 30 min'],
         [360_000, '100 h'],
-    ])('da %i segundos como «%s»', (seconds, expected) => {
+    ])('gives %i seconds as «%s»', (seconds, expected) => {
         expect(formatSeconds(seconds)).toBe(expected)
     })
 
@@ -225,24 +225,24 @@ describe('Formato', () => {
         [7200, '2 h'],
         [91_800, '25,5 h'],
         [3700, '1 h'],
-    ])('da %i segundos en pocas letras como «%s»', (seconds, expected) => {
+    ])('gives %i seconds in a few letters as «%s»', (seconds, expected) => {
         expect(formatSecondsShort(seconds)).toBe(expected)
     })
 
-    it('escribe incidencias en singular y plural', () => {
+    it('writes incidences in singular and plural', () => {
         expect(incidencesText(1)).toBe('1 incidencia')
         expect(incidencesText(0)).toBe('0 incidencias')
         expect(incidencesText(3)).toBe('3 incidencias')
     })
 
-    it('escribe las horas con dos cifras', () => {
+    it('writes the hours with two digits', () => {
         expect(hourLabel(8)).toBe('08:00')
         expect(hourLabel(23)).toBe('23:00')
     })
 })
 
-describe('Comparación', () => {
-    it('resta el periodo anterior', () => {
+describe('Comparison', () => {
+    it('subtracts the previous period', () => {
         expect(compareMetrics(metrics(5, 7200), metrics(3, 9000))).toEqual({ incidences: 2, affectedSeconds: -1800 })
     })
 
@@ -250,24 +250,24 @@ describe('Comparación', () => {
         [2, '2 más'],
         [-1, '1 menos'],
         [0, 'igual'],
-    ])('describe un cambio de %i como «%s»', (delta, expected) => {
+    ])('describes a change of %i as «%s»', (delta, expected) => {
         expect(describeChange(delta, amount => String(amount))).toBe(expected)
     })
 })
 
-describe('Titular de la comparación', () => {
+describe('Headline of the comparison', () => {
     it.each([
         [metrics(9, 600), metrics(5, 6000), 'Menos tiempo afectado que'],
         [metrics(5, 6000), metrics(9, 600), 'Más tiempo afectado que'],
         [metrics(3, 600), metrics(5, 600), 'Menos incidencias que'],
         [metrics(8, 600), metrics(5, 600), 'Más incidencias que'],
         [metrics(5, 600), metrics(5, 600), 'Igual que'],
-    ])('dice qué se compara y da %#: %s', (current, previous, expected) => {
+    ])('says what is compared and gives %#: %s', (current, previous, expected) => {
         expect(comparisonHeadline(current, previous)).toBe(expected)
     })
 })
 
-describe('Franja del día', () => {
+describe('Part of the day', () => {
     const hours = (counts: Record<number, number>) => Array.from({ length: 24 }, (_, hour) => counts[hour] ?? 0)
 
     it.each([
@@ -276,41 +276,41 @@ describe('Franja del día', () => {
         [{ 12: 2, 17: 2, 18: 1 }, 'la tarde', 'de 12 a 18 h', 4],
         [{ 18: 1, 23: 4 }, 'la noche', 'de 18 a 24 h', 5],
         [{ 3: 2, 9: 2 }, 'la madrugada', 'de 0 a 6 h', 2],
-    ])('da la franja con más incidencias en %j', (counts, name, range, count) => {
+    ])('gives the part with most incidences in %j', (counts, name, range, count) => {
         expect(peakDaypart(hours(counts))).toMatchObject({ name, hours: range, count })
     })
 
-    it('suma las incidencias de cada franja con su rótulo', () => {
+    it('adds the incidences of each part with its label', () => {
         expect(daypartCounts(hours({ 0: 1, 5: 1, 6: 2, 12: 3, 23: 4 })).map(part => [part.title, part.range, part.count])).toEqual([
             ['Madrugada', '0–6 h', 2], ['Mañana', '6–12 h', 2], ['Tarde', '12–18 h', 3], ['Noche', '18–24 h', 4],
         ])
     })
 
-    it('no da franja si no empezó ninguna incidencia', () => {
+    it('gives no part if no incidence started', () => {
         expect(peakDaypart(hours({}))).toBeUndefined()
     })
 })
 
-describe('Ranking y picos', () => {
-    it('ordena por tiempo afectado y desempata por incidencias y por línea', () => {
+describe('Ranking and peaks', () => {
+    it('sorts by affected time and breaks ties by incidences and by line', () => {
         const ranked = rankLines([line(3, 1, 600), line(1, 5, 600), line(2, 9, 60), line(4, 1, 600)], 'affected')
 
         expect(ranked.map(statistic => statistic.lineId)).toEqual([1, 3, 4, 2])
     })
 
-    it('ordena por incidencias y desempata por tiempo afectado', () => {
+    it('sorts by incidences and breaks ties by affected time', () => {
         const ranked = rankLines([line(1, 2, 60), line(2, 9, 10), line(3, 2, 600)], 'incidences')
 
         expect(ranked.map(statistic => statistic.lineId)).toEqual([2, 3, 1])
     })
 
-    it('pone al final lo que no es de una línea cuando todo lo demás empata', () => {
+    it('puts at the end what is not of a line when everything else ties', () => {
         const ranked = rankLines([line(2, 1, 60), { ...line(1, 1, 60), lineId: null }, { ...line(3, 1, 60), lineId: null }], 'affected')
 
         expect(ranked.map(statistic => statistic.lineId)).toEqual([null, null, 2])
     })
 
-    it('no modifica la lista que recibe', () => {
+    it('does not modify the list it receives', () => {
         const original = [line(1, 1, 10), line(2, 2, 20)]
 
         rankLines(original, 'affected')
@@ -318,25 +318,25 @@ describe('Ranking y picos', () => {
         expect(original.map(statistic => statistic.lineId)).toEqual([1, 2])
     })
 
-    it('encuentra el valor más alto o ninguno si todo es cero', () => {
+    it('finds the highest value or none if everything is zero', () => {
         expect(peakIndex([0, 3, 1, 3])).toBe(1)
         expect(peakIndex([0, 0, 0])).toBe(-1)
     })
 })
 
-describe('Causa principal y resúmenes', () => {
+describe('Main cause and summaries', () => {
     const causes = (overrides: Record<string, number> = {}) => ({ WEATHER: 0, MAINTENANCE: 0, STRIKE: 0, TECHNICAL_PROBLEM: 0, MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0, ...overrides })
 
-    it('da la causa con más incidencias y el total', () => {
+    it('gives the cause with most incidences and the total', () => {
         expect(topCause(causes({ STRIKE: 2, TECHNICAL_PROBLEM: 5, OTHER: 1 }))).toEqual({ cause: 'TECHNICAL_PROBLEM', count: 5, total: 8 })
     })
 
-    it('da la primera causa si empatan y ninguna si no hubo', () => {
+    it('gives the first cause if tied and none if there were none', () => {
         expect(topCause(causes({ STRIKE: 2, WEATHER: 2 }))?.cause).toBe('WEATHER')
         expect(topCause(causes())).toBeUndefined()
     })
 
-    it('resume en una línea cuándo empiezan y por qué ocurren', () => {
+    it('summarizes in one line when they start and why they happen', () => {
         const hours = Array.from({ length: 24 }, () => 0)
         hours[15] = 4
         hours[3] = 1
@@ -345,7 +345,7 @@ describe('Causa principal y resúmenes', () => {
         expect(whySummary({ ...metrics(5, 600), countByCause: causes({ MAINTENANCE: 3, WEATHER: 2 }) })).toBe('Mantenimiento: 3 de 5')
     })
 
-    it('dice que no hay datos cuando no hubo nada', () => {
+    it('says that there is no data when there was nothing', () => {
         const none = { ...metrics(0, 0), countByStartHour: Array.from({ length: 24 }, () => 0), countByCause: causes() }
 
         expect(whenSummary(none)).toBe('Ninguna empezó con duración')
@@ -353,12 +353,12 @@ describe('Causa principal y resúmenes', () => {
     })
 })
 
-describe('Media', () => {
-    it('promedia los valores que existen y no cuenta los que faltan', () => {
+describe('Average', () => {
+    it('averages the values that exist and does not count the missing ones', () => {
         expect(averageOf([2, null, 4, 6])).toBe(4)
     })
 
-    it('no da media si no hay ningún valor', () => {
+    it('gives no average if there is no value', () => {
         expect(averageOf([])).toBeUndefined()
         expect(averageOf([null, null])).toBeUndefined()
     })

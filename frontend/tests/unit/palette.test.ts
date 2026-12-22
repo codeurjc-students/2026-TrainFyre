@@ -28,12 +28,12 @@ const interfaceColors = [...tokens.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})
     // Almost pure grays have no noticeable hue.
     .filter(color => color.chroma >= 0.012)
 
-describe('paleta', () => {
-    it('hay azules que comprobar', () => {
+describe('palette', () => {
+    it('there are blues to check', () => {
         expect(interfaceColors.length).toBeGreaterThan(10)
     })
 
-    it.each(interfaceColors)('$name ($hex) es de la misma familia de azul que el resto (tono OKLCH 240–256°)', ({ hue }) => {
+    it.each(interfaceColors)('$name ($hex) is of the same family of blue as the rest (OKLCH hue 240–256°)', ({ hue }) => {
         expect(hue).toBeGreaterThanOrEqual(240)
         expect(hue).toBeLessThanOrEqual(256)
     })

@@ -13,7 +13,7 @@ function image(type = 'image/png', size = 10) {
     return new File([new Uint8Array(size)], 'avatar', { type })
 }
 
-describe('Tipos de avatar', () => {
+describe('Avatar types', () => {
     it.each([
         ['image/png', true],
         ['image/jpeg', true],
@@ -28,20 +28,20 @@ describe('Tipos de avatar', () => {
     })
 })
 
-describe('Validación del archivo a subir', () => {
-    it('acepta una imagen admitida dentro del tamaño máximo', () => {
+describe('Validation of the file to upload', () => {
+    it('accepts an allowed image within the maximum size', () => {
         const file = image('image/webp', AVATAR_MAX_BYTES)
 
         expect(validateAvatar(file)).toBe(file)
     })
 
-    it('rechaza archivos vacíos, de otro tipo o demasiado grandes', () => {
+    it('rejects empty files, of another type or too large', () => {
         expect(() => validateAvatar(image('image/png', 0))).toThrow('Selecciona una imagen.')
         expect(() => validateAvatar(image('image/gif'))).toThrow('PNG, JPEG o WebP')
         expect(() => validateAvatar(image('image/png', AVATAR_MAX_BYTES + 1))).toThrow('2 MB')
     })
 
-    it('lee el archivo del formulario', () => {
+    it('reads the file of the form', () => {
         const file = image()
         const data = new FormData()
 
@@ -50,7 +50,7 @@ describe('Validación del archivo a subir', () => {
         expect(avatarFromForm(data)).toBeInstanceOf(File)
     })
 
-    it('rechaza formularios sin archivo', () => {
+    it('rejects forms without a file', () => {
         const data = new FormData()
 
         expect(() => avatarFromForm(data)).toThrow('Selecciona una imagen.')
@@ -65,32 +65,32 @@ const PNG_BYTES = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0]
 const JPEG_BYTES = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0]
 const WEBP_BYTES = [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]
 
-describe('Detección del formato de imagen', () => {
+describe('Detection of the image format', () => {
     it.each([
         ['PNG', PNG_BYTES, 'image/png'],
         ['JPEG', JPEG_BYTES, 'image/jpeg'],
         ['WebP', WEBP_BYTES, 'image/webp'],
-        ['RIFF que no es WebP', [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x41, 0x56, 0x49, 0x20], undefined],
-        ['texto', [...new TextEncoder().encode('<svg xmlns="">')], undefined],
-        ['vacío', [], undefined],
+        ['RIFF that is not WebP', [0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x41, 0x56, 0x49, 0x20], undefined],
+        ['text', [...new TextEncoder().encode('<svg xmlns="">')], undefined],
+        ['empty', [], undefined],
     ])('%s', (_name, bytes, expected) => {
         expect(detectAvatarType(new Uint8Array(bytes))).toBe(expected)
     })
 })
 
-describe('Lectura de la imagen recibida', () => {
-    it('trata una respuesta vacía como "sin avatar"', async () => {
+describe('Reading of the received image', () => {
+    it('treats an empty response as "no avatar"', async () => {
         await expect(readAvatarBlob(new Blob([]))).resolves.toBeNull()
     })
 
-    it('conserva el Blob si el tipo ya es correcto', async () => {
+    it('keeps the Blob if the type is already right', async () => {
         const png = new Blob([new Uint8Array(PNG_BYTES)], { type: 'image/png' })
 
         await expect(readAvatarBlob(png)).resolves.toBe(png)
     })
 
     it.each(['', 'application/octet-stream', 'application/json'])(
-        'corrige el tipo si el backend envía %j',
+        'corrects the type if the backend sends %j',
         async type => {
             const result = await readAvatarBlob(new Blob([new Uint8Array(JPEG_BYTES)], { type }))
 
@@ -99,7 +99,7 @@ describe('Lectura de la imagen recibida', () => {
         },
     )
 
-    it('rechaza contenidos que no son una imagen admitida aunque declaren serlo', async () => {
+    it('rejects contents that are not an accepted image even if they claim to be', async () => {
         const fake = new Blob(['<svg/>'], { type: 'image/png' })
 
         await expect(readAvatarBlob(fake)).rejects.toThrow('imagen de perfil no válida')

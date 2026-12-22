@@ -33,8 +33,8 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('trazados en caché', () => {
-    it('pide el trazado una sola vez aunque lo pidan varias a la vez y lo sirve de memoria después', async () => {
+describe('cached geometries', () => {
+    it('requests the geometry only once even if several ask for it at once and serves it from memory later', async () => {
         vi.mocked(loadGeometry).mockResolvedValue(collection(1))
 
         const [first, second] = await Promise.all([getGeometry('a'), getGeometry('a')])
@@ -46,7 +46,7 @@ describe('trazados en caché', () => {
         expect(cachedGeometry('a')).toBe(first)
     })
 
-    it('lo vuelve a pedir cuando caduca y al vaciar la caché', async () => {
+    it('requests it again when it expires and when the cache is emptied', async () => {
         vi.mocked(loadGeometry).mockResolvedValueOnce(collection(1)).mockResolvedValueOnce(collection(2)).mockResolvedValueOnce(collection(3))
 
         await getGeometry('a')
@@ -61,7 +61,7 @@ describe('trazados en caché', () => {
         expect((await getGeometry('a')).features[0].id).toBe(3)
     })
 
-    it('entrega pero no guarda lo que llega de una petición anterior a vaciar la caché', async () => {
+    it('delivers but does not store what arrives from a request made before the cache was emptied', async () => {
         let finish: (value: LineFeatureCollection) => void = () => undefined
         vi.mocked(loadGeometry).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
 
@@ -73,7 +73,7 @@ describe('trazados en caché', () => {
         expect(cachedGeometry('a')).toBeUndefined()
     })
 
-    it('no recuerda un fallo', async () => {
+    it('does not remember a failure', async () => {
         vi.mocked(loadGeometry).mockRejectedValueOnce(new Error('caído')).mockResolvedValueOnce(collection(1))
 
         await expect(getGeometry('a')).rejects.toThrow('caído')

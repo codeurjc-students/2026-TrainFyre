@@ -23,8 +23,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('confirmación del correo', () => {
-    it('envía el token del enlace sin credenciales, aunque haya sesión', async () => {
+describe('email confirmation', () => {
+    it('sends the token of the link without credentials, even with a session', async () => {
         publishSession({ id: USER_ID, token: 'token', deadline: Date.now() + 60_000, user: { email: 'pablo@trainfyre.test', alertSubscriptions: [] } })
 
         await api.confirmEmail('abc_DEF-123')
@@ -36,7 +36,7 @@ describe('confirmación del correo', () => {
         expect(options.headers.Authorization).toBeUndefined()
     })
 
-    it('pide reenviar el enlace de la cuenta con la sesión', async () => {
+    it('requests the link of the account again with the session', async () => {
         publishSession({ id: USER_ID, token: 'token', deadline: Date.now() + 60_000, user: { email: 'pablo@trainfyre.test', alertSubscriptions: [] } })
 
         await api.resendConfirmationEmail('me')
@@ -48,12 +48,12 @@ describe('confirmación del correo', () => {
     })
 })
 
-describe('conflictos de correo', () => {
+describe('email conflicts', () => {
     function conflict() {
         return new Response(JSON.stringify({ detail: 'Email already registered' }), { status: 409, headers: { 'Content-Type': 'application/json' } })
     }
 
-    it('al registrarse dice que el correo ya tiene cuenta y qué hacer', async () => {
+    it('on signing up it says that the email already has an account and what to do', async () => {
         fetchMock.mockResolvedValueOnce(conflict())
 
         await expect(api.register('pablo@trainfyre.test', 'una-contraseña-larga')).rejects.toMatchObject({
@@ -63,7 +63,7 @@ describe('conflictos de correo', () => {
         })
     })
 
-    it('al cambiar el correo dice que ya lo usa otra cuenta', async () => {
+    it('on changing the email it says that another account already uses it', async () => {
         publishSession({ id: USER_ID, token: 'token', deadline: Date.now() + 60_000, user: { email: 'pablo@trainfyre.test', alertSubscriptions: [] } })
         fetchMock.mockResolvedValueOnce(conflict())
 
@@ -71,7 +71,7 @@ describe('conflictos de correo', () => {
             .rejects.toThrow('Ese correo ya lo usa otra cuenta. Escribe otro.')
     })
 
-    it('un fallo del servidor al registrarse no se presenta como conflicto', async () => {
+    it('a server failure on signing up is not presented as a conflict', async () => {
         fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Unexpected error' }), { status: 500, headers: { 'Content-Type': 'application/json' } }))
 
         const failure = await api.register('pablo@trainfyre.test', 'una-contraseña-larga').catch((error: unknown) => error)

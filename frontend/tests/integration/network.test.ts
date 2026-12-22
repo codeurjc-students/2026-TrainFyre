@@ -21,8 +21,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('lecturas públicas de mapas', () => {
-    it('lee una página de metadatos sin credenciales', async () => {
+describe('public reads of maps', () => {
+    it('reads a page of metadata without credentials', async () => {
         const fetchMock = vi.fn().mockResolvedValueOnce(json({ content: [summary('a')], page: 1, hasNext: true }))
         vi.stubGlobal('fetch', fetchMock)
 
@@ -34,7 +34,7 @@ describe('lecturas públicas de mapas', () => {
         expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
     })
 
-    it('lee un mapa con sus líneas por id', async () => {
+    it('reads a map with its lines by id', async () => {
         const fetchMock = vi.fn().mockResolvedValueOnce(json({ ...summary('a'), lines: [{ id: 1 }] }))
         vi.stubGlobal('fetch', fetchMock)
 
@@ -45,7 +45,7 @@ describe('lecturas públicas de mapas', () => {
         expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
     })
 
-    it('lee un mapa con sus líneas por proveedor e identificador externo', async () => {
+    it('reads a map with its lines by provider and external identifier', async () => {
         const fetchMock = vi.fn().mockResolvedValueOnce(json({ ...summary('a'), lines: [] }))
         vi.stubGlobal('fetch', fetchMock)
 
@@ -56,10 +56,10 @@ describe('lecturas públicas de mapas', () => {
     })
 
     it.each([
-        ['un listado sin contenido', () => loadMapSummaryPage(0, signal()), json({ page: 0, hasNext: false }), 'listado de mapas no válido'],
-        ['un mapa sin líneas', () => loadMap('a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
-        ['un mapa de origen sin líneas', () => loadMapBySource('seed', 'a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
-    ])('rechaza %s', async (_name, call, response, message) => {
+        ['a list without content', () => loadMapSummaryPage(0, signal()), json({ page: 0, hasNext: false }), 'listado de mapas no válido'],
+        ['a map without lines', () => loadMap('a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
+        ['a map by source without lines', () => loadMapBySource('seed', 'a', signal()), json(summary('a')), 'mapa sin líneas válidas'],
+    ])('rejects %s', async (_name, call, response, message) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(response))
 
         await expect(call()).rejects.toThrow(message)

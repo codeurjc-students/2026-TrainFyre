@@ -18,8 +18,8 @@ function page(content: Incidence[], totalElements: number, number = 0): Page<Inc
     return { content, page: number, size: 2, totalElements }
 }
 
-describe('descarga del listado por páginas', () => {
-    it('acumula las páginas, conoce el total desde la primera y avanza el número de página', () => {
+describe('paged download of the list', () => {
+    it('accumulates the pages, knows the total from the first one and advances the page number', () => {
         const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1), incidence(2)], 3))
 
         expect(first).toMatchObject({ total: 3, nextPage: 1, complete: false })
@@ -31,7 +31,7 @@ describe('descarga del listado por páginas', () => {
         expect(second.rows.map(row => row.description.name)).toEqual(['Aviso 1', 'Aviso 2', 'Aviso 3'])
     })
 
-    it('ignora las incidencias repetidas, también dentro de la misma página', () => {
+    it('ignores repeated incidences, also within the same page', () => {
         const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1), incidence(1), incidence(2)], 3))
         const second = appendIncidencePage(first, page([incidence(2), incidence(3)], 3, 1))
 
@@ -39,51 +39,51 @@ describe('descarga del listado por páginas', () => {
         expect(second.complete).toBe(true)
     })
 
-    it('termina con una página vacía si ya está todo', () => {
+    it('ends with an empty page if everything is already there', () => {
         const done = appendIncidencePage(EMPTY_STREAM, page([], 0))
 
         expect(done.complete).toBe(true)
         expect(done.rows).toEqual([])
     })
 
-    it('se detiene con error si una página llega vacía y faltan incidencias', () => {
+    it('stops with an error if a page arrives empty and incidences are missing', () => {
         const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1)], 5))
 
         expect(() => appendIncidencePage(first, page([], 5, 1))).toThrow(/inconsistente/)
     })
 
-    it('se detiene con error si el servidor repite una página', () => {
+    it('stops with an error if the server repeats a page', () => {
         const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1), incidence(2)], 5))
 
         expect(() => appendIncidencePage(first, page([incidence(1), incidence(2)], 5, 1))).toThrow(/repitió una página/)
     })
 
-    it('rechaza una incidencia mal formada', () => {
+    it('rejects a malformed incidence', () => {
         expect(() => appendIncidencePage(EMPTY_STREAM, page([{ id: 'x' } as unknown as Incidence], 1))).toThrow(/incompleta/)
     })
 })
 
-describe('orden estable de las incidencias', () => {
+describe('stable order of the incidences', () => {
     const low = incidence(1, 'LOW')
     const high = incidence(2, 'HIGH')
     const critical = incidence(3, 'CRITICAL')
     const ids = (items: readonly Incidence[]) => items.map(item => item.id)
 
-    it('sin conservar posiciones, ordena todo de nuevo', () => {
+    it('without keeping positions, sorts everything again', () => {
         expect(ids(mergeOrder([low.id], [low, high, critical], bySeverityThenRecent, false))).toEqual([critical.id, high.id, low.id])
     })
 
-    it('conservando posiciones, lo que ya se veía mantiene su sitio y lo nuevo va detrás, ordenado entre sí', () => {
+    it('keeping positions, what was already seen keeps its place and the new data goes behind, sorted among itself', () => {
         const merged = mergeOrder([low.id, high.id], [critical, high, low, incidence(4, 'MODERATE')], bySeverityThenRecent, true)
 
         expect(ids(merged)).toEqual([low.id, high.id, critical.id, incidence(4).id])
     })
 
-    it('conservando posiciones, descarta lo que ya no coincide', () => {
+    it('keeping positions, discards what no longer matches', () => {
         expect(ids(mergeOrder([low.id, high.id], [high], bySeverityThenRecent, true))).toEqual([high.id])
     })
 
-    it('conservando posiciones sin nada previo, ordena lo que hay', () => {
+    it('keeping positions without anything previous, sorts what there is', () => {
         expect(ids(mergeOrder([], [low, high], bySeverityThenRecent, true))).toEqual([high.id, low.id])
     })
 })

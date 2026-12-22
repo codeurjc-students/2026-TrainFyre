@@ -86,8 +86,8 @@ function loaded<T>(data: T) {
     })) as typeof useResource)
 }
 
-describe('páginas de cuenta y administración', () => {
-    it('renderiza administración y formularios de cuenta', () => {
+describe('account and administration pages', () => {
+    it('renders administration and account forms', () => {
         loaded(user)
         render(<AdminUsers />)
 
@@ -96,7 +96,7 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByLabelText('UUID del usuario')).toBeInTheDocument()
     })
 
-    it('renderiza edición, suscripciones y eliminación de cuenta', () => {
+    it('renders edition, subscriptions and account deletion', () => {
         publishSession({
             id,
             token: 'token',
@@ -123,7 +123,7 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.queryByText(/backend compara las horas/)).not.toBeInTheDocument()
     })
 
-    it('valida y envía la creación de usuarios desde administración', async () => {
+    it('validates and submits the creation of users from administration', async () => {
         const user = userEvent.setup()
         const register = vi.spyOn(api, 'register').mockResolvedValue(id)
         render(<AdminUsers />)
@@ -137,7 +137,7 @@ describe('páginas de cuenta y administración', () => {
         await waitFor(() => expect(register).toHaveBeenCalledWith('nuevo@trainfyre.test', 'contraseña-segura'))
     })
 
-    it('actualiza la cuenta, muestra el perfil y ejecuta eliminación', async () => {
+    it('updates the account, shows the profile and runs the deletion', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
@@ -168,7 +168,7 @@ describe('páginas de cuenta y administración', () => {
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))
     })
 
-    it('rechaza guardar una cuenta sin cambios y una sola pulsación no borra la cuenta', async () => {
+    it('rejects saving an account without changes and a single press does not delete the account', async () => {
         const userEventApi = userEvent.setup()
         const remove = vi.spyOn(api, 'deleteUser')
         render(
@@ -185,9 +185,9 @@ describe('páginas de cuenta y administración', () => {
     })
 
     it.each([
-        ['confirmado', true, 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.'],
-        ['sin confirmar', false, 'Alerta guardada. Confirma tu correo para recibir sus avisos.'],
-    ])('al guardar una alerta con el correo %s dice qué pasará con sus avisos', async (_case, emailConfirmed, notice) => {
+        ['confirmed', true, 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.'],
+        ['not confirmed', false, 'Alerta guardada. Confirma tu correo para recibir sus avisos.'],
+    ])('on saving an alert with the email %s it says what will happen with its notices', async (_case, emailConfirmed, notice) => {
         const userEventApi = userEvent.setup()
         vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const owner = { ...user, alertSubscriptions: [], emailConfirmed }
@@ -200,7 +200,7 @@ describe('páginas de cuenta y administración', () => {
         await waitFor(() => expect(getAuthState().notice).toBe(notice))
     })
 
-    it('edita, elimina y rechaza suscripciones duplicadas', async () => {
+    it('edits, deletes and rejects duplicate subscriptions', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         Element.prototype.scrollIntoView = vi.fn()
@@ -222,10 +222,10 @@ describe('páginas de cuenta y administración', () => {
     })
 
     it.each([
-        ['propia', 'me', true],
-        ['ajena', '00000000-0000-4000-8000-000000000002', false],
-        ['propia indicada por UUID', id, true],
-    ])('el cargador de una cuenta %s %s la sesión', async (_name, userId, updatesSession) => {
+        ['own', 'me', true],
+        ['of someone else', '00000000-0000-4000-8000-000000000002', false],
+        ['own given by UUID', id, true],
+    ])('the loader of an account %s %s the session', async (_name, userId, updatesSession) => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
         const renamed = { ...user, email: 'renombrado@trainfyre.test' }
         vi.spyOn(api, 'user').mockResolvedValue(renamed)
@@ -238,7 +238,7 @@ describe('páginas de cuenta y administración', () => {
         expect(getAuthState().session?.user.email).toBe(updatesSession ? 'renombrado@trainfyre.test' : 'pablo@trainfyre.test')
     })
 
-    it('no actualiza la sesión si la carga se canceló', async () => {
+    it('does not update the session if the load was cancelled', async () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
         vi.spyOn(api, 'user').mockResolvedValue({ ...user, email: 'renombrado@trainfyre.test' })
         loaded(user)
@@ -252,7 +252,7 @@ describe('páginas de cuenta y administración', () => {
         expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
-    it('muestra perfiles ajenos sin roles proporcionados', () => {
+    it('shows profiles of others without the roles given', () => {
         const other = { ...user, email: 'otro@trainfyre.test', roles: undefined }
         publishSession({
             id,
@@ -269,7 +269,7 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
 
-    it('una cuenta ajena que no existe lleva de vuelta a usuarios; la propia sigue ofreciendo reintentar', () => {
+    it('an account of someone else that does not exist leads back to users; the own one still offers to retry', () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
         resource.mockReturnValue({ data: undefined, error: 'No existe.', missing: true, loading: false, reload: vi.fn() })
 
@@ -282,10 +282,10 @@ describe('páginas de cuenta y administración', () => {
     })
 
     it.each([
-        ['una alerta nueva', undefined, '07:00', '09:00', null],
-        ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],
-        ['una alerta guardada con segundos', { ...subscription, startTime: '07:00:30' }, '07:00:30', '09:00', '1'],
-    ])('las horas de %s se muestran sin segundos salvo que los tenga', (_case, initial, start, end, step) => {
+        ['a new alert', undefined, '07:00', '09:00', null],
+        ['an alert stored in minutes', subscription, '07:00', '09:00', null],
+        ['an alert stored with seconds', { ...subscription, startTime: '07:00:30' }, '07:00:30', '09:00', '1'],
+    ])('the times of %s are shown without seconds unless it has them', (_case, initial, start, end, step) => {
         loaded(user)
         render(<SubscriptionEditor initial={initial} onSave={async () => {}} />)
 
@@ -294,7 +294,7 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
     })
 
-    it('una alerta de otra zona horaria dice de qué zona son sus horas, en la lista y al editarla', () => {
+    it('an alert of another time zone says which zone its times are from, in the list and on editing it', () => {
         const elsewhere: Subscription = { ...subscription, zone: 'Pacific/Chatham' }
         const owner = { ...user, alertSubscriptions: [elsewhere] }
 
@@ -308,7 +308,7 @@ describe('páginas de cuenta y administración', () => {
             .toHaveAccessibleDescription(/zona horaria de esta alerta \(Pacific\/Chatham\)/)
     })
 
-    it('desde y hasta forman la franja horaria, con la zona horaria como explicación del grupo', () => {
+    it('from and to form the time window, with the time zone as the explanation of the group', () => {
         loaded(user)
         render(<SubscriptionEditor onSave={async () => {}} />)
 
@@ -320,8 +320,8 @@ describe('páginas de cuenta y administración', () => {
     })
 })
 
-describe('páginas de incidencias', () => {
-    it('renderiza listado, editor y detalle', () => {
+describe('incidence pages', () => {
+    it('renders list, editor and detail', () => {
         loaded([incidence])
         vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
 
@@ -343,7 +343,7 @@ describe('páginas de incidencias', () => {
         expect(screen.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeInTheDocument()
     })
 
-    it('pide la duración en horas y minutos, sin formatos técnicos, y la fecha hasta el minuto', () => {
+    it('asks for the duration in hours and minutes, without technical formats, and the date up to the minute', () => {
         render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT1H30M' } }} />)
 
         // Hours, minutes and «sin retraso» form a group with a name and its explanation.
@@ -363,7 +363,7 @@ describe('páginas de incidencias', () => {
         expect(screen.getByLabelText('Fecha y hora')).toHaveAttribute('step', '1')
     })
 
-    it('una incidencia que no existe ofrece volver al listado en lugar de reintentar', () => {
+    it('an incidence that does not exist offers to go back to the list instead of retrying', () => {
         resource.mockReturnValue({
             data: undefined,
             error: 'La incidencia no existe o ya no está disponible.',
@@ -379,7 +379,7 @@ describe('páginas de incidencias', () => {
         expect(screen.queryByRole('button', { name: 'Volver a cargar' })).not.toBeInTheDocument()
     })
 
-    it('muestra el estado de error de las páginas', () => {
+    it('shows the error state of the pages', () => {
         vi.mocked(useIncidences).mockReturnValue(incidenceStream({ error: 'No disponible' }))
         resource.mockReturnValue({
             data: undefined,
@@ -400,7 +400,7 @@ describe('páginas de incidencias', () => {
         expect(screen.getAllByRole('button', { name: 'Volver a cargar' })).toHaveLength(2)
     })
 
-    it('envía la creación de una incidencia desde el editor', async () => {
+    it('submits the creation of an incidence from the editor', async () => {
         const user = userEvent.setup()
         const create = vi.spyOn(api, 'createIncidence').mockResolvedValue(id)
 
@@ -418,7 +418,7 @@ describe('páginas de incidencias', () => {
         })))
     })
 
-    it('envía la actualización de una incidencia y permite cancelar acciones destructivas', async () => {
+    it('submits the update of an incidence and lets destructive actions be cancelled', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateIncidence').mockResolvedValue(undefined)
         const remove = vi.spyOn(api, 'deleteIncidence')
@@ -444,7 +444,7 @@ describe('páginas de incidencias', () => {
         await waitFor(() => expect(update).toHaveBeenCalledWith(incidence.id, expect.anything()))
     })
 
-    it('para un administrador, la acción principal del listado va antes que las secundarias', () => {
+    it('for an administrator, the main action of the list goes before the secondary ones', () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
         vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [incidence] }))
 
@@ -458,7 +458,7 @@ describe('páginas de incidencias', () => {
         }
     })
 
-    it('aplica filtros y cambia de página en el listado', async () => {
+    it('applies filters and changes the page in the list', async () => {
         const userEventApi = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => ({
             ...incidence,
@@ -477,8 +477,8 @@ describe('páginas de incidencias', () => {
     })
 })
 
-describe('acceso y componentes de filtros', () => {
-    it('muestra el formulario de registro y permite volver al acceso', () => {
+describe('access and filter components', () => {
+    it('shows the sign-up form and lets one go back to sign-in', () => {
         render(<Access register />)
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
@@ -489,7 +489,7 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()
     })
 
-    it('al registrarse la contraseña lleva su barra de longitud, y al iniciar sesión no', () => {
+    it('on signing up the password has its length bar, and on signing in it does not', () => {
         const { unmount } = render(<Access register />)
 
         expect(screen.getByRole('progressbar', { name: 'Longitud de contraseña' })).toHaveAttribute('max', '12')
@@ -500,7 +500,7 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     })
 
-    it('completa un registro y muestra el error de login posterior', async () => {
+    it('completes a sign-up and shows the later login error', async () => {
         const userEventApi = userEvent.setup()
         const register = vi.spyOn(api, 'register').mockResolvedValue(id)
         const token = btoa(JSON.stringify({
@@ -528,7 +528,7 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.getByText(/Tu cuenta ya está creada/)).toBeInTheDocument()
     })
 
-    it('muestra el acceso restringido para usuarios sin permisos', () => {
+    it('shows the restricted access for users without permissions', () => {
         publishSession({
             id,
             token: 'token',
@@ -542,7 +542,7 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.getByRole('link', { name: 'Ir a mi cuenta' })).toBeInTheDocument()
     })
 
-    it('renderiza filtros y tabla vacía', async () => {
+    it('renders filters and an empty table', async () => {
         const onChange = vi.fn()
         const onClear = vi.fn()
         const user = userEvent.setup()
@@ -570,7 +570,7 @@ describe('acceso y componentes de filtros', () => {
         expect(screen.getByRole('heading', { name: 'No hay incidencias para esta consulta' })).toBeInTheDocument()
     })
 
-    it('resuelve rutas dinámicas válidas', () => {
+    it('resolves valid dynamic routes', () => {
         publishSession({
             id,
             token: 'token',

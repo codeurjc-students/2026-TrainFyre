@@ -19,7 +19,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe('diálogo de confirmación', () => {
+describe('confirmation dialog', () => {
     function Harness({ requireText, onConfirm = async () => undefined, onCancel = () => undefined }: {
         readonly requireText?: string
         readonly onConfirm?: () => Promise<void>
@@ -35,7 +35,7 @@ describe('diálogo de confirmación', () => {
         )
     }
 
-    it('es un diálogo con título y texto, y el foco empieza en Cancelar si no hay que escribir nada', () => {
+    it('is a dialog with title and text, and the focus starts on Cancel if nothing has to be typed', () => {
         render(<Harness />)
 
         const dialog = screen.getByRole('alertdialog', { name: 'Borrar' })
@@ -48,7 +48,7 @@ describe('diálogo de confirmación', () => {
         expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
     })
 
-    it('con texto obligatorio, el foco empieza en el campo y confirmar espera a que coincida', async () => {
+    it('with a required text, the focus starts on the field and confirming waits until it matches', async () => {
         const events = userEvent.setup()
 
         render(<Harness requireText="Metro" />)
@@ -65,7 +65,7 @@ describe('diálogo de confirmación', () => {
         expect(screen.getByRole('button', { name: 'Borrar ya' })).toBeEnabled()
     })
 
-    it('se cierra con Escape y no deja que llegue más arriba', async () => {
+    it('closes with Escape and does not let it go further up', async () => {
         const events = userEvent.setup()
         const onCancel = vi.fn()
 
@@ -75,7 +75,7 @@ describe('diálogo de confirmación', () => {
         expect(onCancel).toHaveBeenCalledOnce()
     })
 
-    it('atrapa el foco: Tab desde el último vuelve al primero y Mayús+Tab desde el primero va al último', async () => {
+    it('traps the focus: Tab from the last one goes back to the first and Shift+Tab from the first goes to the last', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -96,7 +96,7 @@ describe('diálogo de confirmación', () => {
         expect(cancel).toHaveFocus()
     })
 
-    it('otras teclas no hacen nada especial', async () => {
+    it('other keys do nothing special', async () => {
         const events = userEvent.setup()
         const onCancel = vi.fn()
 
@@ -106,7 +106,7 @@ describe('diálogo de confirmación', () => {
         expect(onCancel).not.toHaveBeenCalled()
     })
 
-    it('confirmar ejecuta la acción, muestra que está ocupado y no deja cerrar a medias', async () => {
+    it('confirming runs the action, shows that it is busy and does not allow closing halfway', async () => {
         const events = userEvent.setup()
         let finish: () => void = () => undefined
         const onConfirm = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
@@ -127,7 +127,7 @@ describe('diálogo de confirmación', () => {
         finish()
     })
 
-    it('muestra el error de la acción y deja volver a intentarlo', async () => {
+    it('shows the error of the action and lets it be tried again', async () => {
         const events = userEvent.setup()
 
         render(<Harness onConfirm={async () => { throw new Error('No se pudo borrar') }} />)
@@ -137,7 +137,7 @@ describe('diálogo de confirmación', () => {
         expect(screen.getByRole('button', { name: 'Borrar ya' })).toBeEnabled()
     })
 
-    it('al cerrarse devuelve el foco a lo que lo tenía', () => {
+    it('on closing, returns the focus to what had it', () => {
         const opener = document.createElement('button')
 
         document.body.append(opener)
@@ -154,10 +154,10 @@ describe('diálogo de confirmación', () => {
     })
 })
 
-describe('campos de un mapa', () => {
+describe('fields of a map', () => {
     const defaults = { provider: 'seed', externalId: '1', name: 'Metro', timezone: 'Europe/Madrid', country: 'España (ES)', website: 'https://m.example' }
 
-    it('ofrece listas de países y de zonas horarias para autocompletar', () => {
+    it('offers lists of countries and time zones to autocomplete', () => {
         const { container } = render(<MapFields defaults={defaults} />)
         const lists = container.querySelectorAll('datalist')
 
@@ -167,7 +167,7 @@ describe('campos de un mapa', () => {
         expect(screen.getByRole('combobox', { name: /^País/ })).toHaveValue('España (ES)')
     })
 
-    it('al crear, el origen es editable desde el principio', () => {
+    it('when creating, the source is editable from the start', () => {
         render(<MapFields defaults={defaults} />)
 
         expect(screen.getByRole('textbox', { name: 'Proveedor' })).not.toHaveAttribute('readonly')
@@ -175,7 +175,7 @@ describe('campos de un mapa', () => {
         expect(screen.queryByText(/dejarán de encontrarlo/)).not.toBeInTheDocument()
     })
 
-    it('al editar, el origen está bloqueado y se desbloquea con un aviso', async () => {
+    it('when editing, the source is locked and is unlocked with a warning', async () => {
         const events = userEvent.setup()
 
         render(<MapFields defaults={defaults} lockOrigin />)
@@ -188,11 +188,11 @@ describe('campos de un mapa', () => {
         expect(screen.getByText(/dejarán de encontrarlo/)).toBeInTheDocument()
     })
 
-    it('los valores por defecto de un mapa nuevo traen la zona horaria del navegador y nada más', () => {
+    it('the default values of a new map have the time zone of the browser and nothing else', () => {
         expect(emptyMapDefaults()).toEqual({ provider: '', externalId: '', name: '', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, country: '', website: '' })
     })
 
-    it('lee los valores del formulario y tolera los que faltan', () => {
+    it('reads the values of the form and tolerates the missing ones', () => {
         const data = new FormData()
 
         data.set('name', 'Metro')
@@ -200,7 +200,7 @@ describe('campos de un mapa', () => {
         expect(mapValues(data)).toEqual({ provider: '', externalId: '', name: 'Metro', timezone: '', country: '', website: '' })
     })
 
-    it('escribe el país a partir de su código, y deja el código si no lo conoce', () => {
+    it('writes the country from its code, and leaves the code if it does not know it', () => {
         const countries = [{ code: 'ES', name: 'España' }]
 
         expect(countryText('es', countries)).toBe('España (ES)')
@@ -210,14 +210,14 @@ describe('campos de un mapa', () => {
     })
 })
 
-describe('campos de una línea', () => {
+describe('fields of a line', () => {
     function Harness({ initial = EMPTY_LINE, lockId = false }: { readonly initial?: LineValues, readonly lockId?: boolean }) {
         const [values, setValues] = useState(initial)
 
         return <LineFields values={values} onChange={setValues} lockId={lockId} />
     }
 
-    it('enseña la placa con los valores que se escriben y el contraste del texto', async () => {
+    it('shows the plate with the typed values and the contrast of the text', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -230,7 +230,7 @@ describe('campos de una línea', () => {
         expect(screen.getByText('L7')).toBeInTheDocument()
     })
 
-    it('avisa de que un par de colores que no se lee se dibujará con tinta sobre blanco, sin impedir nada', async () => {
+    it('warns that an unreadable pair of colors will be drawn with ink on white, without preventing anything', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -244,7 +244,7 @@ describe('campos de una línea', () => {
         expect(screen.getByRole('textbox', { name: /Nombre corto/ })).toBeEnabled()
     })
 
-    it('un color incompleto lo señala y la vista previa usa un gris neutro', async () => {
+    it('an incomplete color is flagged and the preview uses a neutral gray', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -259,7 +259,7 @@ describe('campos de una línea', () => {
         expect(screen.getByText('Escribe los dos colores para ver la placa.')).toBeInTheDocument()
     })
 
-    it('el selector de color del navegador y el campo de texto van a la vez', async () => {
+    it('the color picker of the browser and the text field go together', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -280,7 +280,7 @@ describe('campos de una línea', () => {
         expect((screen.getByLabelText('Color del texto: elegir con el selector') as HTMLInputElement).value).toBe('#000000')
     })
 
-    it('ofrece los tipos de línea con sus nombres en español', async () => {
+    it('offers the line types with their names in Spanish', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -294,14 +294,14 @@ describe('campos de una línea', () => {
         expect(select).toHaveValue('BUS')
     })
 
-    it('al editar, el identificador queda bloqueado y lo dice', () => {
+    it('when editing, the identifier is locked and says so', () => {
         render(<Harness initial={{ ...EMPTY_LINE, externalId: 'L1' }} lockId />)
 
         expect(screen.getByRole('textbox', { name: /^Identificador de la línea/ })).toHaveAttribute('readonly')
         expect(screen.getByText('No se puede cambiar una vez creada.')).toBeInTheDocument()
     })
 
-    it('al crear, el identificador se escribe y la ayuda lo explica', async () => {
+    it('when creating, the identifier is typed and the help explains it', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -312,14 +312,14 @@ describe('campos de una línea', () => {
     })
 })
 
-describe('zonas horarias según el país', () => {
+describe('time zones by country', () => {
     const original = Intl.Locale
 
     afterEach(() => {
         Object.defineProperty(Intl, 'Locale', { value: original, configurable: true })
     })
 
-    it('al elegir un país, sus zonas van primero y el campo lo dice', async () => {
+    it('on choosing a country, its zones go first and the field says so', async () => {
         const events = userEvent.setup()
 
         Object.defineProperty(Intl, 'Locale', { value: function Locale() { return { getTimeZones: () => ['Atlantic/Canary'] } }, configurable: true })
@@ -336,8 +336,8 @@ describe('zonas horarias según el país', () => {
     })
 })
 
-describe('formulario con segundo botón', () => {
-    it('cada botón ejecuta su propia acción', async () => {
+describe('form with a second button', () => {
+    it('each button runs its own action', async () => {
         const events = userEvent.setup()
         const main = vi.fn(async () => undefined)
         const other = vi.fn(async () => undefined)

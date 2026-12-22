@@ -9,8 +9,8 @@ import { render } from './render'
 
 afterEach(cleanup)
 
-describe('selector de archivo', () => {
-    it('habla en español y el control real conserva el nombre del campo', () => {
+describe('file picker', () => {
+    it('speaks Spanish and the real control keeps the name of the field', () => {
         render(<Field label="Imagen"><FilePicker name="file" accept="image/png" noun="imagen" /></Field>)
 
         const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
@@ -23,7 +23,7 @@ describe('selector de archivo', () => {
         expect(screen.getByText('Ninguna imagen elegida')).toBeInTheDocument()
     })
 
-    it('muestra el nombre del archivo elegido y vuelve al aviso si se quita', async () => {
+    it('shows the name of the chosen file and goes back to the notice if it is removed', async () => {
         const user = userEvent.setup()
 
         render(<Field label="Imagen"><FilePicker name="file" accept="image/png" noun="imagen" /></Field>)

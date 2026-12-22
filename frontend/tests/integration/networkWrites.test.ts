@@ -34,8 +34,8 @@ function call(fetchMock: ReturnType<typeof vi.fn>, index = 0) {
     return { url, method: init.method, body: init.body ? JSON.parse(String(init.body)) : undefined, headers: init.headers as Record<string, string> }
 }
 
-describe('escrituras de mapas y líneas', () => {
-    it('crea un mapa con sus líneas y devuelve su identificador', async () => {
+describe('writes of maps and lines', () => {
+    it('creates a map with its lines and returns its identifier', async () => {
         const fetchMock = vi.fn().mockResolvedValue(json(MAP_ID, 201))
 
         vi.stubGlobal('fetch', fetchMock)
@@ -50,7 +50,7 @@ describe('escrituras de mapas y líneas', () => {
         })
     })
 
-    it('crea un mapa sin líneas si no se dan', async () => {
+    it('creates a map without lines if they are not given', async () => {
         const fetchMock = vi.fn().mockResolvedValue(json(MAP_ID, 201))
 
         vi.stubGlobal('fetch', fetchMock)
@@ -59,7 +59,7 @@ describe('escrituras de mapas y líneas', () => {
         expect(call(fetchMock).body.lines).toEqual([])
     })
 
-    it('actualiza y borra un mapa por su id', async () => {
+    it('updates and deletes a map by its id', async () => {
         const fetchMock = vi.fn().mockResolvedValue(empty())
 
         vi.stubGlobal('fetch', fetchMock)
@@ -70,7 +70,7 @@ describe('escrituras de mapas y líneas', () => {
         expect(call(fetchMock, 1)).toMatchObject({ url: `https://api.test/api/v2/maps/${MAP_ID}`, method: 'DELETE' })
     })
 
-    it('crea, cambia y borra una línea de un mapa', async () => {
+    it('creates, changes and deletes a line of a map', async () => {
         const fetchMock = vi.fn().mockResolvedValue(empty())
 
         vi.stubGlobal('fetch', fetchMock)
@@ -83,7 +83,7 @@ describe('escrituras de mapas y líneas', () => {
         expect(call(fetchMock, 2)).toMatchObject({ url: `https://api.test/api/v2/maps/${MAP_ID}/lines/7`, method: 'DELETE' })
     })
 
-    it('tras cada escritura correcta vacía la caché de mapas', async () => {
+    it('after each correct write it empties the map cache', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(json({ id: MAP_ID, provider: 'seed', externalId: '1', name: 'Metro', timezone: 'UTC', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', lines: [] }))
             .mockResolvedValueOnce(empty())
@@ -98,7 +98,7 @@ describe('escrituras de mapas y líneas', () => {
         expect(cachedMap(MAP_ID)).toBeUndefined()
     })
 
-    it('si la escritura falla no toca la caché y explica el error en español', async () => {
+    it('if the write fails it does not touch the cache and explains the error in Spanish', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(json({ id: MAP_ID, provider: 'seed', externalId: '1', name: 'Metro', timezone: 'UTC', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', lines: [] }))
             .mockResolvedValueOnce(json({ detail: 'a map with source seed/1 already exists' }, 409))
@@ -114,36 +114,36 @@ describe('escrituras de mapas y líneas', () => {
     })
 
     it.each([
-        ['borrar un mapa que ya no existe', () => networkApi.deleteMap(MAP_ID), json({ detail: 'no map with id x exists' }, 404), 'Ese mapa o esa línea ya no existe.'],
-        ['una zona horaria que el servidor rechaza', () => networkApi.updateMap(MAP_ID, metadata), json({ detail: 'Unknown time-zone ID' }, 400), 'La zona horaria no es válida. Elige una de la lista.'],
-        ['un error del servidor', () => networkApi.deleteLine(MAP_ID, 1), json({}, 500), 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.'],
-    ])('traduce %s', async (_name, run, response, message) => {
+        ['deleting a map that no longer exists', () => networkApi.deleteMap(MAP_ID), json({ detail: 'no map with id x exists' }, 404), 'Ese mapa o esa línea ya no existe.'],
+        ['a time zone that the server rejects', () => networkApi.updateMap(MAP_ID, metadata), json({ detail: 'Unknown time-zone ID' }, 400), 'La zona horaria no es válida. Elige una de la lista.'],
+        ['a server error', () => networkApi.deleteLine(MAP_ID, 1), json({}, 500), 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.'],
+    ])('translates %s', async (_name, run, response, message) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
 
         await expect(run()).rejects.toMatchObject({ message })
     })
 
-    it('un fallo que no viene de la API se propaga tal cual', async () => {
+    it('a failure that does not come from the API is propagated as it is', async () => {
         vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
         await expect(networkApi.deleteMap(MAP_ID)).rejects.toMatchObject({ status: 0 })
     })
 
-    it('sin sesión pide iniciarla', async () => {
+    it('without a session it asks to sign in', async () => {
         logout('')
 
         await expect(networkApi.deleteMap(MAP_ID)).rejects.toMatchObject({ status: 401 })
     })
 })
 
-describe('texto técnico de los errores', () => {
-    it('conserva el detalle que envía el servidor cuando es un texto', async () => {
+describe('technical text of the errors', () => {
+    it('keeps the detail that the server sends when it is a text', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ detail: 'texto técnico' }, 418)))
 
         await expect(networkApi.deleteMap(MAP_ID)).rejects.toMatchObject({ detail: 'texto técnico' })
     })
 
-    it.each([[json({ detail: 5 }, 418)], [json('texto', 418)], [json(null, 418)], [json({}, 418)]])('ignora un cuerpo sin detalle de texto', async response => {
+    it.each([[json({ detail: 5 }, 418)], [json('texto', 418)], [json(null, 418)], [json({}, 418)]])('ignores a body without a text detail', async response => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
 
         await expect(networkApi.deleteMap(MAP_ID)).rejects.toMatchObject({ detail: undefined })

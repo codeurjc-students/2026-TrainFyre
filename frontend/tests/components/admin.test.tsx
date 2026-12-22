@@ -94,21 +94,21 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe('rutas y menú de administración', () => {
-    it('el submenú lleva a Usuarios y a Mapas y marca la sección actual', () => {
+describe('administration routes and menu', () => {
+    it('the submenu leads to Users and Maps and marks the current section', () => {
         render(<AdminNav />, { route: '/admin/mapas' })
 
         expect(screen.getByRole('link', { name: 'Mapas' })).toHaveAttribute('aria-current', 'page')
         expect(screen.getByRole('link', { name: 'Usuarios' })).not.toHaveAttribute('aria-current')
     })
 
-    it('la pantalla de usuarios también lleva el submenú', () => {
+    it('the users screen also has the submenu', () => {
         render(<AdminUsers />, { route: '/admin/usuarios' })
 
         expect(screen.getByRole('navigation', { name: 'Secciones de administración' })).toBeInTheDocument()
     })
 
-    it('el menú principal marca Administración en cualquiera de sus secciones', () => {
+    it('the main menu marks Administration in any of its sections', () => {
         provide({})
         render(<SiteHeader />, { route: '/admin/mapas/nuevo' })
 
@@ -120,7 +120,7 @@ describe('rutas y menú de administración', () => {
         expect(screen.getByRole('link', { name: 'Administración' })).not.toHaveAttribute('aria-current')
     })
 
-    it('la barra inferior suma la sección de administración como cuarta y la marca como activa', () => {
+    it('the bottom bar adds the administration section as the fourth one and marks it as active', () => {
         provide({})
         render(<SiteHeader />, { route: '/admin/mapas' })
 
@@ -132,7 +132,7 @@ describe('rutas y menú de administración', () => {
         expect(nav.querySelectorAll('svg')).toHaveLength(4)
     })
 
-    it.each(['/admin/mapas', '/admin/mapas/nuevo', `/admin/mapas/${MAP_ID}`])('%s exige ser administrador', route => {
+    it.each(['/admin/mapas', '/admin/mapas/nuevo', `/admin/mapas/${MAP_ID}`])('%s requires being an administrator', route => {
         signInAs(['USER'])
         provide({})
 
@@ -141,7 +141,7 @@ describe('rutas y menú de administración', () => {
         expect(screen.getByRole('heading', { name: 'Acceso restringido' })).toBeInTheDocument()
     })
 
-    it('una dirección de mapa que no es un UUID no existe', () => {
+    it('a map address that is not a UUID does not exist', () => {
         provide({})
 
         render(<AppRoutes />, { route: '/admin/mapas/no-es-un-uuid' })
@@ -150,7 +150,7 @@ describe('rutas y menú de administración', () => {
         expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     })
 
-    it('las tres pantallas están disponibles para un administrador', () => {
+    it('the three screens are available to an administrator', () => {
         provide({ 'map-summaries': [summary(1)], [`map:${MAP_ID}`]: detail })
 
         render(<AppRoutes />, { route: '/admin/mapas' })
@@ -166,10 +166,10 @@ describe('rutas y menú de administración', () => {
     })
 })
 
-describe('lista de mapas', () => {
+describe('list of maps', () => {
     const maps = Array.from({ length: 11 }, (_, index) => summary(index + 1))
 
-    it('muestra un aviso de carga mientras llega el listado', () => {
+    it('shows a loading notice while the list arrives', () => {
         provide({}, { loading: ['map-summaries'] })
 
         render(<MapsAdmin />)
@@ -178,7 +178,7 @@ describe('lista de mapas', () => {
         expect(screen.queryByRole('table')).not.toBeInTheDocument()
     })
 
-    it('si falla, ofrece volver a cargar sin tirar la pantalla', async () => {
+    it('if it fails, offers to load again without breaking the screen', async () => {
         const events = userEvent.setup()
 
         provide({}, { errors: { 'map-summaries': 'Sin conexión' } })
@@ -191,7 +191,7 @@ describe('lista de mapas', () => {
         expect(reload).toHaveBeenCalled()
     })
 
-    it('sin mapas invita a crear el primero', () => {
+    it('without maps it invites to create the first one', () => {
         provide({ 'map-summaries': [] })
 
         render(<MapsAdmin />)
@@ -207,7 +207,7 @@ describe('lista de mapas', () => {
         await loadFirstSummaries()
     }
 
-    it('lista los mapas con su país, su origen y su zona horaria, y enlaza a cada uno', async () => {
+    it('lists the maps with their country, source and time zone, and links to each one', async () => {
         await completeCatalog()
         provide({ 'map-summaries': maps.slice(0, 3) })
 
@@ -224,7 +224,7 @@ describe('lista de mapas', () => {
         expect(screen.getByRole('link', { name: 'Nuevo mapa' })).toHaveAttribute('href', '/admin/mapas/nuevo')
     })
 
-    it('mientras siguen llegando mapas lo dice en la cuenta y en una nota', () => {
+    it('while maps keep arriving it says so in the count and in a note', () => {
         provide({ 'map-summaries': maps.slice(0, 3) })
 
         render(<MapsAdmin />)
@@ -233,7 +233,7 @@ describe('lista de mapas', () => {
         expect(screen.getByText('Cargando más mapas… (3 hasta ahora)')).toBeInTheDocument()
     })
 
-    it('un mapa sin país muestra una raya', () => {
+    it('a map without a country shows a dash', () => {
         provide({ 'map-summaries': [{ ...summary(1), country: null }] })
 
         render(<MapsAdmin />)
@@ -241,7 +241,7 @@ describe('lista de mapas', () => {
         expect(within(screen.getByRole('table')).getAllByRole('cell')[1]).toHaveTextContent('—')
     })
 
-    it('pagina de diez en diez', async () => {
+    it('pages ten by ten', async () => {
         const events = userEvent.setup()
 
         provide({ 'map-summaries': maps })
@@ -261,7 +261,7 @@ describe('lista de mapas', () => {
         expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
     })
 
-    it('el buscador abre el mapa elegido', async () => {
+    it('the search opens the chosen map', async () => {
         const events = userEvent.setup()
 
         provide({ 'map-summaries': maps.slice(0, 3) })
@@ -273,7 +273,7 @@ describe('lista de mapas', () => {
         expect(screen.getByTestId('where')).toHaveTextContent(`/admin/mapas/${maps[1].id}`)
     })
 
-    it('el buscador no hace nada si se vacía la elección', async () => {
+    it('the search does nothing if the choice is emptied', async () => {
         const events = userEvent.setup()
 
         provide({ 'map-summaries': maps.slice(0, 3) })
@@ -286,7 +286,7 @@ describe('lista de mapas', () => {
     })
 })
 
-describe('crear un mapa', () => {
+describe('create a map', () => {
     async function fillBasics(events: ReturnType<typeof userEvent.setup>) {
         await events.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Metro nuevo')
         await events.type(screen.getByRole('combobox', { name: /^País/ }), 'España')
@@ -294,7 +294,7 @@ describe('crear un mapa', () => {
         await events.type(screen.getByRole('textbox', { name: 'Identificador del mapa' }), '42')
     }
 
-    it('sugiere la zona horaria del navegador y deja el origen editable', () => {
+    it('suggests the time zone of the browser and leaves the source editable', () => {
         render(<MapCreate />)
 
         expect(screen.getByRole('combobox', { name: /^Zona horaria/ })).toHaveValue(Intl.DateTimeFormat().resolvedOptions().timeZone)
@@ -303,7 +303,7 @@ describe('crear un mapa', () => {
         expect(screen.getByText('Cómo nombra este mapa tu fuente de datos. Las incidencias lo usan para encontrarlo.')).toBeInTheDocument()
     })
 
-    it('crea el mapa y va a su detalle', async () => {
+    it('creates the map and goes to its detail', async () => {
         const events = userEvent.setup()
 
         render(<><MapCreate /><Where /></>, { route: '/admin/mapas/nuevo' })
@@ -317,7 +317,7 @@ describe('crear un mapa', () => {
         )
     })
 
-    it('añade y quita líneas iniciales y las envía con el mapa', async () => {
+    it('adds and removes initial lines and sends them with the map', async () => {
         const events = userEvent.setup()
 
         render(<MapCreate />)
@@ -341,7 +341,7 @@ describe('crear un mapa', () => {
         ])
     })
 
-    it('al editar una de varias líneas iniciales no toca las demás', async () => {
+    it('editing one of several initial lines does not touch the others', async () => {
         const events = userEvent.setup()
 
         render(<MapCreate />)
@@ -356,7 +356,7 @@ describe('crear un mapa', () => {
         expect(second).toHaveValue('T2')
     })
 
-    it('explica qué falta antes de enviar nada', async () => {
+    it('explains what is missing before sending anything', async () => {
         const events = userEvent.setup()
 
         render(<MapCreate />)
@@ -371,7 +371,7 @@ describe('crear un mapa', () => {
         expect(networkApi.createMap).not.toHaveBeenCalled()
     })
 
-    it('muestra el error del servidor, ya traducido, sin salir de la pantalla', async () => {
+    it('shows the server error, already translated, without leaving the screen', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.createMap).mockRejectedValue(new Error('Ya hay un mapa con ese proveedor y ese identificador.'))
@@ -383,7 +383,7 @@ describe('crear un mapa', () => {
         expect(screen.getByRole('heading', { name: 'Nuevo mapa' })).toBeInTheDocument()
     })
 
-    it('si ya existe un mapa con ese origen, marca los dos campos y lo explica', async () => {
+    it('if a map with that source already exists, marks both fields and explains it', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.createMap).mockRejectedValue(new ApiError(409, 'Ya hay un mapa con ese proveedor y ese identificador.'))
@@ -401,7 +401,7 @@ describe('crear un mapa', () => {
         await waitFor(() => expect(screen.getByRole('textbox', { name: 'Proveedor' })).not.toHaveAttribute('aria-invalid'))
     })
 
-    it('otros errores no marcan el origen', async () => {
+    it('other errors do not mark the source', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.createMap).mockRejectedValue(new ApiError(500, 'Fallo'))
@@ -414,7 +414,7 @@ describe('crear un mapa', () => {
         expect(screen.getByRole('textbox', { name: 'Proveedor' })).not.toHaveAttribute('aria-invalid')
     })
 
-    it('si el servidor no devuelve un identificador válido, vuelve a la lista', async () => {
+    it('if the server does not return a valid identifier, goes back to the list', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.createMap).mockResolvedValue('no-uuid')
@@ -426,10 +426,10 @@ describe('crear un mapa', () => {
     })
 })
 
-describe('detalle de un mapa', () => {
+describe('detail of a map', () => {
     const table = { [`map:${MAP_ID}`]: detail }
 
-    it('muestra un aviso de carga con un esqueleto y no la ficha', () => {
+    it('shows a loading notice with a skeleton and not the data', () => {
         provide({}, { loading: [`map:${MAP_ID}`] })
 
         render(<MapDetail id={MAP_ID} />)
@@ -438,7 +438,7 @@ describe('detalle de un mapa', () => {
         expect(screen.queryByRole('button', { name: 'Borrar mapa' })).not.toBeInTheDocument()
     })
 
-    it('si falla, ofrece volver a cargar y deja el submenú', async () => {
+    it('if it fails, offers to load again and keeps the submenu', async () => {
         const events = userEvent.setup()
 
         provide({}, { errors: { [`map:${MAP_ID}`]: 'No se pudo cargar' } })
@@ -451,7 +451,7 @@ describe('detalle de un mapa', () => {
         expect(reload).toHaveBeenCalled()
     })
 
-    it('muestra los datos del mapa, su web y un hueco reservado para las imágenes', () => {
+    it('shows the data of the map, its website and a space reserved for the images', () => {
         provide(table)
 
         render(<MapDetail id={MAP_ID} />)
@@ -465,7 +465,7 @@ describe('detalle de un mapa', () => {
         expect(screen.getByRole('columnheader', { name: 'Logo' })).toBeInTheDocument()
     })
 
-    it('un mapa sin web ni país muestra rayas', () => {
+    it('a map without website or country shows dashes', () => {
         provide({ [`map:${MAP_ID}`]: { ...detail, website: null, country: null } })
 
         render(<MapDetail id={MAP_ID} />)
@@ -474,7 +474,7 @@ describe('detalle de un mapa', () => {
         expect(screen.queryByRole('link', { name: /metro.example/ })).not.toBeInTheDocument()
     })
 
-    it('edita los datos con el origen bloqueado hasta pedir cambiarlo', async () => {
+    it('edits the data with the source locked until changing it is requested', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -491,7 +491,7 @@ describe('detalle de un mapa', () => {
         expect(screen.queryByRole('button', { name: 'Cambiar origen (avanzado)' })).not.toBeInTheDocument()
     })
 
-    it('guarda los datos editados y recarga el mapa', async () => {
+    it('saves the edited data and reloads the map', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -511,7 +511,7 @@ describe('detalle de un mapa', () => {
         expect(screen.queryByRole('button', { name: 'Guardar datos' })).not.toBeInTheDocument()
     })
 
-    it('un mapa sin web ni país se guarda sin ellos', async () => {
+    it('a map without website or country is saved without them', async () => {
         const events = userEvent.setup()
 
         provide({ [`map:${MAP_ID}`]: { ...detail, website: null, country: null } })
@@ -522,7 +522,7 @@ describe('detalle de un mapa', () => {
         await waitFor(() => expect(networkApi.updateMap).toHaveBeenCalledWith(MAP_ID, expect.objectContaining({ country: null, website: null })))
     })
 
-    it('al editar, guardar va antes que cancelar y un conflicto de origen marca los campos', async () => {
+    it('when editing, save goes before cancel and a source conflict marks the fields', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.updateMap).mockRejectedValue(new ApiError(409, 'Ya hay un mapa con ese proveedor y ese identificador.'))
@@ -541,7 +541,7 @@ describe('detalle de un mapa', () => {
         expect(screen.getByRole('textbox', { name: 'Proveedor' })).toHaveAttribute('aria-invalid', 'true')
     })
 
-    it('cancelar la edición deja los datos como estaban', async () => {
+    it('cancelling the edition leaves the data as it was', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -553,7 +553,7 @@ describe('detalle de un mapa', () => {
         expect(screen.getByRole('button', { name: 'Editar datos' })).toBeInTheDocument()
     })
 
-    it('muestra el error al guardar sin salir de la edición', async () => {
+    it('shows the error on saving without leaving the edition', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.updateMap).mockRejectedValue(new Error('Alguien ha modificado esto mientras lo editabas. Recarga y vuelve a intentarlo.'))
@@ -567,7 +567,7 @@ describe('detalle de un mapa', () => {
     })
 })
 
-describe('borrar un mapa', () => {
+describe('delete a map', () => {
     const table = { [`map:${MAP_ID}`]: detail }
 
     async function openDialog(events: ReturnType<typeof userEvent.setup>) {
@@ -577,7 +577,7 @@ describe('borrar un mapa', () => {
         return screen.getByRole('alertdialog', { name: 'Borrar el mapa' })
     }
 
-    it('dice qué se pierde y no deja confirmar hasta escribir el nombre', async () => {
+    it('says what is lost and does not allow confirming until the name is typed', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -594,7 +594,7 @@ describe('borrar un mapa', () => {
         expect(confirm).toBeEnabled()
     })
 
-    it('confirmar borra el mapa y vuelve a la lista', async () => {
+    it('confirming deletes the map and goes back to the list', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -608,7 +608,7 @@ describe('borrar un mapa', () => {
         expect(networkApi.deleteMap).toHaveBeenCalledWith(MAP_ID)
     })
 
-    it('cancelar cierra el diálogo sin borrar', async () => {
+    it('cancelling closes the dialog without deleting', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -624,7 +624,7 @@ describe('borrar un mapa', () => {
     it.each([
         [0, 'Se borrará el mapa «Metro de prueba», que no tiene líneas.'],
         [1, 'Se borrarán el mapa «Metro de prueba» y su única línea.'],
-    ])('con %i líneas lo dice con las palabras justas', async (count, text) => {
+    ])('with %i lines it says it with the right words', async (count, text) => {
         const events = userEvent.setup()
 
         provide({ [`map:${MAP_ID}`]: { ...detail, lines: lines.slice(0, count) } })
@@ -634,7 +634,7 @@ describe('borrar un mapa', () => {
         expect(dialog).toHaveTextContent(text)
     })
 
-    it('si el servidor lo rechaza, muestra el motivo y no sale', async () => {
+    it('if the server rejects it, shows the reason and stays', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.deleteMap).mockRejectedValue(new Error('Ese mapa o esa línea ya no existe.'))
@@ -650,10 +650,10 @@ describe('borrar un mapa', () => {
     })
 })
 
-describe('líneas de un mapa', () => {
+describe('lines of a map', () => {
     const table = { [`map:${MAP_ID}`]: detail }
 
-    it('las lista con su placa, su nombre, su tipo y las acciones', () => {
+    it('lists them with their plate, name, type and actions', () => {
         provide(table)
 
         render(<MapDetail id={MAP_ID} />)
@@ -670,7 +670,7 @@ describe('líneas de un mapa', () => {
         expect(within(rows[0]).getByRole('button', { name: /Borrar la línea L1/ })).toBeInTheDocument()
     })
 
-    it('una línea sin nombre largo muestra su nombre corto', () => {
+    it('a line without a long name shows its short name', () => {
         provide({ [`map:${MAP_ID}`]: { ...detail, lines: [line(3, 'X3', '')] } })
 
         render(<MapDetail id={MAP_ID} />)
@@ -678,7 +678,7 @@ describe('líneas de un mapa', () => {
         expect(within(screen.getByRole('table', { name: 'Líneas del mapa' })).getAllByRole('cell')[1]).toHaveTextContent('X3')
     })
 
-    it('filtra por nombre, identificador o tipo, y avisa si ninguna coincide', async () => {
+    it('filters by name, identifier or type, and says if none matches', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -702,7 +702,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByRole('heading', { name: 'Ninguna línea coincide con «zzz»' })).toBeInTheDocument()
     })
 
-    it('un mapa sin líneas invita a añadir la primera', async () => {
+    it('a map without lines invites to add the first one', async () => {
         const events = userEvent.setup()
 
         provide({ [`map:${MAP_ID}`]: { ...detail, lines: [] } })
@@ -716,7 +716,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByRole('complementary', { name: 'Nueva línea' })).toBeInTheDocument()
     })
 
-    it('crea una línea desde el panel, lo cierra y recarga el mapa', async () => {
+    it('creates a line from the panel, closes it and reloads the map', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -735,7 +735,7 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    it('edita una línea con sus datos y envía solo lo que cambió', async () => {
+    it('edits a line with its data and sends only what changed', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -758,7 +758,7 @@ describe('líneas de un mapa', () => {
         expect(reload).toHaveBeenCalled()
     })
 
-    it('con un color a medias deja enviar y explica qué falla', async () => {
+    it('with a half-typed color it allows submitting and explains what is wrong', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -774,7 +774,7 @@ describe('líneas de un mapa', () => {
         expect(networkApi.updateLine).not.toHaveBeenCalled()
     })
 
-    it('muestra el error del servidor al guardar una línea y no cierra el panel', async () => {
+    it('shows the server error on saving a line and does not close the panel', async () => {
         const events = userEvent.setup()
 
         vi.mocked(networkApi.createLine).mockRejectedValue(new Error('Ya existe una línea con ese identificador en este mapa.'))
@@ -789,7 +789,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByRole('complementary')).toBeInTheDocument()
     })
 
-    it('el panel se cierra con el botón y con Escape, y devuelve el foco', async () => {
+    it('the panel closes with the button and with Escape, and returns the focus', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -811,14 +811,14 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    describe('en pantalla estrecha', () => {
+    describe('on a narrow screen', () => {
         beforeEach(() => {
             vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         })
 
         afterEach(() => vi.unstubAllGlobals())
 
-        it('el panel es un diálogo modal y atrapa el foco con Tab y Mayús+Tab', async () => {
+        it('the panel is a modal dialog and traps the focus with Tab and Shift+Tab', async () => {
             const events = userEvent.setup()
 
             provide(table)
@@ -840,7 +840,7 @@ describe('líneas de un mapa', () => {
             expect(submit).toHaveFocus()
         })
 
-        it('Tab entre campos intermedios no se desvía', async () => {
+        it('Tab between middle fields is not diverted', async () => {
             const events = userEvent.setup()
 
             provide(table)
@@ -852,7 +852,7 @@ describe('líneas de un mapa', () => {
         })
     })
 
-    it('al abrirse el panel se trae a la vista entero', async () => {
+    it('when the panel opens it is brought into view whole', async () => {
         const events = userEvent.setup()
         const scroll = vi.fn()
 
@@ -865,7 +865,7 @@ describe('líneas de un mapa', () => {
         Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
     })
 
-    it('en escritorio el panel no es modal y Tab sigue su camino', async () => {
+    it('on desktop the panel is not modal and Tab goes its way', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -881,7 +881,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByRole('complementary')).not.toContainElement(document.activeElement as HTMLElement)
     })
 
-    it('crear y añadir otra guarda la línea, mantiene el panel abierto y conserva tipo y colores', async () => {
+    it('create and add another saves the line, keeps the panel open and keeps type and colors', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -901,7 +901,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getAllByRole('textbox', { name: /Color de la placa/ })[0]).toHaveValue('C8102E')
     })
 
-    it('al editar una línea no se ofrece añadir otra', async () => {
+    it('when editing a line, adding another is not offered', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -911,7 +911,7 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('button', { name: 'Crear y añadir otra' })).not.toBeInTheDocument()
     })
 
-    it('si hay algo escrito, cerrar el panel pregunta antes de descartarlo', async () => {
+    it('if something is typed, closing the panel asks before discarding it', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -932,7 +932,7 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    it('editar sin cambiar nada se cierra sin preguntar', async () => {
+    it('editing without changes closes without asking', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -944,7 +944,7 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
     })
 
-    it('un color habitual rellena la placa y el texto, y queda marcado', async () => {
+    it('a common color fills the plate and the text, and is marked', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -962,7 +962,7 @@ describe('líneas de un mapa', () => {
         expect(yellow).toHaveAttribute('aria-pressed', 'true')
     })
 
-    it('marca la fila de la línea que se edita y el panel dice a qué mapa pertenece', async () => {
+    it('marks the row of the line being edited and the panel says which map it belongs to', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -978,7 +978,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByText('En Metro de prueba')).toBeInTheDocument()
     })
 
-    it('abrir otra línea reinicia el panel con los datos de esa línea', async () => {
+    it('opening another line restarts the panel with the data of that line', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -990,7 +990,7 @@ describe('líneas de un mapa', () => {
         expect(screen.getByRole('textbox', { name: /^Nombre corto/ })).toHaveValue('T2')
     })
 
-    it('borrar una línea pide confirmación, avisa de las alertas y recarga', async () => {
+    it('deleting a line asks for confirmation, warns about the alerts and reloads', async () => {
         const events = userEvent.setup()
 
         provide(table)
@@ -1010,7 +1010,7 @@ describe('líneas de un mapa', () => {
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
-    it('cancelar el borrado de una línea no hace nada', async () => {
+    it('cancelling the deletion of a line does nothing', async () => {
         const events = userEvent.setup()
 
         provide(table)

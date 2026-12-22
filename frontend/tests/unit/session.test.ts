@@ -22,7 +22,7 @@ describe('updateCurrentUser', () => {
         publishSession({ id: ID, token: 'token', deadline: Date.now() + 60_000, user: current })
     }
 
-    it('reemplaza los datos del usuario de la sesión actual', () => {
+    it('replaces the user data of the current session', () => {
         login()
 
         updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', roles: ['USER'], alertSubscriptions: [] })
@@ -34,7 +34,7 @@ describe('updateCurrentUser', () => {
         })
     })
 
-    it('conserva los roles de la sesión si la respuesta no los incluye', () => {
+    it('keeps the roles of the session if the response does not include them', () => {
         login()
 
         updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
@@ -42,7 +42,7 @@ describe('updateCurrentUser', () => {
         expect(getAuthState().session?.user.roles).toEqual(['ADMIN'])
     })
 
-    it('ignora usuarios distintos al de la sesión', () => {
+    it('ignores users other than the one of the session', () => {
         login()
 
         updateCurrentUser('otro', { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
@@ -50,7 +50,7 @@ describe('updateCurrentUser', () => {
         expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
-    it('ignora la actualización si no hay sesión', () => {
+    it('ignores the update if there is no session', () => {
         updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
 
         expect(getAuthState().session).toBeNull()

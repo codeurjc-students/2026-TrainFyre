@@ -40,7 +40,7 @@ The functionalities added in version 0.2:
 
 | Functionality | Server: unit | Server: database or modules | Server: REST API (E2E) | Client: unit and components | Client: API | Client: UI (E2E) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Maps, lines and geographic map | `TransportMapTest`, `UpdateLineServiceTest`, `MapResponseCacheFilterTest` | `TransportMapJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `mapView.test.ts`, `networkMap.test.tsx`, `admin.test.tsx` | `network.test.ts`, `networkWrites.test.ts`, `geometry.test.ts` | *el inicio muestra el estado de las líneas...*, *un administrador crea, edita y borra un mapa con sus líneas* |
+| Maps, lines and geographic map | `TransportMapTest`, `UpdateLineServiceTest`, `MapResponseCacheFilterTest` | `TransportMapJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `mapView.test.ts`, `networkMap.test.tsx`, `admin.test.tsx` | `network.test.ts`, `networkWrites.test.ts`, `geometry.test.ts` | *the home page shows the status of the lines...*, *an administrator creates, edits and deletes a map with its lines* |
 | Import of maps and incidences | `RenfeAlertMappingTest`, `EmtMadridAlertMappingTest`, `GtfsStaticMapsPollerTest`, `UpsertIncidenceServiceTest` | `NetworkMapReportedListenerIntegrationTest`, `SpringIncidenceReportPublisherIntegrationTest` | - | - | - | - |
 | Statistics | `IncidenceMetricsCalculatorTest`, `RunStatisticsCycleServiceTest` | `StatisticPersistenceIntegrationTest`, `StatisticsCycleIntegrationTest` | `IntermediateFeaturesE2ETest` | `statistics.test.ts`, `statistics.test.tsx` | `statistics.test.ts` | `statistics.spec.ts` |
 | Email confirmation | `ConfirmEmailServiceTest`, `ResendEmailConfirmationServiceTest` | `UserJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `emailConfirmation.test.tsx` | `emailConfirmation.test.ts` | `emailConfirmation.spec.ts` |
@@ -52,13 +52,13 @@ The functionalities of version 0.1:
 
 | Functionality | Server | Client |
 | --- | --- | --- |
-| Register and sign in | `CreateUserServiceTest`, `LoginServiceTest`, `UserControllerIntegrationTest`, `JwtRoundTripTest` | `tests/components/pages.test.tsx` (registration), `tests/integration/api.test.ts` (login, 401), E2E *el registro inicia sesión y conserva la sesión al recargar* |
-| Manage the account (username, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *un administrador consulta su cuenta...* |
+| Register and sign in | `CreateUserServiceTest`, `LoginServiceTest`, `UserControllerIntegrationTest`, `JwtRoundTripTest` | `tests/components/pages.test.tsx` (registration), `tests/integration/api.test.ts` (login, 401), E2E *signing up signs in and keeps the session on reload* |
+| Manage the account (username, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *an administrator checks their account...* |
 | Alert subscriptions | `AlertSubscriptionTest`, `UserTest`, `UpdateUserServiceTest` | `tests/unit/model-extra.test.ts`, `tests/unit/payload.test.ts`, `tests/components/pages.test.tsx` |
 | Avatar | `UploadUserAvatarServiceTest`, `FindUserAvatarServiceTest`, `DeleteUserAvatarServiceTest`, `ImageControllerIntegrationTest`, `S3StorageAdapterTest` | `tests/unit/avatar.test.ts`, `tests/integration/avatar.test.ts`, `tests/components/avatar.test.tsx` |
-| List, filter and view incidences | `GetAllIncidencesPaginatedServiceTest`, `GetIncidenceByIdServiceTest`, `IncidenceControllerIntegrationTest`, `IncidencePostgreE2ETest` | `tests/integration/api-branches.test.ts` (pagination), `tests/components/pages.test.tsx` (filters and paging), E2E *un visitante consulta incidencias...* and *muestra y recupera un error de carga...* |
-| Publish, edit and delete incidences (admin) | `CreateIncidenceServiceTest`, `UpdateIncidenceServiceTest`, `DeleteIncidenceServiceTest`, `IncidenceTest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` | `tests/components/pages.test.tsx` (editor), E2E *un administrador... publica una incidencia* |
-| Access restricted to administrators | `IncidenceControllerIntegrationTest` | `tests/components/pages.test.tsx` (restricted access), E2E *las rutas administrativas no son accesibles sin sesión* |
+| List, filter and view incidences | `GetAllIncidencesPaginatedServiceTest`, `GetIncidenceByIdServiceTest`, `IncidenceControllerIntegrationTest`, `IncidencePostgreE2ETest` | `tests/integration/api-branches.test.ts` (pagination), `tests/components/pages.test.tsx` (filters and paging), E2E *a visitor browses incidences...* and *shows and recovers from an error loading incidences* |
+| Publish, edit and delete incidences (admin) | `CreateIncidenceServiceTest`, `UpdateIncidenceServiceTest`, `DeleteIncidenceServiceTest`, `IncidenceTest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` | `tests/components/pages.test.tsx` (editor), E2E *an administrator... publishes an incidence* |
+| Access restricted to administrators | `IncidenceControllerIntegrationTest` | `tests/components/pages.test.tsx` (restricted access), E2E *the administration routes are not accessible without a session* |
 | Error and not-found pages | - | `tests/components/smoke.test.tsx` |
 
 ### Known gaps

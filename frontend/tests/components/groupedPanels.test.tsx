@@ -34,7 +34,7 @@ afterEach(() => {
 })
 
 describe('IncidencePanel', () => {
-    it('es un solo aviso con su gravedad en palabras, cuántas líneas toca, hasta cuándo y las placas de cada una', () => {
+    it('is a single notice with its severity in words, how many lines it touches, until when and the plates of each one', () => {
         render(<IncidencePanel group={group()} selected={false} />)
 
         const panel = screen.getByRole('article', { name: 'Alta. Manifestación. 2 líneas' })
@@ -48,7 +48,7 @@ describe('IncidencePanel', () => {
         expect(panel).not.toHaveAttribute('aria-current')
     })
 
-    it('con una sola línea dice su recorrido; un aviso instantáneo no dice hasta cuándo', () => {
+    it('with a single line it says its route; an instant notice does not say until when', () => {
         render(<IncidencePanel group={group([line(1)], 'PT0S')} selected />)
 
         expect(screen.getByText('Norte - Sur')).toBeInTheDocument()
@@ -56,7 +56,7 @@ describe('IncidencePanel', () => {
         expect(screen.getByRole('article')).toHaveAttribute('aria-current', 'true')
     })
 
-    it('ofrece enseñar en el mapa todas sus líneas si alguna tiene trazado y hay mapa que lo atienda', async () => {
+    it('offers to show all its lines on the map if one has geometry and there is a map to handle it', async () => {
         const onLocate = vi.fn()
 
         render(<IncidencePanel group={group()} selected={false} onLocate={onLocate} />)
@@ -66,9 +66,9 @@ describe('IncidencePanel', () => {
     })
 
     it.each([
-        ['sin mapa que lo atienda', group(), undefined],
-        ['sin ninguna línea con trazado', group([line(1), line(2)]), vi.fn()],
-    ])('no ofrece enseñarlo en el mapa %s', (_name, value, onLocate) => {
+        ['without a map to handle it', group(), undefined],
+        ['without any line with geometry', group([line(1), line(2)]), vi.fn()],
+    ])('does not offer to show it on the map %s', (_name, value, onLocate) => {
         render(<IncidencePanel group={value} selected={false} onLocate={onLocate} />)
 
         expect(screen.queryByRole('button', { name: /Ver en el mapa/ })).not.toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('useRightInset', () => {
 
     afterEach(() => document.getElementById('panel')?.remove())
 
-    it('mide cuánto tapa el panel por la derecha y lo vuelve a medir cuando cambia el tamaño', () => {
+    it('measures how much the panel covers on the right and measures it again when the size changes', () => {
         const observed = { callback: () => undefined as void, disconnect: vi.fn() }
 
         vi.stubGlobal('ResizeObserver', class {
@@ -112,7 +112,7 @@ describe('useRightInset', () => {
         expect(observed.disconnect).toHaveBeenCalled()
     })
 
-    it('no tapa nada si está desactivado o el elemento no existe, y sin ResizeObserver mide una vez', () => {
+    it('covers nothing if disabled or without the element, and without ResizeObserver measures once', () => {
         vi.stubGlobal('innerWidth', 1440)
         mount(1000)
 
@@ -125,8 +125,8 @@ describe('useRightInset', () => {
     })
 })
 
-describe('IncidencePanel: nombres y variante compacta', () => {
-    it('el nombre accesible incluye la línea o cuántas son, para que dos avisos con el mismo título se distingan', () => {
+describe('IncidencePanel: names and compact version', () => {
+    it('the accessible name includes the line or how many there are, so that two notices with the same title differ', () => {
         render(<><IncidencePanel group={group([line(1)])} selected={false} /><IncidencePanel group={group([line(2)])} selected={false} /><IncidencePanel group={group()} selected={false} /></>)
 
         expect(screen.getByRole('article', { name: 'Alta. Manifestación. Línea L1' })).toBeInTheDocument()
@@ -134,7 +134,7 @@ describe('IncidencePanel: nombres y variante compacta', () => {
         expect(screen.getByRole('article', { name: 'Alta. Manifestación. 2 líneas' })).toBeInTheDocument()
     })
 
-    it('los textos para lectores dicen "la línea L1" o "las 2 líneas" y no llevan dos puntos sueltos', async () => {
+    it('the texts for screen readers say "la línea L1" or "las 2 líneas" and have no double periods', async () => {
         render(<><IncidencePanel group={group([line(1, true)])} selected={false} onLocate={vi.fn()} /><IncidencePanel group={group()} selected={false} onLocate={vi.fn()} /></>)
 
         expect(screen.getByRole('button', { name: 'Ver en el mapa la línea L1' })).toBeInTheDocument()
@@ -142,7 +142,7 @@ describe('IncidencePanel: nombres y variante compacta', () => {
         expect(screen.getAllByRole('link', { name: 'Ver incidencia Manifestación' })).toHaveLength(2)
     })
 
-    it('una sola línea usa la variante compacta y varias, la larga', () => {
+    it('a single line uses the compact version and several, the long one', () => {
         const { container } = render(<><IncidencePanel group={group([line(1)])} selected={false} /><IncidencePanel group={group()} selected={false} /></>)
         const [single, several] = Array.from(container.querySelectorAll('article'))
 

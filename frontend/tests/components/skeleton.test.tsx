@@ -28,8 +28,8 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('retardo de los indicadores de carga', () => {
-    it('no se activa antes de 200 ms y sí al llegar', () => {
+describe('delay of the loading indicators', () => {
+    it('is not activated before 200 ms and is when they pass', () => {
         const { result } = renderHook(() => useAfterDelay())
 
         expect(SKELETON_DELAY_MS).toBe(200)
@@ -42,7 +42,7 @@ describe('retardo de los indicadores de carga', () => {
         expect(result.current).toBe(true)
     })
 
-    it('admite otro retardo y no se activa si se desmonta antes', () => {
+    it('accepts another delay and is not activated if it is unmounted before', () => {
         const { result, unmount } = renderHook(() => useAfterDelay(500))
 
         act(() => vi.advanceTimersByTime(499))
@@ -55,8 +55,8 @@ describe('retardo de los indicadores de carga', () => {
     })
 })
 
-describe('zona de carga', () => {
-    it('avisa a los lectores de pantalla enseguida y marca la zona como ocupada', () => {
+describe('loading area', () => {
+    it('tells screen readers at once and marks the area as busy', () => {
         render(<Loading label="Cargando las líneas…"><Bar /></Loading>)
 
         const status = screen.getByRole('status')
@@ -65,7 +65,7 @@ describe('zona de carga', () => {
         expect(screen.getByText('Cargando las líneas…')).toHaveClass('sr-only')
     })
 
-    it('los bloques ocupan su sitio desde el principio pero solo se ven si la carga pasa de 200 ms', () => {
+    it('the blocks take their place from the start but are only seen if the load takes more than 200 ms', () => {
         const { container } = render(<Loading label="Cargando…"><Bar /></Loading>)
         const shapes = container.querySelector('[aria-hidden="true"]') as HTMLElement
 
@@ -81,7 +81,7 @@ describe('zona de carga', () => {
         expect(shapes.className).not.toMatch(/reserved/)
     })
 
-    it('una carga rápida se desmonta sin haberse visto nunca', () => {
+    it('a fast load is unmounted without ever having been seen', () => {
         const { container, rerender } = render(<Loading label="Cargando…"><Bar /></Loading>)
 
         act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS - 50))
@@ -95,8 +95,8 @@ describe('zona de carga', () => {
     })
 })
 
-describe('formas de los esqueletos', () => {
-    it('un bloque usa el tamaño y el radio que se le dan', () => {
+describe('shapes of the skeletons', () => {
+    it('a block uses the size and the radius it is given', () => {
         const { container } = render(<Bar width="3rem" height="2rem" radius="8px" className="extra" />)
         const bar = container.firstElementChild as HTMLElement
 
@@ -104,7 +104,7 @@ describe('formas de los esqueletos', () => {
         expect(bar).toHaveClass('extra')
     })
 
-    it('un bloque sin radio ni clase usa los valores por defecto', () => {
+    it('a block without radius or class uses the default values', () => {
         const { container } = render(<Bar />)
         const bar = container.firstElementChild as HTMLElement
 
@@ -113,16 +113,16 @@ describe('formas de los esqueletos', () => {
     })
 
     it.each([
-        ['paneles de línea', <LinePanelsSkeleton key="a" count={4} />, 4],
-        ['filas de tabla', <TableRowsSkeleton key="b" rows={5} />, 5],
-        ['carriles del esquema', <DiagramSkeleton key="c" lanes={6} />, 6],
-    ])('dibuja el número de %s que se pide', (_name, shape, count) => {
+        ['line panels', <LinePanelsSkeleton key="a" count={4} />, 4],
+        ['table rows', <TableRowsSkeleton key="b" rows={5} />, 5],
+        ['tracks of the diagram', <DiagramSkeleton key="c" lanes={6} />, 6],
+    ])('draws the requested number of %s', (_name, shape, count) => {
         const { container } = render(shape)
 
         expect(container.querySelectorAll('[class*="panel"], [class*="row"]:not([class*="rows"]), [class*="lane"], [class*="bar"]').length).toBeGreaterThanOrEqual(count)
     })
 
-    it('las placas del selector incluyen su título, el botón de marcar todas y varias filas de placas', () => {
+    it('the plates of the picker include their title, the button to check them all and several rows of plates', () => {
         const { container } = render(<PlatesSkeleton count={10} />)
         const bars = [...container.querySelectorAll('span')] as HTMLElement[]
 
@@ -131,7 +131,7 @@ describe('formas de los esqueletos', () => {
         expect(new Set(bars.slice(2).map(bar => bar.style.width)).size).toBeGreaterThan(3)
     })
 
-    it('el detalle reserva el enlace de vuelta, el panel de veredicto y la tarjeta', () => {
+    it('the detail reserves the back link, the verdict panel and the card', () => {
         const { container } = render(<IncidenceDetailSkeleton />)
         const bars = [...container.querySelectorAll('span')] as HTMLElement[]
 
@@ -141,14 +141,14 @@ describe('formas de los esqueletos', () => {
         expect(bars.length).toBeGreaterThanOrEqual(7)
     })
 
-    it('la cuenta reserva su título, su subtítulo y tres tarjetas, la primera con campos', () => {
+    it('the account reserves its title, its subtitle and three cards, the first one with fields', () => {
         const { container } = render(<AccountSkeleton />)
 
         expect(container.querySelectorAll('[class*="card"]').length).toBeGreaterThanOrEqual(4)
         expect(container.querySelector('[class*="titleBlock"]')?.children).toHaveLength(2)
     })
 
-    it('tiene valores por defecto razonables', () => {
+    it('has reasonable default values', () => {
         const { container } = render(
             <>
                 <LinePanelsSkeleton />
@@ -165,7 +165,7 @@ describe('formas de los esqueletos', () => {
         expect(container.childElementCount).toBeGreaterThan(5)
     })
 
-    it('la tarjeta acorta la última línea de texto', () => {
+    it('the card shortens the last line of text', () => {
         const { container } = render(<CardSkeleton lines={2} />)
         const widths = [...container.querySelectorAll('span')].map(span => (span as HTMLElement).style.width)
 
@@ -173,8 +173,8 @@ describe('formas de los esqueletos', () => {
     })
 })
 
-describe('texto de espera', () => {
-    it('explica qué se espera y solo se ve si la carga tarda', () => {
+describe('waiting text', () => {
+    it('explains what is being waited for and is only seen if the load takes long', () => {
         render(<PendingText>Comprobando…</PendingText>)
 
         const text = screen.getByText('Comprobando…')
@@ -187,8 +187,8 @@ describe('texto de espera', () => {
     })
 })
 
-describe('hueco dentro de una frase', () => {
-    it('reserva su sitio sin verse y se tiñe solo si tarda', () => {
+describe('placeholder inside a sentence', () => {
+    it('reserves its place without being seen and is tinted only if it takes long', () => {
         const { container } = render(<InlineSkeleton width="4rem" />)
         const bar = container.firstElementChild as HTMLElement
 
@@ -200,7 +200,7 @@ describe('hueco dentro de una frase', () => {
         expect(bar.className).not.toMatch(/reserved/)
     })
 
-    it('usa un ancho por defecto', () => {
+    it('uses a default width', () => {
         const { container } = render(<InlineSkeleton />)
 
         expect((container.firstElementChild as HTMLElement).style.width).toBe('8rem')

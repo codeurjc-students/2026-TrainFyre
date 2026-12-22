@@ -124,8 +124,8 @@ function sentence(start: string) {
     return screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.startsWith(start)))
 }
 
-describe('Página de estadísticas', () => {
-    it('empieza por el último mes cerrado y dice cómo fue en una frase', () => {
+describe('Statistics page', () => {
+    it('starts with the last closed month and says in one sentence how it went', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -135,14 +135,14 @@ describe('Página de estadísticas', () => {
             .toBe('En febrero de 2026, Metro de Madrid sumó 5 incidencias, con 1 h 30 min de servicio afectado; ninguna pasó de 1 h en un día.')
     })
 
-    it('avisa de que una incidencia de varios días cuenta cada día, salvo en un día', async () => {
+    it('warns that an incidence of several days counts every day, except in a single day', async () => {
         provide()
         render(<Statistics />, { route: '/estadisticas' })
 
         expect(screen.getByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).toBeInTheDocument()
     })
 
-    it('dice que no hubo incidencias cuando el periodo está limpio', () => {
+    it('says that there were no incidences when the period is clean', () => {
         provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0, countBySeverity: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 } }) })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -151,7 +151,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getAllByText('No hubo incidencias.').length).toBeGreaterThan(0)
     })
 
-    it('compara con el periodo anterior con palabras, nunca solo con un signo', () => {
+    it('compares with the previous period in words, never only with a sign', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -161,7 +161,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('1 h menos que enero de 2026')).toBeInTheDocument()
     })
 
-    it('no compara mientras el periodo anterior sigue cargando', () => {
+    it('does not compare while the previous period is still loading', () => {
         provide({ previousLoading: true })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -171,30 +171,30 @@ describe('Página de estadísticas', () => {
     })
 
     it.each([
-        ['la evolución', { series: { error: 'Falló la evolución.' } }, 'Falló la evolución.'],
-        ['el ranking', { ranking: { error: 'Falló el ranking.' } }, 'Falló el ranking.'],
-    ])('ofrece reintentar %s sin perder el resto', (name, data, message) => {
+        ['the evolution', { series: { error: 'Falló la evolución.' } }, 'Falló la evolución.'],
+        ['the ranking', { ranking: { error: 'Falló el ranking.' } }, 'Falló el ranking.'],
+    ])('offers to retry %s without losing the rest', (name, data, message) => {
         provide(data)
 
-        render(<Statistics />, { route: name === 'la evolución' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
+        render(<Statistics />, { route: name === 'the evolution' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
 
         expect(screen.getByText(message)).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
     })
 
     it.each([
-        ['la evolución', { series: { loading: true } }],
-        ['el ranking', { ranking: { loading: true } }],
-    ])('anuncia la carga de %s sin perder el resto', (name, data) => {
+        ['the evolution', { series: { loading: true } }],
+        ['the ranking', { ranking: { loading: true } }],
+    ])('announces the load of %s without losing the rest', (name, data) => {
         provide(data)
 
-        render(<Statistics />, { route: name === 'la evolución' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
+        render(<Statistics />, { route: name === 'the evolution' ? '/estadisticas?vista=evolucion' : '/estadisticas?vista=lineas' })
 
         expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
     })
 
-    it('pide menos periodos de evolución en una pantalla estrecha', async () => {
+    it('requests fewer evolution periods on a narrow screen', async () => {
         viewport(NARROW)
         provide()
         const user = userEvent.setup()
@@ -207,7 +207,7 @@ describe('Página de estadísticas', () => {
         expect(keys.every(key => key.endsWith(':6'))).toBe(true)
     })
 
-    it('pide aún menos periodos a 320 px para que cada columna siga midiendo 44 px', async () => {
+    it('requests even fewer periods at 320 px so that each column still measures 44 px', async () => {
         viewport(NARROW, TINY)
         provide()
         const user = userEvent.setup()
@@ -220,7 +220,7 @@ describe('Página de estadísticas', () => {
         expect(keys.every(key => key.endsWith(':5'))).toBe(true)
     })
 
-    it('dice que todavía no hay mapas cuando el catálogo está vacío', () => {
+    it('says that there are no maps yet when the catalogue is empty', () => {
         provide({ maps: [] })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -228,7 +228,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Todavía no hay mapas')).toBeInTheDocument()
     })
 
-    it('deja que los controles cuenten el error del catálogo en lugar de decir que no hay mapas', () => {
+    it('lets the controls tell the catalogue error instead of saying that there are no maps', () => {
         provide({ maps: [], catalogError: 'No se pudieron cargar los mapas.' })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -237,7 +237,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText('Todavía no hay mapas')).not.toBeInTheDocument()
     })
 
-    it('habla del mapa sin nombre mientras no llegan sus líneas', () => {
+    it('talks about the map without a name while its lines do not arrive', () => {
         provide({ noDetail: true })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -245,7 +245,7 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, el mapa sumó')).toBeInTheDocument()
     })
 
-    it('nombra con su artículo el día con el que compara', () => {
+    it('names with its article the day it compares with', () => {
         provide({ current: statistic({ granularity: 'DAY', periodStart: '2026-01-02' }), previous: statistic({ granularity: 'DAY', periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }) })
 
         render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-01-02' })
@@ -253,7 +253,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Menos tiempo afectado que el 1 de enero de 2026')).toBeInTheDocument()
     })
 
-    it('dice que no hay con qué comparar si el periodo anterior no tiene estadísticas', () => {
+    it('says that there is nothing to compare with if the previous period has no statistics', () => {
         provide({ previous: null })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -261,7 +261,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Sin estadísticas de enero de 2026 para comparar.')).toBeInTheDocument()
     })
 
-    it('muestra la gravedad con su palabra y las causas con su número', () => {
+    it('shows the severity with its word and the causes with their number', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -275,7 +275,7 @@ describe('Página de estadísticas', () => {
         expect(within(causes).getByText('4')).toBeInTheDocument()
     })
 
-    it('da cada columna de las horas y de los días de la semana a los lectores de pantalla', () => {
+    it('gives screen readers each column of the hours and of the days of the week', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -285,7 +285,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Viernes: 3')).toBeInTheDocument()
     })
 
-    it('anda de periodo en periodo y no deja pasar a uno que no ha terminado', async () => {
+    it('moves from period to period and does not allow one that is not over', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -299,7 +299,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeEnabled()
     })
 
-    it('al cambiar el tamaño del periodo se queda en la misma fecha', async () => {
+    it('on changing the size of the period it stays on the same date', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -314,7 +314,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).not.toBeInTheDocument()
     })
 
-    it('al cambiar el tamaño salta al último periodo terminado si el de esa fecha no ha terminado', async () => {
+    it('on changing the size it jumps to the last finished period if the one of that date is not over', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?periodo=dia&fecha=2026-03-23' })
@@ -324,7 +324,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('semana del 16 al 22 de marzo de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('lee el periodo de la dirección y rechaza lo que no entiende', () => {
+    it('reads the period of the address and rejects what it does not understand', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas?periodo=anio&fecha=2025-06-18' })
@@ -332,7 +332,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('2025', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('ignora una fecha o un tamaño que no son válidos', () => {
+    it('ignores a date or a size that are not valid', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas?periodo=decada&fecha=ayer' })
@@ -340,7 +340,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('abre un periodo de la evolución al elegirlo', async () => {
+    it('opens a period of the evolution on choosing it', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -351,7 +351,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('mide la evolución en tiempo afectado si se pide', async () => {
+    it('measures the evolution in affected time if requested', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -362,7 +362,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('enero de 2026: 2 h 30 min')).toBeInTheDocument()
     })
 
-    it('en una pantalla muy estrecha escribe sobre las columnas de tiempo solo las cifras cortas de la más alta y la elegida', async () => {
+    it('on a very narrow screen it writes over the time columns only the short figures of the highest and the chosen one', async () => {
         viewport(NARROW, TINY)
         provide()
         const user = userEvent.setup()
@@ -375,7 +375,7 @@ describe('Página de estadísticas', () => {
         expect(written).toEqual(['2,5 h', '1,5 h'])
     })
 
-    it('explica la columna discontinua solo cuando hay alguna', () => {
+    it('explains the dashed column only when there is one', () => {
         provide({ previous: null })
         const { unmount } = render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
 
@@ -389,7 +389,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText(/Una columna discontinua es un periodo sin estadísticas/)).not.toBeInTheDocument()
     })
 
-    it('marca como sin datos el periodo que no tiene estadística', () => {
+    it('marks as without data the period that has no statistic', () => {
         provide({ previous: null })
 
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -397,7 +397,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('enero de 2026: sin datos')).toBeInTheDocument()
     })
 
-    it('ofrece el último periodo terminado cuando se mira uno que no ha terminado', async () => {
+    it('offers the last finished period when looking at one that is not over', async () => {
         provide({ current: null })
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?periodo=mes&fecha=2026-03-10' })
@@ -409,7 +409,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('explica que un periodo cerrado sin estadísticas puede ser de antes de recoger datos', () => {
+    it('explains that a closed period without statistics may be from before data was collected', () => {
         provide({ current: null })
 
         render(<Statistics />, { route: '/estadisticas?periodo=mes&fecha=2025-01-10' })
@@ -418,7 +418,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByRole('button', { name: 'Ver el último periodo terminado' })).not.toBeInTheDocument()
     })
 
-    it('ofrece reintentar cuando la estadística no carga', async () => {
+    it('offers to retry when the statistic does not load', async () => {
         const reload = provide({ error: 'No se pudo cargar.' })
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -430,7 +430,7 @@ describe('Página de estadísticas', () => {
         expect(reload).toHaveBeenCalled()
     })
 
-    it('anuncia la carga mientras llega la estadística', () => {
+    it('announces the load while the statistic arrives', () => {
         provide({ loading: true })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -438,7 +438,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
     })
 
-    it('enseña las líneas con más problemas y abre una al elegirla', async () => {
+    it('shows the lines with most problems and opens one on choosing it', async () => {
         provide({
             lines: [
                 statistic({ lineId: 1 }, { incidenceCount: 1, affectedSeconds: 600 }),
@@ -460,7 +460,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByRole('list', { name: /Líneas ordenadas por/ })).not.toBeInTheDocument()
     })
 
-    it('reparte el detalle, la evolución y las líneas en pestañas y empieza por el detalle', async () => {
+    it('splits the detail, the evolution and the lines in tabs and starts with the detail', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -478,7 +478,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByRole('heading', { name: 'Gravedad y causa' })).not.toBeInTheDocument()
     })
 
-    it('mueve las pestañas con las flechas, inicio y fin, y solo la elegida entra con el tabulador', async () => {
+    it('moves the tabs with the arrows, home and end, and only the chosen one is reached with Tab', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -503,7 +503,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveFocus()
     })
 
-    it('no ofrece la pestaña de líneas cuando ya se mira una línea y vuelve al detalle si la vista no existe', () => {
+    it('does not offer the lines tab when a line is already looked at and goes back to the detail if the view does not exist', () => {
         provide()
 
         render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2&vista=lineas` })
@@ -512,7 +512,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
     })
 
-    it('ignora una vista que no existe', () => {
+    it('ignores a view that does not exist', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas?vista=otra' })
@@ -520,7 +520,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
     })
 
-    it('dice en qué franja del día empiezan más incidencias', () => {
+    it('says in which part of the day most incidences start', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -528,7 +528,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText(/Empiezan sobre todo por/).textContent).toBe('Empiezan sobre todo por la mañana (de 6 a 12 h): 3 de 3.')
     })
 
-    it('no habla de franjas si no empezó ninguna incidencia', () => {
+    it('does not talk about parts of the day if no incidence started', () => {
         provide({ current: statistic({}, { countByStartHour: Array.from({ length: 24 }, () => 0) }) })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -536,7 +536,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText(/Empiezan sobre todo/)).not.toBeInTheDocument()
     })
 
-    it('salta al periodo que contiene la fecha elegida cuando se deja de teclear', async () => {
+    it('jumps to the period that contains the chosen date when typing stops', async () => {
         provide()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
@@ -550,7 +550,7 @@ describe('Página de estadísticas', () => {
         expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('deja una barra fija con lo que se mira y abre el resto de controles desde ella', async () => {
+    it('leaves a sticky bar with what is being looked at and opens the other controls from it', async () => {
         viewport(NARROW)
         provide()
         const user = userEvent.setup()
@@ -571,7 +571,7 @@ describe('Página de estadísticas', () => {
         expect(bar).toHaveAttribute('aria-expanded', 'false')
     })
 
-    it('pasa de periodo desde la barra fija y no deja ir a uno que no ha terminado', async () => {
+    it('changes the period from the sticky bar and does not allow one that is not over', async () => {
         viewport(NARROW)
         provide()
         const user = userEvent.setup()
@@ -587,7 +587,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
     })
 
-    it('la barra fija dice que está cargando mientras no llega el mapa', () => {
+    it('the sticky bar says that it is loading while the map does not arrive', () => {
         viewport(NARROW)
         provide({ noDetail: true })
 
@@ -596,7 +596,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: /Ahora: Cargando…, febrero de 2026/ })).toBeInTheDocument()
     })
 
-    it('en el móvil responde en dos cifras y guarda el resto tras «Más datos»', async () => {
+    it('on phones it answers in two figures and keeps the rest behind «Más datos»', async () => {
         viewport(NARROW)
         provide()
         const user = userEvent.setup()
@@ -614,7 +614,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).toBeInTheDocument()
     })
 
-    it('en el móvil reparte el detalle en secciones con forma de pregunta y la de líneas va abierta en un mapa', async () => {
+    it('on phones it splits the detail in sections shaped as questions and the lines one is open on a map', async () => {
         viewport(NARROW)
         provide({ lines: [statistic({ lineId: 2 }, { incidenceCount: 4, affectedSeconds: 7200 })] })
         const user = userEvent.setup()
@@ -639,7 +639,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByRole('list', { name: 'Incidencias por hora de inicio' })).not.toBeInTheDocument()
     })
 
-    it('en el móvil, al llegar el mapa la sección de cuándo empiezan vuelve a cerrarse y se abre la de líneas', () => {
+    it('on phones, when the map arrives the section of when they start closes again and the lines one opens', () => {
         viewport(NARROW)
         provide({ noDetail: true })
         const { rerender } = render(<Statistics />, { route: '/estadisticas' })
@@ -653,7 +653,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: /¿Qué líneas fallan más?/ })).toHaveAttribute('aria-expanded', 'true')
     })
 
-    it('en el móvil, al mirar una línea abre «¿Cuándo empiezan?» y no ofrece el ranking', () => {
+    it('on phones, on looking at a line it opens «¿Cuándo empiezan?» and does not offer the ranking', () => {
         viewport(NARROW)
         provide()
 
@@ -663,7 +663,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })).toHaveAttribute('aria-expanded', 'true')
     })
 
-    it('en el móvil dice con todas las letras que no hubo incidencias en una sección', async () => {
+    it('on phones it says in full that there were no incidences in a section', async () => {
         viewport(NARROW)
         provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0, countByStartHour: Array.from({ length: 24 }, () => 0), countBySeverity: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 }, countByCause: { WEATHER: 0, MAINTENANCE: 0, STRIKE: 0, TECHNICAL_PROBLEM: 0, MEDICAL_EMERGENCY: 0, POLICE_ACTION: 0, HOLIDAY: 0, OTHER: 0 } }) })
 
@@ -673,7 +673,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })).toHaveTextContent('Ninguna empezó con duración')
     })
 
-    it('enseña solo las filas que más valen y el resto a petición cuando hay tope', async () => {
+    it('shows only the rows with the highest values and the rest on request when there is a limit', async () => {
         const user = userEvent.setup()
         render(<Breakdown label="Prueba" empty="Nada" limit={2} rows={[
             { key: 'a', label: 'A', value: 1 },
@@ -693,13 +693,13 @@ describe('Página de estadísticas', () => {
         expect(within(screen.getByRole('list', { name: 'Prueba' })).getAllByRole('listitem')).toHaveLength(2)
     })
 
-    it('no ofrece ver más cuando caben todas las filas', () => {
+    it('does not offer to see more when every row fits', () => {
         render(<Breakdown label="Prueba" empty="Nada" limit={5} rows={[{ key: 'a', label: 'A', value: 1 }]} />)
 
         expect(screen.queryByRole('button')).not.toBeInTheDocument()
     })
 
-    it('no pide el periodo de una fecha a medio teclear, anterior al límite ni futura', async () => {
+    it('does not request the period of a half-typed date, one before the limit or a future one', async () => {
         provide()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
         const picker = screen.getByLabelText('Ir a una fecha')
@@ -710,7 +710,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('da todos los valores de una gráfica en una tabla para quien no puede pasar el ratón', async () => {
+    it('gives every value of a chart in a table for whoever cannot hover', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -721,7 +721,7 @@ describe('Página de estadísticas', () => {
         expect(within(table).getByRole('row', { name: 'enero de 2026 3' })).toBeInTheDocument()
     })
 
-    it('ignora que se borre la fecha del selector', () => {
+    it('ignores the date of the picker being cleared', () => {
         provide()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
@@ -730,7 +730,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('febrero de 2026', { selector: 'output' })).toBeInTheDocument()
     })
 
-    it('reparte las incidencias por franja del día bajo la gráfica por horas', () => {
+    it('splits the incidences by part of the day under the chart by hours', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -739,7 +739,7 @@ describe('Página de estadísticas', () => {
         expect(bands.map(band => band.textContent)).toEqual(['Madrugada 0–6 h0', 'Mañana 6–12 h3', 'Tarde 12–18 h0', 'Noche 18–24 h0'])
     })
 
-    it('dibuja la media en la evolución y la explica', () => {
+    it('draws the average in the evolution and explains it', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -747,7 +747,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText(/La línea discontinua es la media de estos periodos: 4./)).toBeInTheDocument()
     })
 
-    it('no dibuja la media con un solo periodo con datos', () => {
+    it('does not draw the average with a single period with data', () => {
         provide({ previous: null })
 
         render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -755,7 +755,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByText(/media de estos periodos/)).not.toBeInTheDocument()
     })
 
-    it('dibuja una barra en cada columna a la altura de la media', () => {
+    it('draws a bar in each column at the height of the average', () => {
         const { container } = render(<ColumnChart label="Prueba" reference={2} columns={[
             { key: 'a', label: 'a', short: 'a', value: 4 },
             { key: 'b', label: 'b', short: 'b', value: 1 },
@@ -765,7 +765,7 @@ describe('Página de estadísticas', () => {
         expect(lines.map(line => line.style.bottom)).toEqual(['50%', '50%'])
     })
 
-    it('escribe el valor completo de cada columna en su globo', () => {
+    it('writes the complete value of each column in its tooltip', () => {
         render(<ColumnChart label="Prueba" columns={[
             { key: 'a', label: '00:00', short: '0', value: 1 },
             { key: 'b', label: '01:00', short: '', value: null },
@@ -777,9 +777,9 @@ describe('Página de estadísticas', () => {
     })
 
     it.each([
-        ['en escritorio', []],
-        ['en el móvil', [NARROW]],
-    ])('al mirar una línea ofrece volver a todo el mapa %s', async (_name, queries) => {
+        ['on desktop', []],
+        ['on phones', [NARROW]],
+    ])('on looking at a line it offers to go back to the whole map %s', async (_name, queries) => {
         viewport(...queries)
         provide()
         const user = userEvent.setup()
@@ -791,7 +791,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
     })
 
-    it('no ofrece volver a todo el mapa cuando ya se mira el mapa', () => {
+    it('does not offer to go back to the whole map when the map is already looked at', () => {
         provide()
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -799,7 +799,7 @@ describe('Página de estadísticas', () => {
         expect(screen.queryByRole('button', { name: 'Ver todo el mapa' })).not.toBeInTheDocument()
     })
 
-    describe('cuando un toque cambia el resumen desde abajo', () => {
+    describe('when a tap changes the summary from below', () => {
         const scroll = vi.fn()
         let rect: ReturnType<typeof vi.spyOn>
 
@@ -817,7 +817,7 @@ describe('Página de estadísticas', () => {
             delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
         })
 
-        it('lleva la vista al resumen al abrir una línea si el resumen queda por encima', async () => {
+        it('brings the view to the summary on opening a line if the summary is above', async () => {
             viewport(NARROW)
             provide({ lines: [statistic({ lineId: 2 }, { incidenceCount: 4, affectedSeconds: 7200 })] })
             const user = userEvent.setup()
@@ -829,7 +829,7 @@ describe('Página de estadísticas', () => {
             expect(scroll).toHaveBeenCalledWith({ block: 'start' })
         })
 
-        it('lleva la vista al resumen al elegir un periodo de la evolución', async () => {
+        it('brings the view to the summary on choosing a period of the evolution', async () => {
             provide()
             const user = userEvent.setup()
             render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -840,7 +840,7 @@ describe('Página de estadísticas', () => {
             expect(scroll).toHaveBeenCalledWith({ block: 'start' })
         })
 
-        it('en el móvil, elegir un periodo de la evolución lo abre y lleva la vista al resumen', async () => {
+        it('on phones, choosing a period of the evolution opens it and brings the view to the summary', async () => {
             viewport(NARROW)
             provide()
             const user = userEvent.setup()
@@ -854,7 +854,7 @@ describe('Página de estadísticas', () => {
             expect(scroll).toHaveBeenCalledWith({ block: 'start' })
         })
 
-        it('no se mueve si el resumen ya se ve', async () => {
+        it('does not move if the summary is already seen', async () => {
             provide()
             const user = userEvent.setup()
             render(<Statistics />, { route: '/estadisticas?vista=evolucion' })
@@ -865,7 +865,7 @@ describe('Página de estadísticas', () => {
             expect(scroll).not.toHaveBeenCalled()
         })
 
-        it('no se mueve por cambios que no piden verlo, como cambiar de pestaña', async () => {
+        it('does not move for changes that do not ask to see it, such as changing the tab', async () => {
             provide()
             const user = userEvent.setup()
             render(<Statistics />, { route: '/estadisticas' })
@@ -876,7 +876,7 @@ describe('Página de estadísticas', () => {
             expect(scroll).not.toHaveBeenCalled()
         })
 
-        it('no falla en un navegador sin desplazamiento suave', async () => {
+        it('does not fail in a browser without smooth scrolling', async () => {
             delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
             provide()
             const user = userEvent.setup()
@@ -889,7 +889,7 @@ describe('Página de estadísticas', () => {
         })
     })
 
-    it('titula como sin incidencias un periodo limpio y no compara', () => {
+    it('titles a clean period as without incidences and does not compare', () => {
         provide({ current: statistic({}, { incidenceCount: 0, affectedSeconds: 0, longestSeconds: 0, totalSeconds: 0, lastingIncidenceCount: 0 }) })
 
         render(<Statistics />, { route: '/estadisticas' })
@@ -897,7 +897,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText('Sin incidencias')).toBeInTheDocument()
     })
 
-    it('cambia de mapa y quita la línea que estaba elegida', async () => {
+    it('changes the map and removes the line that was chosen', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
@@ -911,7 +911,7 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, Cercanías Madrid sumó')).toBeInTheDocument()
     })
 
-    it('busca una línea por su código y la elige, y vaciar el campo vuelve a todo el mapa', async () => {
+    it('searches a line by its code and chooses it, and emptying the field goes back to the whole map', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -930,7 +930,7 @@ describe('Página de estadísticas', () => {
         expect(sentence('En febrero de 2026, Metro de Madrid')).toBeInTheDocument()
     })
 
-    it('dice en palabras de línea cuántas encuentra y cuándo no hay ninguna', async () => {
+    it('says in words about lines how many it finds and when there is none', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -946,7 +946,7 @@ describe('Página de estadísticas', () => {
         expect(screen.getByText(/No encontramos ninguna línea con «zzzz»\. Prueba con su código/)).toBeInTheDocument()
     })
 
-    it('ofrece todas las líneas al abrir la lista sin escribir', async () => {
+    it('offers every line on opening the list without typing', async () => {
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas' })
@@ -958,7 +958,7 @@ describe('Página de estadísticas', () => {
 })
 
 describe('ColumnChart', () => {
-    it('escribe a la vista el valor de la columna más alta y de la elegida, y a los lectores el de todas', () => {
+    it('writes in view the value of the highest column and of the chosen one, and the one of all of them for screen readers', () => {
         render(
             <ColumnChart
                 label="Prueba"
@@ -979,13 +979,13 @@ describe('ColumnChart', () => {
         expect(screen.getByText('A: 1')).toBeInTheDocument()
     })
 
-    it('no marca ninguna columna como la más alta si todas son cero', () => {
+    it('marks no column as the highest if all of them are zero', () => {
         render(<ColumnChart label="Vacía" format={String} columns={[{ key: 'a', label: 'A', short: '', value: 0 }]} />)
 
         expect(screen.getByText('A: 0')).toBeInTheDocument()
     })
 
-    it('hace de cada columna un botón cuando se puede elegir', async () => {
+    it('makes each column a button when it can be chosen', async () => {
         const onSelect = vi.fn()
         const user = userEvent.setup()
         render(<ColumnChart label="Elegible" format={String} onSelect={onSelect} columns={[{ key: 'a', label: 'A', short: 'a', value: 1, selected: true }, { key: 'b', label: 'B', short: 'b', value: null }]} />)
@@ -999,7 +999,7 @@ describe('ColumnChart', () => {
 })
 
 describe('Breakdown', () => {
-    it('solo enseña las filas con valor y dice que no hubo nada si todas son cero', () => {
+    it('only shows the rows with a value and says that there was nothing if all of them are zero', () => {
         const { rerender } = render(<Breakdown label="Filas" empty="Nada." rows={[{ key: 'a', label: 'Uno', value: 2 }, { key: 'b', label: 'Dos', value: 0 }]} />)
 
         expect(screen.getByText('Uno')).toBeInTheDocument()
@@ -1019,7 +1019,7 @@ describe('LineRanking', () => {
     const many = Array.from({ length: RANKING_LIMIT + 3 }, (_, index) => line(index + 1, `X${index + 1}`))
     const statistics = many.map(entry => statistic({ lineId: entry.id }, { incidenceCount: entry.id, affectedSeconds: entry.id * 60 }))
 
-    it('enseña solo las primeras y las despliega todas a petición', async () => {
+    it('shows only the first ones and unfolds them all on request', async () => {
         const user = userEvent.setup()
         render(<LineRanking statistics={statistics} lines={many} onOpen={vi.fn()} />)
 
@@ -1034,7 +1034,7 @@ describe('LineRanking', () => {
         expect(within(rankingList()).getAllByRole('listitem')).toHaveLength(RANKING_LIMIT)
     })
 
-    it('cambia el criterio de orden', async () => {
+    it('changes the sorting criterion', async () => {
         const two = [line(1, 'A1'), line(2, 'B2')]
         const user = userEvent.setup()
         render(<LineRanking lines={two} onOpen={vi.fn()} statistics={[
@@ -1049,14 +1049,14 @@ describe('LineRanking', () => {
         expect(within(within(rankingList()).getAllByRole('listitem')[0]).getByText('A1')).toBeInTheDocument()
     })
 
-    it('dice que ninguna línea tuvo incidencias cuando todas están limpias', () => {
+    it('says that no line had incidences when all of them are clean', () => {
         render(<LineRanking lines={[line(1, 'A1')]} onOpen={vi.fn()} statistics={[statistic({ lineId: 1 }, { incidenceCount: 0, affectedSeconds: 0 })]} />)
 
         expect(screen.getByText('Ninguna línea tuvo incidencias en este periodo.')).toBeInTheDocument()
         expect(screen.queryByRole('list', { name: /Líneas ordenadas por/ })).not.toBeInTheDocument()
     })
 
-    it('cuenta en plural las líneas sin incidencias y deja fuera las que no están en el mapa', () => {
+    it('counts in plural the lines without incidences and leaves out the ones that are not on the map', () => {
         render(<LineRanking lines={[line(1, 'A1')]} onOpen={vi.fn()} statistics={[
             statistic({ lineId: 1 }, { incidenceCount: 2, affectedSeconds: 60 }),
             statistic({ lineId: 2 }, { incidenceCount: 0, affectedSeconds: 0 }),

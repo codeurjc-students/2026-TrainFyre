@@ -56,8 +56,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('Cliente HTTP', () => {
-    it('inicia sesión y envía DELETE de incidencia con el id en la URL', async () => {
+describe('HTTP client', () => {
+    it('signs in and sends the DELETE of an incidence with the id in the URL', async () => {
         const fetchMock = vi.fn()
         vi.stubGlobal('fetch', fetchMock)
 
@@ -81,7 +81,7 @@ describe('Cliente HTTP', () => {
         ).toMatch(/^Bearer /)
     })
 
-    it('no envía el token al consultar un recurso público', async () => {
+    it('does not send the token when reading a public resource', async () => {
         const fetchMock = vi.fn()
         vi.stubGlobal('fetch', fetchMock)
 
@@ -102,7 +102,7 @@ describe('Cliente HTTP', () => {
         ).toBeUndefined()
     })
 
-    it('elimina la sesión cuando el backend responde 401', async () => {
+    it('removes the session when the backend answers 401', async () => {
         const fetchMock = vi.fn()
         vi.stubGlobal('fetch', fetchMock)
 
@@ -119,7 +119,7 @@ describe('Cliente HTTP', () => {
         expect(getAuthState().session).toBeNull()
     })
 
-    it('rechaza páginas vacías prematuras', async () => {
+    it('rejects premature empty pages', async () => {
         const fetchMock = vi.fn().mockResolvedValue(
             new Response(JSON.stringify({
                 content: [],
@@ -136,7 +136,7 @@ describe('Cliente HTTP', () => {
         ).rejects.toThrow('paginación es inconsistente')
     })
 
-    it('no conserva una sesión si falla la obtención del perfil', async () => {
+    it('does not keep a session if getting the profile fails', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(
                 new Response(JSON.stringify({

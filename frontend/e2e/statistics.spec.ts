@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
     await stubStatistics(page)
 })
 
-test('un visitante consulta cómo fue el último mes, lo compara y recorre la evolución', async ({ page }) => {
+test('a visitor checks how the last month went, compares it and goes through the evolution', async ({ page }) => {
     await page.goto('/estadisticas')
 
     await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
@@ -26,7 +26,7 @@ test('un visitante consulta cómo fue el último mes, lo compara y recorre la ev
     await expect(page.getByRole('list', { name: 'Incidencias por periodo' })).toBeVisible()
 })
 
-test('el ranking lleva a la estadística de una línea y se puede volver a todo el mapa', async ({ page }) => {
+test('the ranking leads to the statistic of a line and one can go back to the whole map', async ({ page }) => {
     await page.goto('/estadisticas')
 
     await page.getByRole('tab', { name: 'Líneas' }).click()
@@ -42,16 +42,16 @@ test('el ranking lleva a la estadística de una línea y se puede volver a todo 
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 })
 
-test('un periodo sin estadísticas lo dice y ofrece volver', async ({ page }) => {
+test('a period without statistics says so and offers to go back', async ({ page }) => {
     await page.goto('/estadisticas?periodo=mes&fecha=2024-01-01')
 
     await expect(page.getByText(/no tiene estadísticas/)).toBeVisible()
 })
 
-test.describe('en el móvil', () => {
+test.describe('on phones', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    test('una barra fija dice qué se mira y las secciones responden a las preguntas', async ({ page }) => {
+    test('a sticky bar says what is being looked at and the sections answer the questions', async ({ page }) => {
         await page.goto('/estadisticas')
 
         const bar = page.getByRole('button', { name: /Cambiar mapa, línea o periodo/ })
@@ -86,7 +86,7 @@ test.describe('en el móvil', () => {
     })
 })
 
-test('se busca una línea por su código y vaciar el campo vuelve a todo el mapa', async ({ page }) => {
+test('a line is searched by its code and emptying the field goes back to the whole map', async ({ page }) => {
     await page.goto('/estadisticas')
 
     const field = page.getByRole('combobox', { name: 'Línea' })

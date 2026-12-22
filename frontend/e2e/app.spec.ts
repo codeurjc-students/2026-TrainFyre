@@ -16,7 +16,7 @@ const CORS_HEADERS = {
     'Access-Control-Allow-Origin': APP_ORIGIN,
 }
 
-test('un visitante consulta incidencias y no ve administración', async ({ page }) => {
+test('a visitor browses incidences and does not see administration', async ({ page }) => {
     await page.route(`${API_ORIGIN}${API_PATH}/**`, route => route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -74,7 +74,7 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
     ).toBeVisible()
 })
 
-test('el registro inicia sesión y conserva la sesión al recargar', async ({ page }) => {
+test('signing up signs in and keeps the session on reload', async ({ page }) => {
     const calls: string[] = []
 
     const payload = Buffer.from(JSON.stringify({
@@ -186,7 +186,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
     await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible()
 })
 
-test('las rutas administrativas no son accesibles sin sesión', async ({ page }) => {
+test('the administration routes are not accessible without a session', async ({ page }) => {
     await page.goto('/admin/usuarios')
 
     await expect(
@@ -204,7 +204,7 @@ test('las rutas administrativas no son accesibles sin sesión', async ({ page })
     ).toHaveCount(0)
 })
 
-test('un administrador consulta su cuenta y publica una incidencia', async ({ page }) => {
+test('an administrator checks their account and publishes an incidence', async ({ page }) => {
     const calls: string[] = []
     const payload = Buffer.from(JSON.stringify({
         sub: USER_ID,
@@ -282,7 +282,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     expect(Math.abs(edit!.height - remove!.height)).toBeLessThan(6)
 })
 
-test('muestra y recupera un error de carga de incidencias', async ({ page }) => {
+test('shows and recovers from an error loading incidences', async ({ page }) => {
     // Fails until a reload is requested: it does not depend on how many requests the app makes (in development, React
     // doubles them).
     let failing = true
@@ -329,7 +329,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
 })
 
-test('el inicio muestra el estado de las líneas y el esquema de la red', async ({ page }) => {
+test('the home page shows the status of the lines and the diagram of the network', async ({ page }) => {
     const now = Date.now()
     const map = {
         id: '22222222-2222-4222-8222-222222222201',
@@ -383,7 +383,7 @@ test('el inicio muestra el estado de las líneas y el esquema de la red', async 
     await expect(page).toHaveURL(new RegExp(`/incidencias/${INCIDENCE_ID}$`))
 })
 
-test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ page }) => {
+test('the home page lets another map be found by a part of its name', async ({ page }) => {
     const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
     const metro = { ...base, id: '22222222-2222-4222-8222-222222222201', externalId: '1', name: 'Metro de Madrid' }
     const buses = { ...base, id: '22222222-2222-4222-8222-222222222202', externalId: '2', name: 'Autobuses urbanos' }
@@ -435,7 +435,7 @@ test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ p
     await expect(search).toHaveValue('Autobuses urbanos')
 })
 
-test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', async ({ page }) => {
+test('the screens only request the maps they use and do not repeat what is already loaded', async ({ page }) => {
     const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
     const ids = ['22222222-2222-4222-8222-222222222201', '22222222-2222-4222-8222-222222222202', '22222222-2222-4222-8222-222222222203']
     const maps = ids.map((id, index) => ({ ...base, id, externalId: String(index + 1), name: `Mapa ${index + 1}` }))
@@ -498,7 +498,7 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     expect(detailOf(ids[1]) + detailOf(ids[2])).toBe(0)
 })
 
-test.describe('esqueletos de carga', () => {
+test.describe('loading skeletons', () => {
     const map = {
         id: '22222222-2222-4222-8222-222222222201',
         provider: 'seed',
@@ -540,7 +540,7 @@ test.describe('esqueletos de carga', () => {
         })
     }
 
-    test('Inicio muestra su esqueleto sin mover la cabecera y colorea el esquema cuando llegan las incidencias', async ({ page }) => {
+    test('the home page shows its skeleton without moving the header and colors the diagram when the incidences arrive', async ({ page }) => {
         await slowRoutes(page, { mapMs: 900, incidenceMs: 1800 })
         await page.goto('/')
 
@@ -567,7 +567,7 @@ test.describe('esqueletos de carga', () => {
         expect(after?.x).toBe(before?.x)
     })
 
-    test('con movimiento reducido el esqueleto queda quieto', async ({ page }) => {
+    test('with reduced motion the skeleton stays still', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
         await page.goto('/')
@@ -578,7 +578,7 @@ test.describe('esqueletos de carga', () => {
         expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
     })
 
-    test('con movimiento normal el esqueleto pulsa con opacidad', async ({ page }) => {
+    test('with normal motion the skeleton pulses with opacity', async ({ page }) => {
         await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
         await page.goto('/')
 
@@ -588,7 +588,7 @@ test.describe('esqueletos de carga', () => {
         expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toMatch(/pulse/)
     })
 
-    test('una carga rápida no muestra esqueleto', async ({ page }) => {
+    test('a fast load shows no skeleton', async ({ page }) => {
         await slowRoutes(page, { mapMs: 0, incidenceMs: 0 })
         await page.goto('/')
 
@@ -600,7 +600,7 @@ test.describe('esqueletos de carga', () => {
 
 // The simulated server acts as a stateful mock-up: it is long on purpose, it is not production code.
 // eslint-disable-next-line complexity
-test('un administrador crea, edita y borra un mapa con sus líneas', async ({ page }) => {
+test('an administrator creates, edits and deletes a map with its lines', async ({ page }) => {
     const payload = Buffer.from(JSON.stringify({ sub: USER_ID, roles: ['ADMIN'], exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url')
     const jwt = `header.${payload}.signature`
     const MAP_ID = '33333333-3333-4333-8333-333333333301'

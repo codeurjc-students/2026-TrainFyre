@@ -53,20 +53,20 @@ afterEach(() => {
 })
 
 describe('Avatar', () => {
-    it('no muestra nada sin imagen en su versión pequeña', () => {
+    it('shows nothing without an image in its small version', () => {
         const { container } = render(<Avatar />)
 
         expect(container).toBeEmptyDOMElement()
     })
 
-    it('deja un marco en blanco sin imagen en su versión grande', () => {
+    it('leaves a blank frame without an image in its large version', () => {
         const { container } = render(<Avatar large />)
 
         expect(container.querySelector('span[class*="empty"]')).toHaveAttribute('aria-hidden', 'true')
         expect(container.querySelector('img')).toBeNull()
     })
 
-    it('muestra la imagen y admite el tamaño grande', () => {
+    it('shows the image and accepts the large size', () => {
         const { container } = render(<Avatar url={PNG_DATA_URL} large />)
         const image = container.querySelector('img')
 
@@ -77,8 +77,8 @@ describe('Avatar', () => {
     })
 })
 
-describe('Avatar en la cabecera', () => {
-    it('no pide ninguna imagen a un visitante', () => {
+describe('Avatar in the header', () => {
+    it('requests no image for a visitor', () => {
         const avatar = vi.spyOn(api, 'avatar')
 
         render(<SiteHeader />)
@@ -86,7 +86,7 @@ describe('Avatar en la cabecera', () => {
         expect(avatar).not.toHaveBeenCalled()
     })
 
-    it('muestra la imagen del usuario autenticado', async () => {
+    it('shows the image of the signed-in user', async () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(png())
 
         signIn()
@@ -96,7 +96,7 @@ describe('Avatar en la cabecera', () => {
         expect(avatar).toHaveBeenCalledWith('me', expect.any(AbortSignal))
     })
 
-    it('deja la cabecera como siempre si el usuario no tiene avatar', async () => {
+    it('leaves the header as always if the user has no avatar', async () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(null)
 
         signIn()
@@ -109,7 +109,7 @@ describe('Avatar en la cabecera', () => {
 })
 
 describe('AvatarSection', () => {
-    it('invita a subir una foto cuando no existe y oculta el borrado', async () => {
+    it('invites to upload a photo when there is none and hides the deletion', async () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(null)
 
         render(<AvatarSection id={id} />)
@@ -119,7 +119,7 @@ describe('AvatarSection', () => {
         expect(screen.queryByRole('button', { name: 'Eliminar foto' })).not.toBeInTheDocument()
     })
 
-    it('muestra la foto actual y permite eliminarla con una segunda pulsación', async () => {
+    it('shows the current photo and lets it be deleted with a second press', async () => {
         const user = userEvent.setup()
 
         vi.spyOn(api, 'avatar').mockResolvedValue(png())
@@ -142,7 +142,7 @@ describe('AvatarSection', () => {
         expect(getAuthState().notice).toBe('Foto de perfil eliminada.')
     })
 
-    it('sube la imagen elegida', async () => {
+    it('uploads the chosen image', async () => {
         const user = userEvent.setup()
         const file = new File(['x'], 'foto.png', { type: 'image/png' })
 
@@ -160,7 +160,7 @@ describe('AvatarSection', () => {
         expect(getAuthState().notice).toBe('Foto de perfil actualizada.')
     })
 
-    it('rechaza en cliente un archivo que no es una imagen admitida', async () => {
+    it('rejects on the client a file that is not an accepted image', async () => {
         const user = userEvent.setup({ applyAccept: false })
         const file = new File(['x'], 'documento.pdf', { type: 'application/pdf' })
 
@@ -177,7 +177,7 @@ describe('AvatarSection', () => {
         expect(upload).not.toHaveBeenCalled()
     })
 
-    it('muestra el error del backend al cargar la foto', async () => {
+    it('shows the backend error when loading the photo', async () => {
         vi.spyOn(api, 'avatar').mockRejectedValue(new ApiError(403, 'Sin permiso para ver la foto.'))
 
         render(<AvatarSection id={id} />)
@@ -185,7 +185,7 @@ describe('AvatarSection', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('Sin permiso para ver la foto.')
     })
 
-    it('recarga la foto cuando cambia desde otra vista', async () => {
+    it('reloads the photo when it changes from another view', async () => {
         const avatar = vi.spyOn(api, 'avatar').mockResolvedValue(null)
 
         render(<AvatarSection id={id} />)

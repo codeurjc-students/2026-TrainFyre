@@ -24,14 +24,14 @@ function form(values: Record<string, string>): FormData {
 }
 
 describe('stripZone', () => {
-    it('elimina la región solo cuando está al final', () => {
+    it('removes the region only when it is at the end', () => {
         expect(stripZone('2026-11-03T10:00:00+01:00[Europe/Madrid]')).toBe('2026-11-03T10:00:00+01:00')
         expect(stripZone('2026-11-03T10:00:00Z')).toBe('2026-11-03T10:00:00Z')
         expect(stripZone('[]')).toBe('[]')
         expect(stripZone('')).toBe('')
     })
 
-    it('mantiene un coste lineal con entradas hostiles', () => {
+    it('keeps a linear cost with hostile inputs', () => {
         const started = performance.now()
 
         stripZone('['.repeat(200_000))
@@ -41,7 +41,7 @@ describe('stripZone', () => {
 })
 
 describe('durationLabel', () => {
-    it('describe duraciones y devuelve el texto original si no es válido', () => {
+    it('describes durations and returns the original text if it is not valid', () => {
         expect(durationLabel('PT0S')).toBe('Sin retraso')
         expect(durationLabel('PT1H30M')).toBe('1 h 30 min')
         expect(durationLabel('basura')).toBe('basura')
@@ -57,13 +57,13 @@ describe('durationLabel', () => {
         ['PT794H16M', '33 d'],
         ['PT13375H9M', '557 d'],
         ['P3D', '3 d'],
-    ])('dice en días lo que pasa de 48 h: %s es «%s»', (duration, expected) => {
+    ])('says in days what goes past 48 h: %s is «%s»', (duration, expected) => {
         expect(durationLabel(duration)).toBe(expected)
     })
 })
 
 describe('subscriptionKey', () => {
-    it('no depende del orden de líneas ni de días', () => {
+    it('does not depend on the order of lines or days', () => {
         const base: Subscription = {
             lines: [2, 1],
             startTime: '07:00',
@@ -83,14 +83,14 @@ describe('validateNewCredentials', () => {
     const secret = 'x'.repeat(16)
     const valid = { email: 'Usuario.1@TrainFyre.test', password: secret, confirmation: secret }
 
-    it('devuelve las credenciales válidas', () => {
+    it('returns the valid credentials', () => {
         expect(validateNewCredentials(form(valid))).toEqual({
             email: 'usuario.1@trainfyre.test',
             password: secret,
         })
     })
 
-    describe('fechas y suscripciones', () => {
+    describe('dates and subscriptions', () => {
         function subscriptionForm(values: Record<string, string>): FormData {
             const data = new FormData()
 
@@ -101,7 +101,7 @@ describe('validateNewCredentials', () => {
             return data
         }
 
-        it('convierte fechas y horas locales y rechaza valores inválidos', () => {
+        it('converts local dates and times and rejects invalid values', () => {
             const iso = localToIso('2099-11-03T10:20:30')
 
             expect(localInput(iso)).toBe('2099-11-03T10:20:30')
@@ -116,7 +116,7 @@ describe('validateNewCredentials', () => {
             expect(localInput('no es una fecha')).toBe('')
         })
 
-        it('crea y edita suscripciones, deduplicando días', () => {
+        it('creates and edits subscriptions, removing duplicate days', () => {
             const expiration = localToIso('2099-11-03T10:20:30')
             const data = subscriptionForm({
                 lines: '1, 2, 1',
@@ -144,7 +144,7 @@ describe('validateNewCredentials', () => {
                 .startTime).toBe('07:30:00')
         })
 
-        it('rechaza franjas, días y expiraciones no válidas', () => {
+        it('rejects windows, days and expirations that are not valid', () => {
             const base = {
                 lines: '1',
                 startTime: '10:00',
@@ -169,17 +169,17 @@ describe('validateNewCredentials', () => {
         })
     })
 
-    it('rechaza contraseñas que no coinciden', () => {
+    it('rejects passwords that do not match', () => {
         expect(() => validateNewCredentials(form({ ...valid, confirmation: 'otra' }))).toThrow(/no coinciden/)
     })
 
-    it('rechaza usuarios y contraseñas inválidos', () => {
+    it('rejects invalid users and passwords', () => {
         expect(() => validateNewCredentials(form({ ...valid, email: 'a b@trainfyre.test' }))).toThrow()
         expect(() => validateNewCredentials(form({ ...valid, password: 'corta', confirmation: 'corta' }))).toThrow()
     })
 })
 
-describe('líneas de una suscripción desde el selector', () => {
+describe('lines of a subscription from the picker', () => {
     function form(lines: string[]): FormData {
         const data = new FormData()
 
@@ -193,11 +193,11 @@ describe('líneas de una suscripción desde el selector', () => {
         return data
     }
 
-    it('lee varias líneas marcadas del formulario', () => {
+    it('reads several checked lines of the form', () => {
         expect(makeSubscription(form(['3', '9'])).lines).toEqual([3, 9])
     })
 
-    it('exige al menos una línea marcada', () => {
+    it('requires at least one checked line', () => {
         expect(() => makeSubscription(form([]))).toThrow(/al menos una línea/)
     })
 })

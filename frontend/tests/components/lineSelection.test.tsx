@@ -57,8 +57,8 @@ function formValue(container: HTMLElement, name: string) {
     return new FormData(container.querySelector('form')!).get(name)
 }
 
-describe('estado de las líneas de un mapa', () => {
-    it('no dice nada sin mapa ni cuando ya cargó', () => {
+describe('status of the lines of a map', () => {
+    it('says nothing without a map or when it has already loaded', () => {
         const { container, rerender } = render(
             <MapStatus mapId={undefined} resource={{ loading: true, error: '', reload: vi.fn() }} />,
         )
@@ -70,7 +70,7 @@ describe('estado de las líneas de un mapa', () => {
         expect(container).toBeEmptyDOMElement()
     })
 
-    it('indica la carga y, si falla, permite reintentar', async () => {
+    it('tells the load and, if it fails, allows retrying', async () => {
         const events = userEvent.setup()
         const reload = vi.fn()
 
@@ -86,8 +86,8 @@ describe('estado de las líneas de un mapa', () => {
     })
 })
 
-describe('placas con color de la API', () => {
-    it('conserva el color cuando el código se lee y pasa a tinta sobre blanco con borde cuando no', () => {
+describe('plates with the color of the API', () => {
+    it('keeps the color when the code can be read and changes to ink on white with a border when it cannot', () => {
         const faint = line(2, '2', 'L2', 'Dos', 'FFD400')
 
         render(<LineTags lines={[l1, faint]} onRemove={vi.fn()} />)
@@ -97,7 +97,7 @@ describe('placas con color de la API', () => {
         expect(screen.getByText('L2').style.border).toContain('3px solid')
     })
 
-    it('ofrece marcar y quitar todas solo si se pide y hay más de una línea', async () => {
+    it('offers to check and uncheck them all only if requested and there is more than one line', async () => {
         const events = userEvent.setup()
         const onToggleAll = vi.fn()
         const props = { label: 'Líneas', onToggle: vi.fn() }
@@ -122,8 +122,8 @@ describe('placas con color de la API', () => {
     })
 })
 
-describe('red afectada: marcar todas, aviso y encabezados', () => {
-    it('marca y quita todas las líneas del mapa y usa encabezados de nivel 2', async () => {
+describe('affected network: check all, warning and headings', () => {
+    it('checks and unchecks every line of the map and uses level 2 headings', async () => {
         const events = userEvent.setup()
         provide()
 
@@ -142,7 +142,7 @@ describe('red afectada: marcar todas, aviso y encabezados', () => {
         expect(formValue(container, 'lineExternalIds')).toBe('999')
     })
 
-    it('avisa de que cambiar de mapa quita las líneas marcadas, y solo si había alguna', async () => {
+    it('warns that changing the map removes the checked lines, only if there were any', async () => {
         const events = userEvent.setup()
         provide()
 
@@ -165,7 +165,7 @@ describe('red afectada: marcar todas, aviso y encabezados', () => {
     })
 })
 
-describe('filtro de red de las incidencias', () => {
+describe('network filter of the incidences', () => {
     function Filter({ initial = emptyFilters }: { readonly initial?: Filters }) {
         const [filters, setFilters] = useState<Filters>(initial)
 
@@ -177,7 +177,7 @@ describe('filtro de red de las incidencias', () => {
         )
     }
 
-    it('muestra todas las líneas por defecto y permite acotar a varias', async () => {
+    it('shows every line by default and lets it be narrowed down to several', async () => {
         const events = userEvent.setup()
         provide()
 
@@ -202,7 +202,7 @@ describe('filtro de red de las incidencias', () => {
         expect(screen.getByText('Sin líneas marcadas: se muestran todas las del mapa.')).toBeInTheDocument()
     })
 
-    it('avisa de que cambiar de mapa quita las líneas marcadas, y solo si había alguna', async () => {
+    it('warns that changing the map removes the checked lines, only if there were any', async () => {
         const events = userEvent.setup()
         provide()
 
@@ -228,7 +228,7 @@ describe('filtro de red de las incidencias', () => {
         expect(screen.queryByText(/Se han quitado las líneas/)).not.toBeInTheDocument()
     })
 
-    it('al quitar el mapa se vuelve a todas las líneas', async () => {
+    it('removing the map goes back to every line', async () => {
         const events = userEvent.setup()
         provide()
 

@@ -93,7 +93,7 @@ afterEach(() => {
 })
 
 describe('NetworkMap', () => {
-    it('crea el mapa con el estilo del propio servidor, sin giro y con los controles en español', () => {
+    it('creates the map with the style of the server itself, without rotation and with the controls in Spanish', () => {
         renderMap()
 
         const options = lib.Map.mock.calls[0][0]
@@ -110,7 +110,7 @@ describe('NetworkMap', () => {
         expect(screen.getByRole('region', { name: /Mapa de Metro/ })).toBeInTheDocument()
     })
 
-    it('crea el mapa con la paleta oscura cuando el dispositivo prefiere el tema oscuro', () => {
+    it('creates the map with the dark palette when the device prefers the dark theme', () => {
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-color-scheme: dark)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 
         renderMap()
@@ -118,7 +118,7 @@ describe('NetworkMap', () => {
         expect(lib.Map.mock.calls[0][0].style.layers[0].paint['background-color']).toBe('#0f1c27')
     })
 
-    it('registra el protocolo de los PMTiles una sola vez aunque se cree el mapa varias veces', () => {
+    it('registers the PMTiles protocol only once even if the map is created several times', () => {
         renderMap()
         cleanup()
         renderMap()
@@ -126,7 +126,7 @@ describe('NetworkMap', () => {
         expect(lib.addProtocol.mock.calls.length).toBeLessThanOrEqual(1)
     })
 
-    it('al cargar, pinta los trazados decorados y encuadra el mapa sin animación si se pidió reducir el movimiento', async () => {
+    it('on load, paints the decorated paths and frames the map without animation if reduced motion was requested', async () => {
         renderMap({ bounds: { south: 40, west: -4, north: 41, east: -3 } })
         await load()
 
@@ -136,7 +136,7 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-4, 40], [-3, 41]], expect.objectContaining({ duration: 0, maxZoom: 15 }))
     })
 
-    it('encuadra con animación y deja libre el espacio que tapan los paneles', async () => {
+    it('frames with animation and leaves free the space covered by the panels', async () => {
         vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         renderMap({ inset: { top: 0, right: 448, bottom: 0, left: 0 } })
         await load()
@@ -147,7 +147,7 @@ describe('NetworkMap', () => {
         }))
     })
 
-    it('sin matchMedia anima el encuadre y sin trazados no encuadra nada', async () => {
+    it('without matchMedia it animates the framing and without paths it frames nothing', async () => {
         vi.stubGlobal('matchMedia', undefined)
         renderMap({ geometry: { type: 'FeatureCollection', features: [] } })
         await load()
@@ -155,14 +155,14 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).not.toHaveBeenCalled()
     })
 
-    it('no toca el mapa hasta que carga', () => {
+    it('does not touch the map until it loads', () => {
         renderMap()
 
         expect(lib.source.setData).not.toHaveBeenCalled()
         expect(lib.Marker).not.toHaveBeenCalled()
     })
 
-    it('pone una placa en cada línea que destaca, con su gravedad, y ninguna en el resto', async () => {
+    it('puts a plate on each line that stands out, with its severity, and none on the rest', async () => {
         renderMap()
         await load()
 
@@ -171,7 +171,7 @@ describe('NetworkMap', () => {
         expect(await screen.findByRole('button', { name: 'Línea L2, alta. Ver su panel' })).toBeInTheDocument()
     })
 
-    it('elegir una línea la resalta y encuadra el mapa en ella', async () => {
+    it('choosing a line highlights it and frames the map on it', async () => {
         const { rerender, onSelect } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
@@ -182,7 +182,7 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-2, 40.4], [-1, 40.5]], expect.anything())
     })
 
-    it('elegir una línea que no está en el trazado solo cambia el filtro', async () => {
+    it('choosing a line that is not in the geometry only changes the filter', async () => {
         const { rerender, onSelect } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
@@ -193,7 +193,7 @@ describe('NetworkMap', () => {
         expect(lib.map.fitBounds).not.toHaveBeenCalled()
     })
 
-    it('pulsar una línea en el mapa la elige; una pulsación sin línea se ignora', () => {
+    it('pressing a line on the map chooses it; a press without a line is ignored', () => {
         const { onSelect } = renderMap()
         const click = lib.handlers.get('click:lines-hit')!
 
@@ -204,7 +204,7 @@ describe('NetworkMap', () => {
         expect(onSelect).toHaveBeenCalledWith([2])
     })
 
-    it('pulsar la placa de una línea la elige', async () => {
+    it('pressing the plate of a line chooses it', async () => {
         const { onSelect } = renderMap()
         await load()
 
@@ -213,7 +213,7 @@ describe('NetworkMap', () => {
         expect(onSelect).toHaveBeenCalledWith([2])
     })
 
-    it('el puntero cambia sobre las líneas, resalta la que está debajo y se ignoran los fallos de teselas que faltan', () => {
+    it('the pointer changes over the lines, highlights the one below and the failures of missing tiles are ignored', () => {
         renderMap()
         const canvas = { style: { cursor: '' }, setAttribute: vi.fn() }
 
@@ -233,7 +233,7 @@ describe('NetworkMap', () => {
         expect(() => lib.handlers.get('error:')!()).not.toThrow()
     })
 
-    it('un movimiento sin línea quita el resaltado', () => {
+    it('a movement without a line removes the highlight', () => {
         renderMap()
         lib.handlers.get('mousemove:lines-hit')!({ features: [{ properties: { lineId: 2 } }] })
         lib.map.setFilter.mockClear()
@@ -243,7 +243,7 @@ describe('NetworkMap', () => {
         expect(lib.map.setFilter).toHaveBeenCalledWith('lines-hover', ['==', ['get', 'lineId'], -1])
     })
 
-    it('al desmontar quita el mapa y las placas', async () => {
+    it('on unmount it removes the map and the plates', async () => {
         const { unmount } = renderMap()
         await load()
 
@@ -257,7 +257,7 @@ describe('NetworkMap', () => {
 describe('MapPlate', () => {
     const plate = { lineId: 7, shortName: 'L7', anchor: [0, 0] as const, colors: { background: '#fff', color: '#000' }, severity: '' as const, mine: false }
 
-    it('es un botón con el código de la línea que la elige al pulsarla', async () => {
+    it('is a button with the code of the line that chooses it when pressed', async () => {
         const onSelect = vi.fn()
 
         render(<MapPlate plate={plate} selected={false} onSelect={onSelect} />)
@@ -267,7 +267,7 @@ describe('MapPlate', () => {
         expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false')
     })
 
-    it('con incidencia lleva la marca y la palabra de su gravedad, y marcada si es la elegida', () => {
+    it('with an incidence it has the mark and the word of its severity, and is marked if it is the chosen one', () => {
         const { container } = render(<MapPlate plate={{ ...plate, severity: 'CRITICAL' }} selected onSelect={vi.fn()} />)
 
         expect(screen.getByRole('button', { name: 'Línea L7, crítica. Ver su panel' })).toHaveAttribute('aria-pressed', 'true')
@@ -280,7 +280,7 @@ describe('useMediaQuery', () => {
         return <p>{useMediaQuery('(min-width: 1000px)') ? 'ancho' : 'estrecho'}</p>
     }
 
-    it('dice si se cumple y se entera de los cambios', () => {
+    it('says whether it matches and hears of the changes', () => {
         let listener: () => void = () => undefined
         let matches = false
 
@@ -299,7 +299,7 @@ describe('useMediaQuery', () => {
         expect(screen.getByText('ancho')).toBeInTheDocument()
     })
 
-    it('sin matchMedia no se cumple nunca', () => {
+    it('without matchMedia it never matches', () => {
         vi.stubGlobal('matchMedia', undefined)
 
         render(<Probe />)
@@ -308,8 +308,8 @@ describe('useMediaQuery', () => {
     })
 })
 
-describe('placas que se tapan', () => {
-    it('solo se pone la de la línea más importante cuando dos caen en el mismo sitio, y al moverse el mapa se recalcula', async () => {
+describe('plates that cover each other', () => {
+    it('only the one of the most important line is placed when two fall in the same spot, recalculated when the map moves', async () => {
         renderMap()
         lib.map.project.mockReturnValue({ x: 500, y: 400 })
         await load()
@@ -324,15 +324,15 @@ describe('placas que se tapan', () => {
     })
 })
 
-describe('límites del mapa', () => {
-    it('no deja salir de lo que cubre el mapa base cuando la red cabe dentro', async () => {
+describe('bounds of the map', () => {
+    it('does not allow leaving what the base map covers when the network fits inside', async () => {
         renderMap({ bounds: { south: 40, west: -4, north: 41, east: -3.5 } })
         await load()
 
         expect(lib.map.setMaxBounds).toHaveBeenCalledWith([[-4.6, 39.8], [-3, 41]])
     })
 
-    it('no pone límites si la red sale de lo que cubre el mapa base', async () => {
+    it('sets no bounds if the network goes beyond what the base map covers', async () => {
         renderMap({ bounds: { south: 30, west: -10, north: 50, east: 5 } })
         await load()
 
@@ -340,8 +340,8 @@ describe('límites del mapa', () => {
     })
 })
 
-describe('placas fuera de lo visible y pista', () => {
-    it('no pone placas bajo el panel que flota a la derecha y avisa de que acercando se ven más', async () => {
+describe('plates out of view and hint', () => {
+    it('puts no plates under the panel that floats on the right and says that more are seen on zooming in', async () => {
         // The panel covers the last 200 px of a map of 1000: line 1 falls at x = 750 (fits) and line 2 at x = 850 (does
         // not).
         renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
@@ -352,7 +352,7 @@ describe('placas fuera de lo visible y pista', () => {
         expect(screen.getByText('Acerca el mapa para ver más placas de línea.')).toBeInTheDocument()
     })
 
-    it('la pista se va cuando el viajero acerca el mapa, no cuando lo encuadra el programa', async () => {
+    it('the hint goes away when the rider zooms in, not when the program frames the map', async () => {
         renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
         await load()
 
@@ -363,7 +363,7 @@ describe('placas fuera de lo visible y pista', () => {
         expect(screen.queryByText(/Acerca el mapa/)).not.toBeInTheDocument()
     })
 
-    it('si caben todas no hay pista', async () => {
+    it('if all of them fit there is no hint', async () => {
         renderMap()
         await load()
 
@@ -371,7 +371,7 @@ describe('placas fuera de lo visible y pista', () => {
         expect(screen.queryByText(/Acerca el mapa/)).not.toBeInTheDocument()
     })
 
-    it('encuadra todas las líneas de una incidencia a la vez y las resalta', async () => {
+    it('frames every line of an incidence at once and highlights them', async () => {
         const { rerender, onSelect } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
@@ -382,7 +382,7 @@ describe('placas fuera de lo visible y pista', () => {
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3, 40.4], [-1, 40.5]], expect.anything())
     })
 
-    it('el lienzo lleva una etiqueta en español que dice cómo moverlo', () => {
+    it('the canvas has a label in Spanish that says how to move it', () => {
         const canvas = { style: { cursor: '' }, setAttribute: vi.fn() }
 
         lib.map.getCanvas.mockReturnValue(canvas)
@@ -392,8 +392,8 @@ describe('placas fuera de lo visible y pista', () => {
     })
 })
 
-describe('pista de zoom y zonas tapadas', () => {
-    it('la pista se anuncia como estado y desaparece al acercar el mapa', async () => {
+describe('zoom hint and covered areas', () => {
+    it('the hint is announced as a status and disappears on zooming in', async () => {
         renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
         await load()
 
@@ -405,7 +405,7 @@ describe('pista de zoom y zonas tapadas', () => {
         expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
 
-    it('no pone placas bajo una tarjeta que flota encima, medida en pantalla', async () => {
+    it('puts no plates under a card that floats on top, measured on screen', async () => {
         const card = document.createElement('div')
 
         card.id = 'tarjeta'
@@ -420,7 +420,7 @@ describe('pista de zoom y zonas tapadas', () => {
         card.remove()
     })
 
-    it('resalta la línea elegida con su contorno y su color', async () => {
+    it('highlights the chosen line with its outline and its color', async () => {
         const { rerender, onSelect } = renderMap()
         await load()
 

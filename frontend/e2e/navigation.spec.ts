@@ -15,7 +15,7 @@ const reply = (body: unknown) => ({ status: 200, contentType: 'application/json'
 
 test.use({ viewport: { width: 375, height: 667 } })
 
-test('al volver de una incidencia, el listado sigue con sus filtros y en el mismo punto', async ({ page }) => {
+test('on coming back from an incidence, the list keeps its filters and its position', async ({ page }) => {
     await page.route(`${API}/incidences?**`, route => route.fulfill(
         reply({ content: incidences, page: 0, size: 100, totalElements: incidences.length }),
     ))
@@ -56,7 +56,7 @@ test('al volver de una incidencia, el listado sigue con sus filtros y en el mism
     expect(await page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(left / 2)
 })
 
-test('sin el resaltado del navegador, los controles sin botón propio responden al pulsarlos', async ({ page }) => {
+test('without the browser highlight, the controls without their own button respond when pressed', async ({ page }) => {
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
     await page.goto('/incidencias')
 
@@ -95,7 +95,7 @@ async function openFilters(page: import('@playwright/test').Page) {
     return { closed, heights: await heights }
 }
 
-test('un desplegable crece hasta su altura en lugar de aparecer de golpe', async ({ page }) => {
+test('a disclosure grows to its height instead of appearing all at once', async ({ page }) => {
     const { closed, heights } = await openFilters(page)
     const open = heights.at(-1)!
 
@@ -104,10 +104,10 @@ test('un desplegable crece hasta su altura en lugar de aparecer de golpe', async
     expect(heights.some(height => height > closed + 10 && height < open - 10)).toBe(true)
 })
 
-test.describe('con movimiento reducido', () => {
+test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 
-    test('el desplegable se abre de golpe', async ({ page }) => {
+    test('the disclosure opens at once', async ({ page }) => {
         const { closed, heights } = await openFilters(page)
         const open = heights.at(-1)!
 

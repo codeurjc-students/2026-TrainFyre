@@ -77,13 +77,13 @@ async function cacheMap(map: TransportMap) {
     await getMap(map.id)
 }
 
-describe('selector de líneas', () => {
+describe('line picker', () => {
     async function chooseMetro(events: ReturnType<typeof userEvent.setup>) {
         await events.click(screen.getByRole('combobox', { name: 'Mapa' }))
         await events.click(screen.getByRole('option', { name: /Metro/ }))
     }
 
-    it('muestra como etiquetas las líneas ya elegidas, con su nombre', async () => {
+    it('shows as tags the lines already chosen, with their name', async () => {
         await cacheMap(metro)
         provide(openMetro)
 
@@ -96,7 +96,7 @@ describe('selector de líneas', () => {
         expect(screen.getByRole('button', { name: 'Quitar la línea L6' })).toBeInTheDocument()
     })
 
-    it('dice que todavía no hay líneas y no pide las de ningún mapa hasta buscarlo', () => {
+    it('says that there are no lines yet and requests the ones of no map until it is searched', () => {
         provide(openMetro)
 
         render(<LinePicker selected={[]} />)
@@ -105,7 +105,7 @@ describe('selector de líneas', () => {
         expect(screen.queryByRole('group', { name: 'Líneas de Metro' })).not.toBeInTheDocument()
     })
 
-    it('al buscar un mapa ofrece sus líneas y envía los identificadores de todas las elegidas', async () => {
+    it('on searching a map it offers its lines and sends the identifiers of all the chosen ones', async () => {
         const events = userEvent.setup()
         await cacheMap(metro)
         provide(openMetro)
@@ -127,7 +127,7 @@ describe('selector de líneas', () => {
         expect(screen.getByRole('checkbox', { name: /L6.*Circular/ })).not.toBeChecked()
     })
 
-    it('marca o quita de una vez todas las líneas del mapa y conserva las de otros mapas', async () => {
+    it('checks or unchecks at once every line of the map and keeps the ones of other maps', async () => {
         const events = userEvent.setup()
         provide(openMetro)
 
@@ -143,7 +143,7 @@ describe('selector de líneas', () => {
         expect(submitted(container, 'lines')).toEqual(['99'])
     })
 
-    it('conserva las líneas suscritas que ya no están en el catálogo', async () => {
+    it('keeps the subscribed lines that are no longer in the catalogue', async () => {
         await cacheMap(metro)
         provide(openMetro)
 
@@ -153,7 +153,7 @@ describe('selector de líneas', () => {
         expect(submitted(container, 'lines')).toEqual(['6', '99'])
     })
 
-    it('indica la carga del catálogo de mapas', () => {
+    it('tells the load of the map catalogue', () => {
         provide({}, { loading: ['map-summaries'] })
 
         render(<LinePicker selected={[]} />)
@@ -161,7 +161,7 @@ describe('selector de líneas', () => {
         expect(screen.getByText('Cargando los mapas…')).toBeInTheDocument()
     })
 
-    it('avisa si no se pueden cargar las líneas de un mapa', async () => {
+    it('says if the lines of a map cannot be loaded', async () => {
         const events = userEvent.setup()
         provide(openMetro, { errors: { [`map:${metro.id}`]: 'Sin conexión' } })
 
@@ -172,9 +172,9 @@ describe('selector de líneas', () => {
     })
 
     it.each([
-        ['falla la carga', undefined, 'Sin conexión'],
-        ['el catálogo está vacío', [], ''],
-    ])('permite escribir los identificadores a mano cuando %s', (_name, maps, error) => {
+        ['the load fails', undefined, 'Sin conexión'],
+        ['the catalogue is empty', [], ''],
+    ])('allows typing the identifiers by hand when %s', (_name, maps, error) => {
         provide({ 'map-summaries': maps }, { errors: error ? { 'map-summaries': error } : {} })
 
         const { container } = render(<form><LinePicker selected={[3, 4]} /></form>)
@@ -185,16 +185,16 @@ describe('selector de líneas', () => {
     })
 })
 
-describe('piezas de interfaz', () => {
+describe('interface parts', () => {
     it.each([
-        ['secundario por defecto', undefined, false, /secondary/],
-        ['primario', 'primary' as const, false, /primary/],
-        ['de peligro compacto', 'danger' as const, true, /danger.*compact/],
-    ])('compone las clases de un botón %s', (_name, variant, compact, expected) => {
+        ['secondary by default', undefined, false, /secondary/],
+        ['primary', 'primary' as const, false, /primary/],
+        ['compact danger', 'danger' as const, true, /danger.*compact/],
+    ])('composes the classes of a button %s', (_name, variant, compact, expected) => {
         expect(buttonClasses({ variant, compact })).toMatch(expected)
     })
 
-    it('muestra un botón y un enlace con aspecto de botón', () => {
+    it('shows a button and a link that looks like a button', () => {
         render(
             <>
                 <Button variant="primary" type="submit">Enviar</Button>
@@ -207,23 +207,23 @@ describe('piezas de interfaz', () => {
     })
 
     it.each([
-        ['con borde de peligro', { danger: true }, /danger/],
-        ['estrecha', { narrow: true }, /narrow/],
-        ['sin relleno', { flush: true }, /flush/],
-    ])('da a una tarjeta el aspecto %s', (_name, props, expected) => {
+        ['with a danger border', { danger: true }, /danger/],
+        ['narrow', { narrow: true }, /narrow/],
+        ['without padding', { flush: true }, /flush/],
+    ])('gives a card the look %s', (_name, props, expected) => {
         const { container } = render(<Card {...props}>Contenido</Card>)
 
         expect(container.firstElementChild?.className).toMatch(expected)
     })
 
-    it.each(severityOrder)('rotula la gravedad %s con su palabra y su marca', severity => {
+    it.each(severityOrder)('labels the severity %s with its word and its mark', severity => {
         const { container } = render(<SeverityBadge severity={severity} />)
 
         expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
         expect(container.textContent).not.toBe('')
     })
 
-    it('muestra una etiqueta neutra y un estado de carga anunciado', () => {
+    it('shows a neutral label and an announced loading state', () => {
         render(<><Badge>En pruebas</Badge><Loading label="Cargando…"><Bar /></Loading></>)
 
         expect(screen.getByText('En pruebas')).toBeInTheDocument()

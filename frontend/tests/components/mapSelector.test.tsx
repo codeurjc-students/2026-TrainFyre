@@ -78,8 +78,8 @@ function Harness({ items = maps, initial, clearable = false, preferredIds, loadi
 
 const optionNames = () => screen.queryAllByRole('option').map(option => option.textContent)
 
-describe('buscador de mapas', () => {
-    it('muestra los mapas por nombre al enfocar el campo y no los muestra antes', async () => {
+describe('map search', () => {
+    it('shows the maps by name on focusing the field and not before', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -94,7 +94,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('status')).toHaveTextContent('3 mapas encontrados.')
     })
 
-    it('filtra al escribir una idea aproximada, sin tildes ni mayúsculas', async () => {
+    it('filters on typing an approximate idea, ignoring accents and case', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -104,7 +104,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('status')).toHaveTextContent('1 mapa encontrado.')
     })
 
-    it('elige con un clic, muestra el nombre y cierra la lista', async () => {
+    it('chooses with a click, shows the name and closes the list', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -117,7 +117,7 @@ describe('buscador de mapas', () => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     })
 
-    it('al pulsar el campo no selecciona el texto del mapa elegido', async () => {
+    it('pressing the field does not select the text of the chosen map', async () => {
         const events = userEvent.setup()
 
         render(<Harness initial="m1" />)
@@ -129,7 +129,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('listbox')).toBeInTheDocument()
     })
 
-    it('lo primero que se escribe sustituye al mapa mostrado y lo siguiente se añade', async () => {
+    it('the first thing typed replaces the shown map and the following is added', async () => {
         const events = userEvent.setup()
 
         render(<Harness initial="m1" />)
@@ -141,10 +141,10 @@ describe('buscador de mapas', () => {
     })
 
     it.each([
-        ['una letra repetida al final', 'Metro de Madridd', 'd'],
-        ['una palabra pegada en medio', 'Metro cercanias de Madrid', 'cercanias '],
-        ['borrar una letra, que vacía el campo', 'Metro de Madri', ''],
-    ])('lo que se escribe sobre el mapa mostrado lo sustituye: %s', async (_name, edited, expected) => {
+        ['a repeated letter at the end', 'Metro de Madridd', 'd'],
+        ['a word pasted in the middle', 'Metro cercanias de Madrid', 'cercanias '],
+        ['deleting a letter, which empties the field', 'Metro de Madri', ''],
+    ])('what is typed over the shown map replaces it: %s', async (_name, edited, expected) => {
         render(<Harness initial="m1" />)
         const field = screen.getByRole('combobox', { name: 'Red' })
 
@@ -153,7 +153,7 @@ describe('buscador de mapas', () => {
         expect(field).toHaveValue(expected)
     })
 
-    it('si ya se está editando, lo escrito se añade sin sustituir nada', async () => {
+    it('if it is already being edited, what is typed is added without replacing anything', async () => {
         const events = userEvent.setup()
         render(<Harness initial="m1" />)
         const field = screen.getByRole('combobox', { name: 'Red' })
@@ -164,7 +164,7 @@ describe('buscador de mapas', () => {
         expect(field).toHaveValue('cercan')
     })
 
-    it('se maneja con el teclado: flechas, Intro y Escape', async () => {
+    it('works with the keyboard: arrows, Enter and Escape', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -194,7 +194,7 @@ describe('buscador de mapas', () => {
         expect(search).toHaveValue('Metro de Madrid')
     })
 
-    it('abre la lista con las flechas y no actúa con otras teclas ni con Intro si está cerrada', async () => {
+    it('opens the list with the arrows and does nothing with other keys or with Enter if it is closed', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -211,7 +211,7 @@ describe('buscador de mapas', () => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     })
 
-    it('no envía el formulario al pulsar Intro sobre una opción', async () => {
+    it('does not submit the form on pressing Enter over an option', async () => {
         const events = userEvent.setup()
         const submit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault())
 
@@ -221,7 +221,7 @@ describe('buscador de mapas', () => {
         expect(submit).not.toHaveBeenCalled()
     })
 
-    it('indica que no hay resultados y repite lo escrito', async () => {
+    it('says that there are no results and repeats what was typed', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -238,7 +238,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('combobox', { name: 'Red' })).toHaveValue('zzzz  ')
     })
 
-    it('explica que no hay mapas cuando el catálogo está vacío', async () => {
+    it('explains that there are no maps when the catalogue is empty', async () => {
         const events = userEvent.setup()
 
         render(<Harness items={[]} />)
@@ -247,7 +247,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByText('No encontramos ningún mapa. Prueba con otra palabra.')).toBeInTheDocument()
     })
 
-    it('limita la lista y avisa de cuántos resultados quedan', async () => {
+    it('limits the list and says how many results are left', async () => {
         const events = userEvent.setup()
         const many = Array.from({ length: MAX_RESULTS + 3 }, (_, index) => summary(`x${index}`, `Mapa ${index}`, `${index}`))
 
@@ -259,7 +259,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('status')).toHaveTextContent('11 mapas encontrados.')
     })
 
-    it('avisa de que siguen llegando mapas mientras se descargan las demás páginas', async () => {
+    it('says that maps keep arriving while the other pages are downloaded', async () => {
         const events = userEvent.setup()
 
         const { rerender } = render(<Harness loadingMore />)
@@ -273,7 +273,7 @@ describe('buscador de mapas', () => {
         expect(screen.queryByText('Cargando más mapas…')).not.toBeInTheDocument()
     })
 
-    it('ofrece primero el mapa elegido y los preferidos y lo marca', async () => {
+    it('offers first the chosen map and the preferred ones and marks it', async () => {
         const events = userEvent.setup()
 
         render(<Harness initial="m2" preferredIds={['m3']} />)
@@ -285,7 +285,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByText('(elegido)')).toHaveClass('sr-only')
     })
 
-    it('resalta una opción al pasar el ratón y no roba el foco al pulsarla', async () => {
+    it('highlights an option on hover and does not steal the focus on pressing it', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -299,7 +299,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('combobox', { name: 'Red' })).toHaveFocus()
     })
 
-    it('vacía la elección solo si el campo es borrable', async () => {
+    it('empties the choice only if the field is clearable', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -320,7 +320,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('combobox', { name: 'Red' })).toHaveValue('Metro de Madrid')
     })
 
-    it('no descarta lo escrito al salir si solo puede ser un mapa, y lo descarta si hay duda', async () => {
+    it('does not discard what was typed on leaving if it can only be one map, and discards it if in doubt', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -342,7 +342,7 @@ describe('buscador de mapas', () => {
         expect(search).toHaveValue('Cercanías Madrid')
     })
 
-    it('Escape cancela: vuelve al mapa elegido sin confirmar lo escrito', async () => {
+    it('Escape cancels: goes back to the chosen map without confirming what was typed', async () => {
         const events = userEvent.setup()
         const onSelect = vi.fn()
 
@@ -357,7 +357,7 @@ describe('buscador de mapas', () => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     })
 
-    it('tabular hasta el campo no abre la lista: se abre con la flecha o al escribir', async () => {
+    it('tabbing to the field does not open the list: it opens with the arrow or on typing', async () => {
         const events = userEvent.setup()
 
         render(<Harness />)
@@ -371,7 +371,7 @@ describe('buscador de mapas', () => {
         expect(screen.getByRole('listbox')).toBeInTheDocument()
     })
 
-    it('conserva la lista abierta mientras el foco sigue dentro del buscador', async () => {
+    it('keeps the list open while the focus is still inside the search', async () => {
         const events = userEvent.setup()
 
         render(<><Harness /><button type="button">Fuera</button></>)
@@ -387,7 +387,7 @@ describe('buscador de mapas', () => {
     })
 })
 
-describe('catálogo de mapas', () => {
+describe('map catalogue', () => {
     const catalog = (overrides: Partial<{ data: TransportMapSummary[], error: string, loading: boolean }>) => ({
         data: maps,
         error: '',
@@ -396,13 +396,13 @@ describe('catálogo de mapas', () => {
         ...overrides,
     })
 
-    it('indica la carga', () => {
+    it('tells the load', () => {
         render(<MapCatalog catalog={catalog({ loading: true })}>{() => <p>lista</p>}</MapCatalog>)
 
         expect(screen.getByText('Cargando los mapas…')).toBeInTheDocument()
     })
 
-    it('pasa los mapas a quien los necesita, también si no hay ninguno', () => {
+    it('passes the maps to whoever needs them, also if there are none', () => {
         const { unmount } = render(<MapCatalog catalog={catalog({})}>{items => <p>{items.length} mapas</p>}</MapCatalog>)
 
         expect(screen.getByText('3 mapas')).toBeInTheDocument()
@@ -413,7 +413,7 @@ describe('catálogo de mapas', () => {
         expect(screen.getByText('0 mapas')).toBeInTheDocument()
     })
 
-    it('muestra el error con un botón para reintentar o con una alternativa', async () => {
+    it('shows the error with a button to retry or with an alternative', async () => {
         const events = userEvent.setup()
         const failed = catalog({ error: 'Sin conexión' })
 
@@ -433,8 +433,8 @@ describe('catálogo de mapas', () => {
     })
 })
 
-describe('placas de línea', () => {
-    it('marca y desmarca las líneas de un mapa con su código y su recorrido', async () => {
+describe('line plates', () => {
+    it('checks and unchecks the lines of a map with their code and their route', async () => {
         const events = userEvent.setup()
         const onToggle = vi.fn()
 
@@ -449,7 +449,7 @@ describe('placas de línea', () => {
         expect(onToggle).toHaveBeenCalledWith(l1)
     })
 
-    it('lista las líneas elegidas con un botón para quitar cada una, también las que solo tienen código', async () => {
+    it('lists the chosen lines with a button to remove each one, including the ones that only have a code', async () => {
         const events = userEvent.setup()
         const onRemove = vi.fn()
         const unknown = line(-1, '999', '999', '')
@@ -465,7 +465,7 @@ describe('placas de línea', () => {
     })
 })
 
-describe('red afectada de una incidencia', () => {
+describe('affected network of an incidence', () => {
     function submitted(container: HTMLElement) {
         const data = new FormData(container.querySelector('form')!)
 
@@ -478,7 +478,7 @@ describe('red afectada de una incidencia', () => {
 
     const table = { 'map-summaries': maps, [`map:${metro.id}`]: metroDetail, network: [metroDetail] }
 
-    it('busca el mapa por su nombre, marca líneas y envía los identificadores externos', async () => {
+    it('searches the map by its name, checks lines and sends the external identifiers', async () => {
         const events = userEvent.setup()
         provide(table)
 
@@ -501,7 +501,7 @@ describe('red afectada de una incidencia', () => {
         expect(screen.queryByRole('heading', { name: 'Líneas afectadas' })).not.toBeInTheDocument()
     })
 
-    it('empieza sin red elegida y descarta las líneas al cambiar de mapa', async () => {
+    it('starts without a chosen network and discards the lines on changing the map', async () => {
         const events = userEvent.setup()
         provide(table)
 
@@ -523,7 +523,7 @@ describe('red afectada de una incidencia', () => {
         expect(submitted(container)).toEqual({ provider: 'seed', mapExternalId: '3', lineExternalIds: '' })
     })
 
-    it('abre la incidencia con su mapa y sus líneas elegidos y muestra como etiqueta una línea desconocida', () => {
+    it('opens the incidence with its map and its lines chosen and shows an unknown line as a label', () => {
         provide(table)
 
         const { container } = render(
@@ -538,7 +538,7 @@ describe('red afectada de una incidencia', () => {
         expect(submitted(container).lineExternalIds).toBe('101, 999')
     })
 
-    it('avisa si no se pueden cargar las líneas del mapa', () => {
+    it('says if the lines of the map cannot be loaded', () => {
         provide(table, { [`map:${metro.id}`]: 'Sin conexión' })
 
         render(<NetworkFields initial={{ provider: 'seed', mapExternalId: '1', lineExternalIds: ['101'] }} />)
@@ -546,7 +546,7 @@ describe('red afectada de una incidencia', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Sin conexión')
     })
 
-    it('pasa a los campos a mano con lo elegido y vuelve a la búsqueda', async () => {
+    it('goes to the fields typed by hand with what was chosen and back to the search', async () => {
         const events = userEvent.setup()
         provide(table)
 
@@ -564,9 +564,9 @@ describe('red afectada de una incidencia', () => {
     })
 
     it.each([
-        ['la red no está en el catálogo', { provider: 'otro', mapExternalId: '77', lineExternalIds: ['A1'] }, 'otro', '77', 'A1'],
-        ['el mapa elegido es de otro proveedor', { provider: 'seed', mapExternalId: '77', lineExternalIds: ['A1'] }, 'seed', '77', 'A1'],
-    ])('edita a mano cuando %s', (_name, initial, provider, mapExternalId, lines) => {
+        ['the network is not in the catalogue', { provider: 'otro', mapExternalId: '77', lineExternalIds: ['A1'] }, 'otro', '77', 'A1'],
+        ['the chosen map is from another provider', { provider: 'seed', mapExternalId: '77', lineExternalIds: ['A1'] }, 'seed', '77', 'A1'],
+    ])('edits by hand when %s', (_name, initial, provider, mapExternalId, lines) => {
         provide({ ...table, network: [] })
 
         render(<NetworkFields initial={initial} />)
@@ -576,7 +576,7 @@ describe('red afectada de una incidencia', () => {
         expect(screen.getByRole('textbox', { name: /IDs externos de líneas/ })).toHaveValue(lines)
     })
 
-    it('usa campos a mano cuando no hay mapas, y cuando el catálogo no carga', () => {
+    it('uses fields typed by hand when there are no maps, and when the catalogue does not load', () => {
         provide({ 'map-summaries': [] })
 
         const { unmount } = render(<NetworkFields />)
@@ -591,7 +591,7 @@ describe('red afectada de una incidencia', () => {
         expect(screen.getByRole('textbox', { name: /IDs externos de líneas/ })).toHaveValue('101, 102')
     })
 
-    it('cuando el catálogo no carga y no hay incidencia inicial deja los campos vacíos', () => {
+    it('when the catalogue does not load and there is no initial incidence it leaves the fields empty', () => {
         provide({}, { 'map-summaries': 'Sin conexión' })
 
         render(<NetworkFields />)

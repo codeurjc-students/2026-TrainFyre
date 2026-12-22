@@ -52,8 +52,8 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('mapas completos en caché', () => {
-    it('pide un mapa una sola vez y lo sirve de memoria las siguientes', async () => {
+describe('complete maps in the cache', () => {
+    it('requests a map only once and serves it from memory the next times', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
 
         const first = await getMap('a')
@@ -64,7 +64,7 @@ describe('mapas completos en caché', () => {
         expect(cachedMap('a')).toBe(first)
     })
 
-    it('comparte una sola petición entre quienes lo piden a la vez', async () => {
+    it('shares a single request among whoever asks for it at once', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', []))
 
         const [one, two] = await Promise.all([getMap('a'), getMap('a')])
@@ -73,7 +73,7 @@ describe('mapas completos en caché', () => {
         expect(loadMap).toHaveBeenCalledOnce()
     })
 
-    it('no recuerda los errores: el siguiente intento vuelve a pedirlo', async () => {
+    it('does not remember errors: the next attempt requests it again', async () => {
         vi.mocked(loadMap).mockRejectedValueOnce(new Error('sin conexión')).mockResolvedValueOnce(full('a', []))
 
         await expect(getMap('a')).rejects.toThrow('sin conexión')
@@ -82,7 +82,7 @@ describe('mapas completos en caché', () => {
         expect(loadMap).toHaveBeenCalledTimes(2)
     })
 
-    it('caduca a los diez minutos', async () => {
+    it('expires after ten minutes', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
 
         await getMap('a')
@@ -101,7 +101,7 @@ describe('mapas completos en caché', () => {
         expect(loadMap).toHaveBeenCalledTimes(2)
     })
 
-    it('se vacía entera y avisa a quien escucha', async () => {
+    it('is emptied whole and notifies whoever listens', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
         const listener = vi.fn()
         const stop = subscribeMapCache(listener)
@@ -124,7 +124,7 @@ describe('mapas completos en caché', () => {
         expect(listener).not.toHaveBeenCalled()
     })
 
-    it('no guarda lo que llega de una petición iniciada antes de vaciar la caché', async () => {
+    it('does not store what arrives from a request started before the cache was emptied', async () => {
         let finish: (map: TransportMap) => void = () => undefined
 
         vi.mocked(loadMap).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
@@ -139,8 +139,8 @@ describe('mapas completos en caché', () => {
     })
 })
 
-describe('mapas por su origen', () => {
-    it('los pide por proveedor e identificador externo y los deja disponibles por id', async () => {
+describe('maps by their source', () => {
+    it('requests them by provider and external identifier and leaves them available by id', async () => {
         vi.mocked(loadMapBySource).mockResolvedValue(full('a', [line(1, '101')], 'ext-a'))
 
         const map = await getMapBySource('seed', 'ext-a')
@@ -152,7 +152,7 @@ describe('mapas por su origen', () => {
         expect(loadMap).not.toHaveBeenCalled()
     })
 
-    it('reutiliza un mapa que ya llegó por id', async () => {
+    it('reuses a map that already arrived by id', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [], 'ext-a'))
 
         await getMap('a')
@@ -161,7 +161,7 @@ describe('mapas por su origen', () => {
         expect(loadMapBySource).not.toHaveBeenCalled()
     })
 
-    it('pide otra vez si el mapa de ese origen caducó', async () => {
+    it('requests again if the map of that source expired', async () => {
         vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
 
         await getMapBySource('seed', 'ext-a')
@@ -172,8 +172,8 @@ describe('mapas por su origen', () => {
     })
 })
 
-describe('índice de líneas', () => {
-    it('se rellena con cada mapa guardado, por id numérico y por origen', async () => {
+describe('line index', () => {
+    it('is filled with each stored map, by numeric id and by source', async () => {
         const l1 = line(1, '101')
 
         vi.mocked(loadMap).mockResolvedValue(full('a', [l1], 'ext-a'))
@@ -187,8 +187,8 @@ describe('índice de líneas', () => {
     })
 })
 
-describe('listado de metadatos por páginas', () => {
-    it('devuelve la primera página sin esperar a las demás, que siguen en segundo plano', async () => {
+describe('paged list of metadata', () => {
+    it('returns the first page without waiting for the others, which go on in the background', async () => {
         let second: (value: ReturnType<typeof slice>) => void = () => undefined
 
         vi.mocked(loadMapSummaryPage)
@@ -214,7 +214,7 @@ describe('listado de metadatos por páginas', () => {
         expect(loadMapSummaryPage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal))
     })
 
-    it('no vuelve a pedir lo que ya tiene y da el mismo resultado hasta que llegue otra página', async () => {
+    it('does not request again what it already has and gives the same result until another page arrives', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
 
         await loadFirstSummaries()
@@ -225,7 +225,7 @@ describe('listado de metadatos por páginas', () => {
         expect(catalogSnapshot()).toBe(snapshot)
     })
 
-    it('se detiene si una página llega vacía aunque diga que hay más', async () => {
+    it('stops if a page arrives empty even if it says that there are more', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([], true))
 
         await expect(loadFirstSummaries()).resolves.toEqual([])
@@ -234,7 +234,7 @@ describe('listado de metadatos por páginas', () => {
         expect(loadMapSummaryPage).toHaveBeenCalledOnce()
     })
 
-    it('si falla la primera página, falla; si falla una posterior, conserva lo descargado y reanuda', async () => {
+    it('if the first page fails, it fails; if a later one fails, it keeps what was downloaded and resumes', async () => {
         vi.mocked(loadMapSummaryPage).mockRejectedValueOnce(new Error('sin conexión'))
 
         await expect(loadFirstSummaries()).rejects.toThrow('sin conexión')
@@ -258,7 +258,7 @@ describe('listado de metadatos por páginas', () => {
         expect(catalogSnapshot().map(map => map.id)).toEqual(['a', 'b'])
     })
 
-    it('caduca a los diez minutos y se vuelve a pedir desde el principio', async () => {
+    it('expires after ten minutes and is requested again from the start', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
 
         await loadFirstSummaries()
@@ -272,7 +272,7 @@ describe('listado de metadatos por páginas', () => {
         expect(loadMapSummaryPage).toHaveBeenCalledTimes(2)
     })
 
-    it('un listado a medias que aún se descarga no caduca, y uno parado sí', async () => {
+    it('a half-finished list that is still downloading does not expire, and a stopped one does', async () => {
         let second: (value: ReturnType<typeof slice>) => void = () => undefined
 
         vi.mocked(loadMapSummaryPage)
@@ -288,7 +288,7 @@ describe('listado de metadatos por páginas', () => {
         await vi.waitFor(() => expect(catalogComplete()).toBe(false))
     })
 
-    it('quien espera la primera página sigue esperando si la caché cambia sin que haya llegado', async () => {
+    it('whoever waits for the first page keeps waiting if the cache changes without it having arrived', async () => {
         let first: (value: ReturnType<typeof slice>) => void = () => undefined
 
         vi.mocked(loadMap).mockResolvedValue(full('x', []))
@@ -310,7 +310,7 @@ describe('listado de metadatos por páginas', () => {
         await expect(pending).resolves.toHaveLength(1)
     })
 
-    it('los fallos de páginas posteriores no rompen lo ya descargado, aunque se vuelva a intentar', async () => {
+    it('the failures of later pages do not break what was already downloaded, even if tried again', async () => {
         vi.mocked(loadMapSummaryPage)
             .mockResolvedValueOnce(slice([summary('a')], true))
             .mockRejectedValue(new Error('se cortó'))
@@ -324,13 +324,13 @@ describe('listado de metadatos por páginas', () => {
         expect(catalogSnapshot().map(map => map.id)).toEqual(['a'])
     })
 
-    it('propaga como error lo que no sea un Error si falla la primera página', async () => {
+    it('propagates as an error what is not an Error if the first page fails', async () => {
         vi.mocked(loadMapSummaryPage).mockRejectedValue('raro')
 
         await expect(loadFirstSummaries()).rejects.toThrow('raro')
     })
 
-    it('un vaciado a mitad de la descarga la descarta', async () => {
+    it('emptying the cache halfway through the download discards it', async () => {
         let first: (value: ReturnType<typeof slice>) => void = () => undefined
 
         vi.mocked(loadMapSummaryPage).mockReturnValueOnce(new Promise(resolve => { first = resolve }))
@@ -345,8 +345,8 @@ describe('listado de metadatos por páginas', () => {
     })
 })
 
-describe('búsqueda de líneas por su identificador', () => {
-    it('no pide nada si todas están ya en la caché', async () => {
+describe('search of lines by their identifier', () => {
+    it('requests nothing if all of them are already in the cache', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
         await getMap('a')
 
@@ -356,7 +356,7 @@ describe('búsqueda de líneas por su identificador', () => {
         expect(loadMap).toHaveBeenCalledOnce()
     })
 
-    it('recorre los mapas de 3 en 3, sin repetir, hasta encontrar todas las pendientes', async () => {
+    it('scans the maps 3 at a time, without repeating, until it finds all the pending ones', async () => {
         const maps = ['a', 'b', 'c', 'd', 'e'].map(id => full(id, [line(id.charCodeAt(0), id)]))
 
         vi.mocked(loadMapSummaryPage)
@@ -374,7 +374,7 @@ describe('búsqueda de líneas por su identificador', () => {
         expect(loadMapSummaryPage).toHaveBeenCalledTimes(2)
     })
 
-    it('para en cuanto encuentra todas las pendientes', async () => {
+    it('stops as soon as it finds all the pending ones', async () => {
         const maps = ['a', 'b', 'c', 'd'].map(id => full(id, [line(id.charCodeAt(0), id)]))
 
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice(maps, false))
@@ -385,7 +385,7 @@ describe('búsqueda de líneas por su identificador', () => {
         expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c'])
     })
 
-    it('agota el catálogo sin fallar si alguna línea no existe y tolera mapas que no cargan', async () => {
+    it('runs out of the catalogue without failing if some line does not exist and tolerates maps that do not load', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a'), summary('b')], false))
         vi.mocked(loadMap)
             .mockRejectedValueOnce(new Error('no disponible'))
@@ -398,7 +398,7 @@ describe('búsqueda de líneas por su identificador', () => {
         expect(loadMap).toHaveBeenCalledTimes(2)
     })
 
-    it('no repite los mapas que ya estaban en la caché', async () => {
+    it('does not repeat the maps that were already in the cache', async () => {
         vi.mocked(loadMap).mockImplementation(async id => full(id, [line(id === 'a' ? 1 : 2, id)]))
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a'), summary('b')], false))
         await getMap('a')

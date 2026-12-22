@@ -150,7 +150,7 @@ The published Compose file is sized for a small server: together, its containers
 
 ### Deployment on a server
 
-The instructions are in [Execution](EXECUTION.md#deployment-on-a-server). The deployment is started by hand on the server; there is no continuous deployment. How the images are published is explained in [CI/CD and releases](CI_CD.md).
+The instructions are in [Execution](EXECUTION.md#deployment-on-a-server). It is a machine reached by SSH, with the database in Docker Compose and its data in a volume of the server. `scripts/deploy.sh` installs and updates it with one command, and the certificate is the one of Let's Encrypt, which the [AutoHttps](https://github.com/cruizba/AutoHttps) container requests and renews. How the images are published is explained in [CI/CD and releases](CI_CD.md).
 
 ## Development process
 
@@ -169,6 +169,10 @@ Metrics of the repository measured on 2026-12-22: more than 1,250 commits and 24
 ### Continuous integration and delivery
 
 The workflows of GitHub Actions are described in [CI/CD and releases](CI_CD.md): a basic control on every push to a feature branch, a complete control with static analysis on pull requests to `main`, and the publication of the Docker artifacts on every merge to `main`, release and manual build.
+
+### Continuous deployment
+
+It is not implemented: it is an optional part that was not chosen. A release publishes the image and the Compose file, and whoever manages the server updates it by running `scripts/deploy.sh` there. The complete quality workflow installs every pull request with that same script, so what is run on the server has been tested before.
 
 ### Versioning
 

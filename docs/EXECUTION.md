@@ -44,7 +44,17 @@ docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
 
 Open <https://localhost>. The certificate is signed by the local proxy, so the browser shows a warning that has to be accepted once.
 
-There are no accounts at the beginning. To create an administrator, set these two variables when starting it:
+There are no accounts at the beginning. There are two ways to sign in.
+
+**With the sample accounts**, to try the application on a computer. They are described in [Sample data](#sample-data):
+
+```bash
+TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+```
+
+They are created in the first start and kept afterwards. Their passwords are public, so never do this on a server.
+
+**With an own administrator**, without adding any sample data to the database:
 
 ```bash
 TRAINFYRE_ADMIN_EMAIL=me@example.com TRAINFYRE_ADMIN_PASSWORD=a-long-password \
@@ -130,7 +140,7 @@ The development version does not download the base map by itself. `scripts/basem
 
 ### Sample data
 
-The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. Their credentials are public, they exist only in the `dev` profile and their email is already confirmed:
+The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. Their credentials are public and their email is already confirmed. The development version always has them; the published one only with `TRAINFYRE_DATA=dev`:
 
 | Email | Password | Role |
 | --- | --- | --- |
@@ -138,7 +148,7 @@ The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgres
 | `alice@trainfyre.test` | `TrainFyre-dev-Alice-2026!` | `USER` |
 | `bob@trainfyre.test` | `TrainFyre-dev-Bob-2026!` | `USER` |
 
-The first time each map is imported, made-up statistics of the previous 12 months, 8 weeks and last year are created so the statistics page has something to show. The repository also has 300 fictitious incidences and 3 fictitious maps, which are not loaded: `db/changelog/db.changelog-dev.yaml` explains how to turn them on.
+In the development version, the first time each map is imported, made-up statistics of the previous 12 months, 8 weeks and last year are created so the statistics page has something to show. The repository also has 300 fictitious incidences and 3 fictitious maps, which are not loaded: `db/changelog/db.changelog-dev.yaml` explains how to turn them on.
 
 ### Stop it
 
@@ -148,69 +158,72 @@ docker compose --env-file docker/.env -f docker/docker-compose-dev.yml down
 
 ## Deployment on a server
 
-The published Compose file is prepared for a Linux machine reached by SSH. The database is kept in a Docker volume, so updating the application does not delete the data.
+The published version is installed on a Linux machine reached by SSH with one command. The database runs in Docker Compose and its data is in a volume of the server, so updating the application does not delete it.
 
-### 1. Prepare the server
+### 1. What is needed
 
-1. Install Docker Engine and the Compose plugin.
-2. Open TCP ports 80 and 443 (and UDP 443 for HTTP/3) to the Internet. Let's Encrypt connects to them to check that the server owns the domain, so a certificate cannot be issued if the machine is only reachable inside a private network.
-3. Create a DNS record of type `A` for the domain with the public IP of the server. Without a domain, leave `DOMAIN` empty: a free name made from the IP is used (`app-1-2-3-4.sslip.io`).
+| Requirement | Detail |
+| --- | --- |
+| Machine | Linux with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
+| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/), and Git. The user has to be able to run `docker` (or use `sudo`) |
+| Network | TCP ports 80 and 443 open **from the Internet**, and free on the machine. Let's Encrypt connects to them to give the certificate, so it is not possible if the server is only reachable from the network of the university. Outgoing connections are also needed, to download the images, the maps and the incidences |
+| Domain | A DNS record of type `A` with the public IP of the server. Without a domain, a free name made from the IP can be used |
+| Email | An SMTP login and key, to send the confirmations and alerts. The author provides them apart: they are not in the repository |
 
-### 2. Copy the files
+### 2. Install it
 
 ```bash
 git clone --depth 1 --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
-cp docker/.env.example docker/.env
-chmod 600 docker/.env
+scripts/deploy.sh trainfyre.example administrator@example.com
 ```
 
-Nothing else has to be copied. The first time, the container `basemap` downloads the streets of the map (about 130 MB, from the public builds of [Protomaps](https://protomaps.com/)) and keeps them in a volume; it took half a minute in the tests. The application does not wait for it. If the download fails, it is tried again up to five times, and meanwhile the map shows the lines without streets. The result is in `docker compose -p trainfyre logs basemap`, and this command tries again later:
+The two values are the domain and the email of the administrator. Write `""` as the domain to use a free name made from the IP. The script:
+
+1. checks that Docker works;
+2. creates `docker/.env` with random passwords, readable only by its owner;
+3. downloads the images and starts everything: the proxy that gets the certificate, the application, the database and the storage of the avatars;
+4. checks that the page has a valid certificate and, if not, says what to look at.
+
+The rest happens by itself: the administrator and the keys of the sessions are created, the maps and incidences are imported in the first minute, and the streets of the map are downloaded in the background. If that download fails, the application works without streets and it is tried again up to five times.
+
+The password of the administrator is in the file:
 
 ```bash
-docker compose --env-file docker/.env -f docker/docker-compose.yml up -d basemap
+grep TRAINFYRE_ADMIN_PASSWORD docker/.env
 ```
 
-### 3. Configure `docker/.env`
+### 3. Configure the email
 
-These are the values a server needs; the [table below](#configuration) has the rest:
+Write `MAIL_USERNAME` and `MAIL_PASSWORD` in `docker/.env` and run `scripts/deploy.sh` again, without arguments. Until then the application works, but nobody can confirm an account or receive alerts, and the accounts that are not confirmed are deleted after 24 hours.
 
-```bash
-DOMAIN=trainfyre.example
-DB_PASSWORD=<openssl rand -hex 24>
-GARAGE_DEFAULT_ACCESS_KEY=GK<openssl rand -hex 12>
-GARAGE_DEFAULT_SECRET_KEY=<openssl rand -hex 32>
-GARAGE_RPC_SECRET=<openssl rand -hex 32>
-TRAINFYRE_ADMIN_EMAIL=<your address>
-TRAINFYRE_ADMIN_PASSWORD=<12 characters or more>
-MAIL_USERNAME=<SMTP login>
-MAIL_PASSWORD=<SMTP key>
-```
+### 4. Check it
 
-Write the results of the commands, not the commands. The passwords of the database and of Garage are fixed when their volumes are created, so choose them before the first start.
-
-### 4. Start it and check it
-
-```bash
-docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
-docker compose -p trainfyre ps        # app and db must be healthy
-curl -I https://trainfyre.example
-```
-
-The command returns when the application is healthy and the proxy has started. The proxy requests the certificate in the first start and renews it before it expires. If the browser does not trust the page, the reason is in `docker compose -p trainfyre logs proxy`.
-
-Once the administrator exists, `TRAINFYRE_ADMIN_PASSWORD` can be removed from the file together with `TRAINFYRE_ADMIN_EMAIL`: an account that already exists is never changed.
+1. Open the domain: the browser must show the page without warnings, with the lines of EMT Madrid and their incidences.
+2. Sign in at `/acceso` with the administrator.
+3. Create an account at `/registro` and confirm it with the link of the email.
 
 ### 5. Update to another version
 
 ```bash
-docker exec trainfyre-db-1 pg_dump -U trainfyre trainfyre > backup.sql    # backup, just in case
-# set IMAGE_TAG in docker/.env
-docker compose --env-file docker/.env -f docker/docker-compose.yml pull
-docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
+git fetch --depth 1 origin tag <version> && git checkout <version>
+# write the same version in IMAGE_TAG, in docker/.env
+scripts/deploy.sh
 ```
 
-Liquibase updates the database schema when the new version starts. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0: start with an empty one.
+The script saves a copy of the database in `backups/` before changing anything, and Liquibase updates the schema when the new version starts. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0.
+
+### 6. If something fails
+
+| Problem | What to do |
+| --- | --- |
+| The browser does not trust the certificate | `docker compose -p trainfyre logs proxy`. Usually the domain does not point to the server yet or port 80 is closed |
+| `port is already allocated` | Another program, such as Apache or Nginx, uses port 80 or 443: stop it |
+| The application does not start | `docker compose -p trainfyre logs app` |
+| The map has no streets | `docker compose -p trainfyre logs basemap`, and run `scripts/deploy.sh` to try again |
+| No emails arrive | `docker compose -p trainfyre logs app`, looking for *could not be delivered*. The network may block port 587 |
+
+The application starts again by itself after a failure or a restart of the machine. To stop it, `docker compose -p trainfyre down`; with `-v` it also deletes the data.
 
 ### Store the incidences in ScyllaDB (optional)
 
@@ -228,6 +241,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `DOCKERHUB_USERNAME` | both | DockerHub account that owns the image (`escipion48`) |
 | `TRAINFYRE_TLS_PASSWORD` | development | Required. Password of the keystore |
 | `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
+| `TRAINFYRE_DATA` | published | `dev` to create the sample accounts in the first start (`master`, without them). Never on a server |
 | `IMAGE_TAG` | published | Version of the image (`0.2.0`), or `latest` |
 | `DOMAIN` | published | Domain of the certificate (`localhost`) |
 | `HTTP_PORT`, `HTTPS_PORT` | published | Ports of the host (`80` and `443`). Let's Encrypt needs those two |

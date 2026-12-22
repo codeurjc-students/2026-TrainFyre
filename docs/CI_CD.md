@@ -23,7 +23,7 @@ Runs when a pull request to `main` is opened or updated (draft pull requests are
 
 1. **Backend**: `mvn verify`, which runs every server test (unit, controller, integration with Testcontainers and system tests with Rest Assured) and generates the JaCoCo report. It also renders the architecture documentation that the tests generate.
 2. **Frontend**: builds the client, runs the unit, component and integration tests with coverage, generates ephemeral TLS and JWT credentials, starts the backend, the database and Garage with `docker/docker-compose-dev.yml` (with fixed throwaway values for the `DB_PASSWORD`, `TRAINFYRE_TLS_PASSWORD` and `GARAGE_*` variables), waits until the REST API answers (up to 60 attempts), runs the client - API integration tests and the Playwright tests, and stops the containers.
-3. **Production Compose smoke test**: builds the image with the `prod` profile, starts `docker/docker-compose.yml` as a server does and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, and that the data and the sessions survive a restart. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
+3. **Production Compose smoke test**: builds the image with the `prod` profile, installs it with `scripts/deploy.sh`, as on a server, and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, and that the data and the sessions survive a restart. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
 4. **SonarQube Cloud analysis**: runs after the backend and frontend jobs and sends a single analysis with the server and client coverage.
 5. **Architecture documentation**: only on a push to `main`, publishes the documentation of the first job in GitHub Pages.
 
@@ -56,7 +56,7 @@ On a release, the workflow verifies before publishing that the version of the ta
 
 ## Continuous deployment
 
-There is no continuous deployment: a release publishes the image and the Compose file, and the server is updated by hand with the steps of [Execution](EXECUTION.md#5-update-to-another-version).
+There is no continuous deployment: a release publishes the image and the Compose file, and the server is updated by running `scripts/deploy.sh` on it, as explained in [Execution](EXECUTION.md#5-update-to-another-version).
 
 ## Versioning and releases
 

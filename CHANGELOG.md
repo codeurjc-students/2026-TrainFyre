@@ -18,6 +18,8 @@ Changes included in version 0.2.0 (Phase 4: intermediate functionality and deplo
 - Confirmation of the email address of an account, valid for 24 hours, and deletion of the accounts that are not confirmed.
 - Deployment on a server: the published Compose file has an HTTPS proxy with automatic Let's Encrypt certificates, the avatar storage, health checks, memory limits and log rotation, and works without any previous configuration.
 - Streets of the map downloaded automatically the first time the published version starts.
+- `scripts/deploy.sh`, which installs and updates the application on a server with one command and saves a copy of the database before each update.
+- `TRAINFYRE_DATA=dev`, to try the published version with the sample accounts.
 - First administrator created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
 - Liquibase to create the database schema and update it in later versions without losing data.
 - Optional storage of the incidences in ScyllaDB (`INCIDENCE_STORE=scylla`).

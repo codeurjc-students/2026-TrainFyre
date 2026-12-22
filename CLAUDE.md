@@ -18,7 +18,7 @@ Frontend (`cd frontend`, Node 24): `npm ci`, `npm run dev` (Vite on :5173), `npm
 
 Full stack with sample data: `docker compose --env-file docker/.env -f docker/docker-compose-dev.yml up -d --build` (needs `docker/.env` from `.env.example`, certificate and JWT keys; see `docs/EXECUTION.md`). Serves https://localhost; rebuild the image after backend changes. Open it once in the browser to accept the self-signed certificate before using the Vite client.
 
-Published version (`docker/docker-compose.yml`, profile `prod`, HTTPS in the AutoHttps proxy): build it with `docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .`, start it with `IMAGE_TAG=ci` and check it with `.github/scripts/smoke-test.sh`. Spring AOT fixes profiles and `@Conditional` beans when the image is built, so whatever must be chosen at run time needs a plain bean that reads a property (see `IncidenceStoreConfiguration`).
+Published version (`docker/docker-compose.yml`, profile `prod`, HTTPS in the AutoHttps proxy): build it with `docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .`, start it with `IMAGE_TAG=ci` and check it with `.github/scripts/smoke-test.sh`. `scripts/deploy.sh` is what installs it on a server (docs/EXECUTION.md). Spring AOT fixes profiles and `@Conditional` beans when the image is built, so whatever must be chosen at run time needs a plain bean that reads a property (see `IncidenceStoreConfiguration`).
 
 ## Backend architecture
 

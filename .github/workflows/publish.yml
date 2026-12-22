@@ -124,7 +124,7 @@ jobs:
             ${{ env.IMAGE_REPOSITORY }}:${{ steps.metadata.outputs.image_tag }}
             ${{ github.event_name == 'release' && format('{0}:latest', env.IMAGE_REPOSITORY) || '' }}
           build-args: |
-            AOT_PROFILES=${{ steps.metadata.outputs.image_tag == 'dev' && 'dev' || 'prod' }}
+            AOT_PROFILES=${{ github.event_name == 'release' && 'prod' || 'dev' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -154,8 +154,17 @@ jobs:
       - name: Publish development Compose OCI artifact
         if: github.event_name != 'release'
         shell: bash
+        env:
+          BUILD_IMAGE_TAG: ${{ steps.metadata.outputs.image_tag }}
         run: |
           set -euo pipefail
 
+          # A manual build has its own image tag, and its Compose file must run that image and not "dev".
+          compose_file="docker-compose-build.yml"
+          trap 'rm -f "$compose_file"' EXIT
+
+          sed "s|/trainfyre:dev|/trainfyre:${BUILD_IMAGE_TAG}|" \
+            docker/docker-compose-dev.yml > "$compose_file"
+
           oras push "docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" \
-            docker/docker-compose-dev.yml:application/vnd.docker.compose.v1+yaml
+            "$compose_file:application/vnd.docker.compose.v1+yaml"

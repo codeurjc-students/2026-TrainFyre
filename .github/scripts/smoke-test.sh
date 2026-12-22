@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Checks a running published version (docker/docker-compose.yml on localhost): HTTPS, the client, the public API, the
+# session of the administrator, and that the data and the sessions survive a restart of the application.
+#   TRAINFYRE_ADMIN_EMAIL=... TRAINFYRE_ADMIN_PASSWORD=... COMPOSE_FILE=docker/docker-compose.yml .github/scripts/smoke-test.sh
+set -euo pipefail
+
+BASE_URL="${BASE_URL:-https://localhost}"
+
+request() {
+  # The certificate of localhost is signed by the proxy itself, so it is not verified.
+  curl -ksS --max-time 20 "$@"
+}
+
+expect() {
+  local expected="$1" name="$2" actual
+  shift 2
+  actual="$(request -o /dev/null -w '%{http_code}' "$@")"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL $name: expected $expected, got $actual"
+    exit 1
+  fi
+  echo "ok   $name ($actual)"
+}
+
+login() {
+  request -X POST "$BASE_URL/api/v2/auth/login" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$TRAINFYRE_ADMIN_EMAIL\",\"password\":\"$TRAINFYRE_ADMIN_PASSWORD\"}" \
+    | sed -n 's/.*"accessToken" *: *"\([^"]*\)".*/\1/p'
+}
+
+expect 308 "HTTP redirects to HTTPS" "${BASE_URL/https:/http:}/"
+expect 200 "health" "$BASE_URL/actuator/health"
+expect 200 "client" "$BASE_URL/"
+expect 200 "client route" "$BASE_URL/incidencias"
+expect 200 "maps" "$BASE_URL/api/v2/maps?page=0&size=10"
+expect 200 "incidences" "$BASE_URL/api/v2/incidences?page=0&size=10"
+expect 401 "accounts need a session" "$BASE_URL/api/v2/users/me"
+
+token="$(login)"
+[[ -n "$token" ]] || { echo "FAIL the administrator cannot sign in"; exit 1; }
+expect 200 "administrator session" "$BASE_URL/api/v2/users/me" -H "Authorization: Bearer $token"
+
+external_id="smoke-$RANDOM"
+location="$(request -D - -o /dev/null -X POST "$BASE_URL/api/v2/maps" -H "Authorization: Bearer $token" \
+  -H 'Content-Type: application/json' \
+  -d "{\"metadata\":{\"provider\":\"smoke\",\"externalId\":\"$external_id\",\"name\":\"Smoke\",\"timezone\":\"Europe/Madrid\"},\"lines\":[]}" \
+  | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')"
+[[ "$location" == "$BASE_URL/api/v2/maps/"* ]] || { echo "FAIL wrong Location of a new map: '$location'"; exit 1; }
+echo "ok   Location keeps the public address"
+
+docker compose restart app > /dev/null
+docker compose up -d --wait --wait-timeout 180 > /dev/null 2>&1
+
+expect 200 "the data survives a restart" "$location"
+expect 200 "the session survives a restart" "$BASE_URL/api/v2/users/me" -H "Authorization: Bearer $token"
+expect 204 "cleanup" -X DELETE "$location" -H "Authorization: Bearer $token"
+echo "Smoke test passed"

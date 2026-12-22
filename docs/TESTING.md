@@ -19,7 +19,7 @@ This document describes the automated tests and the static analysis applied to T
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |
 
-`./mvnw verify` ran 3,050 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
+`./mvnw verify` ran 3,054 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
 
 ### Client (`frontend/tests`, `frontend/e2e`)
 
@@ -30,7 +30,7 @@ This document describes the automated tests and the static analysis applied to T
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
-The client has 1,209 unit, component and integration tests (62 files) and 31 end-to-end scenarios.
+The client has 1,212 unit, component and integration tests (62 files) and 31 end-to-end scenarios.
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
@@ -152,16 +152,40 @@ What changed between the two runs:
 
 ### PostgreSQL or ScyllaDB for the incidences
 
-The same `realistic` load (2 minutes at full rate) with each storage, on two cores shared by all the containers. Response times of the incidence operations, 50th and 95th percentile:
+`scripts/compare-incidence-stores.sh` starts the published Compose file on simulated machines of three sizes, whose cores are shared by all the containers, and runs `IncidenceStoreSimulation` with each storage. 32 users repeat one operation without pauses, so the figures are the most each machine can do. Before measuring there is a run that is discarded, and each case is measured three times: 36 measurements, without any failed request.
 
-| Operation | PostgreSQL | ScyllaDB |
-| --- | --- | --- |
-| List (`GET /incidences`, pages of 10 to 300) | 14 ms, 65 ms | 26 ms, 437 ms |
-| Get one | 7 ms, 37 ms | 11 ms, 140 ms |
-| Create | 25 ms, 60 ms | 49 ms, 177 ms |
-| Every request of the test | 12 ms, 147 ms | 15 ms, 303 ms |
+| Machine | Application | PostgreSQL | ScyllaDB (when used) |
+| --- | --- | --- | --- |
+| 2 cores | 768 MB | 384 MB, 10 connections | 1 shard, 512 MB |
+| 4 cores | 1.5 GB | 1 GB, 15 connections | 2 shards, 2 GB |
+| 8 cores | 3 GB | 2 GB, 25 connections | 4 shards, 4 GB |
 
-PostgreSQL is the default for this reason. ScyllaDB is designed to spread large amounts of data over several servers, and here there are a few hundred incidences on one. Its adapter also reads the whole table to count the incidences of the list, and checks each write with a conditional update. These figures are from a single node in developer mode, so they do not describe ScyllaDB in general.
+Operations per second and, in brackets, 95th percentile of the response time. Medians of the three runs:
+
+| Cores | Stored | List, PostgreSQL | List, ScyllaDB | Read by id, PostgreSQL | Read by id, ScyllaDB | Create, PostgreSQL | Create, ScyllaDB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 300 | 291 (206 ms) | 113 (454 ms) | 647 (98 ms) | 1,062 (55 ms) | 103 (205 ms) | 130 (156 ms) |
+| 2 | 20,000 | 418 (143 ms) | 304 (156 ms) | 857 (77 ms) | 1,126 (51 ms) | 133 (166 ms) | 129 (157 ms) |
+| 4 | 300 | 579 (102 ms) | 143 (360 ms) | 1,470 (43 ms) | 1,703 (34 ms) | 219 (93 ms) | 189 (97 ms) |
+| 4 | 20,000 | 755 (78 ms) | 507 (93 ms) | 1,480 (42 ms) | 1,834 (31 ms) | 224 (90 ms) | 196 (89 ms) |
+| 8 | 300 | 914 (65 ms) | 161 (306 ms) | 2,321 (24 ms) | 2,310 (24 ms) | 409 (44 ms) | 245 (73 ms) |
+| 8 | 20,000 | 1,025 (57 ms) | 486 (91 ms) | 2,082 (28 ms) | 2,248 (25 ms) | 385 (49 ms) | 237 (67 ms) |
+
+What the figures say:
+
+- **Listing**, which is what every visitor does, is faster in PostgreSQL in every case, and the distance grows with the cores: with 20,000 incidences it goes from 1.4 times faster on 2 cores to 2.1 on 8.
+- **Reading by id** is faster in ScyllaDB on 2 cores (between 1.3 and 1.6 times) and on 4 (1.2 times). On 8 cores they are equal, which suggests that the limit is no longer the storage.
+- **Writing** is similar on 2 cores, or somewhat faster in ScyllaDB with 300 incidences, and faster in PostgreSQL from 4 on (1.6 times on 8). Every write of the ScyllaDB adapter is conditional, to keep versions and external identifiers unique, and in both cases PostgreSQL also stores the event of the change.
+- With 300 incidences, the list of ScyllaDB got slower in each run (on 8 cores 303, 161 and 99 per second). The probable cause is that deleted rows leave marks that a full read of the table has to skip. TrainFyre deletes incidences continuously and lists them all, so it would be affected.
+- With 20,000 incidences PostgreSQL used between 101 and 189 MB of memory. ScyllaDB added between 447 MB and 1.8 GB, and PostgreSQL is still needed for the rest of the data.
+
+| Machine | Decision |
+| --- | --- |
+| 2 cores | PostgreSQL. ScyllaDB would only win if reading by id were the main operation, and the public client reads the list |
+| 4 cores | PostgreSQL |
+| 8 cores | PostgreSQL |
+
+Limits of the test: ScyllaDB is a single node in developer mode, so it does not measure what it is designed for, which is spreading the data and tolerating the loss of servers. Gatling ran on the same computer (12 threads), so it may have limited the case of 8 cores. The test measures the adapter of TrainFyre and not only the database.
 
 ## Static analysis
 

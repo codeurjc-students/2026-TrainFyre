@@ -30,6 +30,7 @@ flowchart LR
 | `app` | Runs the TrainFyre 0.2.0 image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
 | `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
 | `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
+| `basemap` | Downloads the streets of the map into a volume the first time, with the image of the application, then exits. `app` does not wait for it. |
 | `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
 | `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 
@@ -226,7 +227,9 @@ The statistics are always in PostgreSQL. The incidences are reached through `Inc
 | `IncidenceJPARepository` (PostgreSQL, default) | Unique constraint and JPA `@Version` | The deletion of the cycle |
 | `ScyllaIncidenceAdapter` (ScyllaDB) | Conditional writes (`IF version = ?`) and a table that reserves the external ids | The deletion of the cycle and, as a safeguard, a TTL of 31 days after the end, the same time the cycle can go back |
 
-PostgreSQL is the default because it was faster with the real workload of the application: see the [load tests](TESTING.md#load-tests).
+Both adapters remember the total of incidences for ten seconds, or until the next write, because counting them reads the whole table.
+
+PostgreSQL is the default because it was faster listing incidences, the operation of every visitor, on machines of 2, 4 and 8 cores: see the [comparison](TESTING.md#postgresql-or-scylladb-for-the-incidences).
 
 ### Cache of the maps
 

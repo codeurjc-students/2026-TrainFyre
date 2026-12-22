@@ -124,6 +124,10 @@ docker compose --env-file docker/.env -f docker/docker-compose-dev.yml up -d --b
 
 The first build can take several minutes. Then open <https://localhost> and accept the certificate.
 
+### 4. Streets of the map (optional)
+
+The development version does not download the base map by itself. `scripts/basemap.sh` generates it in the folder `basemap` of the repository; without it the map shows the lines without streets.
+
 ### Sample data
 
 The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. Their credentials are public, they exist only in the `dev` profile and their email is already confirmed:
@@ -161,13 +165,11 @@ cp docker/.env.example docker/.env
 chmod 600 docker/.env
 ```
 
-The base map (about 130 MB) is not in the repository. Generate it with `scripts/basemap.sh` on any computer and copy the folder:
+Nothing else has to be copied. The first time, the container `basemap` downloads the streets of the map (about 130 MB, from the public builds of [Protomaps](https://protomaps.com/)) and keeps them in a volume; it took half a minute in the tests. The application does not wait for it. If the download fails, it is tried again up to five times, and meanwhile the map shows the lines without streets. The result is in `docker compose -p trainfyre logs basemap`, and this command tries again later:
 
 ```bash
-scp -r basemap user@server:2026-TrainFyre/
+docker compose --env-file docker/.env -f docker/docker-compose.yml up -d basemap
 ```
-
-Without it the application works, but the lines are drawn without streets behind them.
 
 ### 3. Configure `docker/.env`
 
@@ -212,7 +214,7 @@ Liquibase updates the database schema when the new version starts. Version 0.1.0
 
 ### Store the incidences in ScyllaDB (optional)
 
-Set `INCIDENCE_STORE=scylla` and `COMPOSE_PROFILES=scylla` in `docker/.env`. It adds a container limited to 1 GB. The incidences are not copied from one storage to the other, but the current ones are imported again within a minute. PostgreSQL is the default because it was faster in the [load tests](TESTING.md#load-tests).
+Set `INCIDENCE_STORE=scylla` and `COMPOSE_PROFILES=scylla` in `docker/.env`. It adds a container limited to 1 GB. The incidences are not copied from one storage to the other, but the current ones are imported again within a minute. PostgreSQL is the default because it listed incidences faster on machines of 2, 4 and 8 cores: see the [comparison](TESTING.md#postgresql-or-scylladb-for-the-incidences).
 
 ## Configuration
 
@@ -232,6 +234,6 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |
 | `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
-| `TRAINFYRE_BASEMAP_DIR` | published | Folder of the base map (`./basemap`; `../basemap` in the template, which is the root of the repository). Use an absolute path if the Compose file is run from DockerHub |
+| `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. The files that it already has are not downloaded |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars instead of Garage |
 | `INCIDENCE_STORE`, `COMPOSE_PROFILES` | published | `scylla` in both to store the incidences in ScyllaDB (`postgres`) |

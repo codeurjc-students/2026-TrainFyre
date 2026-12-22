@@ -17,6 +17,7 @@ Changes included in version 0.2.0 (Phase 4: intermediate functionality and deplo
 - Email alerts to the users subscribed to the affected lines, once for each version of an incidence.
 - Confirmation of the email address of an account, valid for 24 hours, and deletion of the accounts that are not confirmed.
 - Deployment on a server: the published Compose file has an HTTPS proxy with automatic Let's Encrypt certificates, the avatar storage, health checks, memory limits and log rotation, and works without any previous configuration.
+- Streets of the map downloaded automatically the first time the published version starts.
 - First administrator created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
 - Liquibase to create the database schema and update it in later versions without losing data.
 - Optional storage of the incidences in ScyllaDB (`INCIDENCE_STORE=scylla`).
@@ -35,6 +36,8 @@ Changes included in version 0.2.0 (Phase 4: intermediate functionality and deplo
 
 ### Fixed
 
+- The total of incidences was meant to be cached since version 0.1.0, but it was counted on every page.
+- Rivers were drawn on the map as blue areas.
 - The published Compose file and the development one no longer need a Garage configuration file next to them, so they work when they are run from DockerHub.
 - The Compose artifact of DockerHub has the type that Docker Compose requires; the one of version 0.1.0 is rejected with *is not a compose project OCI artifact*.
 - Manual builds publish an image and a Compose file that match each other.

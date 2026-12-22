@@ -124,7 +124,7 @@ Docker Compose coordinates the containers:
 
 | File | Containers | Use |
 | --- | --- | --- |
-| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, a one-time container that creates the JWT keys and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
+| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, two one-time containers that create the JWT keys and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
 | `docker/docker-compose-dev.yml` | application (built from the sources), PostgreSQL, Garage, Mailpit | Run the development version with sample data |
 
 The configuration is passed with environment variables defined in `docker/.env` (template in `docker/.env.example`). The containers have health checks: the application starts when the database is ready, and the proxy when the application is.
@@ -190,7 +190,7 @@ cd 2026-TrainFyre
 ├── backend/TrainFyre/        Spring Boot project (pom.xml, mvnw, src/main, src/test)
 ├── frontend/                 React project (package.json, src, tests, e2e)
 ├── docker/                   Dockerfile, Compose files, .env.example
-├── scripts/                  Generation of the base map
+├── scripts/                  Generation of the base map and comparison of storages
 ├── docs/                     Documentation and OpenAPI files (docs/api)
 ├── .github/                  GitHub Actions workflows and their scripts
 ├── README.md

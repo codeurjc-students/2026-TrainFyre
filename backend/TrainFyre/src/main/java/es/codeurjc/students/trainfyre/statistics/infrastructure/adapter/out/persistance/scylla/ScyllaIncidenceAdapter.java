@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.CachedCount;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
 import java.time.Clock;
@@ -65,7 +66,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     private final PreparedStatement selectPage;
     private final PreparedStatement selectByMap;
     private final PreparedStatement selectDates;
-    private final PreparedStatement count;
+    private final CachedCount total;
     private final PreparedStatement deleteById;
     private final PreparedStatement selectClaim;
     private final PreparedStatement writeClaim;
@@ -89,7 +90,8 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         selectByMap = session.prepare(
                 "SELECT * FROM trainfyre.incidences WHERE provider = ? AND map_external_id = ? ALLOW FILTERING");
         selectDates = session.prepare("SELECT id, ends_at, last_reported_at FROM trainfyre.incidences");
-        count = session.prepare("SELECT COUNT(*) FROM trainfyre.incidences");
+        PreparedStatement count = session.prepare("SELECT COUNT(*) FROM trainfyre.incidences");
+        total = new CachedCount(() -> Objects.requireNonNull(session.execute(count.bind()).one()).getLong(0));
         deleteById = session.prepare("DELETE FROM trainfyre.incidences WHERE id = ? IF EXISTS");
         selectClaim = session.prepare("SELECT id FROM trainfyre.incidence_ids WHERE provider = ? AND external_id = ?");
         writeClaim = session.prepare(
@@ -110,6 +112,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         if (!write(incidence, incidence.versionOnceSaved(), now)) {
             throw new ConcurrentIncidenceUpdateException("the incidence " + incidence.getId() + " was changed by someone else");
         }
+        total.invalidate();
     }
 
     /**
@@ -158,9 +161,8 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
                 .skip(first)
                 .map(IncidenceRow::toDomain)
                 .toList();
-        long total = Objects.requireNonNull(session.execute(count.bind()).one()).getLong(0);
 
-        return new PagedResponse<>(content, pageable.page(), pageable.size(), total);
+        return new PagedResponse<>(content, pageable.page(), pageable.size(), total.get());
     }
 
     /**
@@ -216,6 +218,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
 
     private void delete(Row row) {
         session.execute(deleteById.bind(row.getUuid("id")));
+        total.invalidate();
         if (row.getString("external_id") != null) {
             session.execute(deleteClaim.bind(row.getString("provider"), row.getString("external_id"), row.getUuid("id")));
         }

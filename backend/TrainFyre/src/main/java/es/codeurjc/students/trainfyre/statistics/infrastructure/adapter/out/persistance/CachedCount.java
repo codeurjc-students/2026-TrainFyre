@@ -11,19 +11,33 @@ public final class CachedCount {
 
     static final Duration MAX_AGE = Duration.ofSeconds(10);
 
+    private final LongSupplier counter;
+    private final LongSupplier nanoTime;
+    private boolean known;
+    private long count;
+    private long countedAt;
+
     public CachedCount(LongSupplier counter) {
         this(counter, System::nanoTime);
     }
 
     CachedCount(LongSupplier counter, LongSupplier nanoTime) {
-        // Red phase: not implemented yet.
+        this.counter = counter;
+        this.nanoTime = nanoTime;
     }
 
     public synchronized long get() {
-        throw new UnsupportedOperationException();
+        long now = nanoTime.getAsLong();
+        if (!known || now - countedAt >= MAX_AGE.toNanos()) {
+            count = counter.getAsLong();
+            countedAt = now;
+            known = true;
+        }
+
+        return count;
     }
 
     public synchronized void invalidate() {
-        throw new UnsupportedOperationException();
+        known = false;
     }
 }

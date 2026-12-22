@@ -234,9 +234,9 @@ jobs:
       - name: Build the image with the prod profile
         run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
 
-      - name: Start the published version
+      - name: Install it with the script that is used on a server
         # Without the streets of the map: they are 130 MB from an external service and the application starts without them
-        run: docker compose up -d --scale basemap=0
+        run: scripts/deploy.sh localhost "$TRAINFYRE_ADMIN_EMAIL" --scale basemap=0
 
       - name: Check HTTPS, the client, the API and the administrator, before and after a restart
         run: bash .github/scripts/smoke-test.sh

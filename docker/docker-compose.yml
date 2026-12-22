@@ -34,6 +34,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
       SPRING_DATASOURCE_USERNAME: trainfyre
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-trainfyre}
+      # "dev" also creates the sample accounts, whose passwords are public: never on a server
+      SPRING_LIQUIBASE_CHANGE_LOG: classpath:/db/changelog/db.changelog-${TRAINFYRE_DATA:-master}.yaml
       TRAINFYRE_JWT_PRIVATE_KEY: file:/run/trainfyre/jwt-private.pem
       TRAINFYRE_JWT_PUBLIC_KEY: file:/run/trainfyre/jwt-public.pem
       TRAINFYRE_PUBLIC_URL: ${TRAINFYRE_PUBLIC_URL:-https://${DOMAIN:-localhost}}

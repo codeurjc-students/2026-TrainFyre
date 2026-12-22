@@ -62,8 +62,8 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 | Functionality | Status | Expected behaviour |
 | --- | --- | --- |
 | Impact of an incidence | Pending | Each incidence has a value calculated from its severity, its duration and the service it affects. The number of passengers is not published, so the service is estimated with the scheduled trips per hour. |
-| Reliability score of a line and of a map | Pending | A score from 0 to 100 for a period, calculated from the impact of its incidences, with the reasons that explain it. |
-| Punctuality of Renfe Cercanías Madrid | Pending | Difference between the timetable and the real position of the trains, which Renfe publishes. It is shown apart from the score, because the other providers are not covered. |
+| Reliability score of a line and of a map | Pending | A score from 0 to 100 for a period, calculated from the impact of its incidences and its punctuality, with the reasons that explain it. It says which data it uses: without punctuality it is calculated only with the incidences and is not compared with the complete ones, and a line without incidence data, such as the ones of Metro de Madrid, has no score. |
+| Punctuality of Renfe Cercanías Madrid | Pending | Difference between the timetable and the real position of the trains, which Renfe publishes. It is part of the score and is also shown on its own. |
 | Probability of an incidence | Pending | Estimation for a line, day of the week and hour, from the stored history. It is only shown if it is more accurate than a simple average on data that was not used to calculate it. |
 
 ### For registered users
@@ -77,7 +77,7 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 
 | Functionality | Status | Expected behaviour |
 | --- | --- | --- |
-| Configuration of the score | Pending | Weights of the severity, the duration and the affected service, with a preview of their effect before applying them. |
+| Configuration of the score | Pending | Weights of the severity, the duration, the affected service and the punctuality, with a preview of their effect before applying them. |
 | State of the data sources | Pending | Last correct reading, errors and stored data of each provider. It also completes the partial system-level statistics of the basic functionality. |
 
 ### Order of work
@@ -85,8 +85,8 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 1. Archive the original incidences and the positions of the Renfe trains, because the history cannot be recovered later. Today the incidences are deleted once their statistics exist.
 2. Check that a credible delay can be obtained from the Renfe data. A first test on 2026-12-22 found every train of Madrid in the timetable, but the differences were not credible, so the punctuality depends on this step.
 3. Import the stops and timetables of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid.
-4. Calculate the impact and, from it, the score, with their screens and the options of each role.
-5. Calculate the punctuality of Renfe Cercanías Madrid.
+4. Calculate the impact and, from it, a first score, with their screens and the options of each role.
+5. Calculate the punctuality of Renfe Cercanías Madrid and add it to the score.
 6. Estimate the probability of an incidence with the data stored until then.
 
 ### Out of scope

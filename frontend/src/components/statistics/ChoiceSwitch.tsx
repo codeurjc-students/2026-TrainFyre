@@ -1,16 +1,16 @@
 import styles from './ChoiceSwitch.module.css'
 
 interface ChoiceSwitchProps<T extends string> {
-    /** Qué se elige; lo anuncian los lectores de pantalla. */
+    /** What is chosen; screen readers announce it. */
     readonly label: string
-    /** Agrupa los botones de radio de este grupo. */
+    /** Groups the radio buttons of this group. */
     readonly name: string
     readonly options: readonly { readonly value: T, readonly label: string }[]
     readonly value: T
     readonly onChange: (value: T) => void
 }
 
-/** Una elección entre pocas opciones: botones de radio con forma de ficha, la elegida marcada con borde y peso. */
+/** A choice among a few options: radio buttons shaped as chips, the chosen one marked with border and weight. */
 export function ChoiceSwitch<T extends string>({ label, name, options, value, onChange }: ChoiceSwitchProps<T>) {
     return (
         <fieldset className={styles.choice}>

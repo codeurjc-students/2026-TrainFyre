@@ -1,4 +1,4 @@
-/** Un identificador de la dirección: los que no lo son llevan a la página que no existe, y su título también. */
+/** An identifier of the address: the ones that are not lead to the page that does not exist, and so does their title. */
 const ID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
 
 const TITLES: readonly (readonly [RegExp, string])[] = [
@@ -19,7 +19,7 @@ const TITLES: readonly (readonly [RegExp, string])[] = [
     [new RegExp(`^/admin/mapas/${ID}$`), 'Mapa'],
 ]
 
-/** El título de la pestaña para una ruta: describe la pantalla, no la dirección (WCAG 2.4.2). Lo desconocido es una página que no existe. */
+/** The title of the tab for a route: it describes the screen, not the address (WCAG 2.4.2). What is unknown is a page that does not exist. */
 export function pageTitle(path: string): string {
     return TITLES.find(([pattern]) => pattern.test(path))?.[1] ?? 'Página no encontrada'
 }

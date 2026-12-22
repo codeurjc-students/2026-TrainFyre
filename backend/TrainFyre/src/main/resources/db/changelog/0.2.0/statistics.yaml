@@ -1,0 +1,76 @@
+# Incidences, statistics and the local copy of the maps (module statistics).
+databaseChangeLog:
+  - changeSet:
+      id: 0.2.0-incidence
+      author: psainz
+      changes:
+        - createTable:
+            tableName: incidence
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: version, type: "bigint", defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: external_id, type: "varchar(255)" }
+              - column: { name: map_provider, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: map_external_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: line_external_ids, type: "text[]", constraints: { nullable: false } }
+              - column: { name: timestamp, type: "timestamp(6) with time zone" }
+              - column: { name: duration, type: "numeric(21, 0)" }
+              - column: { name: name, type: "varchar(255)" }
+              - column: { name: summary, type: "varchar(255)" }
+              - column: { name: severity, type: "varchar(255)" }
+              - column: { name: cause, type: "varchar(255)" }
+              - column: { name: ends_at, type: "timestamp(6) with time zone" }
+              - column: { name: last_reported_at, type: "timestamp(6) with time zone", defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addUniqueConstraint: { constraintName: uk_incidence_external_id, tableName: incidence, columnNames: "map_provider, external_id" }
+        - createIndex:
+            indexName: idx_incidence_map_start
+            tableName: incidence
+            columns:
+              - column: { name: map_provider }
+              - column: { name: map_external_id }
+              - column: { name: timestamp }
+        - createIndex:
+            indexName: idx_incidence_ends_at
+            tableName: incidence
+            columns:
+              - column: { name: ends_at }
+  - changeSet:
+      id: 0.2.0-statistic
+      author: psainz
+      changes:
+        - createTable:
+            tableName: statistic
+            columns:
+              - column: { name: period_start, type: "date", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: line_id, type: "bigint", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: map_id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: granularity, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: target_type, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: incidence_count, type: "integer", constraints: { nullable: false } }
+              - column: { name: lasting_incidence_count, type: "integer", constraints: { nullable: false } }
+              - column: { name: total_duration, type: "numeric(21, 0)", constraints: { nullable: false } }
+              - column: { name: affected_time, type: "numeric(21, 0)", constraints: { nullable: false } }
+              - column: { name: longest_incidence, type: "numeric(21, 0)", constraints: { nullable: false } }
+              - column: { name: count_by_severity, type: "jsonb", constraints: { nullable: false } }
+              - column: { name: count_by_cause, type: "jsonb", constraints: { nullable: false } }
+              - column: { name: count_by_start_hour, type: "integer[]", constraints: { nullable: false } }
+              - column: { name: count_by_weekday, type: "integer[]", constraints: { nullable: false } }
+  - changeSet:
+      id: 0.2.0-tracked-map
+      author: psainz
+      changes:
+        - createTable:
+            tableName: tracked_map
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: provider, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: external_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: timezone, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: active, type: "boolean", constraints: { nullable: false } }
+              - column: { name: lines, type: "jsonb", constraints: { nullable: false } }
+        - createIndex:
+            indexName: idx_tracked_map_source
+            tableName: tracked_map
+            columns:
+              - column: { name: provider }
+              - column: { name: external_id }

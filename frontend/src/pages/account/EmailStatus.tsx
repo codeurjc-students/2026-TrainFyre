@@ -14,7 +14,7 @@ interface EmailStatusProps {
     readonly user: UserDetails
 }
 
-/** Qué falta por confirmar del correo de la cuenta, y el botón para pedir otro enlace. Sin nada pendiente, no se ve. */
+/** What is left to confirm of the email of the account, and the button to request another link. With nothing pending, it is not seen. */
 export function EmailStatus({ id, own, user }: EmailStatusProps) {
     const [sending, setSending] = useState(false)
     const unconfirmed = user.emailConfirmed === false

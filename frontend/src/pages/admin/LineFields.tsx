@@ -9,13 +9,13 @@ import type { LineValues, NetworkLine } from '../../model'
 interface LineFieldsProps {
     readonly values: LineValues
     readonly onChange: (values: LineValues) => void
-    /** Al editar, el identificador de la línea no se puede cambiar. */
+    /** When editing, the identifier of the line cannot be changed. */
     readonly lockId?: boolean
-    /** Si la vista previa va al final de los campos; el panel de edición la lleva en su cabecera. */
+    /** Whether the preview goes at the end of the fields; the edit panel has it in its header. */
     readonly inlinePreview?: boolean
 }
 
-/** La línea tal como se vería con estos valores, aunque aún no se haya guardado. */
+/** The line as it would look with these values, even if it has not been saved yet. */
 function previewOf(values: LineValues): NetworkLine {
     return {
         id: 0,
@@ -35,7 +35,7 @@ interface ColorFieldProps {
     readonly onChange: (values: LineValues) => void
 }
 
-/** Un color como texto hexadecimal con un selector del navegador al lado, sincronizados. */
+/** A color as hexadecimal text with a browser picker next to it, synchronized. */
 function ColorField({ label, name, values, onChange }: ColorFieldProps) {
     const value = values[name]
     const valid = isHexColor(value)
@@ -72,7 +72,7 @@ const PRESETS = [
     { name: 'negro', color: '121212', textColor: 'FFFFFF' },
 ] as const
 
-/** Pares de colores habituales: un clic rellena la placa y el texto a la vez. */
+/** Pairs of common colors: one click fills the plate and the text at once. */
 function ColorPresets({ values, onChange }: Pick<LineFieldsProps, 'values' | 'onChange'>) {
     return (
         <fieldset aria-label="Colores habituales" className={styles.presets}>
@@ -97,7 +97,7 @@ function ColorPresets({ values, onChange }: Pick<LineFieldsProps, 'values' | 'on
     )
 }
 
-/** La placa tal como quedaría, con el aviso de contraste. Informa: nunca impide guardar. */
+/** The plate as it would look, with the contrast notice. It informs: it never prevents saving. */
 export function LinePreview({ values }: { readonly values: LineValues }) {
     return (
         <div className={styles.preview} aria-live="polite">
@@ -108,8 +108,8 @@ export function LinePreview({ values }: { readonly values: LineValues }) {
 }
 
 /**
- * Los campos de una línea, controlados. El aviso de contraste informa: no impide guardar, porque la placa
- * se dibuja con tinta sobre blanco si el par de colores no se lee.
+ * The fields of a line, controlled. The contrast notice informs: it does not prevent saving, because the plate is
+ * drawn with ink on white if the pair of colors cannot be read.
  */
 export function LineFields({ values, onChange, lockId = false, inlinePreview = true }: LineFieldsProps) {
     const set = (name: keyof LineValues) => (event: { target: { value: string } }) => onChange({ ...values, [name]: event.target.value })

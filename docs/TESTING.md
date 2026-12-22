@@ -11,13 +11,15 @@ This document describes the automated tests and the static analysis applied to T
 | Unit | JUnit 5, Mockito | Domain rules, commands and queries, and use case services with their ports replaced by mocks | `IncidenceTest`, `UserTest`, `AlertSubscriptionTest`, `CreateIncidenceServiceTest`, `UpdateUserServiceTest`, `UploadUserAvatarServiceTest` |
 | Controller | Spring MockMvc (`@WebMvcTest`, `@SpringBootTest` with `@MockitoBean`) | HTTP contract of the controllers: status codes, security rules, validation and serialization | `UserControllerIntegrationTest`, `ImageControllerIntegrationTest`, `IncidenceControllerIntegrationTest` |
 | Adapter | Mockito (`S3Client`) | The S3 adapter translates the SDK calls and errors | `S3StorageAdapterTest` |
-| Integration server - database | `@DataJpaTest` and Testcontainers (PostgreSQL) | Repositories against a real PostgreSQL | `UserJPARepositoryIntegrationTest`, `IncidencePersistenceIntegrationTest`, `IncidenceJPARepositoryIntegrationTest` |
-| System (E2E) | Rest Assured, `@SpringBootTest` on a random port and Testcontainers (PostgreSQL and MariaDB) | The incidence REST API from the HTTP request to the database | `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
-| Architecture | Spring Modulith and jMolecules | The module boundaries and the hexagonal rules | `ArchitectureTest` |
+| Integration server - database | `@DataJpaTest`, Testcontainers (PostgreSQL and ScyllaDB) and H2 | Repositories against a database, and that the Liquibase change sets create the schema that the entities expect | `TransportMapJPARepositoryIntegrationTest`, `UserJPARepositoryIntegrationTest`, `ScyllaIncidenceAdapterIntegrationTest`, `DatabaseMigrationIntegrationTest` |
+| Integration between modules | `@SpringBootTest`, GreenMail | The events between modules and the emails they end in | `IncidenceAlertDeliveryIntegrationTest`, `NetworkMapReportedListenerIntegrationTest`, `StatisticsCycleIntegrationTest` |
+| System (E2E) | Rest Assured, `@SpringBootTest` on a random port, Testcontainers (PostgreSQL and MariaDB) and GreenMail | The REST API from the HTTP request to the database and the mail server | `IntermediateFeaturesE2ETest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
+| Production | Bash and Docker Compose, in CI | The published Compose file: HTTPS, administrator, and data kept after a restart | `.github/scripts/smoke-test.sh` |
+| Architecture | Spring Modulith, ArchUnit and jMolecules | The module boundaries and the hexagonal rules | `ArchitectureTest`, `HexagonalArchitectureTest`, `JMoleculesArchitectureTest` |
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |
 
-The server has 332 tests in 65 test classes (`./mvnw verify` on 2026-11-14: 332 run, 0 failures, 0 errors, 0 skipped).
+`./mvnw verify` ran 3,055 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
 
 ### Client (`frontend/tests`, `frontend/e2e`)
 
@@ -26,32 +28,44 @@ The server has 332 tests in 65 test classes (`./mvnw verify` on 2026-11-14: 332 
 | Unit | Vitest | Model logic: validation, dates, filters, payloads, avatar rules, configuration | `tests/unit` |
 | Component | Vitest, Testing Library, jsdom | Pages and components rendered in a virtual DOM with the HTTP services replaced | `tests/components` |
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
-| System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the Vite development server | `e2e` |
+| System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
-The client has 133 unit, component and integration tests (13 files) and 5 end-to-end scenarios.
+The client has 1,212 unit, component and integration tests (62 files) and 31 end-to-end scenarios.
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
 ## Traceability between functionalities and tests
 
+The functionalities added in version 0.2:
+
+| Functionality | Server: unit | Server: database or modules | Server: REST API (E2E) | Client: unit and components | Client: API | Client: UI (E2E) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Maps, lines and geographic map | `TransportMapTest`, `UpdateLineServiceTest`, `MapResponseCacheFilterTest` | `TransportMapJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `mapView.test.ts`, `networkMap.test.tsx`, `admin.test.tsx` | `network.test.ts`, `networkWrites.test.ts`, `geometry.test.ts` | *the home page shows the status of the lines...*, *an administrator creates, edits and deletes a map with its lines* |
+| Import of maps and incidences | `RenfeAlertMappingTest`, `EmtMadridAlertMappingTest`, `GtfsStaticMapsPollerTest`, `UpsertIncidenceServiceTest` | `NetworkMapReportedListenerIntegrationTest`, `SpringIncidenceReportPublisherIntegrationTest` | - | - | - | - |
+| Statistics | `IncidenceMetricsCalculatorTest`, `RunStatisticsCycleServiceTest` | `StatisticPersistenceIntegrationTest`, `StatisticsCycleIntegrationTest` | `IntermediateFeaturesE2ETest` | `statistics.test.ts`, `statistics.test.tsx` | `statistics.test.ts` | `statistics.spec.ts` |
+| Email confirmation | `ConfirmEmailServiceTest`, `ResendEmailConfirmationServiceTest` | `UserJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `emailConfirmation.test.tsx` | `emailConfirmation.test.ts` | `emailConfirmation.spec.ts` |
+| Email alerts | `NotifyIncidenceServiceTest`, `AlertSubscriptionTest` | `AlertLogJPARepositoryIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest` | `IntermediateFeaturesE2ETest` | `payload.test.ts`, `pages.test.tsx` | `api.test.ts` | - |
+
+The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences. The client screens that create an alert are covered by the component tests.
+
+The functionalities of version 0.1:
+
 | Functionality | Server | Client |
 | --- | --- | --- |
-| Register and sign in | `CreateUserServiceTest`, `LoginServiceTest`, `UserControllerIntegrationTest`, `JwtRoundTripTest` | `tests/components/pages.test.tsx` (registration), `tests/integration/api.test.ts` (login, 401), E2E *el registro inicia sesión y conserva la sesión al recargar* |
-| Manage the account (username, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *un administrador consulta su cuenta...* |
+| Register and sign in | `CreateUserServiceTest`, `LoginServiceTest`, `UserControllerIntegrationTest`, `JwtRoundTripTest` | `tests/components/pages.test.tsx` (registration), `tests/integration/api.test.ts` (login, 401), E2E *signing up signs in and keeps the session on reload* |
+| Manage the account (username, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *an administrator checks their account...* |
 | Alert subscriptions | `AlertSubscriptionTest`, `UserTest`, `UpdateUserServiceTest` | `tests/unit/model-extra.test.ts`, `tests/unit/payload.test.ts`, `tests/components/pages.test.tsx` |
 | Avatar | `UploadUserAvatarServiceTest`, `FindUserAvatarServiceTest`, `DeleteUserAvatarServiceTest`, `ImageControllerIntegrationTest`, `S3StorageAdapterTest` | `tests/unit/avatar.test.ts`, `tests/integration/avatar.test.ts`, `tests/components/avatar.test.tsx` |
-| List, filter and view incidences | `GetAllIncidencesPaginatedServiceTest`, `GetIncidenceByIdServiceTest`, `IncidenceControllerIntegrationTest`, `IncidencePostgreE2ETest` | `tests/integration/api-branches.test.ts` (pagination), `tests/components/pages.test.tsx` (filters and paging), E2E *un visitante consulta incidencias...* and *muestra y recupera un error de carga...* |
-| Publish, edit and delete incidences (admin) | `CreateIncidenceServiceTest`, `UpdateIncidenceServiceTest`, `DeleteIncidenceServiceTest`, `IncidenceTest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` | `tests/components/pages.test.tsx` (editor), E2E *un administrador... publica una incidencia* |
-| Access restricted to administrators | `IncidenceControllerIntegrationTest` | `tests/components/pages.test.tsx` (restricted access), E2E *las rutas administrativas no son accesibles sin sesión* |
+| List, filter and view incidences | `GetAllIncidencesPaginatedServiceTest`, `GetIncidenceByIdServiceTest`, `IncidenceControllerIntegrationTest`, `IncidencePostgreE2ETest` | `tests/integration/api-branches.test.ts` (pagination), `tests/components/pages.test.tsx` (filters and paging), E2E *a visitor browses incidences...* and *shows and recovers from an error loading incidences* |
+| Publish, edit and delete incidences (admin) | `CreateIncidenceServiceTest`, `UpdateIncidenceServiceTest`, `DeleteIncidenceServiceTest`, `IncidenceTest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` | `tests/components/pages.test.tsx` (editor), E2E *an administrator... publishes an incidence* |
+| Access restricted to administrators | `IncidenceControllerIntegrationTest` | `tests/components/pages.test.tsx` (restricted access), E2E *the administration routes are not accessible without a session* |
 | Error and not-found pages | - | `tests/components/smoke.test.tsx` |
 
-### Coverage of the quality rule "every functionality has one test of each type"
-
-Version 0.1 does not reach that rule yet for every functionality. The main gaps are:
+### Known gaps
 
 - The client - API integration and the client E2E tests do not use the real backend (see the note above).
-- There are no Rest Assured system tests for the user, authentication and avatar endpoints; they are tested with MockMvc and, for users, with Testcontainers at repository level. The incidence endpoints do have Rest Assured system tests.
-- There is no integration test of the avatar storage against a real S3-compatible service; the adapter is tested with a mocked client.
+- There is no integration test of the avatar storage against a real S3-compatible service; the adapter is tested with a mocked client. The load tests do upload, read and delete avatars in Garage.
+- Mutation testing is not used.
 
 ## Running the tests
 
@@ -72,7 +86,7 @@ npm run test:components    # tests/components
 npm run test:integration   # tests/integration
 npm run test:coverage      # unit + components + integration with coverage
 npx playwright install chromium
-npm run test:e2e           # Playwright (starts the Vite development server)
+npm run test:e2e           # Playwright (builds and serves the client)
 ```
 
 ## Statistics and coverage
@@ -84,29 +98,94 @@ npm run test:e2e           # Playwright (starts the Vite development server)
 
 The coverage of both parts is sent to SonarQube Cloud in a single analysis (see below).
 
-Result of the client coverage run (`npm run test:coverage`, 133 tests passing):
+Result of the client coverage run (`npm run test:coverage`) on 2026-12-22:
 
 | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- |
-| 88.68 % | 84.15 % | 91.07 % | 90.37 % |
+| 98.57 % | 97.69 % | 98.75 % | 98.95 % |
 
-Result of the server run (`./mvnw verify`, 332 tests passing, build time 1 min 2 s) and its coverage, measured with JaCoCo on 2026-11-14:
+Result of the server run (`./mvnw verify`) on 2026-12-22, measured with JaCoCo:
 
-| Classes | Methods | Lines | Branches |
+| Methods | Lines | Branches |
+| --- | --- | --- |
+| 98.5 % (1028/1044) | 98.5 % (3752/3808) | 94.2 % (1273/1352) |
+
+| Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
-| 95 % (77/81) | 87 % (170/194) | 91 % (629/686) | 82 % (156/190) |
+| `common` | 93 % | 93 % | 92 % |
+| `images` | 97 % | 93 % | 65 % |
+| `ingest` | 99 % | 99 % | 94 % |
+| `network` | 100 % | 99 % | 97 % |
+| `notifications` | 100 % | 100 % | 100 % |
+| `security` | 89 % | 88 % | 59 % |
+| `statistics` | 100 % | 100 % | 98 % |
+| `users` | 98 % | 99 % | 95 % |
 
-| Package | Classes | Methods | Lines | Branches |
+## Load tests
+
+`TrainFyreLoadSimulation` (Gatling) simulates visitors that browse the maps and incidences, users that sign in and administrators that write. Its options are in `backend/TrainFyre/src/test/java/es/codeurjc/students/trainfyre/load/README.md`. It was run before and after the optimizations of version 0.2, on the same computer and with the real maps of EMT, Metro and Renfe. The reasons for each change are in [Optimizations](OPTIMIZATIONS.md).
+
+| | Before | After |
+| --- | --- | --- |
+| Version | `dev` image before the optimizations | `prod` image, `docker/docker-compose.yml` |
+| Processor | 2 cores only for the application | 2 cores shared by the proxy, the application, PostgreSQL and Garage |
+| Memory of the application | Without limit | Limited to 768 MB |
+
+Results of the `realistic` profile (about 80 requests per second for 4 minutes) and of `stress` (up to four times that load for 3 minutes):
+
+| | `realistic`, before | `realistic`, after | `stress`, before | `stress`, after |
 | --- | --- | --- | --- | --- |
-| `common` | 100 % | 75 % | 78 % | 83 % |
-| `images` | 100 % | 96 % | 90 % | 66 % |
-| `security` | 92 % | 87 % | 86 % | 55 % |
-| `statistics` | 100 % | 100 % | 100 % | 100 % |
-| `users` | 88 % | 77 % | 91 % | 87 % |
+| Failed requests | 56.0 % | 0 % | 90.8 % | 27.1 % |
+| Correct responses per second | 31.6 | 84.9 | 11.2 | 99.9 |
+| Response time, 50th percentile | 10,006 ms | 13 ms | 10,009 ms | 18 ms |
+| Response time, 95th percentile | 26,078 ms | 190 ms | 10,219 ms | 21,778 ms |
+| Memory of the application, peak | 4.2 GB | 709 MB | 4.4 GB | 723 MB |
 
-![Execution of the server tests](images/20-tests-backend.png)
+Before, most of the failures were connections that expired after 10 seconds because the server was saturated. The `stress` profile still saturates two cores: it shows the limit, which is about 100 correct responses per second with this mixture of operations. The most expensive operation is now the sign-in, because of the deliberate cost of Argon2.
 
-![Server coverage by package (JaCoCo)](images/21-jacoco.png)
+What changed between the two runs:
+
+- The maps are answered from memory and compressed. The geometry of EMT Madrid went from 1.38 MB, rebuilt from the database for every visitor, to 438 KB.
+- The proxy handles the HTTPS connections.
+- The passwords are hashed at most one per core at once.
+- The heap is limited and returned: after a `stress` run, the application went from 711 MB to 431 MB in one minute. Before, it kept 4.3 GB.
+
+### PostgreSQL or ScyllaDB for the incidences
+
+`scripts/compare-incidence-stores.sh` starts the published Compose file on simulated machines of three sizes, whose cores are shared by all the containers, and runs `IncidenceStoreSimulation` with each storage. 32 users repeat one operation without pauses, so the figures are the most each machine can do. Before measuring there is a run that is discarded, and each case is measured three times: 36 measurements, without any failed request.
+
+| Machine | Application | PostgreSQL | ScyllaDB (when used) |
+| --- | --- | --- | --- |
+| 2 cores | 768 MB | 384 MB, 10 connections | 1 shard, 512 MB |
+| 4 cores | 1.5 GB | 1 GB, 15 connections | 2 shards, 2 GB |
+| 8 cores | 3 GB | 2 GB, 25 connections | 4 shards, 4 GB |
+
+Operations per second and, in brackets, 95th percentile of the response time. Medians of the three runs:
+
+| Cores | Stored | List, PostgreSQL | List, ScyllaDB | Read by id, PostgreSQL | Read by id, ScyllaDB | Create, PostgreSQL | Create, ScyllaDB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 300 | 291 (206 ms) | 113 (454 ms) | 647 (98 ms) | 1,062 (55 ms) | 103 (205 ms) | 130 (156 ms) |
+| 2 | 20,000 | 418 (143 ms) | 304 (156 ms) | 857 (77 ms) | 1,126 (51 ms) | 133 (166 ms) | 129 (157 ms) |
+| 4 | 300 | 579 (102 ms) | 143 (360 ms) | 1,470 (43 ms) | 1,703 (34 ms) | 219 (93 ms) | 189 (97 ms) |
+| 4 | 20,000 | 755 (78 ms) | 507 (93 ms) | 1,480 (42 ms) | 1,834 (31 ms) | 224 (90 ms) | 196 (89 ms) |
+| 8 | 300 | 914 (65 ms) | 161 (306 ms) | 2,321 (24 ms) | 2,310 (24 ms) | 409 (44 ms) | 245 (73 ms) |
+| 8 | 20,000 | 1,025 (57 ms) | 486 (91 ms) | 2,082 (28 ms) | 2,248 (25 ms) | 385 (49 ms) | 237 (67 ms) |
+
+What the figures say:
+
+- **Listing**, which is what every visitor does, is faster in PostgreSQL in every case, and the distance grows with the cores: with 20,000 incidences it goes from 1.4 times faster on 2 cores to 2.1 on 8.
+- **Reading by id** is faster in ScyllaDB on 2 cores (between 1.3 and 1.6 times) and on 4 (1.2 times). On 8 cores they are equal, which suggests that the limit is no longer the storage.
+- **Writing** is similar on 2 cores, or somewhat faster in ScyllaDB with 300 incidences, and faster in PostgreSQL from 4 on (1.6 times on 8). Every write of the ScyllaDB adapter is conditional, to keep versions and external identifiers unique, and in both cases PostgreSQL also stores the event of the change.
+- With 300 incidences, the list of ScyllaDB got slower in each run (on 8 cores 303, 161 and 99 per second). The probable cause is that deleted rows leave marks that a full read of the table has to skip. TrainFyre deletes incidences continuously and lists them all, so it would be affected.
+- With 20,000 incidences PostgreSQL used between 101 and 189 MB of memory. ScyllaDB added between 447 MB and 1.8 GB, and PostgreSQL is still needed for the rest of the data.
+
+| Machine | Decision |
+| --- | --- |
+| 2 cores | PostgreSQL. ScyllaDB would only win if reading by id were the main operation, and the public client reads the list |
+| 4 cores | PostgreSQL |
+| 8 cores | PostgreSQL |
+
+Limits of the test: ScyllaDB is a single node in developer mode, so it does not measure what it is designed for, which is spreading the data and tolerating the loss of servers. Gatling ran on the same computer (12 threads), so it may have limited the case of 8 cores. The test measures the adapter of TrainFyre and not only the database.
 
 ## Static analysis
 
@@ -118,12 +197,12 @@ The client can also be linted with `oxlint` (`npm run lint`, run manually) and i
 
 ### Size of the code
 
-Measured on the `51-alignment-with-project-evaluation-guidelines` branch (physical lines, including comments and blank lines):
+Measured on 2026-12-22 (physical lines, including comments and blank lines):
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |
-| Server (`src/main/java`) | Java | 112 | 3,109 |
-| Server tests (`src/test/java`) | Java | 65 | 8,073 |
-| Client (`src`) | TypeScript / TSX | 53 | 3,260 |
-| Client styles (`src`) | CSS | 1 | 768 |
-| Client tests (`tests`, `e2e`) | TypeScript / TSX | 15 | 2,439 |
+| Server (`src/main/java`) | Java | 440 | 16,434 |
+| Server tests (`src/test/java`) | Java | 303 | 34,011 |
+| Client (`src`) | TypeScript / TSX | 137 | 12,910 |
+| Client styles (`src`) | CSS | 47 | 2,799 |
+| Client tests (`tests`, `e2e`) | TypeScript / TSX | 72 | 14,893 |

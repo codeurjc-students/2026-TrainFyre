@@ -11,7 +11,7 @@ interface ConfirmDialogProps {
     readonly title: string
     readonly children: ReactNode
     readonly confirmLabel: string
-    /** Si se da, hay que escribir exactamente este texto para poder confirmar (acciones sin vuelta atrás). */
+    /** If given, exactly this text has to be typed to be able to confirm (actions that cannot be undone). */
     readonly requireText?: string
     readonly onConfirm: () => Promise<void>
     readonly onCancel: () => void
@@ -20,8 +20,8 @@ interface ConfirmDialogProps {
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), a[href]'
 
 /**
- * Diálogo de confirmación para borrar. Atrapa el foco mientras está abierto, se cierra con Escape y devuelve
- * el foco a donde estaba. Con `requireText`, el botón de confirmar espera a que se escriba ese texto.
+ * Confirmation dialog for deletions. It traps the focus while it is open, closes with Escape and returns the focus to
+ * where it was. With `requireText`, the confirm button waits until that text is typed.
  */
 export function ConfirmDialog({ title, children, confirmLabel, requireText, onConfirm, onCancel }: ConfirmDialogProps) {
     const titleId = useId()

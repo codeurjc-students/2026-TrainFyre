@@ -22,10 +22,10 @@ TrainFyre is a web application with a **SPA (single-page application) architectu
 | | |
 | --- | --- |
 | **Type** | SPA with a REST API. Modular monolith on the server |
-| **Technologies** | Java 27, Spring Boot 4.1, React 19, TypeScript, PostgreSQL 18, S3 storage (Garage in development) |
+| **Technologies** | Java 27, Spring Boot 4.1, React 19, TypeScript, PostgreSQL 18, S3 storage (Garage), ScyllaDB (optional) |
 | **Tools** | IntelliJ IDEA, WebStorm, Git and GitHub, Maven, npm and Vite, Docker and Docker Compose, Figma, Postman |
 | **Quality control** | JUnit, Mockito, Testcontainers, Rest Assured, Vitest, Playwright, JaCoCo, SonarQube Cloud, Spring Modulith architecture tests |
-| **Deployment** | One Docker image with the client and the server, published in DockerHub, plus a Docker Compose file that adds PostgreSQL |
+| **Deployment** | One Docker image with the client and the server, published in DockerHub, plus a Docker Compose file that adds the HTTPS proxy with a Let's Encrypt certificate, PostgreSQL and the avatar storage |
 | **Development process** | Iterative and incremental, GitHub Flow, continuous integration and delivery with GitHub Actions |
 
 ## Technologies
@@ -41,13 +41,20 @@ Technologies used by the application at run time.
 | [Spring Web MVC](https://docs.spring.io/spring-framework/reference/web/webmvc.html) | REST controllers |
 | [Spring Security](https://spring.io/projects/spring-security) | Stateless authentication and authorization with JWT (OAuth2 resource server) and Argon2 password hashing |
 | [Spring Data JPA](https://spring.io/projects/spring-data-jpa) and Hibernate | Persistence in PostgreSQL |
-| [Spring Modulith](https://spring.io/projects/spring-modulith) | Verification of the module boundaries |
+| [Liquibase](https://www.liquibase.com/) | Creation and versioned changes of the database schema |
+| [Spring Modulith](https://spring.io/projects/spring-modulith) | Verification of the module boundaries and registry of the events between modules |
+| [Spring Mail](https://docs.spring.io/spring-boot/reference/io/email.html) | Confirmation and alert emails through SMTP |
+| [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/index.html) | Health endpoint used by Docker |
+| [Caffeine](https://github.com/ben-manes/caffeine) | In-memory cache of the map responses |
+| [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) | Reading of the GTFS-Realtime alerts of EMT Madrid and Renfe |
 | [jMolecules](https://github.com/xmolecules/jmolecules) | Annotations of the domain-driven design and hexagonal architecture concepts |
 | [springdoc-openapi](https://springdoc.org/) | Swagger UI served by the running application |
 | [AWS SDK for Java v2 (S3)](https://aws.amazon.com/sdk-for-java/) | Client of the S3-compatible object storage |
 | [Lombok](https://projectlombok.org/) | Generation of boilerplate code |
 | [PostgreSQL 18](https://www.postgresql.org/) | Relational database |
-| [Garage](https://garagehq.deuxfleurs.fr/) | S3-compatible object storage used in development |
+| [Garage](https://garagehq.deuxfleurs.fr/) | S3-compatible object storage of the avatars |
+| [ScyllaDB](https://www.scylladb.com/) and its Java driver | Optional storage of the incidences (see [Architecture](ARCHITECTURE.md#storage-of-the-incidences)) |
+| [AutoHttps](https://github.com/cruizba/AutoHttps) | HTTPS proxy of the published version, based on Caddy, with automatic Let's Encrypt certificates |
 
 ### Client
 
@@ -56,9 +63,11 @@ Technologies used by the application at run time.
 | [React 19](https://react.dev/) | User interface components |
 | [TypeScript](https://www.typescriptlang.org/) | Typed language of the client |
 | [Vite](https://vite.dev/) | Development server and production build |
-| [Inter](https://fontsource.org/fonts/inter) font through `@fontsource-variable/inter` | Typography |
+| [React Router](https://reactrouter.com/) | Navigation between pages |
+| [MapLibre GL](https://maplibre.org/) and [PMTiles](https://docs.protomaps.com/pmtiles/) | Geographic map drawn from files that the server hosts itself |
+| [Fontsource](https://fontsource.org/) variable fonts (Overpass, Atkinson Hyperlegible Next, Inter) | Typography |
 
-The client does not use a UI component library, a router or an HTTP library: styles are written in plain CSS (`src/App.css`), routes are resolved from the URL hash and requests use the browser `fetch` API. The build adds a Content-Security-Policy and other security headers.
+The client does not use a UI component library or an HTTP library: styles are written in CSS Modules over the design tokens of `src/styles/tokens.css`, and requests use the browser `fetch` API. The build adds a Content-Security-Policy.
 
 ## Tools
 
@@ -66,7 +75,7 @@ The client does not use a UI component library, a router or an HTTP library: sty
 | --- | --- |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/) | IDE for the server (Java) |
 | [WebStorm](https://www.jetbrains.com/webstorm/) | IDE for the client (TypeScript and React) |
-| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents in the IDEs (see the [AI usage log](AI_USAGE.md)) |
+| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents, such as Claude Code, in the IDEs (see the [AI usage log](../AI_USAGE.md)) |
 | [Git](https://git-scm.com/) and [GitHub](https://github.com/) | Version control and repository hosting |
 | [GitHub Issues and Projects](https://docs.github.com/en/issues) | Task management with a Kanban board |
 | [GitHub Actions](https://docs.github.com/en/actions) | Continuous integration and delivery |
@@ -75,7 +84,8 @@ The client does not use a UI component library, a router or an HTTP library: sty
 | [Docker](https://www.docker.com/) and [Docker Compose](https://docs.docker.com/compose/) | Packaging and local execution |
 | [DockerHub](https://hub.docker.com/) | Registry of images and Compose files |
 | [ORAS](https://oras.land/) | Publication of the Compose file as an OCI artifact |
-| [Testcontainers](https://testcontainers.com/) | PostgreSQL and MariaDB containers in the server tests |
+| [Testcontainers](https://testcontainers.com/) | PostgreSQL, MariaDB and ScyllaDB containers in the server tests |
+| [GreenMail](https://greenmail-mail-test.github.io/greenmail/) and [Mailpit](https://mailpit.axllent.org/) | SMTP servers that catch the emails in the tests and in development |
 | [Gatling](https://gatling.io/) | Load tests of the API |
 | [SonarQube Cloud](https://sonarcloud.io/) | Static analysis and coverage |
 | [Figma](https://www.figma.com/) | Design of the screens (see [Analysis](ANALYSIS.md)) |
@@ -105,19 +115,42 @@ Code conventions applied in the project: code and comments in English, with user
 
 ## Deployment
 
-TrainFyre is packaged in **one Docker image** that contains the compiled client and the server. The image is built with `docker/Dockerfile`, listens on HTTPS port 443 and is published in DockerHub:
+TrainFyre is packaged in **one Docker image** that contains the compiled client and the server. The image is built with `docker/Dockerfile` and is published in DockerHub:
 
-- Image: `escipion48/trainfyre` (tags `dev`, a version such as `0.1.0`, and `latest`)
+- Image: `escipion48/trainfyre` (tags `dev`, a version such as `0.2.0`, and `latest`)
 - Compose files as OCI artifacts: `escipion48/trainfyre-compose`
 
 Docker Compose coordinates the containers:
 
 | File | Containers | Use |
 | --- | --- | --- |
-| `docker/docker-compose.yml` | application (published image), PostgreSQL | Run the latest published version |
-| `docker/docker-compose-dev.yml` | application (built from the sources), PostgreSQL, Garage | Run the development version with sample data |
+| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, two one-time containers that create the JWT keys and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
+| `docker/docker-compose-dev.yml` | application (built from the sources), PostgreSQL, Garage, Mailpit | Run the development version with sample data |
 
-The configuration is passed with environment variables defined in `docker/.env` (template in `docker/.env.example`). The database container has a health check and the application starts only when it passes. How the images are published is explained in [CI/CD and releases](CI_CD.md). No cloud deployment exists in version 0.1.
+The configuration is passed with environment variables defined in `docker/.env` (template in `docker/.env.example`). The containers have health checks: the application starts when the database is ready, and the proxy when the application is.
+
+The two versions differ in more than the data, because Spring AOT decides when the image is built which components exist. Each image therefore carries its own Spring profile:
+
+| | Development (`dev`) | Published (`prod`) |
+| --- | --- | --- |
+| HTTPS | The application, with a self-signed certificate | The proxy, with a Let's Encrypt certificate; the application only answers HTTP inside the Docker network |
+| Database | Rebuilt by Liquibase on every start, with sample accounts and statistics | Kept in a volume and updated by Liquibase |
+| Administrator | `admin@trainfyre.test` from the sample data | The one of `TRAINFYRE_ADMIN_EMAIL` |
+| Emails | Caught by Mailpit | Sent through the configured SMTP server |
+| Swagger UI | Yes | No |
+
+### Use of resources
+
+The published Compose file is sized for a small server: together, its containers without ScyllaDB are limited to about 1.4 GB of memory.
+
+- The Java heap takes at most half of the memory of its container (`APP_MEMORY`, 768 MB by default). When the application is idle, G1 collects every 20 seconds and returns the memory it does not need within a minute or two.
+- If the memory is exhausted, the process ends and Docker starts it again.
+- The logs of each container are limited to three files of 10 MB.
+- Responses are compressed, the files of the client are cached by the browser for a year (their names change with their content) and the maps are answered from memory. See [Optimizations](OPTIMIZATIONS.md) for the reasons and the measurements.
+
+### Deployment on a server
+
+The instructions are in [Execution](EXECUTION.md#deployment-on-a-server). It is a machine reached by SSH, with the database in Docker Compose and its data in a volume of the server. `scripts/deploy.sh` installs and updates it with one command, and the certificate is the one of Let's Encrypt, which the [AutoHttps](https://github.com/cruizba/AutoHttps) container requests and renews. How the images are published is explained in [CI/CD and releases](CI_CD.md).
 
 ## Development process
 
@@ -131,11 +164,15 @@ Every functionality or fix is a GitHub issue, tracked in the [GitHub Project](ht
 
 The repository follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow): `main` is the stable branch, work is done in short-lived branches (named after the task, for example `43-add-spring-security`, `feature/frontend` or `fix/sonarqube-coverage-calculation`) and they are merged into `main` through pull requests. Commit messages follow the Conventional Commits style (`feat`, `fix`, `test`, `refactor`, `docs`) with the affected layer as scope, and tests are normally committed before the code that makes them pass.
 
-Metrics of the `51-alignment-with-project-evaluation-guidelines` branch, measured on 2026-11-14: 424 commits and 9 merged pull requests.
+Metrics of the repository measured on 2026-12-22: more than 1,250 commits and 25 merged pull requests.
 
 ### Continuous integration and delivery
 
 The workflows of GitHub Actions are described in [CI/CD and releases](CI_CD.md): a basic control on every push to a feature branch, a complete control with static analysis on pull requests to `main`, and the publication of the Docker artifacts on every merge to `main`, release and manual build.
+
+### Continuous deployment
+
+It is not implemented: it is an optional part that was not chosen. A release publishes the image and the Compose file, and whoever manages the server updates it by running `scripts/deploy.sh` there. The complete quality workflow installs every pull request with that same script, so what is run on the server has been tested before.
 
 ### Versioning
 
@@ -156,9 +193,10 @@ cd 2026-TrainFyre
 .
 ├── backend/TrainFyre/        Spring Boot project (pom.xml, mvnw, src/main, src/test)
 ├── frontend/                 React project (package.json, src, tests, e2e)
-├── docker/                   Dockerfile, Compose files, .env.example, Garage configuration
+├── docker/                   Dockerfile, Compose files, .env.example
+├── scripts/                  Installation on a server, download of the base map and comparison of storages
 ├── docs/                     Documentation and OpenAPI files (docs/api)
-├── .github/workflows/        GitHub Actions workflows
+├── .github/                  GitHub Actions workflows and their scripts
 ├── README.md
 ├── CHANGELOG.md
 └── sonar-project.properties
@@ -166,7 +204,7 @@ cd 2026-TrainFyre
 
 ### Start the server and the database
 
-The simplest way is Docker Compose, which also starts the object storage. Create the credentials and the `docker/.env` file as explained in [Execution](EXECUTION.md) (steps 2 and 3) and run:
+The simplest way is Docker Compose, which also starts the object storage. Create the credentials and the `docker/.env` file as explained in [Execution](EXECUTION.md#run-the-development-version) and run:
 
 ```bash
 docker compose --env-file docker/.env -f docker/docker-compose-dev.yml up -d --build
@@ -184,7 +222,7 @@ npm ci
 npm run dev
 ```
 
-The client is served at <http://localhost:5173> and calls the API at the address defined in `frontend/.env` (`VITE_API_BASE_URL`, `https://localhost:443/api/v1` by default). The backend accepts the origin `http://localhost:5173` through CORS. Open <https://localhost> once in the browser and accept the self-signed certificate, otherwise the browser blocks the requests of the client.
+The client is served at <http://localhost:5173> and calls the API at the address defined in `frontend/.env` (`VITE_API_BASE_URL`, `https://localhost:443/api/v2` by default). The backend accepts the origin `http://localhost:5173` through CORS. Open <https://localhost> once in the browser and accept the self-signed certificate, otherwise the browser blocks the requests of the client.
 
 Other useful commands:
 
@@ -193,6 +231,10 @@ npm run build       # type checking and production build
 npm run typecheck   # TypeScript only
 npm run lint        # oxlint
 ```
+
+### Change the database schema
+
+Add a change set to `backend/TrainFyre/src/main/resources/db/changelog`, in the folder of the version being developed, and never edit one that was already released: servers have already run it. `DatabaseMigrationIntegrationTest` fails if the change sets and the JPA entities do not match.
 
 ### Work with the server code
 

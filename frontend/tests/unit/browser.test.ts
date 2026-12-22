@@ -8,13 +8,13 @@ afterEach(() => {
 })
 
 describe('blobToDataUrl', () => {
-    it('convierte un Blob en data URI conservando el tipo', async () => {
+    it('converts a Blob to a data URI keeping the type', async () => {
         const blob = new Blob(['hola'], { type: 'image/png' })
 
         await expect(blobToDataUrl(blob)).resolves.toBe('data:image/png;base64,aG9sYQ==')
     })
 
-    it('rechaza si el lector no devuelve texto', async () => {
+    it('rejects if the reader does not return text', async () => {
         class BinaryReader {
             result = new ArrayBuffer(1)
             error = null
@@ -32,9 +32,9 @@ describe('blobToDataUrl', () => {
     })
 
     it.each([
-        ['el error original del lector', new DOMException('lectura fallida'), 'lectura fallida'],
-        ['un error genérico si no hay detalle', null, 'No se pudo leer la imagen.'],
-    ])('rechaza con %s', async (_name, error, message) => {
+        ['the original error of the reader', new DOMException('lectura fallida'), 'lectura fallida'],
+        ['a generic error if there is no detail', null, 'No se pudo leer la imagen.'],
+    ])('rejects with %s', async (_name, error, message) => {
         class FailingReader {
             error = error
             onerror: (() => void) | null = null
@@ -50,8 +50,8 @@ describe('blobToDataUrl', () => {
     })
 })
 
-describe('mapa recordado', () => {
-    it('guarda y recupera el último mapa elegido', () => {
+describe('remembered map', () => {
+    it('stores and recovers the last chosen map', () => {
         localStorage.clear()
 
         expect(rememberedMap()).toBeUndefined()
@@ -61,7 +61,7 @@ describe('mapa recordado', () => {
         expect(rememberedMap()).toBe('abc')
     })
 
-    it('funciona sin almacenamiento: no recuerda nada y no falla', () => {
+    it('works without storage: it remembers nothing and does not fail', () => {
         vi.stubGlobal('localStorage', {
             getItem: () => { throw new Error('bloqueado') },
             setItem: () => { throw new Error('bloqueado') },

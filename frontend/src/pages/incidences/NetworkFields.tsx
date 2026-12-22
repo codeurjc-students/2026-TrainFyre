@@ -24,7 +24,7 @@ interface ManualFieldsProps {
     readonly lineExternalIds: string
 }
 
-/** Los tres identificadores escritos a mano, para redes que todavía no están en el catálogo. */
+/** The three identifiers typed by hand, for networks that are not in the catalogue yet. */
 function ManualFields({ provider, mapExternalId, lineExternalIds }: ManualFieldsProps) {
     return (
         <div className={shared.formGrid}>
@@ -41,7 +41,7 @@ function ManualFields({ provider, mapExternalId, lineExternalIds }: ManualFields
     )
 }
 
-/** Una línea de la que solo se conoce el identificador externo: no está en el mapa elegido. */
+/** A line of which only the external identifier is known: it is not in the chosen map. */
 function unknownLine(externalId: string): NetworkLine {
     return { id: -1, externalId, shortName: externalId, longName: '', type: 'OTHER', color: '46586A', textColor: 'FFFFFF' }
 }
@@ -53,11 +53,11 @@ interface PickerFieldsProps {
     readonly lineIds: string[]
     readonly onMap: (map: TransportMapSummary | undefined) => void
     readonly onLines: (update: (ids: string[]) => string[]) => void
-    /** Avisa de que el cambio de mapa quitó líneas marcadas. */
+    /** Says that the change of map removed checked lines. */
     readonly notice?: string
 }
 
-/** Mapa buscado por nombre, sus líneas para marcar y los campos ocultos con los identificadores. */
+/** Map searched by name, its lines to check and the hidden fields with the identifiers. */
 function PickerFields({ maps, loadingMore, mapId, lineIds, onMap, onLines, notice }: PickerFieldsProps) {
     const selected = maps.find(map => map.id === mapId)
     const detail = useMap(mapId)
@@ -117,12 +117,12 @@ function PickerFields({ maps, loadingMore, mapId, lineIds, onMap, onLines, notic
     )
 }
 
-/** Sin el mapa de la incidencia en el catálogo, o sin mapas que elegir, solo se puede escribir a mano. */
+/** Without the map of the incidence in the catalogue, or without maps to choose from, it can only be typed by hand. */
 function needsManualEntry(maps: TransportMapSummary[], initial: AffectedNetwork | undefined, initialMap: TransportMap | undefined): boolean {
     return !initialMap && (!maps.length || initial !== undefined)
 }
 
-/** Lo que ya se sabe de la red, para precargar los campos a mano. */
+/** What is already known of the network, to prefill the fields typed by hand. */
 function manualValues(
     map: TransportMapSummary | undefined,
     initial: AffectedNetwork | undefined,
@@ -139,12 +139,12 @@ interface ChooserProps {
     readonly maps: TransportMapSummary[]
     readonly loadingMore: boolean
     readonly initial?: AffectedNetwork
-    /** El mapa de la incidencia que se edita, ya resuelto por su origen. */
+    /** The map of the incidence being edited, already resolved by its source. */
     readonly initialMap?: TransportMap
 }
 
 function Chooser({ maps: loaded, loadingMore, initial, initialMap }: ChooserProps) {
-    // El mapa de la incidencia puede estar en una página del listado que aún no ha llegado.
+    // The map of the incidence may be in a page of the list that has not arrived yet.
     const maps = initialMap && !loaded.some(map => map.id === initialMap.id) ? [initialMap, ...loaded] : loaded
     const [manual, setManual] = useState(() => needsManualEntry(loaded, initial, initialMap))
     const [mapId, setMapId] = useState(initialMap?.id)
@@ -177,8 +177,8 @@ function Chooser({ maps: loaded, loadingMore, initial, initialMap }: ChooserProp
 }
 
 /**
- * Qué red afecta la incidencia: se busca el mapa por su nombre y se marcan sus líneas. Los campos
- * del formulario siguen siendo los identificadores externos que espera la API.
+ * Which network the incidence affects: the map is searched by its name and its lines are checked. The fields of the
+ * form are still the external identifiers that the API expects.
  */
 export function NetworkFields({ initial }: NetworkFieldsProps) {
     const catalog = useMapSummaries()

@@ -8,11 +8,11 @@ import { Notice } from './Notice'
 import { Button } from './ui/Button'
 
 interface FreshnessProps {
-    /** Cuándo llegaron los datos que se ven. */
+    /** When the data on screen arrived. */
     readonly updatedAt: Date
-    /** Se está pidiendo una versión nueva mientras se siguen viendo estos datos. */
+    /** A new version is being requested while this data is still shown. */
     readonly refreshing: boolean
-    /** Por qué falló la última actualización, o vacío si fue bien. */
+    /** Why the last refresh failed, or empty if it went well. */
     readonly failed: string
     readonly retry: () => void
 }
@@ -20,8 +20,8 @@ interface FreshnessProps {
 const MINUTE_MS = 60_000
 
 /**
- * De cuándo son los datos que se ven. Si una actualización falla se conservan los de antes y se dice, con su hora y
- * su antigüedad, para que nadie tome por actual lo que no lo es; sin conexión se reintenta solo al volver.
+ * How old the data on screen is. If a refresh fails, the previous data is kept and this is said, with its time and its
+ * age, so that nobody takes as current what is not; without a connection it retries by itself when it comes back.
  */
 export function Freshness({ updatedAt, refreshing, failed, retry }: FreshnessProps) {
     const now = useNow(MINUTE_MS)

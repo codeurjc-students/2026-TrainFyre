@@ -24,7 +24,7 @@ const valid = {
 }
 
 describe('buildIncidencePayload', () => {
-    it('construye el cuerpo normal de una incidencia', () => {
+    it('builds the normal body of an incidence', () => {
         expect(buildIncidencePayload(form(valid), {
             severity: 'LOW',
             instant: false,
@@ -39,7 +39,7 @@ describe('buildIncidencePayload', () => {
         })
     })
 
-    it('fuerza duración cero para incidencias instantáneas e informativas', () => {
+    it('forces a zero duration for instant and informational incidences', () => {
         expect(buildIncidencePayload(form({ ...valid, durationHours: '1' }), {
             severity: 'INFORMATIONAL',
             instant: false,
@@ -51,7 +51,7 @@ describe('buildIncidencePayload', () => {
         }).occurrence.duration).toBe('PT0S')
     })
 
-    it('mantiene el timestamp original cuando no cambia el campo local', () => {
+    it('keeps the original timestamp when the local field does not change', () => {
         const initial = {
             id: '00000000-0000-4000-8000-000000000001',
             affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1'] },
@@ -73,7 +73,7 @@ describe('buildIncidencePayload', () => {
         }).occurrence.timestamp).toBe(initial.occurrence.timestamp)
     })
 
-    it('rechaza datos incompletos, causas desconocidas y duraciones incompatibles', () => {
+    it('rejects incomplete data, unknown causes and incompatible durations', () => {
         expect(() => buildIncidencePayload(form({ ...valid, name: '' }), {
             severity: 'LOW',
             instant: false,
@@ -117,7 +117,7 @@ describe('buildIncidencePayload', () => {
         })).toThrow(/Primero guarda/)
     })
 
-    it('convierte horas y minutos en la duración y conserva la original si no cambian', () => {
+    it('converts hours and minutes to the duration and keeps the original if they do not change', () => {
         const context = { severity: 'LOW' as const, instant: false }
 
         expect(buildIncidencePayload(form({ ...valid, durationHours: '1', durationMinutes: '30' }), context).occurrence.duration).toBe('PT1H30M')
@@ -148,7 +148,7 @@ describe('buildIncidencePayload', () => {
         ['1', '60', /de 0 a 59/],
         ['-1', '10', /de 0 a 59/],
         ['1.5', '0', /números enteros/],
-    ])('rechaza una duración de %s h y %s min', (hours, minutes, message) => {
+    ])('rejects a duration of %s h and %s min', (hours, minutes, message) => {
         expect(() => buildIncidencePayload(form({ ...valid, durationHours: hours, durationMinutes: minutes }), {
             severity: 'LOW',
             instant: false,

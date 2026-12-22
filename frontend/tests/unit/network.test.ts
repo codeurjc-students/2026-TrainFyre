@@ -68,13 +68,13 @@ function incidence(overrides: {
     }
 }
 
-describe('vigencia de una incidencia', () => {
-    it('termina al sumar su duración al inicio', () => {
+describe('whether an incidence is current', () => {
+    it('ends when its duration is added to its start', () => {
         expect(incidenceEnd(incidence({ start: '2026-12-01T09:30:00Z', duration: 'PT2H' })).toISOString())
             .toBe('2026-12-01T11:30:00.000Z')
     })
 
-    it('mantiene vigente un aviso instantáneo durante su ventana fija', () => {
+    it('keeps an instant notice current during its fixed window', () => {
         const instant = incidence({ start: '2026-12-01T09:00:00Z', duration: 'PT0S', severity: 'INFORMATIONAL' })
 
         expect(incidenceEnd(instant).toISOString())
@@ -82,18 +82,18 @@ describe('vigencia de una incidencia', () => {
     })
 
     it.each([
-        ['antes de empezar', '2026-12-01T10:30:00Z', 'PT1H', false],
-        ['justo al empezar', '2026-12-01T10:00:00Z', 'PT1H', true],
-        ['en curso', '2026-12-01T09:00:00Z', 'PT2H', true],
-        ['justo al terminar', '2026-12-01T09:00:00Z', 'PT1H', false],
-        ['ya terminada', '2026-11-30T09:00:00Z', 'PT2H', false],
-    ])('está vigente %s: %s', (_name, start, duration, expected) => {
+        ['before starting', '2026-12-01T10:30:00Z', 'PT1H', false],
+        ['right at the start', '2026-12-01T10:00:00Z', 'PT1H', true],
+        ['in progress', '2026-12-01T09:00:00Z', 'PT2H', true],
+        ['right at the end', '2026-12-01T09:00:00Z', 'PT1H', false],
+        ['already over', '2026-11-30T09:00:00Z', 'PT2H', false],
+    ])('is current %s: %s', (_name, start, duration, expected) => {
         expect(isActive(incidence({ start, duration }), NOW)).toBe(expected)
     })
 })
 
-describe('estado de cada línea', () => {
-    it('marca la línea afectada por una incidencia vigente y deja el resto sin incidencia', () => {
+describe('status of each line', () => {
+    it('marks the line affected by a current incidence and leaves the rest without incidences', () => {
         const [first, second, third] = lineStatuses(map, [incidence({ lines: ['101'] })], NOW)
 
         expect(first.severity).toBe('MODERATE')
@@ -103,15 +103,15 @@ describe('estado de cada línea', () => {
     })
 
     it.each([
-        ['otro proveedor', { provider: 'otro' }],
-        ['otro mapa', { mapExternalId: '2' }],
-        ['otra línea', { lines: ['999'] }],
-        ['ya terminada', { start: '2026-11-01T09:00:00Z' }],
-    ])('ignora una incidencia de %s', (_name, overrides) => {
+        ['another provider', { provider: 'otro' }],
+        ['another map', { mapExternalId: '2' }],
+        ['another line', { lines: ['999'] }],
+        ['already over', { start: '2026-11-01T09:00:00Z' }],
+    ])('ignores an incidence of %s', (_name, overrides) => {
         expect(lineStatuses(map, [incidence(overrides)], NOW).every(status => !status.severity)).toBe(true)
     })
 
-    it('elige la incidencia más grave y, a igual gravedad, la que termina más tarde', () => {
+    it('chooses the most serious incidence and, with the same severity, the one that ends later', () => {
         const light = incidence({ id: '00000000-0000-4000-8000-0000000000a1', severity: 'LOW' })
         const heavy = incidence({ id: '00000000-0000-4000-8000-0000000000a2', severity: 'HIGH' })
         const early = incidence({ id: '00000000-0000-4000-8000-0000000000a3', severity: 'HIGH', duration: 'PT1H' })
@@ -122,7 +122,7 @@ describe('estado de cada línea', () => {
         expect(lineStatuses(map, [heavy, light], NOW)[0].incidence?.id).toBe(heavy.id)
     })
 
-    it('ordena primero las líneas con incidencia, de más a menos graves, y conserva el orden del resto', () => {
+    it('sorts first the lines with incidences, from most to least serious, and keeps the order of the rest', () => {
         const statuses = lineStatuses(map, [
             incidence({ lines: ['103'], severity: 'CRITICAL' }),
             incidence({ id: '00000000-0000-4000-8000-000000000002', lines: ['102'], severity: 'LOW' }),
@@ -131,15 +131,15 @@ describe('estado de cada línea', () => {
         expect(bySeverity(statuses).map(status => status.line.externalId)).toEqual(['103', '102', '101'])
     })
 
-    it('ordena las gravedades de más a menos graves', () => {
+    it('sorts the severities from most to least serious', () => {
         const order: Severity[] = ['INFORMATIONAL', 'LOW', 'MODERATE', 'HIGH', 'CRITICAL']
 
         expect(order.map(severity => severityRank(severity))).toEqual([1, 2, 3, 4, 5])
     })
 })
 
-describe('líneas del usuario y rótulos', () => {
-    it('reúne los identificadores de línea de todas las suscripciones', () => {
+describe('lines of the user and labels', () => {
+    it('gathers the line identifiers of every subscription', () => {
         const base = { startTime: '', endTime: '', zone: '', daysOfTheWeek: [], expiration: '' }
 
         expect(subscribedLineIds([{ ...base, lines: [1, 2] }, { ...base, lines: [2, 9] }])).toEqual(new Set([1, 2, 9]))
@@ -153,19 +153,19 @@ describe('líneas del usuario y rótulos', () => {
         ['A - B - C', undefined],
         ['Línea 7: - Sur', undefined],
         ['', undefined],
-    ])('extrae los extremos de "%s"', (name, expected) => {
+    ])('extracts the ends of "%s"', (name, expected) => {
         expect(terminals(name)).toEqual(expected)
     })
 
-    it('muestra la hora local en formato de 24 horas', () => {
+    it('shows the local time in 24-hour format', () => {
         expect(timeLabel(new Date(2026, 11, 1, 7, 5))).toBe('07:05')
         expect(timeLabel(new Date(2026, 11, 1, 23, 59))).toBe('23:59')
         expect(timeLabel(new Date(2026, 11, 1, 9, 30).toISOString())).toBe('09:30')
     })
 })
 
-describe('esquema de carriles', () => {
-    /** Ordenada de un carril en la abscisa `x`, interpolando entre sus puntos. */
+describe('diagram of tracks', () => {
+    /** Ordinate of a track at the abscissa `x`, interpolating between its points. */
     function yAt(points: { x: number, y: number }[], x: number): number {
         const index = points.findIndex((point, i) => i > 0 && x <= point.x)
         const [a, b] = [points[index - 1], points[index]]
@@ -173,7 +173,7 @@ describe('esquema de carriles', () => {
         return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x)
     }
 
-    it.each([0, 1, 2, 3, 7, 10, 26])('con %i líneas conserva su orden y nunca cruza dos carriles', count => {
+    it.each([0, 1, 2, 3, 7, 10, 26])('with %i lines it keeps their order and never crosses two tracks', count => {
         const { lanes, height } = layoutLanes(count)
 
         expect(lanes).toHaveLength(count)
@@ -187,7 +187,7 @@ describe('esquema de carriles', () => {
         }
     })
 
-    it('coloca la marca de incidencia en el tramo final y una placa en cada extremo del carril', () => {
+    it('puts the incidence mark on the last section and a plate at each end of the track', () => {
         const { lanes } = layoutLanes(4)
 
         for (const lane of lanes) {
@@ -203,7 +203,7 @@ describe('esquema de carriles', () => {
         }
     })
 
-    it('mantiene rectos los carriles centrales y dobla a 45° los de los bloques extremos', () => {
+    it('keeps the middle tracks straight and bends at 45° the ones of the outer blocks', () => {
         const { lanes } = layoutLanes(9)
 
         expect(lanes[4].points).toHaveLength(2)
@@ -216,18 +216,18 @@ describe('esquema de carriles', () => {
     })
 })
 
-describe('nombre de la ruta', () => {
+describe('name of the route', () => {
     it.each([
         ['Línea 1: Norte - Sur', 'Norte - Sur'],
         ['Atocha - Chamartín', 'Atocha - Chamartín'],
         ['Cercanías C4:   Alcobendas - Parla', 'Alcobendas - Parla'],
-    ])('quita el prefijo con el código de "%s"', (name, expected) => {
+    ])('removes the prefix with the code of "%s"', (name, expected) => {
         expect(routeName(name)).toBe(expected)
     })
 })
 
-describe('nombres de la red afectada', () => {
-    it('traduce los identificadores externos con el catálogo', () => {
+describe('names of the affected network', () => {
+    it('translates the external identifiers with the catalogue', () => {
         const described = describeNetwork(
             { provider: 'seed', mapExternalId: '1', lineExternalIds: ['101', '103'] },
             [map],
@@ -239,10 +239,10 @@ describe('nombres de la red afectada', () => {
     })
 
     it.each([
-        ['un mapa que el catálogo no conoce', { provider: 'seed', mapExternalId: '9', lineExternalIds: ['101'] }, 'Mapa 9', ['101']],
-        ['otro proveedor', { provider: 'otro', mapExternalId: '1', lineExternalIds: ['101'] }, 'Mapa 1', ['101']],
-        ['una línea desconocida', { provider: 'seed', mapExternalId: '1', lineExternalIds: ['999'] }, 'Metro', ['999']],
-    ])('muestra los identificadores cuando hay %s', (_name, network, mapName, labels) => {
+        ['a map that the catalogue does not know', { provider: 'seed', mapExternalId: '9', lineExternalIds: ['101'] }, 'Mapa 9', ['101']],
+        ['another provider', { provider: 'otro', mapExternalId: '1', lineExternalIds: ['101'] }, 'Mapa 1', ['101']],
+        ['an unknown line', { provider: 'seed', mapExternalId: '1', lineExternalIds: ['999'] }, 'Metro', ['999']],
+    ])('shows the identifiers when there is %s', (_name, network, mapName, labels) => {
         const described = describeNetwork(network, [map])
 
         expect(described.mapName).toBe(mapName)
@@ -251,16 +251,16 @@ describe('nombres de la red afectada', () => {
     })
 })
 
-describe('orden de las incidencias', () => {
+describe('order of the incidences', () => {
     const older = incidence({ id: '00000000-0000-4000-8000-0000000000c1', start: '2026-12-01T08:00:00Z', severity: 'HIGH' })
     const newer = incidence({ id: '00000000-0000-4000-8000-0000000000c2', start: '2026-12-01T09:00:00Z', severity: 'HIGH' })
     const light = incidence({ id: '00000000-0000-4000-8000-0000000000c3', start: '2026-12-01T09:30:00Z', severity: 'LOW' })
 
-    it('ordena primero la más reciente', () => {
+    it('sorts the most recent one first', () => {
         expect([older, light, newer].sort(byRecent).map(item => item.id)).toEqual([light.id, newer.id, older.id])
     })
 
-    it('ordena primero la más grave y, a igual gravedad, la más reciente', () => {
+    it('sorts the most serious one first and, with the same severity, the most recent one', () => {
         expect([light, older, newer].sort(bySeverityThenRecent).map(item => item.id)).toEqual([newer.id, older.id, light.id])
     })
 })
@@ -270,18 +270,18 @@ describe('displayName', () => {
         ['Obras: Marianistas. Afectadas 3 líneas de EMT.', 'Obras: Marianistas'],
         ['Obras: Calle Ciclón. Afectada línea 105 de EMT.', 'Obras: Calle Ciclón'],
         ['Gran Vía. Afectadas 12 líneas de EMT', 'Gran Vía'],
-    ])('quita el recuento que el proveedor pega al final de %s', (name, expected) => {
+    ])('removes the count that the provider adds at the end of %s', (name, expected) => {
         expect(displayName(name)).toBe(expected)
     })
 
-    it('deja el título como está si no lleva recuento o si solo era el recuento', () => {
+    it('leaves the title as it is if it has no count or if it was only the count', () => {
         expect(displayName('Manifestación en Sol')).toBe('Manifestación en Sol')
         expect(displayName('Afectadas 3 líneas de EMT.')).toBe('Afectadas 3 líneas de EMT.')
     })
 })
 
 describe('withoutFinalStop', () => {
-    it('quita los puntos y espacios del final y deja lo demás', () => {
+    it('removes the periods and spaces at the end and leaves the rest', () => {
         expect(withoutFinalStop('Obras en Sol. . ')).toBe('Obras en Sol')
         expect(withoutFinalStop('Sol. Centro')).toBe('Sol. Centro')
         expect(withoutFinalStop('...')).toBe('')
@@ -292,7 +292,7 @@ describe('incidenceGroups', () => {
     const at = (overrides: Parameters<typeof incidence>[0]) => incidence({ start: '2026-12-01T09:00:00Z', duration: 'PT3H', ...overrides })
     const idOf = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 
-    it('junta en una sola incidencia todas las líneas a las que afecta', () => {
+    it('joins in a single incidence every line it affects', () => {
         const statuses = lineStatuses(map, [at({ id: idOf(1), lines: ['101', '102'] })], NOW)
 
         const groups = incidenceGroups(statuses)
@@ -302,7 +302,7 @@ describe('incidenceGroups', () => {
         expect(groups[0].incidence.id).toBe(idOf(1))
     })
 
-    it('junta los avisos que llegan uno por línea con el mismo título, gravedad y fin', () => {
+    it('joins the notices that arrive one per line with the same title, severity and end', () => {
         const same = { name: 'Gran Vía', severity: 'MODERATE' as const }
         const statuses = lineStatuses(map, [
             at({ id: idOf(1), lines: ['101'], ...same }),
@@ -316,7 +316,7 @@ describe('incidenceGroups', () => {
         expect(groups).toHaveLength(2)
     })
 
-    it('junta los avisos aunque el recuento de su título difiera y pone antes el que toca a más líneas', () => {
+    it('joins the notices even if the count of their title differs and puts first the one that touches more lines', () => {
         const statuses = lineStatuses(map, [
             at({ id: idOf(1), lines: ['101'], name: 'Obras. Afectadas 3 líneas de EMT.' }),
             at({ id: idOf(2), lines: ['102'], name: 'Obras. Afectadas 2 líneas de EMT.' }),
@@ -328,12 +328,12 @@ describe('incidenceGroups', () => {
         expect(groups.map(group => group.lines.length)).toEqual([2, 1])
     })
 
-    it('no incluye las líneas sin incidencia vigente y devuelve vacío si no hay ninguna', () => {
+    it('does not include the lines without a current incidence and returns empty if there is none', () => {
         expect(incidenceGroups(lineStatuses(map, [], NOW))).toEqual([])
         expect(incidenceGroups(lineStatuses(map, [at({ id: idOf(1), lines: ['101'] })], NOW)).flatMap(group => group.lines)).toHaveLength(1)
     })
 
-    it('ordena de más a menos grave y, a igual gravedad, la que termina más tarde primero', () => {
+    it('sorts from most to least serious and, with the same severity, the one that ends later first', () => {
         const incidences = [
             at({ id: idOf(1), lines: ['101'], severity: 'LOW', duration: 'PT2H' }),
             at({ id: idOf(2), lines: ['102'], severity: 'CRITICAL' }),
@@ -343,7 +343,7 @@ describe('incidenceGroups', () => {
         expect(incidenceGroups(lineStatuses(map, incidences, NOW)).map(group => group.incidence.id)).toEqual([idOf(2), idOf(3), idOf(1)])
     })
 
-    it('una línea con varias incidencias queda en la peor, no en las dos', () => {
+    it('a line with several incidences goes in the worst one, not in both', () => {
         const incidences = [
             at({ id: idOf(1), lines: ['101'], severity: 'LOW' }),
             at({ id: idOf(2), lines: ['101'], severity: 'HIGH' }),
@@ -356,7 +356,7 @@ describe('incidenceGroups', () => {
 })
 
 describe('severitySections', () => {
-    it('agrupa las incidencias por gravedad, de más a menos grave, sin bloques vacíos', () => {
+    it('groups the incidences by severity, from most to least serious, without empty blocks', () => {
         const at = (id: string, lines: string[], severity: Severity) => incidence({ id, lines, severity, start: '2026-12-01T09:00:00Z', duration: 'PT3H' })
         const groups = incidenceGroups(lineStatuses(map, [
             at('00000000-0000-4000-8000-000000000001', ['101'], 'LOW'),
@@ -371,8 +371,8 @@ describe('severitySections', () => {
     })
 })
 
-describe('cuándo pasa una incidencia, dicho con el día', () => {
-    // Fechas locales: el día que se nombra es el de quien mira.
+describe('when an incidence happens, said with the day', () => {
+    // Local dates: the day that is named is the one of the viewer.
     const now = new Date(2026, 11, 19, 10, 0)
     const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
@@ -381,7 +381,7 @@ describe('cuándo pasa una incidencia, dicho con el día', () => {
         [at(20, 8), 'mañana'],
         [at(18, 8), 'ayer'],
         [at(24, 20), 'el 24 dic'],
-    ])('nombra el día de %s como «%s»', (date, phrase) => {
+    ])('names the day of %s as «%s»', (date, phrase) => {
         expect(dayPhrase(date, now)).toBe(phrase)
     })
 
@@ -389,21 +389,21 @@ describe('cuándo pasa una incidencia, dicho con el día', () => {
         [at(19, 12, 30), 'Hasta las 12:30'],
         [at(20, 8, 45), 'Hasta mañana a las 08:45'],
         [at(27, 8, 45), 'Hasta el 27 dic a las 08:45'],
-    ])('dice hasta cuándo dura con el día si no es hoy (%s)', (end, label) => {
+    ])('says until when it lasts with the day if it is not today (%s)', (end, label) => {
         expect(endLabel(end, now)).toBe(label)
     })
 
     it.each([
-        ['aún no ha empezado', at(24, 20, 30), 'PT12H15M', 'Empieza el 24 dic a las 20:30'],
-        ['está en marcha', at(19, 9), 'PT23H', 'Hasta mañana a las 08:00'],
-        ['ya terminó', at(18, 7), 'PT1H', 'Terminó ayer a las 08:00'],
-    ])('si %s lo dice así', (_case, start, duration, label) => {
+        ['it has not started yet', at(24, 20, 30), 'PT12H15M', 'Empieza el 24 dic a las 20:30'],
+        ['it is in progress', at(19, 9), 'PT23H', 'Hasta mañana a las 08:00'],
+        ['it already ended', at(18, 7), 'PT1H', 'Terminó ayer a las 08:00'],
+    ])('if %s it says so', (_case, start, duration, label) => {
         expect(timingLabel(incidence({ start: start.toISOString(), duration }), now)).toBe(label)
     })
 })
 
-describe('fechas completas', () => {
-    it('escriben la hora con dos cifras, como los paneles', () => {
+describe('complete dates', () => {
+    it('write the hour with two digits, like the station boards', () => {
         expect(displayDate(new Date(2026, 11, 19, 0, 5).toISOString())).toBe('19 dic 2026, 00:05')
         expect(displayDate('no es una fecha')).toBe('no es una fecha')
     })

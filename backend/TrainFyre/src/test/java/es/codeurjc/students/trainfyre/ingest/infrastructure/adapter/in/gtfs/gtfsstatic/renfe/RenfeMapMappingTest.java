@@ -92,11 +92,11 @@ class RenfeMapMappingTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+    void shouldExistOnlyInTheDevAndProdProfilesAsAPrimaryAdapter() {
         Profile profile = RenfeMapMapping.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
         assertThat(RenfeMapMapping.class).hasAnnotation(PrimaryAdapter.class);
     }
 

@@ -1,0 +1,7 @@
+# History of the database schema. A change set that was released is never edited: every change is a new change set in
+# the folder of the version that introduces it, so Liquibase can bring any older database up to date.
+databaseChangeLog:
+  - include: { file: 0.2.0/network.yaml, relativeToChangelogFile: true }
+  - include: { file: 0.2.0/statistics.yaml, relativeToChangelogFile: true }
+  - include: { file: 0.2.0/users.yaml, relativeToChangelogFile: true }
+  - include: { file: 0.2.0/events.yaml, relativeToChangelogFile: true }

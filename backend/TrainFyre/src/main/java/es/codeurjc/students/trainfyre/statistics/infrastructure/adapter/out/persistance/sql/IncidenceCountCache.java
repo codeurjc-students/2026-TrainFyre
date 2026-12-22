@@ -1,8 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.CachedCount;
 import org.springframework.stereotype.Component;
 
 /**
@@ -10,24 +8,19 @@ import org.springframework.stereotype.Component;
  * invalidates it on every write.
  */
 @Component
-@RequiredArgsConstructor
 public class IncidenceCountCache {
 
-    private final SpringDataIncidenceRepository repository;
+    private final CachedCount count;
 
-    @Cacheable(
-            cacheNames = "incidence-count",
-            sync = true
-    )
-    public long getTotalElements() {
-        return repository.count();
+    public IncidenceCountCache(SpringDataIncidenceRepository repository) {
+        this.count = new CachedCount(repository::count);
     }
 
-    @CacheEvict(
-            cacheNames = "incidence-count",
-            allEntries = true
-    )
+    public long getTotalElements() {
+        return count.get();
+    }
+
     public void invalidate() {
-        // Intentionally empty: @CacheEvict clears the cache through the Spring proxy.
+        count.invalidate();
     }
 }

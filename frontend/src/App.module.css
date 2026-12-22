@@ -30,16 +30,16 @@
     border-radius: var(--radius-control);
 }
 
-/* Sin el resaltado del navegador al tocar, cada control dice que se ha pulsado. */
+/* Without the tap highlight of the browser, each control shows that it has been pressed. */
 .dismiss:active { background: var(--pressed); }
 
 @media (max-width: 720px) {
-    /* La barra de navegación inferior ocupa espacio fijo. */
+    /* The bottom navigation bar takes a fixed space. */
     .app { padding-bottom: 3.5rem; }
     .main { width: calc(100% - 2 * var(--space-4)); padding-top: var(--space-5); }
 }
 
-/* La pantalla de inicio con mapa ocupa todo el ancho y sin relleno: el mapa es el fondo. */
+/* The home screen with a map takes the full width without padding: the map is the background. */
 @media (min-width: 1200px) {
     .main:has([data-stage="map"]) { width: 100%; padding: 0; }
 }

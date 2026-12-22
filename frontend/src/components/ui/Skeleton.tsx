@@ -5,16 +5,16 @@ import styles from './Skeleton.module.css'
 import type { CSSProperties, ReactNode } from 'react'
 
 interface LoadingProps {
-    /** Lo que se anuncia a los lectores de pantalla mientras carga. */
+    /** What is announced to screen readers while it loads. */
     readonly label: string
-    /** Los bloques con la forma del contenido final; solo se ven si la carga tarda. */
+    /** The blocks with the shape of the final content; they are only seen if the load takes long. */
     readonly children: ReactNode
 }
 
 /**
- * Marca una zona como cargando. El aviso para lectores de pantalla es inmediato. Los bloques ocupan su sitio
- * desde el primer momento (así la página no se desplaza) pero solo se ven si la carga pasa de 200 ms, de
- * modo que una carga rápida no parpadea.
+ * Marks an area as loading. The notice for screen readers is immediate. The blocks take their place from the first
+ * moment (so the page does not shift) but are only seen if the load takes more than 200 ms, so that a fast load does
+ * not flicker.
  */
 export function Loading({ label, children }: LoadingProps) {
     const visible = useAfterDelay()
@@ -34,14 +34,14 @@ interface BarProps {
     readonly className?: string
 }
 
-/** Un bloque de gris tintado con el tamaño y el radio del elemento al que sustituye. */
+/** A block of tinted gray with the size and the radius of the element it replaces. */
 export function Bar({ width = '100%', height = '1rem', radius, className }: BarProps) {
     const style: CSSProperties = { width, ...(height !== 'auto' && { height }), ...(radius && { borderRadius: radius }) }
 
     return <span className={classNames(styles.bar, className)} style={style} />
 }
 
-/** Un panel de línea: su placa, dos líneas de texto y la marca. */
+/** A line panel: its plate, two lines of text and the mark. */
 export function LinePanelSkeleton() {
     return (
         <div className={styles.panel}>
@@ -55,7 +55,7 @@ export function LinePanelSkeleton() {
     )
 }
 
-/** Varios paneles de línea. */
+/** Several line panels. */
 export function LinePanelsSkeleton({ count = 3 }: { readonly count?: number }) {
     return (
         <div className={styles.stack}>
@@ -64,7 +64,7 @@ export function LinePanelsSkeleton({ count = 3 }: { readonly count?: number }) {
     )
 }
 
-/** Filas de una tabla: título y subtítulo, y dos celdas cortas. */
+/** Rows of a table: title and subtitle, and two short cells. */
 export function TableRowsSkeleton({ rows = 5 }: { readonly rows?: number }) {
     return (
         <div className={styles.rows}>
@@ -82,7 +82,7 @@ export function TableRowsSkeleton({ rows = 5 }: { readonly rows?: number }) {
     )
 }
 
-/** El esquema de la red antes de conocer sus líneas: carriles de gris con una placa en cada extremo. */
+/** The diagram of the network before its lines are known: gray tracks with a plate at each end. */
 export function DiagramSkeleton({ lanes = 7 }: { readonly lanes?: number }) {
     return (
         <div className={styles.diagram}>
@@ -99,7 +99,7 @@ export function DiagramSkeleton({ lanes = 7 }: { readonly lanes?: number }) {
 
 const PLATE_WIDTHS = ['9rem', '12rem', '15rem', '10rem', '13rem', '9.5rem', '14rem', '11rem', '12.5rem']
 
-/** Las líneas de un mapa mientras llegan: su título, el botón de marcarlas todas y varias filas de placas. */
+/** The lines of a map while they arrive: its title, the button to check them all and several rows of plates. */
 export function PlatesSkeleton({ count = 9 }: { readonly count?: number }) {
     return (
         <div className={styles.platesBlock}>
@@ -114,12 +114,12 @@ export function PlatesSkeleton({ count = 9 }: { readonly count?: number }) {
     )
 }
 
-/** El hueco de un campo de formulario. */
+/** The placeholder of a form field. */
 export function FieldSkeleton() {
     return <Bar height="2.75rem" radius="var(--radius-control)" />
 }
 
-/** Una tarjeta con un título y algunas líneas de texto. */
+/** A card with a title and some lines of text. */
 export function CardSkeleton({ lines = 3 }: { readonly lines?: number }) {
     return (
         <div className={styles.card}>
@@ -129,14 +129,14 @@ export function CardSkeleton({ lines = 3 }: { readonly lines?: number }) {
     )
 }
 
-/** Un hueco dentro de una frase (un nombre que llega después): reserva su sitio y se tiñe solo si tarda. */
+/** A placeholder inside a sentence (a name that arrives later): it reserves its place and is only tinted if it takes long. */
 export function InlineSkeleton({ width = '8rem' }: { readonly width?: string }) {
     const visible = useAfterDelay()
 
     return <Bar width={width} height="1em" className={visible ? undefined : styles.reserved} />
 }
 
-/** El enlace de vuelta, el panel de veredicto y la tarjeta de detalle de una incidencia. */
+/** The back link, the verdict panel and the detail card of an incidence. */
 export function IncidenceDetailSkeleton() {
     return (
         <div className={styles.stack}>
@@ -147,7 +147,7 @@ export function IncidenceDetailSkeleton() {
     )
 }
 
-/** Una tarjeta de formulario: título, dos campos y un botón. */
+/** A form card: title, two fields and a button. */
 function FormCardSkeleton() {
     return (
         <div className={styles.card}>
@@ -160,7 +160,7 @@ function FormCardSkeleton() {
     )
 }
 
-/** La cuenta: título y subtítulo, dos tarjetas lado a lado, la foto y las suscripciones. */
+/** The account: title and subtitle, two cards side by side, the photo and the subscriptions. */
 export function AccountSkeleton() {
     return (
         <div className={styles.stack}>
@@ -178,7 +178,7 @@ export function AccountSkeleton() {
     )
 }
 
-/** Texto discreto que explica qué se está esperando; como el resto, solo se ve si la carga tarda. */
+/** Quiet text that explains what is being waited for; like the rest, it is only seen if the load takes long. */
 export function PendingText({ children }: { readonly children: ReactNode }) {
     const visible = useAfterDelay()
 

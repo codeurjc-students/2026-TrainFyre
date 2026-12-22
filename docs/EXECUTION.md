@@ -1,15 +1,19 @@
 # Execution
 
-This document explains how to run TrainFyre with Docker, without installing Java or Node.js. To edit the code, see the [development guide](DEVELOPMENT.md).
+This document explains how to run TrainFyre with Docker, without installing Java or Node.js, on a computer or on a server. To edit the code, see the [development guide](DEVELOPMENT.md).
+
+- [Requirements](#requirements)
+- [Run the published version](#run-the-published-version)
+- [Run the development version](#run-the-development-version)
+- [Deployment on a server](#deployment-on-a-server)
+- [Configuration](#configuration)
 
 ## Requirements
 
 - Windows and macOS: [Docker Desktop](https://docs.docker.com/desktop/)
-- Linux: [Docker Engine](https://docs.docker.com/engine/install/) and the [Docker Compose plugin](https://docs.docker.com/compose/install/)
-- [Git](https://git-scm.com/) to clone the repository
-- [OpenSSL](https://www.openssl.org/) to create the local TLS certificate and the JWT keys (included in Git for Windows, macOS and most Linux distributions)
+- Linux: [Docker Engine](https://docs.docker.com/engine/install/) and the [Docker Compose plugin](https://docs.docker.com/compose/install/), version 2.34 or newer (it runs Compose files from DockerHub)
 
-The application is served by HTTPS on port 443, so that port must be free on the host.
+Ports 80 and 443 must be free. The limits of memory of the published version add up to about 1.4 GB.
 
 ## Two ways to run the application
 
@@ -17,23 +21,74 @@ The application is served by HTTPS on port 443, so that port must be free on the
 | --- | --- | --- |
 | Compose file | `docker/docker-compose.yml` | `docker/docker-compose-dev.yml` |
 | Application image | `escipion48/trainfyre:<version>` from DockerHub | Built locally from the source code (tag `dev`) |
-| Spring profile | `prod` | `dev` |
-| Sample data | No | Yes (300 incidences and 3 users) |
-| Database | PostgreSQL 18, data kept in a Docker volume | PostgreSQL 18, schema recreated on every start (`create-drop`) |
-| Avatar storage | External S3-compatible service configured with `S3_*` variables | Garage container included in the Compose file |
+| Previous configuration | None on a computer; a domain and passwords on a server | Certificate, JWT keys and `docker/.env` |
+| Data | Kept in Docker volumes. Real maps and incidences, no accounts | Rebuilt on every start. Real maps and incidences, 3 sample accounts and sample statistics |
+| Emails | Sent through the configured SMTP server | Caught by Mailpit, at <http://localhost:8025> |
 
-## 1. Clone the repository
+In both versions the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid are downloaded from their public GTFS sources about 20 seconds after the start, and the incidences of EMT Madrid and Renfe about 45 seconds after it and then every minute. An Internet connection is needed for them.
+
+## Run the published version
+
+### From DockerHub, without cloning the repository
+
+The Compose file is published as an OCI artifact and works without any configuration:
+
+```bash
+docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+```
+
+`-y` accepts the default values of the variables, which Compose otherwise shows and asks to confirm.
+
+- **Latest version**: use the tag `latest` instead of `0.2.0`.
+- **A specific version**: use its tag.
+
+Open <https://localhost>. The certificate is signed by the local proxy, so the browser shows a warning that has to be accepted once.
+
+There are no accounts at the beginning. There are two ways to sign in.
+
+**With the sample accounts**, to try the application on a computer. They are described in [Sample data](#sample-data):
+
+```bash
+TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+```
+
+They are created in the first start and kept afterwards. Their passwords are public, so never do this on a server.
+
+**With an own administrator**, without adding any sample data to the database:
+
+```bash
+TRAINFYRE_ADMIN_EMAIL=me@example.com TRAINFYRE_ADMIN_PASSWORD=a-long-password \
+  docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+```
+
+In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.com"`.
+
+### From the repository
 
 ```bash
 git clone https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
+docker compose -f docker/docker-compose.yml up -d
 ```
 
-## 2. Create the local credentials
+To change the configuration, copy `docker/.env.example` to `docker/.env`, edit it and add `--env-file docker/.env` before `-f`.
 
-The application needs a TLS certificate (PKCS12 keystore) and a pair of RSA keys to sign the JWT access tokens. They are read from `backend/TrainFyre/secrets/`, a folder that is ignored by Git and must never be committed.
+### Stop it
 
-Choose a password for the keystore and use the same value later as `TRAINFYRE_TLS_PASSWORD`:
+```bash
+docker compose -p trainfyre down        # keeps the data
+docker compose -p trainfyre down -v     # also deletes the data, the certificate and the keys
+```
+
+The data is kept between restarts and updates, so the application can be started again without modifying the database.
+
+## Run the development version
+
+It needs [Git](https://git-scm.com/) and [OpenSSL](https://www.openssl.org/) (included in Git for Windows).
+
+### 1. Create the local credentials
+
+The development version serves HTTPS itself, so it needs a certificate (PKCS12 keystore) and a pair of RSA keys to sign the access tokens. They are read from `backend/TrainFyre/secrets/`, a folder that Git ignores. Choose a password for the keystore and use it later as `TRAINFYRE_TLS_PASSWORD`:
 
 ```bash
 mkdir -p backend/TrainFyre/secrets
@@ -49,78 +104,43 @@ openssl pkcs12 -export -in tls.crt -inkey tls.key \
   -passout pass:CHANGE_ME
 rm tls.key
 
-# RSA key pair for the JWT access tokens
+# RSA key pair for the access tokens
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
 openssl pkey -in jwt-private.pem -pubout -out jwt-public.pem
 
 cd ../../..
 ```
 
-The keystore alias must be `trainfyre-local`, as in the command above.
-
-On Linux the container runs as user `10001`, so that user must be able to read the files:
+On Linux the container runs as user `10001`, which must be able to read the files:
 
 ```bash
-sudo chown 10001:10001 backend/TrainFyre/secrets/trainfyre-local.p12 \
-  backend/TrainFyre/secrets/jwt-private.pem backend/TrainFyre/secrets/jwt-public.pem
-sudo chmod 0400 backend/TrainFyre/secrets/trainfyre-local.p12 \
-  backend/TrainFyre/secrets/jwt-private.pem backend/TrainFyre/secrets/jwt-public.pem
+sudo chown 10001:10001 backend/TrainFyre/secrets/{trainfyre-local.p12,jwt-private.pem,jwt-public.pem}
+sudo chmod 0400 backend/TrainFyre/secrets/{trainfyre-local.p12,jwt-private.pem,jwt-public.pem}
 ```
 
-## 3. Create the environment file
+### 2. Create the environment file
 
 ```bash
 cp docker/.env.example docker/.env
 ```
 
-Edit `docker/.env` and replace every `change-me` value. The file is not committed.
+Replace the `change-me` values and the Garage keys, as the comments of the file explain.
 
-| Variable | Used by | Description |
-| --- | --- | --- |
-| `DB_PASSWORD` | both | Password of the PostgreSQL database |
-| `TRAINFYRE_TLS_PASSWORD` | both | Password of the PKCS12 keystore created in step 2 |
-| `DOCKERHUB_USERNAME` | both | DockerHub account that owns the image (default `escipion48`) |
-| `IMAGE_TAG` | published | Version of the image to run (default `0.1.0`) |
-| `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY`, `GARAGE_DEFAULT_BUCKET` | development | Credentials and bucket of the Garage container. The access key is `GK` followed by 24 hexadecimal characters and the secret key has 64 hexadecimal characters |
-| `GARAGE_RPC_SECRET` | development | Internal secret of the Garage node (64 hexadecimal characters) |
-| `TRAINFYRE_SECRETS_DIR` | both | Optional. Folder with the keystore and the JWT keys created in step 2 (default `../backend/TrainFyre/secrets`, relative to the Compose file) |
-
-The Garage values can be generated with:
-
-```bash
-echo "GK$(openssl rand -hex 12)"   # GARAGE_DEFAULT_ACCESS_KEY
-openssl rand -hex 32               # GARAGE_DEFAULT_SECRET_KEY and, again, GARAGE_RPC_SECRET
-```
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | External S3-compatible storage for the avatars |
-
-## 4a. Run the published version
-
-```bash
-docker compose --env-file docker/.env -f docker/docker-compose.yml up -d
-```
-
-Docker downloads `escipion48/trainfyre:<IMAGE_TAG>` and `postgres:18-alpine`. The application waits until the database passes its health check before starting.
-
-- **Latest version**: set `IMAGE_TAG=latest` in `docker/.env`. The `latest` tag is updated every time a release is published.
-- **A specific version**: set `IMAGE_TAG=0.1.0` (or any published version).
-
-This Compose file does not include an object storage service. To use avatars, point the `S3_*` variables to an S3-compatible service. Without it the rest of the application works but avatar operations fail.
-
-The published version starts with an empty database: there is no sample data and no administrator account. The schema is created by Hibernate (`ddl-auto: update`) and the data is kept in the `trainfyre-db-data` volume between restarts.
-
-## 4b. Run the development version with sample data
+### 3. Start it
 
 ```bash
 docker compose --env-file docker/.env -f docker/docker-compose-dev.yml up -d --build
 ```
 
-This builds the image from the source code (the first build can take several minutes) and starts PostgreSQL, Garage and the application. The database schema is recreated every time the application starts and the sample data is loaded again.
+The first build can take several minutes. Then open <https://localhost> and accept the certificate.
 
-## 5. Open the application
+### 4. Streets of the map (optional)
 
-Open <https://localhost>. The certificate is self-signed, so the browser shows a warning that has to be accepted once.
+The development version does not download the base map by itself. `scripts/basemap.sh` generates it in the folder `basemap` of the repository; without it the map shows the lines without streets.
 
-The development version contains the following accounts, created from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. They are fictitious accounts with public credentials that exist only in the `dev` profile, and their email is already confirmed:
+### Sample data
+
+The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. Their credentials are public and their email is already confirmed. The development version always has them; the published one only with `TRAINFYRE_DATA=dev`:
 
 | Email | Password | Role |
 | --- | --- | --- |
@@ -128,21 +148,106 @@ The development version contains the following accounts, created from `backend/T
 | `alice@trainfyre.test` | `TrainFyre-dev-Alice-2026!` | `USER` |
 | `bob@trainfyre.test` | `TrainFyre-dev-Bob-2026!` | `USER` |
 
-### Sample data
+In the development version, the first time each map is imported, made-up statistics of the previous 12 months, 8 weeks and last year are created so the statistics page has something to show. The repository also has 300 fictitious incidences and 3 fictitious maps, which are not loaded: `db/changelog/db.changelog-dev.yaml` explains how to turn them on.
 
-The development version loads 300 fictitious incidences distributed between 2026-09-03 and 2026-10-02 over three maps (`1` metro, `2` bus, `3` commuter rail) with invented line identifiers. The data comes from `seed/incidences-postgresql.sql` and covers every severity and cause. Maps and lines do not exist as entities, so their identifiers are only numbers.
-
-With the published version, any person can create an account at `#/registro`, but no sample incidences exist and incidences can only be created by an administrator.
-
-## Stop the application
+### Stop it
 
 ```bash
-docker compose --env-file docker/.env -f docker/docker-compose.yml down        # published version
-docker compose --env-file docker/.env -f docker/docker-compose-dev.yml down    # development version
+docker compose --env-file docker/.env -f docker/docker-compose-dev.yml down
 ```
 
-Add `-v` to also delete the volumes (database and object storage).
+## Deployment on a server
 
-## Deployment on an external server
+The published version is installed on a Linux machine reached by SSH with one command. The database runs in Docker Compose and its data is in a volume of the server, so updating the application does not delete it.
 
-Version 0.1 does not include a deployment specific to any hosting or cloud provider. The published Compose file can be run on any machine with Docker by following the same steps. See [CI/CD and releases](CI_CD.md) for how the images and Compose files are published.
+### 1. What is needed
+
+| Requirement | Detail |
+| --- | --- |
+| Machine | Linux with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
+| Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/), and Git. The user has to be able to run `docker` (or use `sudo`) |
+| Network | TCP ports 80 and 443 open **from the Internet**, and free on the machine. Let's Encrypt connects to them to give the certificate, so it is not possible if the server is only reachable from the network of the university. Outgoing connections are also needed, to download the images, the maps and the incidences |
+| Domain | A DNS record of type `A` with the public IP of the server. Without a domain, a free name made from the IP can be used |
+| Email | An SMTP login and key, to send the confirmations and alerts. The author provides them apart: they are not in the repository |
+
+### 2. Install it
+
+```bash
+git clone --depth 1 --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
+cd 2026-TrainFyre
+scripts/deploy.sh trainfyre.example administrator@example.com
+```
+
+The two values are the domain and the email of the administrator. Write `""` as the domain to use a free name made from the IP. The script:
+
+1. checks that Docker works;
+2. creates `docker/.env` with random passwords, readable only by its owner;
+3. downloads the images and starts everything: the proxy that gets the certificate, the application, the database and the storage of the avatars;
+4. checks that the page has a valid certificate and, if not, says what to look at.
+
+The rest happens by itself: the administrator and the keys of the sessions are created, the maps and incidences are imported in the first minute, and the streets of the map are downloaded in the background. If that download fails, the application works without streets and it is tried again up to five times.
+
+The password of the administrator is in the file:
+
+```bash
+grep TRAINFYRE_ADMIN_PASSWORD docker/.env
+```
+
+### 3. Configure the email
+
+Write `MAIL_USERNAME` and `MAIL_PASSWORD` in `docker/.env` and run `scripts/deploy.sh` again, without arguments. Until then the application works, but nobody can confirm an account or receive alerts, and the accounts that are not confirmed are deleted after 24 hours.
+
+### 4. Check it
+
+1. Open the domain: the browser must show the page without warnings, with the lines of EMT Madrid and their incidences.
+2. Sign in at `/acceso` with the administrator.
+3. Create an account at `/registro` and confirm it with the link of the email.
+
+### 5. Update to another version
+
+```bash
+git fetch --depth 1 origin tag <version> && git checkout <version>
+# write the same version in IMAGE_TAG, in docker/.env
+scripts/deploy.sh
+```
+
+The script saves a copy of the database in `backups/` before changing anything, and Liquibase updates the schema when the new version starts. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0.
+
+### 6. If something fails
+
+| Problem | What to do |
+| --- | --- |
+| The browser does not trust the certificate | `docker compose -p trainfyre logs proxy`. Usually the domain does not point to the server yet or port 80 is closed |
+| `port is already allocated` | Another program, such as Apache or Nginx, uses port 80 or 443: stop it |
+| The application does not start | `docker compose -p trainfyre logs app` |
+| The map has no streets | `docker compose -p trainfyre logs basemap`, and run `scripts/deploy.sh` to try again |
+| No emails arrive | `docker compose -p trainfyre logs app`, looking for *could not be delivered*. The network may block port 587 |
+
+The application starts again by itself after a failure or a restart of the machine. To stop it, `docker compose -p trainfyre down`; with `-v` it also deletes the data.
+
+### Store the incidences in ScyllaDB (optional)
+
+Set `INCIDENCE_STORE=scylla` and `COMPOSE_PROFILES=scylla` in `docker/.env`. It adds a container limited to 1 GB. The incidences are not copied from one storage to the other, but the current ones are imported again within a minute. PostgreSQL is the default because it listed incidences faster on machines of 2, 4 and 8 cores: see the [comparison](TESTING.md#postgresql-or-scylladb-for-the-incidences).
+
+## Configuration
+
+Every variable is optional unless it says otherwise. The template is `docker/.env.example`.
+
+| Variable | Used by | Description |
+| --- | --- | --- |
+| `DB_PASSWORD` | both | Password of PostgreSQL. Required in development; `trainfyre` by default in the published version, where the database is not reachable from outside Docker. Change it on a server |
+| `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY`, `GARAGE_DEFAULT_BUCKET`, `GARAGE_RPC_SECRET` | both | Credentials of the avatar storage. The access key is `GK` followed by 24 hexadecimal characters; the secret key and the RPC secret have 64. Required in development. Change them on a server |
+| `APP_MEMORY`, `DB_MEMORY` | both, published | Memory limits of the application (`768m`) and the database (`384m`) |
+| `DOCKERHUB_USERNAME` | both | DockerHub account that owns the image (`escipion48`) |
+| `TRAINFYRE_TLS_PASSWORD` | development | Required. Password of the keystore |
+| `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
+| `TRAINFYRE_DATA` | published | `dev` to create the sample accounts in the first start (`master`, without them). Never on a server |
+| `IMAGE_TAG` | published | Version of the image (`0.2.0`), or `latest` |
+| `DOMAIN` | published | Domain of the certificate (`localhost`) |
+| `HTTP_PORT`, `HTTPS_PORT` | published | Ports of the host (`80` and `443`). Let's Encrypt needs those two |
+| `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |
+| `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
+| `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. The files that it already has are not downloaded |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars instead of Garage |
+| `INCIDENCE_STORE`, `COMPOSE_PROFILES` | published | `scylla` in both to store the incidences in ScyllaDB (`postgres`) |

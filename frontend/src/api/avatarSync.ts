@@ -1,6 +1,6 @@
 /**
- * Señal compartida de "el avatar ha cambiado". Permite que todas las vistas
- * (cabecera, página de cuenta) recarguen la imagen tras subirla o eliminarla.
+ * Shared signal of "the avatar has changed". It lets every view (header, account page) reload the image after it is
+ * uploaded or deleted.
  */
 let version = 0
 

@@ -22,7 +22,7 @@ afterEach(() => {
 })
 
 describe('useStatistic', () => {
-    it('no pide nada mientras no hay qué pedir', async () => {
+    it('requests nothing while there is nothing to request', async () => {
         const { result } = renderHook(() => useStatistic(undefined))
 
         await waitFor(() => expect(result.current.loading).toBe(false))
@@ -31,7 +31,7 @@ describe('useStatistic', () => {
         expect(getStatistic).not.toHaveBeenCalled()
     })
 
-    it('pide la estadística del periodo y la devuelve', async () => {
+    it('requests the statistic of the period and returns it', async () => {
         vi.mocked(getStatistic).mockResolvedValue(found)
 
         const { result } = renderHook(() => useStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-02-14' }))
@@ -41,7 +41,7 @@ describe('useStatistic', () => {
         expect(getStatistic).toHaveBeenCalledWith({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-02-14' }, expect.any(AbortSignal))
     })
 
-    it('devuelve null cuando el periodo no tiene estadística', async () => {
+    it('returns null when the period has no statistic', async () => {
         vi.mocked(getStatistic).mockResolvedValue(null)
 
         const { result } = renderHook(() => useStatistic({ mapId: MAP_ID, lineId: 3, granularity: 'DAY', date: '2026-02-14' }))
@@ -53,7 +53,7 @@ describe('useStatistic', () => {
 })
 
 describe('useStatisticSeries', () => {
-    it('devuelve una serie vacía mientras no hay qué pedir', async () => {
+    it('returns an empty series while there is nothing to request', async () => {
         const { result } = renderHook(() => useStatisticSeries(undefined, 3))
 
         await waitFor(() => expect(result.current.loading).toBe(false))
@@ -62,7 +62,7 @@ describe('useStatisticSeries', () => {
         expect(getStatistic).not.toHaveBeenCalled()
     })
 
-    it('pide un periodo por columna, del más antiguo al más reciente, y conserva los huecos', async () => {
+    it('requests one period per column, from the oldest to the most recent, and keeps the gaps', async () => {
         vi.mocked(getStatistic).mockImplementation(async query => (query.date === '2026-01-01' ? null : found))
 
         const { result } = renderHook(() => useStatisticSeries({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-18' }, 3))
@@ -79,7 +79,7 @@ describe('useStatisticSeries', () => {
 })
 
 describe('useLineStatistics', () => {
-    it('devuelve una lista vacía mientras no hay qué pedir', async () => {
+    it('returns an empty list while there is nothing to request', async () => {
         const { result } = renderHook(() => useLineStatistics(undefined))
 
         await waitFor(() => expect(result.current.loading).toBe(false))
@@ -88,7 +88,7 @@ describe('useLineStatistics', () => {
         expect(getLineStatistics).not.toHaveBeenCalled()
     })
 
-    it('pide las líneas del mapa en el periodo', async () => {
+    it('requests the lines of the map in the period', async () => {
         vi.mocked(getLineStatistics).mockResolvedValue([found])
 
         const { result } = renderHook(() => useLineStatistics({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-02-14' }))

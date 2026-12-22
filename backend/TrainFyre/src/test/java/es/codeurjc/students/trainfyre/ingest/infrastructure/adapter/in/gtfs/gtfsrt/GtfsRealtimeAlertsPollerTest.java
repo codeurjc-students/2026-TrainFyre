@@ -180,10 +180,10 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfile() {
+    void shouldExistOnlyInTheDevAndProdProfiles() {
         Profile profile = GtfsRealtimeAlertsPoller.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
     }
 }

@@ -9,13 +9,13 @@ import type { NetworkLine } from '../../model'
 
 interface LinesTableProps {
     readonly lines: readonly NetworkLine[]
-    /** La línea que se está editando, para marcar su fila. */
+    /** The line being edited, to mark its row. */
     readonly activeId?: number
     readonly onEdit: (line: NetworkLine) => void
     readonly onDelete: (line: NetworkLine) => void
 }
 
-/** Las líneas de un mapa. La columna "Logo" queda vacía hasta que se puedan subir imágenes. */
+/** The lines of a map. The "Logo" column stays empty until images can be uploaded. */
 export function LinesTable({ lines, activeId, onEdit, onDelete }: LinesTableProps) {
     return (
         <div className={incidences.scroll}>

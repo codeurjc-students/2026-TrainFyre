@@ -10,7 +10,7 @@ function subscribe(notify: () => void) {
     }
 }
 
-/** Si el dispositivo dice que no tiene conexión ahora mismo, y se actualiza cuando vuelve o se va. */
+/** Whether the device says that it has no connection right now; updated when it comes back or goes away. */
 export function useOffline(): boolean {
     return useSyncExternalStore(subscribe, () => globalThis.navigator?.onLine === false, () => false)
 }

@@ -1,3 +1,11 @@
+spring:
+  # Each test creates its schema from the entities; DatabaseMigrationIntegrationTest checks the one of Liquibase.
+  liquibase:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
 trainfyre:
   security:
     jwt:

@@ -11,7 +11,7 @@ interface CardProps {
     readonly children: ReactNode
 }
 
-/** Contenedor plano: separa con un borde fino, nunca con sombra. */
+/** Flat container: it separates with a thin border, never with a shadow. */
 export function Card({ as: Tag = 'div', narrow, flush, danger, children, ...rest }: CardProps) {
     const className = [
         styles.card,

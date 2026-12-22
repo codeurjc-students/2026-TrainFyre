@@ -3,7 +3,7 @@ const MIN_CONTRAST = 4.5
 const INK = '12263A'
 const WHITE = 'FFFFFF'
 
-/** Luminancia relativa (WCAG) de un color de seis dígitos hexadecimales, sin `#`. */
+/** Relative luminance (WCAG) of a color of six hexadecimal digits, without `#`. */
 function luminance(hex: string): number {
     const [red, green, blue] = Array.from({ length: CHANNELS }, (_, index) => {
         const channel = Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255
@@ -14,7 +14,7 @@ function luminance(hex: string): number {
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
-/** Relación de contraste (de 1 a 21) entre dos colores hexadecimales sin `#`. */
+/** Contrast ratio (from 1 to 21) between two hexadecimal colors without `#`. */
 export function contrastRatio(a: string, b: string): number {
     const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
 
@@ -24,11 +24,11 @@ export function contrastRatio(a: string, b: string): number {
 export interface PlateColors {
     readonly background: string
     readonly color: string
-    /** Solo cuando el par de la API no se lee bien: el color de la línea pasa al borde. */
+    /** Only when the pair of the API is hard to read: the color of the line moves to the border. */
     readonly border?: string
 }
 
-/** El matiz (0 a 360), la saturación y la luminosidad (0 a 1) de un color de seis dígitos hexadecimales, sin `#`. */
+/** The hue (0 to 360), the saturation and the lightness (0 to 1) of a color of six hexadecimal digits, without `#`. */
 function hsl(hex: string): { hue: number, saturation: number, lightness: number } {
     const [red, green, blue] = Array.from({ length: CHANNELS }, (_, index) => Number.parseInt(hex.slice(index * 2, index * 2 + 2), 16) / 255)
     const max = Math.max(red, green, blue)
@@ -58,8 +58,8 @@ const GREY_FROM = 0.25
 const GREY_TO = 0.85
 
 /**
- * El color de la línea se parece al rojo o al amarillo (o al lima) de la gravedad, o es un gris liso que parece una
- * placa apagada: una placa así se leería como una alerta o como algo desactivado.
+ * The color of the line is close to the red or the yellow (or the lime) of the severity, or is a plain gray that looks
+ * like a dimmed plate: such a plate would read as an alert or as something disabled.
  */
 function looksLikeSeverity(color: string): boolean {
     const { hue, saturation, lightness } = hsl(color)
@@ -69,9 +69,9 @@ function looksLikeSeverity(color: string): boolean {
 }
 
 /**
- * Colores de una placa de línea. Si el texto no alcanza 4,5:1 sobre el fondo que manda la API, o el color es
- * un rojo o un amarillo que se confundiría con la gravedad, se pone tinta sobre blanco; el código sigue siendo
- * legible y el rojo y el amarillo quedan para avisar. Con poco contraste, el color de la línea pasa al borde.
+ * Colors of a line plate. If the text does not reach 4.5:1 over the background that the API sends, or the color is a
+ * red or a yellow that would be confused with the severity, ink on white is used; the code is still readable and red
+ * and yellow are left for warnings. With low contrast, the color of the line moves to the border.
  */
 export function plateColors(color: string, textColor: string): PlateColors {
     if (looksLikeSeverity(color)) {

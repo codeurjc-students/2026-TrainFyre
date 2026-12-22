@@ -1,82 +1,199 @@
+# Published version of TrainFyre, for a server or a computer. Without configuration it runs on https://localhost; in a
+# server set at least DOMAIN and the passwords in the environment file (see docker/.env.example and docs/EXECUTION.md).
+name: trainfyre
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
+  # HTTPS proxy. It asks Let's Encrypt for the certificate of DOMAIN and renews it; for localhost it signs its own.
+  proxy:
+    image: cruizba/autohttps:v1.2.1
+    environment:
+      SERVICES: app:8080
+      DOMAIN: ${DOMAIN-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - proxy-data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+
+  app:
+    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.0}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
+      SPRING_DATASOURCE_USERNAME: trainfyre
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-trainfyre}
+      # "dev" also creates the sample accounts, whose passwords are public: never on a server
+      SPRING_LIQUIBASE_CHANGE_LOG: classpath:/db/changelog/db.changelog-${TRAINFYRE_DATA:-master}.yaml
+      TRAINFYRE_JWT_PRIVATE_KEY: file:/run/trainfyre/jwt-private.pem
+      TRAINFYRE_JWT_PUBLIC_KEY: file:/run/trainfyre/jwt-public.pem
+      TRAINFYRE_PUBLIC_URL: ${TRAINFYRE_PUBLIC_URL:-https://${DOMAIN:-localhost}}
+      # postgres, or scylla together with COMPOSE_PROFILES=scylla
+      INCIDENCE_STORE: ${INCIDENCE_STORE:-postgres}
+      SCYLLA_HOST: scylla
+      TRAINFYRE_ADMIN_EMAIL: ${TRAINFYRE_ADMIN_EMAIL:-}
+      TRAINFYRE_ADMIN_PASSWORD: ${TRAINFYRE_ADMIN_PASSWORD:-}
+      # The Garage service below, unless S3_* points to another S3-compatible storage
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://garage:3900}
+      S3_REGION: ${S3_REGION:-garage}
+      S3_BUCKET: ${S3_BUCKET:-${GARAGE_DEFAULT_BUCKET:-user-avatars}}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-${GARAGE_DEFAULT_ACCESS_KEY:-GK000000000000000000000000}}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-${GARAGE_DEFAULT_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp-relay.brevo.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      MAIL_FROM: ${MAIL_FROM:-alertas@trainfyre.live}
+    volumes:
+      - jwt-keys:/run/trainfyre:ro
+      # Filled by the service "basemap"; until then the map draws the lines alone
+      - ${TRAINFYRE_BASEMAP_DIR:-basemap}:/app/basemap:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      garage:
+        condition: service_started
+      jwt-keys:
+        condition: service_completed_successfully
+      scylla:
+        condition: service_healthy
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${APP_MEMORY:-768m}
+    restart: unless-stopped
+    logging: *logging
+
+  # Downloads the streets of the map (about 130 MB) the first time and ends. The application does not wait for it, so
+  # it starts even if the download fails, and the map has streets as soon as it finishes.
+  basemap:
+    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.0}
+    user: "0:0"
+    entrypoint: ["/usr/local/bin/basemap.sh"]
+    environment:
+      BASEMAP_DIR: /basemap
+    healthcheck:
+      disable: true
+    volumes:
+      - ${TRAINFYRE_BASEMAP_DIR:-basemap}:/basemap
+    mem_limit: 256m
+    restart: on-failure:5
+    logging: *logging
+
+  # Creates the keys that sign the sessions the first time and ends. Deleting the volume closes every session.
+  jwt-keys:
+    image: alpine/openssl:3.5.10
+    entrypoint: ["/bin/sh", "-euc"]
+    command:
+      - |
+        cd /keys
+        if [ ! -s jwt-public.pem ]; then
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
+          openssl pkey -in jwt-private.pem -pubout -out jwt-public.pem
+        fi
+        chown 10001:10001 jwt-private.pem jwt-public.pem
+        chmod 0400 jwt-private.pem jwt-public.pem
+    volumes:
+      - jwt-keys:/keys
+    network_mode: none
+    restart: "no"
+    logging: *logging
+
   db:
     image: postgres:18-alpine
+    command: ["postgres", "-c", "max_connections=30", "-c", "effective_cache_size=256MB", "-c", "random_page_cost=1.1"]
     environment:
       POSTGRES_DB: trainfyre
       POSTGRES_USER: trainfyre
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-trainfyre}
     volumes:
-      - trainfyre-db-data:/var/lib/postgresql
+      - db-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trainfyre -d trainfyre"]
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 20s
+    mem_limit: ${DB_MEMORY:-384m}
+    restart: unless-stopped
+    logging: *logging
 
-  app:
-    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.1.0}
-    ports:
-      - "127.0.0.1:443:443"
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      SERVER_PORT: 443
-      SERVER_SSL_ENABLED: "true"
-      SERVER_SSL_KEY_STORE: file:/run/trainfyre/trainfyre-local.p12
-      SERVER_SSL_KEY_STORE_PASSWORD: ${TRAINFYRE_TLS_PASSWORD:?Define TRAINFYRE_TLS_PASSWORD}
-      SERVER_SSL_KEY_STORE_TYPE: PKCS12
-      SERVER_SSL_KEY_ALIAS: trainfyre-local
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
-      SPRING_DATASOURCE_USERNAME: trainfyre
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      TRAINFYRE_TLS_KEYSTORE: file:/run/trainfyre/trainfyre-local.p12
-      TRAINFYRE_TLS_PASSWORD: ${TRAINFYRE_TLS_PASSWORD:?Define TRAINFYRE_TLS_PASSWORD}
-      TRAINFYRE_JWT_PRIVATE_KEY: file:/run/trainfyre/jwt-private.pem
-      TRAINFYRE_JWT_PUBLIC_KEY: file:/run/trainfyre/jwt-public.pem
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
-      S3_REGION: ${S3_REGION:?Define S3_REGION}
-      S3_BUCKET: ${S3_BUCKET:?Define S3_BUCKET}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
-      S3_PATH_STYLE: ${S3_PATH_STYLE:-false}
-      MAIL_HOST: ${MAIL_HOST:-smtp-relay.brevo.com}
-      MAIL_PORT: ${MAIL_PORT:-587}
-      MAIL_USERNAME: ${MAIL_USERNAME:?Define MAIL_USERNAME}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:?Define MAIL_PASSWORD}
-      MAIL_SMTP_AUTH: "true"
-      MAIL_SMTP_STARTTLS: "true"
-      MAIL_FROM: ${MAIL_FROM:-alertas@trainfyre.live}
-      TRAINFYRE_PUBLIC_URL: ${TRAINFYRE_PUBLIC_URL:-https://trainfyre.live}
+  # Optional storage of the incidences, only started with the profile "scylla". It runs in developer mode, which skips the
+  # disk and memory requirements of a dedicated ScyllaDB server.
+  scylla:
+    image: scylladb/scylla:2026.4.2
+    profiles: ["scylla"]
+    command: ["--smp", "1", "--memory", "512M", "--overprovisioned", "1", "--developer-mode", "1"]
     volumes:
-      - type: bind
-        source: ${TRAINFYRE_SECRETS_DIR:-../backend/TrainFyre/secrets}/trainfyre-local.p12
-        target: /run/trainfyre/trainfyre-local.p12
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${TRAINFYRE_SECRETS_DIR:-../backend/TrainFyre/secrets}/jwt-private.pem
-        target: /run/trainfyre/jwt-private.pem
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${TRAINFYRE_SECRETS_DIR:-../backend/TrainFyre/secrets}/jwt-public.pem
-        target: /run/trainfyre/jwt-public.pem
-        read_only: true
-        bind:
-          create_host_path: false
-      # Base map generated by scripts/basemap.sh; without it the map draws the lines alone
-      - type: bind
-        source: ../basemap
-        target: /app/basemap
-        read_only: true
-        bind:
-          create_host_path: true
-    depends_on:
-      db:
-        condition: service_healthy
+      - scylla-data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local"]
+      interval: 10s
+      timeout: 8s
+      retries: 20
+      start_period: 90s
+    mem_limit: 1g
+    restart: unless-stopped
+    logging: *logging
+
+  # S3-compatible storage of the avatars, only reachable by the application
+  garage:
+    image: dxflrs/garage:v2.5.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY:-GK000000000000000000000000}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_DEFAULT_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      GARAGE_DEFAULT_BUCKET: ${GARAGE_DEFAULT_BUCKET:-user-avatars}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-0000000000000000000000000000000000000000000000000000000000000000}
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+    volumes:
+      - garage-metadata:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+
+      rpc_bind_addr = "[::]:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+
+      [s3_api]
+      api_bind_addr = "[::]:3900"
+      s3_region = "garage"
 
 volumes:
-  trainfyre-db-data:
+  proxy-data:
+  jwt-keys:
+  basemap:
+  db-data:
+  scylla-data:
+  garage-metadata:
+  garage-data:

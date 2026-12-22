@@ -7,11 +7,11 @@ interface Settled<T> {
     id: string
     data?: T
     error: string
-    /** El servidor dijo que no existe (404): volver a intentarlo no lo hará aparecer. */
+    /** The server said that it does not exist (404): trying again will not make it appear. */
     missing?: boolean
 }
 
-/** Lo último que llegó bien para una clave, con su hora. */
+/** The last thing that arrived correctly for a key, with its time. */
 interface Last<T> {
     readonly key: string
     readonly data: T
@@ -20,34 +20,35 @@ interface Last<T> {
 
 interface ResourceOptions {
     /**
-     * Al recargar la misma clave se sigue devolviendo lo anterior mientras llega lo nuevo, y si la recarga falla
-     * también: en lugar de quedarse sin nada, quien lo muestra puede decir de cuándo es y que no se pudo actualizar.
+     * When the same key is reloaded, the previous data is still returned while the new data arrives, and also if the
+     * reload fails: instead of being left with nothing, whoever shows it can say how old it is and that it could not
+     * be updated.
      */
     readonly keepPrevious?: boolean
 }
 
-/** Lo que se ve de un recurso según lo que ha llegado y lo que había antes (solo si se pidió conservarlo). */
+/** What is seen of a resource depending on what has arrived and what was there before (only if keeping it was requested). */
 function viewOf<T>(settled: Settled<T> | undefined, last: Last<T> | undefined, key: string, keepPrevious: boolean) {
     const failed = settled?.error ?? ''
     const previous = keepPrevious && last?.key === key ? last : undefined
 
     return {
         data: settled && !failed ? settled.data : previous?.data,
-        /** Falló la carga y no hay nada anterior que mostrar. */
+        /** The load failed and there is nothing earlier to show. */
         error: previous ? '' : failed,
         loading: !settled && !previous,
-        /** Se pide una versión nueva y mientras tanto se ve la anterior. */
+        /** A new version is being requested and meanwhile the previous one is seen. */
         refreshing: !settled && Boolean(previous),
-        /** Falló la actualización: se sigue viendo lo anterior. */
+        /** The refresh failed: the previous data is still seen. */
         refreshError: previous ? failed : '',
-        /** Cuándo llegó lo último que se ha cargado bien para esta clave. */
+        /** When the last thing loaded correctly for this key arrived. */
         updatedAt: last?.key === key ? last.at : undefined,
     }
 }
 
 /**
- * Carga un recurso asíncrono y lo recarga cuando cambia `key` o se llama a `reload`.
- * Cancela la petición en curso al desmontar o al cambiar de clave.
+ * Loads an asynchronous resource and reloads it when `key` changes or `reload` is called. It cancels the request in
+ * progress on unmount or when the key changes.
  */
 export function useResource<T>(
     key: string,
@@ -84,6 +85,7 @@ export function useResource<T>(
     const settled = result?.id === id ? result : undefined
     const view = viewOf(settled, last, key, keepPrevious)
 
-    // Lo pedido no existe (y no hay nada anterior que mostrar): en lugar de reintentar, se ofrece volver.
+    // What was requested does not exist (and there is nothing earlier to show): instead of retrying, going back is
+    // offered.
     return { ...view, missing: Boolean(view.error) && settled?.missing === true, reload }
 }

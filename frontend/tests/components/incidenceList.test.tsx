@@ -57,8 +57,8 @@ afterEach(() => {
 
 const names = () => screen.getAllByRole('link', { name: /^Aviso/ }).map(link => link.textContent)
 
-describe('listado de incidencias mientras carga', () => {
-    it('muestra enseguida el título, los botones y los filtros, y un esqueleto de filas', () => {
+describe('incidence list while it loads', () => {
+    it('shows at once the title, the buttons and the filters, and a skeleton of rows', () => {
         stream.mockReturnValue(incidenceStream({ loading: true }))
 
         render(<IncidenceList />)
@@ -71,7 +71,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(screen.queryByRole('table')).not.toBeInTheDocument()
     })
 
-    it('muestra lo que ha llegado, dice que el resto sigue en camino y cuenta lo descargado', () => {
+    it('shows what has arrived, says that the rest is on its way and counts what was downloaded', () => {
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 40, loadingMore: true }))
 
         render(<IncidenceList />)
@@ -81,7 +81,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
     })
 
-    it('mientras siguen llegando páginas no dice que no hay incidencias: muestra un esqueleto', () => {
+    it('while pages keep arriving it does not say that there are no incidences: it shows a skeleton', () => {
         stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 300, loadingMore: true }))
 
         render(<IncidenceList />)
@@ -91,7 +91,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(screen.getByText('0 vigentes (cargando)')).toBeInTheDocument()
     })
 
-    it('cuando termina y no hay nada, sí dice que no hay incidencias', () => {
+    it('when it ends and there is nothing, it does say that there are no incidences', () => {
         stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 1 }))
 
         render(<IncidenceList />)
@@ -100,7 +100,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(screen.queryByText('Buscando incidencias…')).not.toBeInTheDocument()
     })
 
-    it('cuando termina, quita el aviso de carga', () => {
+    it('when it ends, removes the loading notice', () => {
         stream.mockReturnValue(incidenceStream({ rows: [low], total: 1 }))
 
         render(<IncidenceList />)
@@ -109,7 +109,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(screen.queryByText(/Cargando el resto/)).not.toBeInTheDocument()
     })
 
-    it('si falla la primera página, ofrece volver a cargar', async () => {
+    it('if the first page fails, offers to load again', async () => {
         const events = userEvent.setup()
         const value = incidenceStream({ error: 'Sin conexión' })
 
@@ -123,7 +123,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(value.reload).toHaveBeenCalledOnce()
     })
 
-    it('si falla una página posterior, conserva lo descargado y permite seguir', async () => {
+    it('if a later page fails, keeps what was downloaded and lets it go on', async () => {
         const events = userEvent.setup()
         const value = incidenceStream({ rows: [low], total: 9, partialError: 'Se cortó la descarga' })
 
@@ -138,7 +138,7 @@ describe('listado de incidencias mientras carga', () => {
         expect(value.resume).toHaveBeenCalledOnce()
     })
 
-    it('actualizar vuelve a empezar la descarga', async () => {
+    it('refreshing starts the download again', async () => {
         const events = userEvent.setup()
         const value = incidenceStream({ rows: [low] })
 
@@ -150,8 +150,8 @@ describe('listado de incidencias mientras carga', () => {
     })
 })
 
-describe('de cuándo son los datos que se ven', () => {
-    it('dice la hora y la antigüedad de lo que se ve', () => {
+describe('how old the data on screen is', () => {
+    it('says the time and the age of what is seen', () => {
         stream.mockReturnValue(incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 3 * 60_000) }))
 
         render(<IncidenceList />)
@@ -159,7 +159,7 @@ describe('de cuándo son los datos que se ven', () => {
         expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 3 min\)$/)).toBeInTheDocument()
     })
 
-    it('no dice nada de antigüedad mientras no ha llegado nada', () => {
+    it('says nothing about age while nothing has arrived', () => {
         stream.mockReturnValue(incidenceStream({ loading: true }))
 
         render(<IncidenceList />)
@@ -167,7 +167,7 @@ describe('de cuándo son los datos que se ven', () => {
         expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
     })
 
-    it('al fallar una actualización conserva el listado, avisa con la hora y deja reintentar', async () => {
+    it('when a refresh fails it keeps the list, tells the time and allows retrying', async () => {
         const events = userEvent.setup()
         const value = incidenceStream({ rows: [low], updatedAt: new Date(Date.now() - 12 * 60_000), refreshError: 'sin red' })
 
@@ -183,8 +183,8 @@ describe('de cuándo son los datos que se ven', () => {
     })
 })
 
-describe('el orden mientras llegan páginas', () => {
-    it('sin haber tocado nada, lo nuevo se reordena por gravedad', () => {
+describe('the order while pages arrive', () => {
+    it('if nothing was touched, the new data is sorted again by severity', () => {
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 3, loadingMore: true }))
 
         const { rerender } = render(<IncidenceList />)
@@ -197,7 +197,7 @@ describe('el orden mientras llegan páginas', () => {
         expect(names()).toEqual(['Aviso 3', 'Aviso 2', 'Aviso 1'])
     })
 
-    it('después de tocar un filtro, lo que ya se ve conserva su sitio y lo nuevo va detrás', async () => {
+    it('after touching a filter, what is already seen keeps its place and the new data goes behind', async () => {
         const events = userEvent.setup()
 
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 3, loadingMore: true }))
@@ -215,7 +215,7 @@ describe('el orden mientras llegan páginas', () => {
         expect(names()).toEqual(['Aviso 2', 'Aviso 1', 'Aviso 3'])
     })
 
-    it('abrir una fila cuenta como haber leído: lo que llega después no la mueve', async () => {
+    it('opening a row counts as having read: what arrives later does not move it', async () => {
         const events = userEvent.setup()
 
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 3, loadingMore: true }))
@@ -230,7 +230,7 @@ describe('el orden mientras llegan páginas', () => {
         expect(names()).toEqual(['Aviso 2', 'Aviso 1', 'Aviso 3'])
     })
 
-    it('al cambiar de vista o de página también se conserva lo que se ve', async () => {
+    it('on changing view or page, what is seen is also kept', async () => {
         const events = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
 
@@ -243,7 +243,7 @@ describe('el orden mientras llegan páginas', () => {
         stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 12 }))
         rerender(<IncidenceList />)
 
-        // La crítica sería la primera si se reordenara; en cambio queda al final.
+        // The critical one would be the first if it were sorted again; instead it stays at the end.
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
         expect(within(screen.getByRole('table')).getByRole('link', { name: 'Aviso 3' })).toBeInTheDocument()
 
@@ -252,7 +252,7 @@ describe('el orden mientras llegan páginas', () => {
         expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
     })
 
-    it('actualizar permite volver a ordenar con lo que llegue', async () => {
+    it('refreshing lets what arrives be sorted again', async () => {
         const events = userEvent.setup()
 
         stream.mockReturnValue(incidenceStream({ rows: [low, moderate], total: 3, loadingMore: true }))
@@ -269,7 +269,7 @@ describe('el orden mientras llegan páginas', () => {
     })
 })
 
-describe('descarga por páginas de las incidencias', () => {
+describe('paged download of the incidences', () => {
     const real = async () => (await vi.importActual<typeof import('../../src/hooks/useIncidences')>('../../src/hooks/useIncidences')).useIncidences
 
     function page(content: Incidence[], totalElements: number, number = 0): Page<Incidence> {
@@ -278,7 +278,7 @@ describe('descarga por páginas de las incidencias', () => {
 
     afterEach(() => clearMapCache())
 
-    it('muestra la primera página en cuanto llega y sigue con las demás hasta completar', async () => {
+    it('shows the first page as soon as it arrives and goes on with the others until complete', async () => {
         const useReal = await real()
         let second: (value: Page<Incidence>) => void = () => undefined
 
@@ -301,7 +301,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(loadIncidencePage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal))
     })
 
-    it('si falla la primera página, no hay nada que mostrar y el error es completo', async () => {
+    it('if the first page fails, there is nothing to show and the error is complete', async () => {
         const useReal = await real()
 
         vi.mocked(loadIncidencePage).mockRejectedValue(new Error('sin conexión'))
@@ -312,7 +312,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current).toMatchObject({ loading: false, loadingMore: false, partialError: '', rows: [] })
     })
 
-    it('si falla una página posterior, conserva lo descargado y al reanudar sigue desde ahí', async () => {
+    it('if a later page fails, keeps what was downloaded and resumes from there', async () => {
         const useReal = await real()
 
         vi.mocked(loadIncidencePage)
@@ -334,7 +334,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(vi.mocked(loadIncidencePage).mock.calls[2][0]).toBe(1)
     })
 
-    it('apunta cuándo llegó la primera página, y no lo cambia al llegar las demás', async () => {
+    it('notes when the first page arrived, and does not change it when the others arrive', async () => {
         const useReal = await real()
         let second: (value: Page<Incidence>) => void = () => undefined
 
@@ -355,7 +355,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current.updatedAt).toBe(first)
     })
 
-    it('al actualizar sigue viéndose lo anterior hasta que llega la primera página nueva', async () => {
+    it('on refreshing, the previous data is still seen until the first new page arrives', async () => {
         const useReal = await real()
         let fresh: (value: Page<Incidence>) => void = () => undefined
 
@@ -378,7 +378,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current.refreshing).toBe(false)
     })
 
-    it('si la actualización falla conserva lo anterior y lo dice, y reintentar lo vuelve a pedir', async () => {
+    it('if the refresh fails it keeps the previous data and says so, and retrying requests it again', async () => {
         const useReal = await real()
 
         vi.mocked(loadIncidencePage)
@@ -401,7 +401,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current.refreshError).toBe('')
     })
 
-    it('si se actualiza otra vez antes de que llegue lo nuevo, sigue viéndose lo primero', async () => {
+    it('if refreshed again before the new data arrives, the first data is still seen', async () => {
         const useReal = await real()
 
         vi.mocked(loadIncidencePage)
@@ -418,7 +418,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(result.current.refreshing).toBe(true)
     })
 
-    it('recargar vuelve a empezar desde la primera página', async () => {
+    it('reloading starts again from the first page', async () => {
         const useReal = await real()
 
         vi.mocked(loadIncidencePage).mockResolvedValue(page([low], 1))
@@ -434,7 +434,7 @@ describe('descarga por páginas de las incidencias', () => {
         await waitFor(() => expect(result.current.rows).toHaveLength(1))
     })
 
-    it('lo que llega o falla después de desmontar no actualiza nada', async () => {
+    it('what arrives or fails after unmount updates nothing', async () => {
         const useReal = await real()
         let resolve: (value: Page<Incidence>) => void = () => undefined
         let reject: (reason: Error) => void = () => undefined
@@ -457,7 +457,7 @@ describe('descarga por páginas de las incidencias', () => {
         expect(second.result.current).toMatchObject({ rows: [], error: '', loading: true })
     })
 
-    it('al desmontar cancela lo que quedaba por pedir', async () => {
+    it('on unmount it cancels what was left to request', async () => {
         const useReal = await real()
         let signal: AbortSignal | undefined
 
@@ -482,8 +482,8 @@ function Address() {
     return <output aria-label="Dirección">{search}</output>
 }
 
-describe('el listado guarda en la dirección lo que se ve', () => {
-    it('abre con los filtros, la vista y la página que trae la dirección', () => {
+describe('the list keeps in the address what is seen', () => {
+    it('opens with the filters, the view and the page of the address', () => {
         const many = Array.from({ length: 12 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
 
         stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 13 }))
@@ -492,14 +492,14 @@ describe('el listado guarda en la dirección lo que se ve', () => {
 
         expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
         expect(screen.getByLabelText('Gravedad')).toHaveValue('LOW')
-        // Con filtros puestos, el panel llega abierto y dice cuántos hay.
+        // With filters set, the panel arrives open and says how many there are.
         expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
         expect(names()).toHaveLength(2)
     })
 
-    it('filtrar, cambiar de vista y de página escribe la dirección; limpiar la deja como al principio', async () => {
+    it('filtering, changing view and page write the address; clearing leaves it as at the start', async () => {
         const events = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
 
@@ -511,7 +511,7 @@ describe('el listado guarda en la dirección lo que se ve', () => {
         expect(address).toHaveTextContent('?pagina=2')
 
         await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
-        // Un filtro nuevo vuelve a la primera página.
+        // A new filter goes back to the first page.
         expect(address).toHaveTextContent('?gravedad=LOW')
 
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()

@@ -10,8 +10,8 @@ vi.mock('../../src/api/http', async importOriginal => ({
 
 afterEach(() => vi.resetAllMocks())
 
-describe('errores que no vienen de la API', () => {
-    it('se propagan tal cual, sin traducir ni vaciar la caché', async () => {
+describe('errors that do not come from the API', () => {
+    it('are propagated as they are, without translating or emptying the cache', async () => {
         const failure = new Error('algo inesperado')
 
         vi.mocked(request).mockRejectedValue(failure)

@@ -13,12 +13,12 @@ import styles from './StatisticVerdict.module.css'
 import type { Statistic } from '../../model'
 
 interface StatisticVerdictProps {
-    /** De quién habla la frase: el nombre del mapa o «la línea C4». */
+    /** Who the sentence is about: the name of the map or «la línea C4». */
     readonly subject: string
     readonly statistic: Statistic
-    /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
+    /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
     readonly previous: Statistic | null | undefined
-    /** En el móvil: dos cifras a la vista y el resto tras «Más datos»; la frase solo la leen los lectores de pantalla. */
+    /** On phones: two figures in view and the rest behind «Más datos»; only screen readers read the sentence. */
     readonly compact?: boolean
 }
 
@@ -47,7 +47,7 @@ function capitalized(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** El titular: cómo fue frente al periodo anterior, o el periodo mismo si no hay con qué comparar. */
+/** The headline: how it went against the previous period, or the period itself if there is nothing to compare with. */
 function headline(statistic: Statistic, previous: Statistic | null | undefined): string {
     const { granularity, periodStart, metrics } = statistic
 
@@ -76,7 +76,7 @@ function Notes({ statistic, previous }: Pick<StatisticVerdictProps, 'statistic' 
     )
 }
 
-/** Cómo fue el periodo: el titular, las cifras clave con su cambio y, más abajo, la frase que lo cuenta entero. */
+/** How the period went: the headline, the key figures with their change and, further down, the sentence that tells it all. */
 export function StatisticVerdict({ subject, statistic, previous, compact = false }: StatisticVerdictProps) {
     return (
         <div className={styles.verdict}>

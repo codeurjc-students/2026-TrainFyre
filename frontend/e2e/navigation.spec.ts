@@ -15,7 +15,7 @@ const reply = (body: unknown) => ({ status: 200, contentType: 'application/json'
 
 test.use({ viewport: { width: 375, height: 667 } })
 
-test('al volver de una incidencia, el listado sigue con sus filtros y en el mismo punto', async ({ page }) => {
+test('on coming back from an incidence, the list keeps its filters and its position', async ({ page }) => {
     await page.route(`${API}/incidences?**`, route => route.fulfill(
         reply({ content: incidences, page: 0, size: 100, totalElements: incidences.length }),
     ))
@@ -27,7 +27,7 @@ test('al volver de una incidencia, el listado sigue con sus filtros y en el mism
     await page.route(`${API}/maps/**`, route => route.fulfill({ status: 404, headers: HEADERS, body: '{}' }))
 
     await page.goto('/incidencias')
-    // En el móvil los filtros van plegados.
+    // On phones the filters are folded.
     await page.getByText('Filtros', { exact: true }).click()
     await page.getByLabel('Gravedad').selectOption('MODERATE')
     await expect(page).toHaveURL(/\?gravedad=MODERATE$/)
@@ -41,22 +41,22 @@ test('al volver de una incidencia, el listado sigue con sus filtros y en el mism
 
     await last.click()
     await expect(page.getByRole('heading', { name: 'Retrasos 10', level: 1 })).toBeVisible()
-    // Una página nueva empieza arriba.
+    // A new page starts at the top.
     await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBe(0)
 
     await page.goBack()
 
-    // Vuelve con los filtros a la vista, y diciendo cuántos hay.
+    // It comes back with the filters in view, and says how many there are.
     await expect(page.getByLabel('Gravedad')).toHaveValue('MODERATE')
     await expect(page.getByLabel('Gravedad')).toBeVisible()
     await expect(page.getByText('· 1 activo')).toBeVisible()
-    // Vuelve a la misma zona: la fila que se abrió está a la vista (el navegador puede ajustar unos píxeles
-    // si lo de arriba termina de cargar después).
+    // It comes back to the same area: the row that was opened is in view (the browser may adjust a few pixels if what
+    // is above finishes loading later).
     await expect(last).toBeInViewport()
     expect(await page.evaluate(() => globalThis.scrollY)).toBeGreaterThan(left / 2)
 })
 
-test('sin el resaltado del navegador, los controles sin botón propio responden al pulsarlos', async ({ page }) => {
+test('without the browser highlight, the controls without their own button respond when pressed', async ({ page }) => {
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
     await page.goto('/incidencias')
 
@@ -72,7 +72,7 @@ test('sin el resaltado del navegador, los controles sin botón propio responden 
     expect(await background()).toBe(resting)
 })
 
-/** Abre «Filtros» y apunta la altura del desplegable en cada fotograma hasta que deja de cambiar. */
+/** Opens «Filtros» and records the height of the disclosure in each frame until it stops changing. */
 async function openFilters(page: import('@playwright/test').Page) {
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
     await page.goto('/incidencias')
@@ -95,7 +95,7 @@ async function openFilters(page: import('@playwright/test').Page) {
     return { closed, heights: await heights }
 }
 
-test('un desplegable crece hasta su altura en lugar de aparecer de golpe', async ({ page }) => {
+test('a disclosure grows to its height instead of appearing all at once', async ({ page }) => {
     const { closed, heights } = await openFilters(page)
     const open = heights.at(-1)!
 
@@ -104,10 +104,10 @@ test('un desplegable crece hasta su altura en lugar de aparecer de golpe', async
     expect(heights.some(height => height > closed + 10 && height < open - 10)).toBe(true)
 })
 
-test.describe('con movimiento reducido', () => {
+test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 
-    test('el desplegable se abre de golpe', async ({ page }) => {
+    test('the disclosure opens at once', async ({ page }) => {
         const { closed, heights } = await openFilters(page)
         const open = heights.at(-1)!
 

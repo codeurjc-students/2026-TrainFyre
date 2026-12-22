@@ -17,7 +17,7 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-/** jsdom no marca «demasiado corto» en lo tecleado (solo los navegadores): se fuerza el estado del control. */
+/** jsdom does not flag what is typed as «too short» (only browsers do): the state of the control is forced. */
 function tooShort(control: HTMLElement, short: boolean) {
     Object.defineProperty(control, 'validity', { configurable: true, value: { valid: !short, tooShort: short } })
 }
@@ -41,8 +41,8 @@ function SampleForm({ onSubmit = vi.fn().mockResolvedValue(undefined) }: { reado
     )
 }
 
-describe('validación en línea', () => {
-    it('al enviar con campos vacíos dice en español qué falta, marca cada campo y da el foco al primero', async () => {
+describe('inline validation', () => {
+    it('on submitting with empty fields it says in Spanish what is missing, marks each field and focuses the first one', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -55,7 +55,7 @@ describe('validación en línea', () => {
         expect(screen.getByLabelText(/Correo/)).not.toHaveFocus()
     })
 
-    it('enlaza el mensaje al campo para los lectores de pantalla', async () => {
+    it('links the message to the field for screen readers', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -66,7 +66,7 @@ describe('validación en línea', () => {
         expect(described).toEqual(['Entre 3 y 32 caracteres.', 'Rellena este campo.'])
     })
 
-    it('el nombre del campo es solo su etiqueta, aunque tenga pista y error', async () => {
+    it('the name of the field is only its label, even with a hint and an error', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -76,7 +76,7 @@ describe('validación en línea', () => {
         expect(screen.getByRole('textbox', { name: 'Correo' })).toBeInTheDocument()
     })
 
-    it('un campo sin pista no queda descrito por nada hasta que falla', async () => {
+    it('a field without a hint is described by nothing until it fails', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -93,7 +93,7 @@ describe('validación en línea', () => {
         expect(screen.getByRole('textbox', { name: 'Correo' })).not.toHaveAttribute('aria-describedby')
     })
 
-    it('quita el mensaje en cuanto el valor es bueno', async () => {
+    it('removes the message as soon as the value is good', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
         await user.click(screen.getByRole('button', { name: 'Enviar' }))
@@ -106,7 +106,7 @@ describe('validación en línea', () => {
         expect(screen.getAllByRole('alert')).toHaveLength(2)
     })
 
-    it('al salir de un campo ya tecleado dice cuánto falta, y al arreglarlo lo quita al salir', async () => {
+    it('on leaving a field already typed it says how much is missing, and once fixed removes it on leaving', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
         const field = screen.getByLabelText(/Usuario/)
@@ -124,7 +124,7 @@ describe('validación en línea', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it('no riñe a quien solo pasa por encima de un campo sin teclear', async () => {
+    it('does not scold whoever passes through a field without typing', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -134,7 +134,7 @@ describe('validación en línea', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it('dice que el correo no es válido', async () => {
+    it('says that the email is not valid', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -144,7 +144,7 @@ describe('validación en línea', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Escribe un correo válido.')
     })
 
-    it('envía cuando todo es válido', async () => {
+    it('submits when everything is valid', async () => {
         const onSubmit = vi.fn().mockResolvedValue(undefined)
         const user = userEvent.setup()
         render(<SampleForm onSubmit={onSubmit} />)
@@ -158,7 +158,7 @@ describe('validación en línea', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
-    it('vuelve a dar el foco al primer campo inválido en el siguiente envío', async () => {
+    it('focuses the first invalid field again on the next submission', async () => {
         const user = userEvent.setup()
         render(<SampleForm />)
 
@@ -170,7 +170,7 @@ describe('validación en línea', () => {
     })
 })
 
-describe('campo de contraseña', () => {
+describe('password field', () => {
     function Sample() {
         return (
             <Form onSubmit={() => Promise.resolve()} label="Enviar">
@@ -179,7 +179,7 @@ describe('campo de contraseña', () => {
         )
     }
 
-    it('oculta lo escrito y deja mostrarlo y volver a ocultarlo', async () => {
+    it('hides what is typed and lets it be shown and hidden again', async () => {
         const user = userEvent.setup()
         render(<Sample />)
         const field = screen.getByLabelText('Contraseña')
@@ -197,7 +197,7 @@ describe('campo de contraseña', () => {
         expect(field).toHaveAttribute('type', 'password')
     })
 
-    it('dice cuántos caracteres faltan y enseña la pista', async () => {
+    it('says how many characters are missing and shows the hint', async () => {
         const user = userEvent.setup()
         render(<Sample />)
 
@@ -212,7 +212,7 @@ describe('campo de contraseña', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Escribe al menos 12 caracteres (llevas 5).')
     })
 
-    it('pide la contraseña al enviar vacía', async () => {
+    it('asks for the password on submitting it empty', async () => {
         const user = userEvent.setup()
         render(<Sample />)
 
@@ -222,7 +222,7 @@ describe('campo de contraseña', () => {
         expect(screen.getByLabelText('Contraseña')).toHaveFocus()
     })
 
-    it('la pista y el error describen al campo, y el botón dice de qué contraseña habla', async () => {
+    it('the hint and the error describe the field, and the button says which password it is about', async () => {
         const user = userEvent.setup()
         render(<PasswordField label="Repetir contraseña" subject="repetición de la contraseña" hint="Igual que la anterior." name="c" required autoComplete="new-password" />)
 
@@ -241,12 +241,12 @@ describe('campo de contraseña', () => {
         expect(described).toEqual(['Igual que la anterior.', 'Rellena este campo.'])
     })
 
-    describe('barra de longitud', () => {
+    describe('length bar', () => {
         const bar = () => screen.getByRole('progressbar', { name: 'Longitud de contraseña' })
-        /** La barra que se ve: el `<progress>` nativo va dentro, solo para los lectores de pantalla. */
+        /** The bar that is seen: the native `<progress>` goes inside, only for screen readers. */
         const track = () => bar().parentElement as HTMLElement
 
-        it('se llena mientras se escribe, con el avance dicho con palabras, y cambia de estado al llegar al mínimo', async () => {
+        it('fills while typing, with the progress told in words, and changes state on reaching the minimum', async () => {
             const user = userEvent.setup()
             render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="always" />)
 
@@ -268,7 +268,7 @@ describe('campo de contraseña', () => {
             expect(track().className).toMatch(/done/)
         })
 
-        it('no se pasa de la meta aunque se escriba más', async () => {
+        it('does not go past the goal even if more is typed', async () => {
             const user = userEvent.setup()
             render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="always" />)
 
@@ -278,7 +278,7 @@ describe('campo de contraseña', () => {
             expect((track().firstElementChild as HTMLElement).style.width).toBe('100%')
         })
 
-        it('en modo «al escribir» aparece con la primera letra y no antes', async () => {
+        it('in "on typing" mode it appears with the first letter and not before', async () => {
             const user = userEvent.setup()
             render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" progress="typing" />)
 
@@ -289,7 +289,7 @@ describe('campo de contraseña', () => {
             expect(bar()).toHaveAttribute('value', '1')
         })
 
-        it('no sale si no se pide o si no hay un mínimo que alcanzar', () => {
+        it('does not appear if it is not requested or if there is no minimum to reach', () => {
             const { unmount } = render(<PasswordField label="Contraseña" name="p" minLength={12} autoComplete="new-password" />)
 
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
@@ -300,26 +300,26 @@ describe('campo de contraseña', () => {
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
         })
 
-        it('lleva el nombre de lo que mide cuando la etiqueta no basta', () => {
+        it('has the name of what it measures when the label is not enough', () => {
             render(<PasswordField label="Repetir contraseña" subject="repetición de la contraseña" name="c" minLength={12} autoComplete="new-password" progress="always" />)
 
             expect(screen.getByRole('progressbar', { name: 'Longitud de repetición de la contraseña' })).toBeInTheDocument()
         })
     })
 
-    it('funciona sin pista', () => {
+    it('works without a hint', () => {
         render(<PasswordField label="Contraseña" name="p" autoComplete="current-password" />)
 
         expect(screen.getByLabelText('Contraseña')).toBeInTheDocument()
     })
 })
 
-describe('error de carga con y sin conexión', () => {
+describe('loading error with and without a connection', () => {
     function setOnline(value: boolean) {
         vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(value)
     }
 
-    it('con conexión enseña el error y deja reintentar', async () => {
+    it('with a connection it shows the error and allows retrying', async () => {
         setOnline(true)
         const retry = vi.fn()
         const user = userEvent.setup()
@@ -331,7 +331,7 @@ describe('error de carga con y sin conexión', () => {
         expect(retry).toHaveBeenCalledOnce()
     })
 
-    it('sin conexión lo dice con claridad y reintenta solo al volver', () => {
+    it('without a connection it says so clearly and retries by itself when it comes back', () => {
         setOnline(false)
         const retry = vi.fn()
         render(<Retry error="No se pudo cargar." retry={retry} />)
@@ -343,7 +343,7 @@ describe('error de carga con y sin conexión', () => {
         expect(retry).toHaveBeenCalledOnce()
     })
 
-    it('cambia el aviso cuando el dispositivo pierde y recupera la conexión', async () => {
+    it('changes the notice when the device loses and recovers the connection', async () => {
         setOnline(true)
         render(<Retry error="No se pudo cargar." retry={vi.fn()} />)
 
@@ -353,7 +353,7 @@ describe('error de carga con y sin conexión', () => {
         expect(await screen.findByText(/Sin conexión a internet/)).toBeInTheDocument()
     })
 
-    it('no reintenta una vez que se ha dejado de mostrar', () => {
+    it('does not retry once it is no longer shown', () => {
         setOnline(true)
         const retry = vi.fn()
         const { unmount } = render(<Retry error="x" retry={retry} />)
@@ -364,7 +364,7 @@ describe('error de carga con y sin conexión', () => {
         expect(retry).not.toHaveBeenCalled()
     })
 
-    it('al pintar en el servidor se supone que hay conexión', () => {
+    it('when rendering on the server a connection is assumed', () => {
         function Probe() {
             return <p>{useOffline() ? 'sin' : 'con'}</p>
         }
@@ -373,10 +373,10 @@ describe('error de carga con y sin conexión', () => {
     })
 })
 
-describe('cambio de contraseña en la cuenta', () => {
+describe('change of password in the account', () => {
     const user = { id: '1', email: 'ana@trainfyre.test', roles: ['USER'], alertSubscriptions: [] } as never
 
-    it('la barra aparece cuando se empieza a escribir la nueva contraseña, porque dejarla vacía es conservarla', async () => {
+    it('the bar appears when the new password starts to be typed, because leaving it empty keeps the current one', async () => {
         const typing = userEvent.setup()
         renderWithRouter(<AccountForm id="1" own user={user} onSaved={vi.fn()} />)
 

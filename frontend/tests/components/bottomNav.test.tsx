@@ -13,13 +13,13 @@ afterEach(() => {
 
 const nav = () => screen.getByRole('navigation', { name: 'Navegación principal' })
 
-describe('barra de navegación', () => {
+describe('navigation bar', () => {
     it.each([
         ['/', '0'],
         ['/incidencias', '1'],
         ['/incidencias/nueva', '1'],
         ['/estadisticas', '2'],
-    ])('en %s el bloque de «estás aquí» se coloca en la posición %s', (route, index) => {
+    ])('on %s the "you are here" block is placed at position %s', (route, index) => {
         render(<SiteHeader />, { route })
 
         expect(nav()).toHaveAttribute('data-active', 'true')
@@ -27,14 +27,14 @@ describe('barra de navegación', () => {
         expect(nav().style.getPropertyValue('--count')).toBe('3')
     })
 
-    it.each(['/acceso', '/registro', '/no-existe'])('en %s ninguna sección está activa y el bloque no se ve', route => {
+    it.each(['/acceso', '/registro', '/no-existe'])('on %s no section is active and the block is not seen', route => {
         render(<SiteHeader />, { route })
 
         expect(nav()).toHaveAttribute('data-active', 'false')
         expect(nav().style.getPropertyValue('--index')).toBe('0')
     })
 
-    it('lleva un icono dibujado por sección, que no se lee: cada sección se nombra por su texto', () => {
+    it('has a drawn icon per section, which is not read: each section is named by its text', () => {
         render(<SiteHeader />, { route: '/' })
 
         const icons = nav().querySelectorAll('svg')
@@ -46,14 +46,14 @@ describe('barra de navegación', () => {
         expect(screen.getByRole('link', { name: 'Estadísticas' })).toBeInTheDocument()
     })
 
-    it('empieza a la vista', () => {
+    it('starts in view', () => {
         render(<SiteHeader />, { route: '/' })
 
         expect(nav()).toHaveAttribute('data-hidden', 'false')
     })
 })
 
-describe('esconder la barra al bajar', () => {
+describe('hide the bar on scrolling down', () => {
     function scrollTo(y: number) {
         Object.defineProperty(globalThis, 'scrollY', { value: y, configurable: true, writable: true })
         act(() => { globalThis.dispatchEvent(new Event('scroll')) })
@@ -65,13 +65,13 @@ describe('esconder la barra al bajar', () => {
         scrollTo(0)
     })
 
-    it('empieza visible', () => {
+    it('starts visible', () => {
         const { result } = renderHook(() => useScrollHidden())
 
         expect(result.current).toBe(false)
     })
 
-    it('se esconde al bajar y reaparece al subir', () => {
+    it('hides on scrolling down and reappears on scrolling up', () => {
         const { result } = renderHook(() => useScrollHidden())
 
         scrollTo(300)
@@ -84,7 +84,7 @@ describe('esconder la barra al bajar', () => {
         expect(result.current).toBe(true)
     })
 
-    it('arriba del todo siempre se ve', () => {
+    it('at the very top it is always seen', () => {
         const { result } = renderHook(() => useScrollHidden())
 
         scrollTo(300)
@@ -94,7 +94,7 @@ describe('esconder la barra al bajar', () => {
         expect(result.current).toBe(false)
     })
 
-    it('al final de la página se ve', () => {
+    it('at the end of the page it is seen', () => {
         const { result } = renderHook(() => useScrollHidden())
 
         scrollTo(300)
@@ -104,7 +104,7 @@ describe('esconder la barra al bajar', () => {
         expect(result.current).toBe(false)
     })
 
-    it('un temblor pequeño no la mueve, pero un desplazamiento lento se va acumulando hasta contar', () => {
+    it('a small tremor does not move it, but a slow scroll adds up until it counts', () => {
         const { result } = renderHook(() => useScrollHidden())
 
         scrollTo(200)
@@ -118,7 +118,7 @@ describe('esconder la barra al bajar', () => {
         expect(result.current).toBe(false)
     })
 
-    it('deja de escuchar al desmontarse', () => {
+    it('stops listening on unmount', () => {
         const remove = vi.spyOn(globalThis, 'removeEventListener')
         const { unmount } = renderHook(() => useScrollHidden())
 

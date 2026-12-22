@@ -85,7 +85,7 @@ function withoutLines({ lines: _lines, ...summary }: TransportMap) {
 }
 
 interface Overrides {
-    /** Estado del detalle del mapa abierto, en lugar de los datos. */
+    /** State of the detail of the open map, instead of the data. */
     readonly detail?: { loading?: boolean, error?: string }
 }
 
@@ -101,7 +101,7 @@ function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | unde
     }) as typeof useResource)
 }
 
-/** Responde a cada recurso por su clave, con un valor fijo. */
+/** Answers each resource by its key, with a fixed value. */
 function provide(table: Record<string, unknown>) {
     resource.mockImplementation(((key: string) => ({
         data: table[key],
@@ -134,8 +134,8 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-describe('pantalla de estado de la red', () => {
-    it('muestra a un visitante las líneas con incidencia y le invita a crear una cuenta', () => {
+describe('network status screen', () => {
+    it('shows a visitor the lines with incidences and invites them to create an account', () => {
         loaded([metro, buses], [delay, notice])
 
         render(<Home />)
@@ -149,7 +149,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.queryByRole('heading', { name: 'Mis líneas' })).not.toBeInTheDocument()
     })
 
-    it('escribe el veredicto de cada incidencia con palabras, con sus líneas, y enlaza a ella', () => {
+    it('writes the verdict of each incidence in words, with its lines, and links to it', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
@@ -170,7 +170,7 @@ describe('pantalla de estado de la red', () => {
         expect(within(screen.getByRole('article', { name: 'Línea L1' })).getByText('Sin incidencias')).toBeInTheDocument()
     })
 
-    it('pone primero la incidencia más grave y deja las líneas sin incidencia en filas compactas', () => {
+    it('puts the most serious incidence first and leaves the lines without incidences in compact rows', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
@@ -180,7 +180,7 @@ describe('pantalla de estado de la red', () => {
         expect(names).toEqual(['Moderada. Aviso 01. Línea L6', 'Informativa. Aviso 02. Línea L3', 'Línea L1'])
     })
 
-    it('separa las líneas del usuario y resume su estado', () => {
+    it('separates the lines of the user and summarizes their status', () => {
         signIn([subscription])
         loaded([metro, buses], [delay, notice])
 
@@ -193,7 +193,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.queryByRole('region', { name: 'Sigue tus líneas' })).not.toBeInTheDocument()
     })
 
-    it('dice que va todo bien cuando las líneas del usuario no tienen incidencias', () => {
+    it('says that all is well when the lines of the user have no incidences', () => {
         signIn([{ ...subscription, lines: [1] }])
         loaded([metro], [delay])
 
@@ -202,20 +202,21 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Ninguna incidencia vigente en tus líneas.')).toBeInTheDocument()
     })
 
-    it('invita a un usuario sin suscripciones a crear una alerta y le dice que le avisaremos por correo', () => {
+    it('invites a user without subscriptions to create an alert and says that they will be told by email', () => {
         signIn([])
         loaded([metro], [])
 
         render(<Home />)
 
-        // Sin líneas seguidas, el título no promete «tus líneas»: dice lo mismo que el resumen de la red.
+        // Without followed lines, the title does not promise «tus líneas»: it says the same as the summary of the
+        // network.
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
         expect(screen.getByText(/te escribiremos si una incidencia les afecta en tu horario/)).toBeInTheDocument()
     })
 
-    it('abre el primer mapa, permite buscar otro y recuerda la elección', async () => {
+    it('opens the first map, lets another be searched and remembers the choice', async () => {
         const events = userEvent.setup()
         loaded([metro, buses], [])
 
@@ -236,7 +237,7 @@ describe('pantalla de estado de la red', () => {
         expect(localStorage.getItem('trainfyre.map')).toBe(buses.id)
     })
 
-    it('abre el último mapa elegido y vuelve al primero si ya no existe', () => {
+    it('opens the last chosen map and goes back to the first if it no longer exists', () => {
         loaded([metro, buses], [])
         localStorage.setItem('trainfyre.map', buses.id)
 
@@ -251,7 +252,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Metro')
     })
 
-    it('abre el mapa recordado aunque no esté entre las primeras páginas del listado', () => {
+    it('opens the remembered map even if it is not among the first pages of the list', () => {
         localStorage.setItem('trainfyre.map', buses.id)
         resource.mockImplementation(((key: string) => ({
             data: {
@@ -270,7 +271,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('article', { name: 'Línea 27' })).toBeInTheDocument()
     })
 
-    it('espera al mapa recordado antes de elegir otro', () => {
+    it('waits for the remembered map before choosing another', () => {
         localStorage.setItem('trainfyre.map', buses.id)
         const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], incidences: [] }
 
@@ -288,7 +289,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
-    it('no ofrece buscar red cuando solo hay una', () => {
+    it('does not offer to search a network when there is only one', () => {
         loaded([metro], [])
 
         render(<Home />)
@@ -296,7 +297,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
-    it('mantiene la cabecera mientras cargan las líneas del mapa', () => {
+    it('keeps the header while the lines of the map load', () => {
         loaded([metro, buses], [], '', { detail: { loading: true } })
 
         render(<Home />)
@@ -305,7 +306,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
     })
 
-    it('muestra el error del mapa y permite reintentar sin perder la cabecera', async () => {
+    it('shows the error of the map and allows retrying without losing the header', async () => {
         const events = userEvent.setup()
         loaded([metro, buses], [], '', { detail: { error: 'Sin conexión' } })
 
@@ -319,7 +320,7 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledOnce()
     })
 
-    describe('de cuándo es lo que se ve', () => {
+    describe('how old what is seen is', () => {
         function withFreshness(extra: { refreshing?: boolean, refreshError?: string }, minutesAgo = 4) {
             const updatedAt = new Date(Date.now() - minutesAgo * 60_000)
 
@@ -331,7 +332,7 @@ describe('pantalla de estado de la red', () => {
             }) as typeof useResource)
         }
 
-        it('dice la hora real de los datos y cuánto hace, no la del pulsar de «Actualizar»', () => {
+        it('says the real time of the data and how long ago it was, not the time «Actualizar» was pressed', () => {
             withFreshness({})
 
             render(<Home />)
@@ -339,7 +340,7 @@ describe('pantalla de estado de la red', () => {
             expect(screen.getByText(/^Datos de las \d\d:\d\d \(hace 4 min\)$/)).toBeInTheDocument()
         })
 
-        it('no afirma ninguna hora mientras no ha llegado nada', () => {
+        it('claims no time while nothing has arrived', () => {
             loaded([metro], undefined)
 
             render(<Home />)
@@ -347,7 +348,7 @@ describe('pantalla de estado de la red', () => {
             expect(screen.queryByText(/^Datos de las/)).not.toBeInTheDocument()
         })
 
-        it('avisa de que se está actualizando mientras se sigue viendo lo anterior', () => {
+        it('says that it is refreshing while the previous data is still seen', () => {
             withFreshness({ refreshing: true })
 
             render(<Home />)
@@ -355,7 +356,7 @@ describe('pantalla de estado de la red', () => {
             expect(screen.getByText(/· Actualizando…$/)).toBeInTheDocument()
         })
 
-        it('si falla la actualización lo dice con la hora de lo que se ve y deja reintentar', async () => {
+        it('if the refresh fails it says so with the time of what is seen and allows retrying', async () => {
             const events = userEvent.setup()
             withFreshness({ refreshError: 'sin red' }, 12)
 
@@ -369,7 +370,7 @@ describe('pantalla de estado de la red', () => {
         })
     })
 
-    it('recarga los datos al actualizar', async () => {
+    it('reloads the data on refresh', async () => {
         const events = userEvent.setup()
         loaded([metro], [])
 
@@ -379,7 +380,7 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledTimes(3)
     })
 
-    it('mantiene la cabecera y avisa de la carga en cada zona mientras no llega nada', () => {
+    it('keeps the header and tells the load in each area while nothing arrives', () => {
         resource.mockReturnValue({ data: undefined, error: '', loading: true, reload })
 
         render(<Home />)
@@ -390,11 +391,11 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
         expect(screen.getByText('Cargando el mapa…')).toBeInTheDocument()
         expect(screen.queryByText(/líneas de la red tienen/)).not.toBeInTheDocument()
-        // Mientras no se sabe el estado, el resumen dice qué se espera.
+        // While the status is not known, the summary says what is being waited for.
         expect(screen.getByText('Comprobando el estado de las líneas…')).toBeInTheDocument()
     })
 
-    it('si falla el listado de mapas, solo falla esa zona y se puede reintentar', async () => {
+    it('if the list of maps fails, only that area fails and it can be retried', async () => {
         const events = userEvent.setup()
         loaded(undefined, [], 'No se pudo cargar')
 
@@ -408,7 +409,7 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledOnce()
     })
 
-    it('si falla el mapa elegido, muestra el error de esa zona con la cabecera y el selector', async () => {
+    it('if the chosen map fails, shows the error of that area with the header and the selector', async () => {
         const events = userEvent.setup()
         loaded([metro, buses], [], '', { detail: { error: 'Sin conexión' } })
 
@@ -419,7 +420,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('combobox', { name: 'Mapa' })).toBeInTheDocument()
     })
 
-    it('con el mapa pero sin incidencias dibuja el esquema en gris y no afirma nada del estado', () => {
+    it('with the map but without incidences it draws the diagram in gray and claims nothing about the status', () => {
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
             if (key === 'incidences') return { data: undefined, error: '', loading: true, reload }
@@ -437,7 +438,7 @@ describe('pantalla de estado de la red', () => {
         expect(container.querySelector('[class*="mark"]')).toBeNull()
     })
 
-    it('si falla el estado de las líneas, ofrece reintentar en los paneles y conserva el esquema', async () => {
+    it('if the status of the lines fails, offers to retry in the panels and keeps the diagram', async () => {
         const events = userEvent.setup()
 
         resource.mockImplementation(((key: string) => {
@@ -457,7 +458,7 @@ describe('pantalla de estado de la red', () => {
         expect(reload).toHaveBeenCalledOnce()
     })
 
-    it('cuando llegan las incidencias, el esquema se colorea y las marcas salen sin esperar al trazo', () => {
+    it('when the incidences arrive, the diagram is colored and the marks appear without waiting for the drawing', () => {
         let incidences: Incidence[] | undefined
 
         resource.mockImplementation(((key: string) => {
@@ -479,7 +480,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('article', { name: 'Moderada. Aviso 01. Línea L6' })).toBeInTheDocument()
     })
 
-    it('muestra el estado vacío cuando no hay mapas', () => {
+    it('shows the empty state when there are no maps', () => {
         loaded([], [])
 
         render(<Home />)
@@ -488,8 +489,8 @@ describe('pantalla de estado de la red', () => {
     })
 })
 
-describe('piezas del esquema', () => {
-    it.each<MarkKind>(['OK', ...severityOrder])('dibuja la marca de %s', kind => {
+describe('parts of the diagram', () => {
+    it.each<MarkKind>(['OK', ...severityOrder])('draws the mark of %s', kind => {
         const { container } = render(<SeverityMark kind={kind} size={20} />)
         const svg = container.querySelector('svg')
 
@@ -498,7 +499,7 @@ describe('piezas del esquema', () => {
         expect(svg?.querySelectorAll('path, circle').length).toBeGreaterThan(0)
     })
 
-    it('repite la placa de cada línea en los dos extremos del carril, sin rótulos que recortar', () => {
+    it('repeats the plate of each line at both ends of the track, without labels to clip', () => {
         const long = line(1, '101', 'L1', 'Línea 1: Estación de Chamartín-Clara Campoamor - Aeropuerto Adolfo Suárez')
         const circular = line(2, '102', 'L2', 'Circular')
         const statuses = lineStatuses({ ...metro, lines: [long, circular] }, [], NOW)
@@ -509,7 +510,7 @@ describe('piezas del esquema', () => {
         expect(labels).toEqual(['L1', 'L1', 'L2', 'L2'])
     })
 
-    it('cubre con la gravedad todo el carril de la línea afectada', () => {
+    it('covers the whole track of the affected line with the severity', () => {
         const { container } = render(
             <NetworkDiagram name="Metro" statuses={lineStatuses(metro, [delay], NOW)} mine={new Set()} />,
         )
@@ -519,19 +520,19 @@ describe('piezas del esquema', () => {
         expect(casing?.getAttribute('d')).toMatch(/L516 /)
     })
 
-    it('resume en el esquema qué líneas tienen incidencia', () => {
+    it('summarizes in the diagram which lines have incidences', () => {
         render(<NetworkDiagram name="Metro" statuses={lineStatuses(metro, [delay], NOW)} mine={new Set()} />)
 
         expect(screen.getByRole('img', { name: /3 líneas de Metro\. Con incidencia: L6 \(moderada\)/ })).toBeInTheDocument()
     })
 
-    it('indica en el esquema cuando ninguna línea tiene incidencias', () => {
+    it('says in the diagram when no line has incidences', () => {
         render(<NetworkDiagram name="Metro" statuses={lineStatuses(metro, [], NOW)} mine={new Set()} />)
 
         expect(screen.getByRole('img', { name: /Ninguna línea tiene incidencias vigentes/ })).toBeInTheDocument()
     })
 
-    it('dibuja en grueso las líneas del usuario y atenúa el resto', () => {
+    it('draws the lines of the user thick and dims the rest', () => {
         const statuses = lineStatuses(metro, [], NOW)
         const { container } = render(<NetworkDiagram name="Metro" statuses={statuses} mine={new Set([6])} />)
         const widths = [...container.querySelectorAll('path[stroke-width]')].map(path => path.getAttribute('stroke-width'))
@@ -539,7 +540,7 @@ describe('piezas del esquema', () => {
         expect(widths).toEqual(['6', '14', '6'])
     })
 
-    it('muestra el panel de una línea compacta sin enlace aunque tenga incidencia', () => {
+    it('shows the panel of a compact line without a link even if it has an incidence', () => {
         const [status] = lineStatuses({ ...metro, lines: [metro.lines[1]] }, [delay], NOW)
 
         render(<LinePanel status={status} compact />)
@@ -548,8 +549,8 @@ describe('piezas del esquema', () => {
     })
 })
 
-describe('nombres en incidencias', () => {
-    it('muestra en la tabla el nombre de la red y de las líneas', async () => {
+describe('names in incidences', () => {
+    it('shows in the table the name of the network and of the lines', async () => {
         const { IncidenceTable } = await import('../../src/pages/incidences/IncidenceTable')
 
         render(
@@ -569,8 +570,8 @@ describe('nombres en incidencias', () => {
     })
 })
 
-describe('detalle de incidencia con catálogo', () => {
-    it('muestra la red afectada con el nombre del mapa y las placas de las líneas', async () => {
+describe('incidence detail with catalogue', () => {
+    it('shows the affected network with the name of the map and the plates of the lines', async () => {
         const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
 
         resource.mockImplementation(((key: string) => ({
@@ -587,7 +588,7 @@ describe('detalle de incidencia con catálogo', () => {
     })
 })
 
-describe('lista de incidencias vigentes', () => {
+describe('list of current incidences', () => {
     const active = incidence('00000000-0000-4000-8000-000000000b01', ['106'], 'HIGH')
     const old: Incidence = {
         ...incidence('00000000-0000-4000-8000-000000000b02', ['101'], 'LOW', 'PT1H'),
@@ -607,7 +608,7 @@ describe('lista de incidencias vigentes', () => {
         return IncidenceList
     }
 
-    it('empieza por las incidencias vigentes y permite ver el historial', async () => {
+    it('starts with the current incidences and lets the history be seen', async () => {
         const events = userEvent.setup()
         const IncidenceList = await listPage()
 
@@ -623,7 +624,7 @@ describe('lista de incidencias vigentes', () => {
         expect(screen.getByRole('button', { name: 'Ver solo las vigentes' })).toBeInTheDocument()
     })
 
-    it('dice qué red filtra el listado, con nombres, para que un resultado vacío no parezca un fallo', async () => {
+    it('says which network filters the list, with names, so that an empty result does not look like a failure', async () => {
         const events = userEvent.setup()
         const IncidenceList = await listPage()
 
@@ -640,7 +641,7 @@ describe('lista de incidencias vigentes', () => {
         expect(screen.getByText('Solo se muestran las incidencias de Metro, líneas L1, L6.')).toBeInTheDocument()
     })
 
-    it('filtra por mapa y por línea con nombres, sin identificadores externos', async () => {
+    it('filters by map and by line with names, without external identifiers', async () => {
         const events = userEvent.setup()
         const IncidenceList = await listPage()
 
@@ -670,7 +671,7 @@ describe('lista de incidencias vigentes', () => {
     })
 })
 
-describe('veredicto del detalle', () => {
+describe('verdict of the detail', () => {
     async function detail(item: Incidence) {
         const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
 
@@ -684,7 +685,7 @@ describe('veredicto del detalle', () => {
         render(<IncidencePage id={item.id} />)
     }
 
-    it('lleva la gravedad, el nombre, la hora de fin y las líneas en un panel', async () => {
+    it('has the severity, the name, the end time and the lines in a panel', async () => {
         await detail(delay)
 
         const panel = screen.getByRole('region', { name: 'Veredicto' })
@@ -694,7 +695,7 @@ describe('veredicto del detalle', () => {
         expect(within(panel).getByText('L6')).toBeInTheDocument()
     })
 
-    it('no promete hora de fin en un aviso instantáneo y oculta el identificador a quien no administra', async () => {
+    it('promises no end time in an instant notice and hides the identifier from whoever does not administer', async () => {
         await detail(notice)
 
         expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
@@ -702,8 +703,8 @@ describe('veredicto del detalle', () => {
     })
 })
 
-describe('detalle para administración', () => {
-    it('ofrece las acciones y el identificador solo a un administrador', async () => {
+describe('detail for administration', () => {
+    it('offers the actions and the identifier only to an administrator', async () => {
         const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
 
         publishSession({
@@ -727,8 +728,8 @@ describe('detalle para administración', () => {
     })
 })
 
-describe('salto del teclado a las líneas sin incidencias', () => {
-    it('con varios avisos ofrece saltar a las líneas que van bien y lleva el foco a su resumen', async () => {
+describe('keyboard skip to the lines without incidences', () => {
+    it('with several notices it offers to skip to the lines that run well and focuses their summary', async () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
@@ -737,7 +738,7 @@ describe('salto del teclado a las líneas sin incidencias', () => {
         expect(screen.getByText('1 línea sin incidencias')).toHaveFocus()
     })
 
-    it('con un solo aviso no hace falta el salto', () => {
+    it('with a single notice the skip is not needed', () => {
         loaded([metro], [delay])
 
         render(<Home />)
@@ -746,8 +747,8 @@ describe('salto del teclado a las líneas sin incidencias', () => {
     })
 })
 
-describe('bloques de incidencias por gravedad', () => {
-    it('pone cada gravedad en su bloque, la más grave abierta y las demás plegadas', () => {
+describe('blocks of incidences by severity', () => {
+    it('puts each severity in its block, the most serious one open and the others folded', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
@@ -760,7 +761,7 @@ describe('bloques de incidencias por gravedad', () => {
         expect(screen.getByRole('heading', { name: 'Incidencias vigentes (2)' })).toBeInTheDocument()
     })
 
-    it('cuenta los avisos y las líneas cuando un aviso toca a varias', () => {
+    it('counts the notices and the lines when a notice touches several', () => {
         const wide = incidence('00000000-0000-4000-8000-000000000a09', ['101', '106'], 'MODERATE')
 
         loaded([metro], [wide])
@@ -771,7 +772,7 @@ describe('bloques de incidencias por gravedad', () => {
     })
 })
 
-describe('muchas líneas sin incidencias', () => {
+describe('many lines without incidences', () => {
     const many = map('22222222-2222-4222-8222-222222222203', 'Autobuses grandes', '3', Array.from({ length: 40 }, (_, index) => (
         line(100 + index, `3${index}`, `B${index + 1}`, `Línea B${index + 1}: A - B`)
     )))
@@ -783,7 +784,7 @@ describe('muchas líneas sin incidencias', () => {
         await userEvent.click(screen.getByText('39 líneas sin incidencias'))
     }
 
-    it('enseña las primeras treinta y ofrece ver todas', async () => {
+    it('shows the first thirty and offers to see them all', async () => {
         await openQuiet()
 
         const quiet = document.getElementById('lineas-tranquilas') as HTMLElement
@@ -796,7 +797,7 @@ describe('muchas líneas sin incidencias', () => {
         expect(screen.queryByRole('button', { name: 'Ver las 39 líneas' })).not.toBeInTheDocument()
     })
 
-    it('busca por código entre todas, también las que estaban fuera del tope', async () => {
+    it('searches by code among all of them, including the ones outside the limit', async () => {
         await openQuiet()
 
         await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar una línea por su código' }), 'B40')
@@ -810,7 +811,7 @@ describe('muchas líneas sin incidencias', () => {
         expect(screen.getByText('Ninguna línea con ese código.')).toBeInTheDocument()
     })
 
-    it('con pocas líneas no hay buscador ni tope', async () => {
+    it('with few lines there is no search or limit', async () => {
         loaded([metro], [delay, notice])
         render(<Home />)
 
@@ -818,8 +819,8 @@ describe('muchas líneas sin incidencias', () => {
     })
 })
 
-describe('leyenda de las marcas', () => {
-    it('nombra solo las gravedades que hay ahora en el mapa', () => {
+describe('legend of the marks', () => {
+    it('names only the severities that there are now on the map', () => {
         loaded([metro], [delay, notice])
 
         render(<Home />)
@@ -829,7 +830,7 @@ describe('leyenda de las marcas', () => {
         expect(within(legend).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Moderada', 'Informativa'])
     })
 
-    it('no hay leyenda si no hay incidencias', () => {
+    it('there is no legend if there are no incidences', () => {
         loaded([metro], [])
 
         render(<Home />)

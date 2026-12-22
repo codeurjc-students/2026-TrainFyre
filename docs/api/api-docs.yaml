@@ -1,15 +1,15 @@
 openapi: 3.1.0
 info:
   title: TrainFyre REST API
-  description: REST API of TrainFyre. Every path already includes the /api/v1 prefix.
-  version: 0.1.0
+  description: REST API of TrainFyre. Every path already includes the /api/v2 prefix.
+  version: 0.2.0
 servers:
 - url: https://localhost
   description: Local server (HTTPS on port 443)
 security:
 - bearer-jwt: []
 paths:
-  /api/v1/users/{id}:
+  /api/v2/users/{id}:
     get:
       tags:
       - user-controller
@@ -27,7 +27,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/UserDetails"
+                $ref: "#/components/schemas/UserResponse"
     put:
       tags:
       - user-controller
@@ -62,7 +62,7 @@ paths:
       responses:
         "204":
           description: No Content
-  /api/v1/users/me:
+  /api/v2/users/me:
     get:
       tags:
       - user-controller
@@ -73,7 +73,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/UserDetails"
+                $ref: "#/components/schemas/UserResponse"
     put:
       tags:
       - user-controller
@@ -87,7 +87,848 @@ paths:
       responses:
         "204":
           description: No Content
-  /api/v1/incidence:
+  /api/v2/maps/{mapId}/lines/external/{lineExternalId}/geometry:
+    get:
+      tags:
+      - line-controller
+      operationId: getLineGeometry
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/LineFeatureResponse"
+    put:
+      tags:
+      - line-controller
+      operationId: setLineGeometry
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineGeometryRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - line-controller
+      operationId: clearLineGeometry
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/sources/{provider}/{externalId}/lines/{lineId}/geometry:
+    get:
+      tags:
+      - line-controller
+      operationId: getLineGeometry_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/LineFeatureResponse"
+    put:
+      tags:
+      - line-controller
+      operationId: setLineGeometry_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineGeometryRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - line-controller
+      operationId: clearLineGeometry_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/{mapId}/lines/{lineId}/geometry:
+    get:
+      tags:
+      - line-controller
+      operationId: getLineGeometry_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/LineFeatureResponse"
+    put:
+      tags:
+      - line-controller
+      operationId: setLineGeometry_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineGeometryRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - line-controller
+      operationId: clearLineGeometry_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/sources/{provider}/{externalId}/lines/external/{lineExternalId}/geometry:
+    get:
+      tags:
+      - line-controller
+      operationId: getLineGeometry_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/LineFeatureResponse"
+    put:
+      tags:
+      - line-controller
+      operationId: setLineGeometry_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineGeometryRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - line-controller
+      operationId: clearLineGeometry_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/sources/{provider}/{externalId}/bounds:
+    put:
+      tags:
+      - transport-map-controller
+      operationId: updateBounds
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapBoundsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - transport-map-controller
+      operationId: clearBounds
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/{mapId}/bounds:
+    put:
+      tags:
+      - transport-map-controller
+      operationId: updateBounds_1
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapBoundsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - transport-map-controller
+      operationId: clearBounds_1
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/{mapId}:
+    get:
+      tags:
+      - transport-map-controller
+      operationId: getMap
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransportMapResponse"
+    put:
+      tags:
+      - transport-map-controller
+      operationId: updateMap
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapMetadataRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - transport-map-controller
+      operationId: deleteMap
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/sources/{provider}/{externalId}:
+    get:
+      tags:
+      - transport-map-controller
+      operationId: getMap_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransportMapResponse"
+    put:
+      tags:
+      - transport-map-controller
+      operationId: updateMap_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapMetadataRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - transport-map-controller
+      operationId: deleteMap_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /api/v2/incidences/{id}:
+    get:
+      tags:
+      - incidence-controller
+      operationId: getIncidenceById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/IncidenceResponse"
+    put:
+      tags:
+      - incidence-controller
+      operationId: updateIncidence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateIncidenceRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - incidence-controller
+      operationId: deleteIncidence
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/v2/avatars/{id}:
+    get:
+      tags:
+      - image-controller
+      operationId: find
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+    put:
+      tags:
+      - image-controller
+      operationId: upload
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - image-controller
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+  /api/v2/avatars/me:
+    get:
+      tags:
+      - image-controller
+      operationId: find_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+    put:
+      tags:
+      - image-controller
+      operationId: upload_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - image-controller
+      operationId: delete_1
+      responses:
+        "204":
+          description: No Content
+  /api/v2/users:
+    post:
+      tags:
+      - user-controller
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserCreatedResponse"
+  /api/v2/users/{id}/confirmation-email:
+    post:
+      tags:
+      - user-controller
+      operationId: resendConfirmationEmail
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+  /api/v2/users/me/confirmation-email:
+    post:
+      tags:
+      - user-controller
+      operationId: resendConfirmationEmail_1
+      responses:
+        "202":
+          description: Accepted
+  /api/v2/users/email-confirmation:
+    post:
+      tags:
+      - user-controller
+      operationId: confirmEmail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmEmailRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps:
+    get:
+      tags:
+      - transport-map-controller
+      operationId: getMaps
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SliceResponseTransportMapSummaryResponse"
+    post:
+      tags:
+      - transport-map-controller
+      operationId: createMap
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransportMapRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: uuid
+  /api/v2/maps/{mapId}/lines:
+    get:
+      tags:
+      - line-controller
+      operationId: getLines
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LineResponse"
+    post:
+      tags:
+      - line-controller
+      operationId: createLine
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+  /api/v2/maps/sources/{provider}/{externalId}/lines:
+    get:
+      tags:
+      - line-controller
+      operationId: getLines_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LineResponse"
+    post:
+      tags:
+      - line-controller
+      operationId: createLine_1
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LineRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+  /api/v2/incidences:
     get:
       tags:
       - incidence-controller
@@ -113,20 +954,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/PagedResponseIncidence"
-    put:
-      tags:
-      - incidence-controller
-      operationId: updateIncidence
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateIncidenceCommand"
-        required: true
-      responses:
-        "204":
-          description: No Content
+                $ref: "#/components/schemas/PagedResponseIncidenceResponse"
     post:
       tags:
       - incidence-controller
@@ -135,7 +963,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateIncidenceCommand"
+              $ref: "#/components/schemas/CreateIncidenceRequest"
         required: true
       responses:
         "201":
@@ -143,41 +971,8 @@ paths:
           content:
             '*/*':
               schema:
-                type: string
-                format: uuid
-    delete:
-      tags:
-      - incidence-controller
-      operationId: deleteIncidence
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DeleteIncidenceCommand"
-        required: true
-      responses:
-        "204":
-          description: No Content
-  /api/v1/users:
-    post:
-      tags:
-      - user-controller
-      operationId: createUser
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateUserRequest"
-        required: true
-      responses:
-        "201":
-          description: Created
-          content:
-            '*/*':
-              schema:
-                type: string
-                format: uuid
-  /api/v1/auth/login:
+                $ref: "#/components/schemas/IncidenceCreatedResponse"
+  /api/v2/auth/login:
     post:
       tags:
       - auth-controller
@@ -195,13 +990,416 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TokenResponse"
-  /api/v1/incidence/{id}:
+  /api/v2/maps/sources/{provider}/{externalId}/lines/{lineId}:
     get:
       tags:
-      - incidence-controller
-      operationId: getIncidenceById
+      - line-controller
+      operationId: getLine
       parameters:
-      - name: id
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LineResponse"
+    delete:
+      tags:
+      - line-controller
+      operationId: deleteLine
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - line-controller
+      operationId: updateLine
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLineRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/{mapId}/lines/external/{lineExternalId}:
+    get:
+      tags:
+      - line-controller
+      operationId: getLine_1
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LineResponse"
+    delete:
+      tags:
+      - line-controller
+      operationId: deleteLine_1
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - line-controller
+      operationId: updateLine_1
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLineRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/{mapId}/lines/{lineId}:
+    get:
+      tags:
+      - line-controller
+      operationId: getLine_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LineResponse"
+    delete:
+      tags:
+      - line-controller
+      operationId: deleteLine_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - line-controller
+      operationId: updateLine_2
+      parameters:
+      - name: mapId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLineRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v2/maps/sources/{provider}/{externalId}/lines/external/{lineExternalId}:
+    get:
+      tags:
+      - line-controller
+      operationId: getLine_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LineResponse"
+    delete:
+      tags:
+      - line-controller
+      operationId: deleteLine_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - line-controller
+      operationId: updateLine_3
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lineExternalId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLineRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+  /api/v2/statistics:
+    get:
+      tags:
+      - statistic-controller
+      operationId: getStatistic
+      parameters:
+      - name: mapId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+      - name: granularity
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StatisticResponse"
+  /api/v2/statistics/lines:
+    get:
+      tags:
+      - statistic-controller
+      operationId: getLineStatistics
+      parameters:
+      - name: mapId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: granularity
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+      - name: date
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatisticResponse"
+  /api/v2/maps/sources/{provider}/{externalId}/geometry:
+    get:
+      tags:
+      - transport-map-controller
+      operationId: getGeometry
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: externalId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/LineFeatureCollectionResponse"
+  /api/v2/maps/{mapId}/geometry:
+    get:
+      tags:
+      - transport-map-controller
+      operationId: getGeometry_1
+      parameters:
+      - name: mapId
         in: path
         required: true
         schema:
@@ -211,119 +1409,12 @@ paths:
         "200":
           description: OK
           content:
-            '*/*':
+            application/geo+json:
               schema:
-                $ref: "#/components/schemas/IncidenceDetails"
-  /api/v1/avatars/{id}:
-    get:
-      tags:
-      - image-controller
-      operationId: find
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK. Binary content of the avatar with its original content type.
-          content:
-            '*/*':
-              schema:
-                type: string
-                format: binary
-        "404":
-          description: The user has no avatar
-    put:
-      tags:
-      - image-controller
-      operationId: upload
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file:
-                  type: string
-                  format: binary
-              required:
-              - file
-        required: true
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: The file part is missing or the file is empty
-    delete:
-      tags:
-      - image-controller
-      operationId: delete
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "204":
-          description: No Content
-  /api/v1/avatars/me:
-    get:
-      tags:
-      - image-controller
-      operationId: find_1
-      responses:
-        "200":
-          description: OK. Binary content of the authenticated user's avatar.
-          content:
-            '*/*':
-              schema:
-                type: string
-                format: binary
-        "404":
-          description: The user has no avatar
-    put:
-      tags:
-      - image-controller
-      operationId: upload_1
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file:
-                  type: string
-                  format: binary
-              required:
-              - file
-        required: true
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: The file part is missing or the file is empty
-    delete:
-      tags:
-      - image-controller
-      operationId: delete_1
-      responses:
-        "204":
-          description: No Content
+                $ref: "#/components/schemas/LineFeatureCollectionResponse"
 components:
   schemas:
-    AlertSubscription:
+    AlertSubscriptionRequest:
       type: object
       properties:
         lines:
@@ -331,13 +1422,16 @@ components:
           items:
             type: integer
             format: int64
+          minItems: 1
           uniqueItems: true
         startTime:
           type: string
-          format: date-time
+          format: time-local
         endTime:
           type: string
-          format: date-time
+          format: time-local
+        zone:
+          type: string
         daysOfTheWeek:
           type: array
           items:
@@ -350,18 +1444,25 @@ components:
             - FRIDAY
             - SATURDAY
             - SUNDAY
+          minItems: 1
           uniqueItems: true
         expiration:
           type: string
           format: date-time
+      required:
+      - daysOfTheWeek
+      - endTime
+      - expiration
+      - lines
+      - startTime
+      - zone
     UpdateUserRequest:
       type: object
       properties:
-        username:
+        email:
           type: string
-          maxLength: 32
-          minLength: 3
-          pattern: "^[A-Za-z0-9._-]+$"
+          maxLength: 254
+          minLength: 0
         password:
           type: string
           maxLength: 128
@@ -369,23 +1470,98 @@ components:
         alertSubscriptionListToAdd:
           type: array
           items:
-            $ref: "#/components/schemas/AlertSubscription"
+            $ref: "#/components/schemas/AlertSubscriptionRequest"
         alertSubscriptionListToDelete:
           type: array
           items:
-            $ref: "#/components/schemas/AlertSubscription"
-    AffectedNetwork:
+            $ref: "#/components/schemas/AlertSubscriptionRequest"
+    LineGeometryRequest:
       type: object
       properties:
-        mapId:
-          type: integer
-          format: int64
-        lineIds:
+        type:
+          type: string
+          minLength: 1
+        coordinates:
+          type: array
+          items: {}
+      required:
+      - coordinates
+      - type
+    MapBoundsRequest:
+      type: object
+      properties:
+        south:
+          type: number
+          format: double
+        west:
+          type: number
+          format: double
+        north:
+          type: number
+          format: double
+        east:
+          type: number
+          format: double
+      required:
+      - east
+      - north
+      - south
+      - west
+    MapMetadataRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          maxLength: 255
+          minLength: 0
+          pattern: "[^/\\p{Cntrl}]+"
+        externalId:
+          type: string
+          maxLength: 255
+          minLength: 0
+          pattern: "[^/\\p{Cntrl}]+"
+        name:
+          type: string
+          maxLength: 255
+          minLength: 0
+        timezone:
+          type: string
+          minLength: 1
+        country:
+          type: string
+          pattern: "^[A-Za-z]{2}$"
+        website:
+          type: string
+          maxLength: 2048
+          minLength: 0
+      required:
+      - externalId
+      - name
+      - provider
+      - timezone
+    AffectedNetworkRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          maxLength: 255
+          minLength: 0
+        mapExternalId:
+          type: string
+          maxLength: 255
+          minLength: 0
+        lineExternalIds:
           type: array
           items:
-            type: integer
-            format: int64
-    Classification:
+            type: string
+            maxLength: 255
+            minLength: 0
+          minItems: 1
+      required:
+      - lineExternalIds
+      - mapExternalId
+      - provider
+    ClassificationRequest:
       type: object
       properties:
         severity:
@@ -407,14 +1583,24 @@ components:
           - POLICE_ACTION
           - HOLIDAY
           - OTHER
-    Description:
+      required:
+      - cause
+      - severity
+    DescriptionRequest:
       type: object
       properties:
         name:
           type: string
+          maxLength: 255
+          minLength: 0
         summary:
           type: string
-    Occurrence:
+          maxLength: 255
+          minLength: 0
+      required:
+      - name
+      - summary
+    OccurrenceRequest:
       type: object
       properties:
         timestamp:
@@ -423,62 +1609,149 @@ components:
         duration:
           type: string
           format: duration
-        instantaneous:
-          type: boolean
-    UpdateIncidenceCommand:
+      required:
+      - timestamp
+    UpdateIncidenceRequest:
       type: object
       properties:
-        uuid:
-          type: string
-          format: uuid
-        changeAffectedNetwork:
-          $ref: "#/components/schemas/AffectedNetwork"
-        changeOccurrence:
-          $ref: "#/components/schemas/Occurrence"
-        changeDescription:
-          $ref: "#/components/schemas/Description"
-        changeClassification:
-          $ref: "#/components/schemas/Classification"
+        affectedNetwork:
+          $ref: "#/components/schemas/AffectedNetworkRequest"
+        occurrence:
+          $ref: "#/components/schemas/OccurrenceRequest"
+        description:
+          $ref: "#/components/schemas/DescriptionRequest"
+        classification:
+          $ref: "#/components/schemas/ClassificationRequest"
     CreateUserRequest:
       type: object
       properties:
-        username:
+        email:
           type: string
-          maxLength: 32
-          minLength: 3
-          pattern: "^[A-Za-z0-9._-]+$"
+          maxLength: 254
+          minLength: 0
         password:
           type: string
           maxLength: 128
           minLength: 12
       required:
+      - email
       - password
-      - username
-    CreateIncidenceCommand:
+    UserCreatedResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+    ConfirmEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 0
+      required:
+      - token
+    CreateTransportMapRequest:
+      type: object
+      properties:
+        metadata:
+          $ref: "#/components/schemas/MapMetadataRequest"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineRequest"
+      required:
+      - metadata
+    LineColorsRequest:
+      type: object
+      properties:
+        color:
+          type: string
+          minLength: 1
+          pattern: "^#?[0-9A-Fa-f]{6}$"
+        textColor:
+          type: string
+          minLength: 1
+          pattern: "^#?[0-9A-Fa-f]{6}$"
+      required:
+      - color
+      - textColor
+    LineNameRequest:
+      type: object
+      properties:
+        shortName:
+          type: string
+          maxLength: 255
+          minLength: 0
+        longName:
+          type: string
+          maxLength: 255
+          minLength: 0
+    LineRequest:
+      type: object
+      properties:
+        externalId:
+          type: string
+          maxLength: 255
+          minLength: 0
+          pattern: "[^/\\p{Cntrl}]+"
+        name:
+          $ref: "#/components/schemas/LineNameRequest"
+        type:
+          type: string
+          enum:
+          - TRAM
+          - METRO
+          - RAIL
+          - BUS
+          - FERRY
+          - OTHER
+        colors:
+          $ref: "#/components/schemas/LineColorsRequest"
+      required:
+      - externalId
+      - name
+      - type
+    CreateIncidenceRequest:
       type: object
       properties:
         affectedNetwork:
-          $ref: "#/components/schemas/AffectedNetwork"
+          $ref: "#/components/schemas/AffectedNetworkRequest"
         occurrence:
-          $ref: "#/components/schemas/Occurrence"
+          $ref: "#/components/schemas/OccurrenceRequest"
         description:
-          $ref: "#/components/schemas/Description"
+          $ref: "#/components/schemas/DescriptionRequest"
         classification:
-          $ref: "#/components/schemas/Classification"
+          $ref: "#/components/schemas/ClassificationRequest"
+        externalId:
+          type: string
+          maxLength: 255
+          minLength: 0
+      required:
+      - affectedNetwork
+      - classification
+      - description
+      - occurrence
+    IncidenceCreatedResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
     LoginRequest:
       type: object
       properties:
-        username:
+        email:
           type: string
-          maxLength: 32
+          maxLength: 254
           minLength: 0
         password:
           type: string
           maxLength: 128
           minLength: 0
       required:
+      - email
       - password
-      - username
     TokenResponse:
       type: object
       properties:
@@ -489,15 +1762,64 @@ components:
         expiresIn:
           type: integer
           format: int64
-    UserDetails:
+    UpdateLineRequest:
       type: object
       properties:
-        username:
+        name:
+          $ref: "#/components/schemas/LineNameRequest"
+        type:
+          type: string
+          enum:
+          - TRAM
+          - METRO
+          - RAIL
+          - BUS
+          - FERRY
+          - OTHER
+        colors:
+          $ref: "#/components/schemas/LineColorsRequest"
+    AlertSubscriptionResponse:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: integer
+            format: int64
+          uniqueItems: true
+        startTime:
+          type: string
+          format: time-local
+        endTime:
+          type: string
+          format: time-local
+        zone:
+          type: string
+        daysOfTheWeek:
+          type: array
+          items:
+            type: string
+            enum:
+            - MONDAY
+            - TUESDAY
+            - WEDNESDAY
+            - THURSDAY
+            - FRIDAY
+            - SATURDAY
+            - SUNDAY
+          uniqueItems: true
+        expiration:
+          type: string
+          format: date-time
+    UserResponse:
+      type: object
+      properties:
+        email:
           type: string
         alertSubscriptions:
           type: array
           items:
-            $ref: "#/components/schemas/AlertSubscription"
+            $ref: "#/components/schemas/AlertSubscriptionResponse"
         roles:
           type: array
           items:
@@ -506,40 +1828,308 @@ components:
             - USER
             - ADMIN
           uniqueItems: true
-    Incidence:
+        emailConfirmed:
+          type: boolean
+        pendingEmail:
+          type: string
+    IncidenceMetricsResponse:
+      type: object
+      properties:
+        incidenceCount:
+          type: integer
+          format: int32
+        countBySeverity:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+        countByCause:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+        countByStartHour:
+          type: array
+          items:
+            type: integer
+            format: int32
+        countByWeekday:
+          type: array
+          items:
+            type: integer
+            format: int32
+        lastingIncidenceCount:
+          type: integer
+          format: int32
+        totalDuration:
+          type: string
+          format: duration
+        longestIncidence:
+          type: string
+          format: duration
+        affectedTime:
+          type: string
+          format: duration
+    StatisticResponse:
+      type: object
+      properties:
+        mapId:
+          type: string
+          format: uuid
+        lineId:
+          type: integer
+          format: int64
+        granularity:
+          type: string
+          enum:
+          - DAY
+          - WEEK
+          - MONTH
+          - YEAR
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        metrics:
+          $ref: "#/components/schemas/IncidenceMetricsResponse"
+    MapBoundsResponse:
+      type: object
+      properties:
+        south:
+          type: number
+          format: double
+        west:
+          type: number
+          format: double
+        north:
+          type: number
+          format: double
+        east:
+          type: number
+          format: double
+    SliceResponseTransportMapSummaryResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransportMapSummaryResponse"
+        page:
+          type: integer
+          format: int32
+        hasNext:
+          type: boolean
+    TransportMapSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+        externalId:
+          type: string
+        name:
+          type: string
+        timezone:
+          type: string
+        country:
+          type: string
+        website:
+          type: string
+        bounds:
+          $ref: "#/components/schemas/MapBoundsResponse"
+        lastUpdatedAt:
+          type: string
+          format: date-time
+    GeoJsonGeometryResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        coordinates:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+                format: double
+    LineFeatureResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: integer
+          format: int64
+        properties:
+          $ref: "#/components/schemas/Properties"
+        geometry:
+          $ref: "#/components/schemas/GeoJsonGeometryResponse"
+    Properties:
+      type: object
+      properties:
+        lineId:
+          type: integer
+          format: int64
+        externalId:
+          type: string
+        shortName:
+          type: string
+        longName:
+          type: string
+        type:
+          type: string
+          enum:
+          - TRAM
+          - METRO
+          - RAIL
+          - BUS
+          - FERRY
+          - OTHER
+        color:
+          type: string
+        textColor:
+          type: string
+    LineResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        externalId:
+          type: string
+        shortName:
+          type: string
+        longName:
+          type: string
+        type:
+          type: string
+          enum:
+          - TRAM
+          - METRO
+          - RAIL
+          - BUS
+          - FERRY
+          - OTHER
+        color:
+          type: string
+        textColor:
+          type: string
+        hasGeometry:
+          type: boolean
+    LineFeatureCollectionResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineFeatureResponse"
+    TransportMapResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          type: string
+        externalId:
+          type: string
+        name:
+          type: string
+        timezone:
+          type: string
+        country:
+          type: string
+        website:
+          type: string
+        bounds:
+          $ref: "#/components/schemas/MapBoundsResponse"
+        lastUpdatedAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineResponse"
+    AffectedNetworkResponse:
+      type: object
+      properties:
+        provider:
+          type: string
+        mapExternalId:
+          type: string
+        lineExternalIds:
+          type: array
+          items:
+            type: string
+    ClassificationResponse:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum:
+          - CRITICAL
+          - HIGH
+          - MODERATE
+          - LOW
+          - INFORMATIONAL
+        cause:
+          type: string
+          enum:
+          - WEATHER
+          - MAINTENANCE
+          - STRIKE
+          - TECHNICAL_PROBLEM
+          - MEDICAL_EMERGENCY
+          - POLICE_ACTION
+          - HOLIDAY
+          - OTHER
+    DescriptionResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        summary:
+          type: string
+    IncidenceResponse:
       type: object
       properties:
         id:
           type: string
           format: uuid
         affectedNetwork:
-          $ref: "#/components/schemas/AffectedNetwork"
+          $ref: "#/components/schemas/AffectedNetworkResponse"
         occurrence:
-          $ref: "#/components/schemas/Occurrence"
+          $ref: "#/components/schemas/OccurrenceResponse"
         description:
-          $ref: "#/components/schemas/Description"
+          $ref: "#/components/schemas/DescriptionResponse"
         classification:
-          $ref: "#/components/schemas/Classification"
-        incidenceDetails:
-          $ref: "#/components/schemas/IncidenceDetails"
-    IncidenceDetails:
+          $ref: "#/components/schemas/ClassificationResponse"
+        externalId:
+          type: string
+    OccurrenceResponse:
       type: object
       properties:
-        affectedNetwork:
-          $ref: "#/components/schemas/AffectedNetwork"
-        occurrence:
-          $ref: "#/components/schemas/Occurrence"
-        description:
-          $ref: "#/components/schemas/Description"
-        classification:
-          $ref: "#/components/schemas/Classification"
-    PagedResponseIncidence:
+        timestamp:
+          type: string
+          format: date-time
+        duration:
+          type: string
+          format: duration
+    PagedResponseIncidenceResponse:
       type: object
       properties:
         content:
           type: array
           items:
-            $ref: "#/components/schemas/Incidence"
+            $ref: "#/components/schemas/IncidenceResponse"
         page:
           type: integer
           format: int32
@@ -549,12 +2139,6 @@ components:
         totalElements:
           type: integer
           format: int64
-    DeleteIncidenceCommand:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
   securitySchemes:
     bearer-jwt:
       type: http

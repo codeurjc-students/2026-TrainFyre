@@ -214,6 +214,41 @@ jobs:
             frontend/playwright-report/
           retention-days: 7
 
+  # Starts the published version exactly as a server does (prod profile, HTTPS proxy, Liquibase on an empty database and
+  # memory limits), because the other jobs only run the dev profile. Restarting it checks that the data is kept.
+  production:
+    name: Production Compose smoke test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: docker/docker-compose.yml
+      IMAGE_TAG: ci
+      TRAINFYRE_ADMIN_EMAIL: admin@trainfyre.test
+      TRAINFYRE_ADMIN_PASSWORD: ci-only-password
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build the image with the prod profile
+        run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
+
+      - name: Install it with the script that is used on a server
+        # Without the streets of the map: they are 130 MB from an external service and the application starts without them
+        run: scripts/deploy.sh localhost "$TRAINFYRE_ADMIN_EMAIL" --scale basemap=0
+
+      - name: Check HTTPS, the client, the API and the administrator, before and after a restart
+        run: bash .github/scripts/smoke-test.sh
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
   sonar:
     name: SonarQube Cloud analysis
     runs-on: ubuntu-latest

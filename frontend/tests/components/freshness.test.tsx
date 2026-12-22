@@ -18,14 +18,14 @@ afterEach(() => {
 
 const MINUTE = 60_000
 
-describe('antigüedad de los datos', () => {
-    it('dice la hora de los datos y cuánto hace', () => {
+describe('age of the data', () => {
+    it('says the time of the data and how long ago it was', () => {
         render(<Freshness updatedAt={new Date(Date.now() - 2 * MINUTE)} refreshing={false} failed="" retry={vi.fn()} />)
 
         expect(screen.getByText('Datos de las 17:58 (hace 2 min)')).toBeInTheDocument()
     })
 
-    it('envejece solo con el paso del tiempo', () => {
+    it('ages by itself as time passes', () => {
         render(<Freshness updatedAt={new Date()} refreshing={false} failed="" retry={vi.fn()} />)
 
         expect(screen.getByText('Datos de las 18:00 (ahora mismo)')).toBeInTheDocument()
@@ -35,13 +35,13 @@ describe('antigüedad de los datos', () => {
         expect(screen.getByText('Datos de las 18:00 (hace 5 min)')).toBeInTheDocument()
     })
 
-    it('avisa de que se está actualizando mientras se siguen viendo los datos', () => {
+    it('says that it is refreshing while the data is still seen', () => {
         render(<Freshness updatedAt={new Date()} refreshing failed="" retry={vi.fn()} />)
 
         expect(screen.getByText(/· Actualizando…$/)).toBeInTheDocument()
     })
 
-    it('si la actualización falla, dice que lo que se ve es de antes y deja reintentar', async () => {
+    it('if the refresh fails, says that what is seen is older and allows retrying', async () => {
         const retry = vi.fn()
         render(<Freshness updatedAt={new Date(Date.now() - 12 * MINUTE)} refreshing={false} failed="sin red" retry={retry} />)
 
@@ -52,7 +52,7 @@ describe('antigüedad de los datos', () => {
         expect(retry).toHaveBeenCalledOnce()
     })
 
-    it('sin conexión lo dice y reintenta solo al volver la red', () => {
+    it('without a connection it says so and retries by itself when the network returns', () => {
         vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(false)
         const retry = vi.fn()
         render(<Freshness updatedAt={new Date(Date.now() - 12 * MINUTE)} refreshing={false} failed="sin red" retry={retry} />)
@@ -64,7 +64,7 @@ describe('antigüedad de los datos', () => {
         expect(retry).toHaveBeenCalledOnce()
     })
 
-    it('no reintenta por su cuenta cuando no ha fallado nada', () => {
+    it('does not retry on its own when nothing has failed', () => {
         const retry = vi.fn()
         render(<Freshness updatedAt={new Date()} refreshing={false} failed="" retry={retry} />)
 

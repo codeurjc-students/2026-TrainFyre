@@ -4,7 +4,7 @@ import styles from './SiteFooter.module.css'
 const CURRENT_YEAR = new Date().getFullYear()
 const REPOSITORY = 'https://github.com/codeurjc-students/2026-TrainFyre'
 
-/** De dónde salen los datos que se muestran: las fuentes que lee el backend y el mapa base. */
+/** Where the data on screen comes from: the sources that the backend reads and the base map. */
 const SOURCES = [
     { name: 'Renfe Cercanías', href: 'https://www.renfe.com/es/es/cercanias' },
     { name: 'EMT Madrid', href: 'https://www.emtmadrid.es' },
@@ -14,8 +14,8 @@ const SOURCES = [
 ] as const
 
 /**
- * Lo que no está en el menú: quién hace TrainFyre y en qué marco, dónde está el código y de dónde salen los datos.
- * Las secciones ya están arriba (y abajo en el móvil); repetirlas aquí no aportaba nada.
+ * What is not in the menu: who makes TrainFyre and in what context, where the code is and where the data comes from.
+ * The sections are already at the top (and at the bottom on phones); repeating them here added nothing.
  */
 export function SiteFooter() {
     return (

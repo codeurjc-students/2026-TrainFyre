@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
 
 /**
- * Valor de un recurso simulado: los catálogos de mapas llegan vacíos y el detalle de un mapa,
- * sin datos; el resto de recursos devuelven `fallback`.
+ * Value of a simulated resource: the map catalogues arrive empty and the detail of a map, without data; the other
+ * resources return `fallback`.
  */
 export function resourceData(key: string, fallback: unknown): unknown {
     if (key.startsWith('network') || key === 'map-summaries') return []
@@ -23,7 +23,7 @@ interface StreamOptions {
     readonly refreshError?: string
 }
 
-/** El valor que devuelve `useIncidences`, para simular un listado por páginas en cada momento de su descarga. */
+/** The value that `useIncidences` returns, to simulate a paged list at each moment of its download. */
 export function incidenceStream({ rows = [], total, loading = false, loadingMore = false, error = '', partialError = '', updatedAt, refreshing = false, refreshError = '' }: StreamOptions = {}) {
     return {
         rows,

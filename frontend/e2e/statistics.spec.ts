@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
     await stubStatistics(page)
 })
 
-test('un visitante consulta cómo fue el último mes, lo compara y recorre la evolución', async ({ page }) => {
+test('a visitor checks how the last month went, compares it and goes through the evolution', async ({ page }) => {
     await page.goto('/estadisticas')
 
     await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
@@ -26,7 +26,7 @@ test('un visitante consulta cómo fue el último mes, lo compara y recorre la ev
     await expect(page.getByRole('list', { name: 'Incidencias por periodo' })).toBeVisible()
 })
 
-test('el ranking lleva a la estadística de una línea y se puede volver a todo el mapa', async ({ page }) => {
+test('the ranking leads to the statistic of a line and one can go back to the whole map', async ({ page }) => {
     await page.goto('/estadisticas')
 
     await page.getByRole('tab', { name: 'Líneas' }).click()
@@ -42,26 +42,27 @@ test('el ranking lleva a la estadística de una línea y se puede volver a todo 
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 })
 
-test('un periodo sin estadísticas lo dice y ofrece volver', async ({ page }) => {
+test('a period without statistics says so and offers to go back', async ({ page }) => {
     await page.goto('/estadisticas?periodo=mes&fecha=2024-01-01')
 
     await expect(page.getByText(/no tiene estadísticas/)).toBeVisible()
 })
 
-test.describe('en el móvil', () => {
+test.describe('on phones', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    test('una barra fija dice qué se mira y las secciones responden a las preguntas', async ({ page }) => {
+    test('a sticky bar says what is being looked at and the sections answer the questions', async ({ page }) => {
         await page.goto('/estadisticas')
 
         const bar = page.getByRole('button', { name: /Cambiar mapa, línea o periodo/ })
         await expect(bar).toBeVisible()
         await expect(page.getByRole('tab')).toHaveCount(0)
 
-        // El ranking de la sección abierta carga solo: se espera a que acabe para que nada se desplace bajo el dedo.
+        // The ranking of the open section loads by itself: wait for it to finish so that nothing moves under the
+        // finger.
         await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 
-        // El código de una línea nunca se corta, aunque sea largo (SE766) y el nombre de al lado ocupe la fila.
+        // The code of a line is never cut, even if it is long (SE766) and the name next to it fills the row.
         const clipped = await page.getByRole('list', { name: /Líneas ordenadas por/ }).evaluate(list =>
             [...list.querySelectorAll('li span[style]')].filter(plate => plate.scrollWidth > plate.clientWidth + 1).map(plate => plate.textContent))
 
@@ -72,7 +73,7 @@ test.describe('en el móvil', () => {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         await expect(bar).toBeInViewport()
 
-        // Los botones van dentro de la barra: su radio es el de ella menos borde y relleno, no el mismo.
+        // The buttons are inside the bar: their radius is the one of the bar minus border and padding, not the same.
         const radius = (element: Element) => Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
         const outer = await bar.locator('xpath=ancestor::*[contains(@class, "bar")][1]').evaluate(radius)
         const inner = await page.getByRole('button', { name: 'Periodo anterior' }).evaluate(radius)
@@ -85,7 +86,7 @@ test.describe('en el móvil', () => {
     })
 })
 
-test('se busca una línea por su código y vaciar el campo vuelve a todo el mapa', async ({ page }) => {
+test('a line is searched by its code and emptying the field goes back to the whole map', async ({ page }) => {
     await page.goto('/estadisticas')
 
     const field = page.getByRole('combobox', { name: 'Línea' })

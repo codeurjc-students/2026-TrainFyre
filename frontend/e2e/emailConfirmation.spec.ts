@@ -6,7 +6,7 @@ const API_ORIGIN = 'https://localhost:443'
 const CONFIRMATION_URL = `${API_ORIGIN}/api/v2/users/email-confirmation`
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': 'http://localhost:4173' }
 
-/** Responde a la confirmación con `status` y devuelve los tokens que recibe. */
+/** Answers the confirmation with `status` and returns the tokens it receives. */
 async function answerConfirmation(page: Page, status: number) {
     const tokens: string[] = []
 
@@ -32,7 +32,7 @@ async function answerConfirmation(page: Page, status: number) {
     return tokens
 }
 
-test('el enlace del correo confirma la cuenta y no deja el token en la dirección', async ({ page }) => {
+test('the link of the email confirms the account and does not leave the token in the address', async ({ page }) => {
     const tokens = await answerConfirmation(page, 204)
 
     await page.goto('/confirmar-correo?token=abc_DEF-123')
@@ -45,7 +45,7 @@ test('el enlace del correo confirma la cuenta y no deja el token en la direcció
     await expect(page).toHaveURL(/\/acceso$/)
 })
 
-test('un enlace caducado lo explica y ofrece pedir otro', async ({ page }) => {
+test('an expired link explains it and offers to request another one', async ({ page }) => {
     await answerConfirmation(page, 400)
 
     await page.goto('/confirmar-correo?token=caducado')

@@ -15,12 +15,12 @@ import type { LineValues, NetworkLine } from '../../model'
 
 interface LineEditorPanelProps {
     readonly mapId: string
-    /** El mapa al que pertenece la línea, para decirlo en la cabecera. */
+    /** The map the line belongs to, to say it in the header. */
     readonly mapName: string
-    /** La línea que se edita; sin ella, se crea una nueva. */
+    /** The line being edited; without it, a new one is created. */
     readonly line?: NetworkLine
     readonly onClose: () => void
-    /** `keepOpen` es verdadero cuando se guardó para seguir añadiendo otra línea. */
+    /** `keepOpen` is true when it was saved to go on adding another line. */
     readonly onSaved: (keepOpen: boolean) => void
 }
 
@@ -34,12 +34,12 @@ function watchCompact(notify: () => void) {
     return () => query?.removeEventListener('change', notify)
 }
 
-/** En pantallas estrechas el panel ocupa todo el alto y se comporta como un diálogo modal. */
+/** On narrow screens the panel takes the full height and behaves as a modal dialog. */
 function useCompactScreen(): boolean {
     return useSyncExternalStore(watchCompact, () => globalThis.matchMedia?.(COMPACT).matches ?? false, () => false)
 }
 
-/** Si hay algo que guardar. Valores no válidos cuentan como cambio: el envío explicará qué falla. */
+/** Whether there is something to save. Invalid values count as a change: the submission will explain what is wrong. */
 function hasChanges(line: NetworkLine | undefined, values: LineValues): boolean {
     if (!line) return true
 
@@ -50,14 +50,14 @@ function hasChanges(line: NetworkLine | undefined, values: LineValues): boolean 
     }
 }
 
-/** Si hay algo escrito que se perdería al cerrar: lo cambiado al editar, o cualquier campo al crear. */
+/** Whether there is something typed that would be lost on closing: what changed when editing, or any field when creating. */
 function isDirty(line: NetworkLine | undefined, values: LineValues): boolean {
     if (line) return hasChanges(line, values)
 
     return (Object.keys(EMPTY_LINE) as (keyof LineValues)[]).some(key => values[key] !== EMPTY_LINE[key])
 }
 
-/** Mantiene el foco dentro del panel a pantalla completa: Tab del último vuelve al primero y al revés. */
+/** Keeps the focus inside the full-screen panel: Tab from the last one goes back to the first and the other way round. */
 function keepFocusInside(event: KeyboardEvent, root: HTMLElement | null) {
     const focusable = root?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')
 
@@ -75,7 +75,7 @@ function keepFocusInside(event: KeyboardEvent, root: HTMLElement | null) {
     }
 }
 
-/** Panel para crear o editar una línea: a un lado en escritorio y a pantalla completa en móvil. */
+/** Panel to create or edit a line: on one side on desktop and in full screen on phones. */
 export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: LineEditorPanelProps) {
     const [values, setValues] = useState<LineValues>(() => (line ? valuesOf(line) : { ...EMPTY_LINE }))
     const [discarding, setDiscarding] = useState(false)
@@ -88,7 +88,8 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null
 
-        // En escritorio el panel nace bajo la tarjeta de datos: se trae a la vista entero, con su placa y sus botones.
+        // On desktop the panel appears under the data card: it is brought into view whole, with its plate and its
+        // buttons.
         panel.current?.scrollIntoView?.({ block: 'nearest' })
         panel.current?.querySelector<HTMLElement>('input:not([readonly]), select')?.focus({ preventScroll: true })
 
@@ -100,7 +101,8 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
         else onClose()
     }
 
-    // El teclado se escucha en el propio panel: Escape cierra (o pregunta) y, a pantalla completa, Tab no sale de él.
+    // The keyboard is listened to in the panel itself: Escape closes (or asks) and, in full screen, Tab does not leave
+    // it.
     useEffect(() => {
         const element = panel.current
 
@@ -135,7 +137,7 @@ export function LineEditorPanel({ mapId, mapName, line, onClose, onSaved }: Line
         onSaved(false)
     }
 
-    /** Crea la línea y deja el panel listo para otra del mismo tipo y los mismos colores. */
+    /** Creates the line and leaves the panel ready for another one of the same type and the same colors. */
     async function saveAndAddAnother() {
         await networkApi.createLine(mapId, readLine(values))
         notifySuccess('Línea creada.')

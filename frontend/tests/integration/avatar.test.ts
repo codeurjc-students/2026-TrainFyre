@@ -44,8 +44,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('Descarga de avatares', () => {
-    it('descarga el binario autenticado y lo devuelve como Blob', async () => {
+describe('Download of avatars', () => {
+    it('downloads the binary with the session and returns it as a Blob', async () => {
         fetchMock.mockResolvedValueOnce(imageResponse())
 
         const blob = await api.avatar('me')
@@ -59,7 +59,7 @@ describe('Descarga de avatares', () => {
         expect(blob?.size).toBe(PNG_BYTES.length)
     })
 
-    it('codifica el identificador en la ruta', async () => {
+    it('encodes the identifier in the path', async () => {
         fetchMock.mockResolvedValueOnce(imageResponse())
 
         await api.avatar('a/b')
@@ -67,7 +67,7 @@ describe('Descarga de avatares', () => {
         expect(lastCall(fetchMock)[0]).toBe(`${AVATARS_URL}/a%2Fb`)
     })
 
-    it('devuelve null si el usuario no tiene avatar (404 o cuerpo vacío)', async () => {
+    it('returns null if the user has no avatar (404 or empty body)', async () => {
         fetchMock
             .mockResolvedValueOnce(new Response('{}', { status: 404 }))
             .mockResolvedValueOnce(new Response(null, { status: 200 }))
@@ -76,7 +76,7 @@ describe('Descarga de avatares', () => {
         await expect(api.avatar(USER_ID)).resolves.toBeNull()
     })
 
-    it('acepta la imagen aunque el backend no indique un Content-Type de imagen', async () => {
+    it('accepts the image even if the backend does not give an image Content-Type', async () => {
         fetchMock.mockResolvedValueOnce(imageResponse('application/octet-stream'))
 
         const blob = await api.avatar(USER_ID)
@@ -84,7 +84,7 @@ describe('Descarga de avatares', () => {
         expect(blob?.type).toBe('image/png')
     })
 
-    it('rechaza contenidos que no son imágenes admitidas', async () => {
+    it('rejects contents that are not accepted images', async () => {
         fetchMock.mockResolvedValueOnce(new Response('{"error":"x"}', {
             headers: { 'Content-Type': 'application/json' },
         }))
@@ -92,7 +92,7 @@ describe('Descarga de avatares', () => {
         await expect(api.avatar(USER_ID)).rejects.toThrow('imagen de perfil no válida')
     })
 
-    it('propaga los errores que no son "no encontrado"', async () => {
+    it('propagates the errors that are not "not found"', async () => {
         fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }))
 
         await expect(api.avatar(USER_ID)).rejects.toMatchObject({
@@ -101,7 +101,7 @@ describe('Descarga de avatares', () => {
         })
     })
 
-    it('exige sesión', async () => {
+    it('requires a session', async () => {
         logout('')
 
         await expect(api.avatar('me')).rejects.toBeInstanceOf(ApiError)
@@ -109,8 +109,8 @@ describe('Descarga de avatares', () => {
     })
 })
 
-describe('Subida y borrado de avatares', () => {
-    it('sube el archivo como multipart sin fijar el Content-Type y avisa del cambio', async () => {
+describe('Upload and deletion of avatars', () => {
+    it('uploads the file as multipart without setting the Content-Type and notifies the change', async () => {
         const listener = vi.fn()
         const unsubscribe = subscribeAvatar(listener)
         const before = getAvatarVersion()
@@ -135,7 +135,7 @@ describe('Subida y borrado de avatares', () => {
         unsubscribe()
     })
 
-    it('no avisa del cambio si la subida falla y traduce 413 y 415', async () => {
+    it('does not notify the change if the upload fails and translates 413 and 415', async () => {
         const listener = vi.fn()
         const unsubscribe = subscribeAvatar(listener)
         const file = new File(['png'], 'foto.png', { type: 'image/png' })
@@ -151,7 +151,7 @@ describe('Subida y borrado de avatares', () => {
         unsubscribe()
     })
 
-    it('elimina el avatar y avisa del cambio', async () => {
+    it('deletes the avatar and notifies the change', async () => {
         const listener = vi.fn()
         const unsubscribe = subscribeAvatar(listener)
 
@@ -168,7 +168,7 @@ describe('Subida y borrado de avatares', () => {
         unsubscribe()
     })
 
-    it('deja de avisar a los oyentes dados de baja', async () => {
+    it('stops notifying the listeners that unsubscribed', async () => {
         const listener = vi.fn()
 
         subscribeAvatar(listener)()
@@ -179,7 +179,7 @@ describe('Subida y borrado de avatares', () => {
         expect(listener).not.toHaveBeenCalled()
     })
 
-    it('mantiene intacto el envío JSON de las demás peticiones', async () => {
+    it('leaves the JSON of the other requests intact', async () => {
         fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
 
         await api.updateUser(USER_ID, { email: 'nuevo@trainfyre.test' })

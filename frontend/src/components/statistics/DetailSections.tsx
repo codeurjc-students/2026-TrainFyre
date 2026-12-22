@@ -22,7 +22,7 @@ function DaypartNote({ counts }: { readonly counts: readonly number[] }) {
     )
 }
 
-/** Cuándo empiezan las incidencias: por hora, por franja del día y por día de la semana. */
+/** When incidences start: by hour, by part of the day and by day of the week. */
 export function When({ metrics }: { readonly metrics: StatisticMetrics }) {
     return (
         <>
@@ -59,11 +59,11 @@ export function When({ metrics }: { readonly metrics: StatisticMetrics }) {
 interface WhyProps {
     readonly metrics: StatisticMetrics
     readonly hasLine: boolean
-    /** Con tope, cada reparto enseña las filas que más valen y el resto a petición. */
+    /** With a limit, each breakdown shows the rows with the highest values and the rest on request. */
     readonly limit?: number
 }
 
-/** Por qué ocurren: reparto por gravedad y por causa. */
+/** Why they happen: breakdown by severity and by cause. */
 export function Why({ metrics, hasLine, limit }: WhyProps) {
     return (
         <>

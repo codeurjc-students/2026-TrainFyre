@@ -3,7 +3,7 @@ interface NavIconProps {
 }
 
 const SHAPES = {
-    /** Dos paradas unidas por una ruta. */
+    /** Two stops joined by a route. */
     network: (
         <>
             <circle cx="6" cy="18" r="2.5" />
@@ -11,11 +11,11 @@ const SHAPES = {
             <path d="M6 15.5V11a4 4 0 0 1 4-4h5.5" />
         </>
     ),
-    /** Una lista: lo que está pasando, una fila cada vez. No lleva el triángulo, que es la marca de gravedad. */
+    /** A list: what is happening, one row at a time. It does not have the triangle, which is the severity mark. */
     incidences: <path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4 6.5h.01M4 12h.01M4 17.5h.01" />,
-    /** Tres columnas de distinta altura. */
+    /** Three columns of different heights. */
     statistics: <path d="M6 20v-6M12 20V5M18 20v-9" />,
-    /** Controles deslizantes. */
+    /** Sliding controls. */
     admin: (
         <>
             <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
@@ -25,7 +25,7 @@ const SHAPES = {
     ),
 } as const
 
-/** El icono de una sección de la barra inferior: trazo de 2,5 y puntas redondas, del color del texto; la etiqueta lo nombra. */
+/** The icon of a section of the bottom bar: 2.5 stroke and round caps, in the color of the text; the label names it. */
 export function NavIcon({ name }: NavIconProps) {
     return (
         <svg

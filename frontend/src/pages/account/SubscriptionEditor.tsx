@@ -21,8 +21,8 @@ interface SubscriptionEditorProps {
 }
 
 /**
- * Lo que muestra un campo de hora: horas y minutos, que es lo que le importa a quien viaja. Solo si la alerta
- * guardada tiene segundos se muestran, para no perderlos al volver a guardarla.
+ * What a time field shows: hours and minutes, which is what matters to a rider. The seconds are only shown if the
+ * stored alert has them, so as not to lose them when it is saved again.
  */
 function timeField(value: string | undefined, fallback: string): { defaultValue: string, step?: number } {
     if (!value) return { defaultValue: fallback }
@@ -48,7 +48,7 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
         >
             <LinePicker selected={initial?.lines ?? []} />
 
-            {/* Desde y hasta son una sola respuesta: van juntos, con su explicación pegada al título. */}
+            {/* From and to are a single answer: they go together, with their explanation next to the title. */}
             <fieldset className={shared.group} aria-describedby={rangeHint}>
                 <legend>Franja horaria</legend>
                 <p id={rangeHint} className={shared.groupHint}>

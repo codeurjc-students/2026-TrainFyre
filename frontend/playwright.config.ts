@@ -4,9 +4,9 @@ import {
 } from '@playwright/test'
 
 /*
- * Los e2e prueban la versión compilada (vite build + vite preview) en un puerto propio: sin compilación bajo demanda,
- * que hacía fallar pruebas al azar con la máquina cargada, con la CSP real y sin reutilizar por error un servidor de
- * desarrollo abierto con código de otra rama.
+ * The e2e tests run against the compiled version (vite build + vite preview) on their own port: without compilation on
+ * demand, which made tests fail at random on a busy machine, with the real CSP, and without reusing by mistake an open
+ * development server with the code of another branch.
  */
 const PORT = 4173
 const BASE_URL = `http://localhost:${PORT}`

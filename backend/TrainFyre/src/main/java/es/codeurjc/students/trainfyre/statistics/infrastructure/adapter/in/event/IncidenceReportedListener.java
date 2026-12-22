@@ -13,6 +13,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+import org.slf4j.event.Level;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +33,9 @@ public class IncidenceReportedListener {
     @EventListener
     public void onIncidenceReported(IncidenceReported event) {
         UpsertResult result = upsertIncidenceUseCase.execute(toCommand(event));
-        log.info("Incidence {}/{} reported: {}", event.provider(), event.externalId(), result);
+        // The providers repeat every incidence each minute, so the ones without changes would fill the log.
+        log.atLevel(result == UpsertResult.UNCHANGED ? Level.DEBUG : Level.INFO)
+                .log("Incidence {}/{} reported: {}", event.provider(), event.externalId(), result);
     }
 
     private static UpsertIncidenceCommand toCommand(IncidenceReported event) {

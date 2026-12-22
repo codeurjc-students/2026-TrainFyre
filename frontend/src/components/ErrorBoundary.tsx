@@ -10,7 +10,7 @@ interface ErrorBoundaryState {
     readonly error: Error | null
 }
 
-/** Evita que un fallo inesperado de una página deje la aplicación en blanco. */
+/** Prevents an unexpected failure of a page from leaving the application blank. */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     state: ErrorBoundaryState = { error: null }
 

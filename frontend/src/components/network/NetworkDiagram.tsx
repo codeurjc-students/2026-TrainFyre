@@ -11,9 +11,9 @@ import type { Lane, LineStatus, Point, Severity } from '../../model'
 interface NetworkDiagramProps {
     readonly name: string
     readonly statuses: LineStatus[]
-    /** Líneas del usuario. Vacío: todas se dibujan con el mismo énfasis. */
+    /** Lines of the user. Empty: all of them are drawn with the same emphasis. */
     readonly mine: ReadonlySet<number>
-    /** Aún no se conoce el estado de las líneas: carriles y placas en gris, sin afirmar nada. */
+    /** The status of the lines is not known yet: tracks and plates in gray, without claiming anything. */
     readonly neutral?: boolean
 }
 
@@ -43,7 +43,7 @@ function toneStyle(severity: Severity): CSSProperties {
     }
 }
 
-/** Lo que dice el esquema de las líneas con incidencia, o que aún no se sabe. */
+/** What the diagram says of the lines with incidences, or that it is not known yet. */
 function summaryOf(neutral: boolean, affected: LineStatus[]): string {
     if (neutral) return ' Todavía se está cargando el estado de las líneas.'
     if (!affected.length) return ' Ninguna línea tiene incidencias vigentes.'
@@ -59,7 +59,7 @@ interface PlateProps {
     readonly neutral: boolean
 }
 
-/** Placa con el código de la línea; se repite en los dos extremos del carril. */
+/** Plate with the code of the line; it is repeated at both ends of the track. */
 function Plate({ at, status, neutral }: PlateProps) {
     const { line } = status
 
@@ -85,7 +85,7 @@ interface LaneViewProps {
     readonly status: LineStatus
     readonly lane: Lane
     readonly strong: boolean
-    /** Posición de la línea: escalona la animación de entrada. */
+    /** Position of the line: it staggers the entrance animation. */
     readonly index: number
     readonly neutral: boolean
 }
@@ -143,12 +143,12 @@ function LaneView({ status, lane, strong, index, neutral }: LaneViewProps) {
 }
 
 /**
- * Esquema de líneas: las del usuario en grueso y con su color, el resto atenuado.
- * Es un complemento visual: el veredicto de cada línea está también escrito en su panel.
+ * Line diagram: the ones of the user are thick and in their color, the rest dimmed. It is a visual complement: the
+ * verdict of each line is also written in its panel.
  */
 export function NetworkDiagram({ name, statuses, mine, neutral = false }: NetworkDiagramProps) {
     const id = useId()
-    // Si el esquema nació en gris y el estado llega después, las marcas aparecen sin esperar al trazo.
+    // If the diagram was born gray and the status arrives later, the marks appear without waiting for the drawing.
     const [startedNeutral] = useState(neutral)
     const late = startedNeutral && !neutral
     const layout = layoutLanes(statuses.length)

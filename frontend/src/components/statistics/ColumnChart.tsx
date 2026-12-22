@@ -3,28 +3,28 @@ import styles from './ColumnChart.module.css'
 
 export interface Column {
     readonly key: string
-    /** Lo que se lee a los lectores de pantalla, completo: «08:00». */
+    /** What screen readers read, complete: «08:00». */
     readonly label: string
-    /** Lo que se ve bajo la columna; puede ir vacío para no saturar el eje. */
+    /** What is seen under the column; it can be empty so as not to crowd the axis. */
     readonly short: string
-    /** `null` cuando no hay dato de esa columna. */
+    /** `null` when there is no data for that column. */
     readonly value: number | null
     readonly selected?: boolean
 }
 
 interface ColumnChartProps {
-    /** Qué muestra la gráfica; la lista la anuncia con este nombre. */
+    /** What the chart shows; the list is announced with this name. */
     readonly label: string
     readonly columns: readonly Column[]
-    /** El valor como texto: «3», «2 h 30 min». */
+    /** The value as text: «3», «2 h 30 min». */
     readonly format: (value: number) => string
-    /** El valor en pocas letras, para escribirlo sobre la columna; si no se da, el mismo texto. */
+    /** The value in a few letters, to write it over the column; if not given, the same text. */
     readonly formatShort?: (value: number) => string
-    /** Si todas las columnas llevan su valor escrito encima, o solo la más alta y la elegida. */
+    /** Whether every column has its value written on top, or only the highest and the chosen one. */
     readonly showValues?: boolean
-    /** Hace de cada columna un botón que elige ese periodo. */
+    /** Makes each column a button that chooses that period. */
     readonly onSelect?: (key: string) => void
-    /** Un valor de referencia, como la media, que se dibuja como una línea discontinua a su altura. */
+    /** A reference value, such as the average, drawn as a dashed line at its height. */
     readonly reference?: number
 }
 
@@ -40,13 +40,13 @@ function spoken(column: Column, format: (value: number) => string): string {
     return `${column.label}: ${column.value === null ? 'sin datos' : format(column.value)}`
 }
 
-/** Las columnas de los extremos abren su globo hacia dentro para que no se salga de la gráfica. */
+/** The columns at the ends open their tooltip inwards so that it does not leave the chart. */
 function edgeOf(index: number, count: number): string | undefined {
     if (index === 0) return styles.first
     return index === count - 1 ? styles.last : undefined
 }
 
-/** Todos los valores de la gráfica en una tabla, para quien no puede pasar el ratón: táctil, teclado y lectores de pantalla. */
+/** Every value of the chart in a table, for whoever cannot hover: touch, keyboard and screen readers. */
 function ValuesTable({ label, columns, format }: Pick<ColumnChartProps, 'label' | 'columns' | 'format'>) {
     return (
         <details className={styles.values}>
@@ -67,9 +67,9 @@ function ValuesTable({ label, columns, format }: Pick<ColumnChartProps, 'label' 
 }
 
 /**
- * Columnas planas sobre una línea base. Cada columna lleva su valor para lectores de pantalla y la más alta
- * y la elegida lo llevan también a la vista; así la altura nunca es lo único que dice la cifra. Al pasar el
- * ratón o enfocar una columna aparece un globo con su valor completo y la columna se resalta como guía.
+ * Flat columns over a baseline. Each column has its value for screen readers, and the highest and the chosen one also
+ * show it; this way the height is never the only thing that tells the figure. On hovering or focusing a column, a
+ * tooltip appears with its complete value and the column is highlighted as a guide.
  */
 export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect, reference }: ColumnChartProps) {
     const max = Math.max(1, reference ?? 0, ...columns.map(column => column.value ?? 0))

@@ -26,7 +26,7 @@ function NewIncidence() {
     )
 }
 
-/** Ruta con un `:id` que debe ser un UUID; cualquier otro valor es una dirección inexistente. */
+/** Route with an `:id` that must be a UUID; any other value is an address that does not exist. */
 function WithUuid({ render }: { readonly render: (id: string) => React.ReactNode }) {
     const { id } = useParams()
 
@@ -52,7 +52,7 @@ export function AppRoutes() {
                 element={<WithUuid render={id => <Require admin><IncidencePage id={id} edit /></Require>} />}
             />
             <Route path="/cuenta" element={<Require><UserPage /></Require>} />
-            {/* «Administración» no es una página en sí: lleva a su primera sección. */}
+            {/* «Administración» is not a page itself: it leads to its first section. */}
             <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />
             <Route path="/admin/usuarios" element={<Require admin><AdminUsers /></Require>} />
             <Route

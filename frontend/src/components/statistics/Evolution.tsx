@@ -15,14 +15,14 @@ type Metric = 'incidences' | 'affected'
 interface EvolutionProps {
     readonly series: readonly SeriesPoint[]
     readonly granularity: Granularity
-    /** Primer día del periodo que se está viendo. */
+    /** First day of the period on screen. */
     readonly selected: string
     readonly onSelect: (start: string) => void
-    /** Sin tarjeta ni título propios: dentro de una sección plegable. */
+    /** Without its own card or title: inside a folding section. */
     readonly bare?: boolean
 }
 
-/** Por debajo de este ancho las columnas son tan estrechas que solo caben las cifras cortas. */
+/** Below this width the columns are so narrow that only the short figures fit. */
 const TIGHT = '(max-width: 26rem)'
 
 const METRICS: readonly { readonly value: Metric, readonly label: string }[] = [
@@ -36,7 +36,7 @@ function valueOf(point: SeriesPoint, metric: Metric): number | null {
     return metric === 'incidences' ? point.statistic.metrics.incidenceCount : point.statistic.metrics.affectedSeconds
 }
 
-/** Los periodos más recientes del mismo mapa o línea, para ver si mejora o empeora; elegir uno lo abre. */
+/** The most recent periods of the same map or line, to see whether it gets better or worse; choosing one opens it. */
 export function Evolution({ series, granularity, selected, onSelect, bare }: EvolutionProps) {
     const [metric, setMetric] = useState<Metric>('incidences')
     const tight = useMediaQuery(TIGHT)
@@ -51,7 +51,7 @@ export function Evolution({ series, granularity, selected, onSelect, bare }: Evo
     const format = metric === 'incidences' ? String : formatSeconds
     const average = averageOf(columns.map(column => column.value))
     const shownAverage = columns.filter(column => column.value !== null).length > 1 ? average : undefined
-    // La explicación de la columna discontinua solo hace falta si hay alguna.
+    // The explanation of the dashed column is only needed if there is one.
     const hasGaps = columns.some(column => column.value === null)
 
     return (

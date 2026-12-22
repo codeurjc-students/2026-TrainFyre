@@ -12,7 +12,7 @@
 
 .error { background: var(--error-bg); border-color: var(--error-text); }
 
-/* Acción completada: la marca de verificación se traza una vez al aparecer el aviso. */
+/* Completed action: the check mark is drawn once when the notice appears. */
 .success { display: flex; align-items: flex-start; gap: var(--space-2); }
 
 .check {
@@ -34,7 +34,7 @@
     to { stroke-dashoffset: 0; }
 }
 
-/* Con movimiento reducido la marca aparece ya trazada. */
+/* With reduced motion the mark appears already drawn. */
 @media (prefers-reduced-motion: reduce) {
     .check { animation: none; }
 }

@@ -9,10 +9,10 @@ const NAME_MAX = 255
 const IDENTIFIER_MAX = 255
 const WEBSITE_MAX = 2048
 const HEX = /^[0-9A-F]{6}$/
-// Lo mismo que acepta el servidor: cualquier carácter menos barras y caracteres de control.
+// The same that the server accepts: any character except slashes and control characters.
 const IDENTIFIER = /^[^/\p{Cc}]+$/u
 
-/** Lo que se envía para crear o actualizar los datos de un mapa. */
+/** What is sent to create or update the data of a map. */
 export interface MapInput {
     readonly provider: string
     readonly externalId: string
@@ -22,7 +22,7 @@ export interface MapInput {
     readonly website: string | null
 }
 
-/** Los campos de un formulario de línea, tal como los escribe quien administra. */
+/** The fields of a line form, as the administrator types them. */
 export interface LineValues {
     readonly externalId: string
     readonly shortName: string
@@ -32,7 +32,7 @@ export interface LineValues {
     readonly textColor: string
 }
 
-/** Lo que se envía para crear una línea. */
+/** What is sent to create a line. */
 export interface LineInput {
     readonly externalId: string
     readonly name: { readonly shortName: string | null, readonly longName: string | null }
@@ -40,7 +40,7 @@ export interface LineInput {
     readonly colors: { readonly color: string, readonly textColor: string }
 }
 
-/** Solo lo que cambió de una línea: el servidor exige al menos un cambio. */
+/** Only what changed in a line: the server requires at least one change. */
 export interface LineChanges {
     readonly name?: { readonly shortName: string | null, readonly longName: string | null }
     readonly type?: LineType
@@ -56,7 +56,7 @@ export const EMPTY_LINE: LineValues = {
     textColor: 'FFFFFF',
 }
 
-/** Un color escrito a mano ("#004b8d", "004B8D "): sin almohadilla, en mayúsculas y sin espacios. */
+/** A color typed by hand ("#004b8d", "004B8D "): without the hash, in uppercase and without spaces. */
 export function normalizeHex(value: string): string {
     return value.trim().replace(/^#/, '').toUpperCase()
 }
@@ -93,7 +93,7 @@ function website(value: string): string | null {
 
         if (url.protocol === 'http:' || url.protocol === 'https:') return trimmed
     } catch {
-        // Cae al error de abajo.
+        // Falls through to the error below.
     }
 
     throw new Error('La web debe ser una dirección que empiece por http:// o https://.')
@@ -109,7 +109,7 @@ function country(value: string, countries: readonly CountryOption[]): string | n
     return found.code
 }
 
-/** Valida los datos de un mapa y los deja como los espera la API. */
+/** Validates the data of a map and leaves them as the API expects them. */
 export function readMap(
     values: Record<'provider' | 'externalId' | 'name' | 'timezone' | 'country' | 'website', string>,
     countries: readonly CountryOption[],
@@ -159,7 +159,7 @@ function lineName(values: Pick<LineValues, 'shortName' | 'longName'>) {
     return { shortName, longName: optional(values.longName, 'El nombre largo') }
 }
 
-/** Valida una línea nueva y la deja como la espera la API. */
+/** Validates a new line and leaves it as the API expects it. */
 export function readLine(values: LineValues): LineInput {
     return {
         externalId: identifier(values.externalId, 'El identificador de la línea'),
@@ -169,7 +169,7 @@ export function readLine(values: LineValues): LineInput {
     }
 }
 
-/** Los valores de un formulario de edición, a partir de la línea que se edita. */
+/** The values of an edit form, from the line being edited. */
 export function valuesOf(line: NetworkLine): LineValues {
     return {
         externalId: line.externalId,
@@ -182,8 +182,8 @@ export function valuesOf(line: NetworkLine): LineValues {
 }
 
 /**
- * Lo que cambió respecto a la línea original, o `undefined` si no cambió nada. Si cambia un nombre se
- * envían los dos, y si cambia un color se envían los dos: así el servidor nunca recibe media pareja.
+ * What changed from the original line, or `undefined` if nothing changed. If a name changes both are sent, and if a
+ * color changes both are sent: this way the server never receives half a pair.
  */
 export function lineChanges(original: NetworkLine, values: LineValues): LineChanges | undefined {
     const name = lineName(values)
@@ -203,7 +203,7 @@ export function lineChanges(original: NetworkLine, values: LineValues): LineChan
 
 const CONTRAST_MIN = 4.5
 
-/** Frase sobre cómo se lee el texto de una placa con esos dos colores, o `undefined` si falta alguno. */
+/** Sentence about how the text of a plate reads with those two colors, or `undefined` if one is missing. */
 export function contrastNote(values: Pick<LineValues, 'color' | 'textColor'>): string | undefined {
     if (!isHexColor(values.color) || !isHexColor(values.textColor)) return undefined
 

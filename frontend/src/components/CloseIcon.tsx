@@ -1,7 +1,7 @@
 /**
- * Un aspa dibujada con el mismo trazo que las flechas (2,5 y puntas redondas). A diferencia del carácter «×» de la
- * fuente, que cae bajo la línea media y cambia con cada tipo de letra, queda centrada en su botón. Es decorativa:
- * el botón que la lleva ya se nombra.
+ * A cross drawn with the same stroke as the arrows (2.5 and round caps). Unlike the character «×» of the font, which
+ * falls below the middle line and changes with each typeface, it is centered in its button. It is decorative: the
+ * button that holds it already has a name.
  */
 export function CloseIcon() {
     return (

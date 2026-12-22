@@ -1,4 +1,4 @@
-/* Un panel de señal por incidencia: cuerpo y marca arriba, las placas de sus líneas y una fila de acciones. */
+/* One signal panel per incidence: body and mark at the top, the plates of its lines and a row of actions. */
 .group.group {
     grid-template-columns: 1fr auto;
     grid-template-areas:
@@ -17,7 +17,7 @@
     list-style: none;
 }
 
-/* Las dos acciones en una fila: la principal ocupa lo que sobra y la secundaria va a su lado. */
+/* The two actions in a row: the main one takes what is left and the secondary one goes next to it. */
 .group .actions {
     grid-area: actions;
     display: flex;
@@ -28,7 +28,7 @@
 
 .group .actions > a { flex: 1 1 10rem; margin-top: 0; }
 
-/* La placa de cada línea: su código en Overpass 800 con el borde que la separa del color del panel. */
+/* The plate of each line: its code in Overpass 800 with the border that separates it from the color of the panel. */
 .plate {
     display: grid;
     place-items: center;
@@ -45,8 +45,8 @@
 }
 
 /*
- * Una sola línea afectada: la placa a la izquierda, como en el panel de una línea, y el título a un tamaño menor y a
- * tres líneas como mucho. Es el caso normal de los avisos reales, y ocupa menos de la mitad que la versión larga.
+ * A single affected line: the plate on the left, as in the panel of a line, and the title at a smaller size and three
+ * lines at most. It is the normal case of real notices, and takes less than half of the long version.
  */
 .group.compact {
     grid-template-columns: auto 1fr auto;

@@ -14,15 +14,15 @@ interface PasswordFieldProps {
     readonly maxLength?: number
     readonly autoComplete: 'current-password' | 'new-password'
     readonly enterKeyHint?: 'next' | 'go'
-    /** De qué es el botón de mostrar, si no basta la etiqueta: «Mostrar repetición de la contraseña». */
+    /** What the show button is about, if the label is not enough: «Mostrar repetición de la contraseña». */
     readonly subject?: string
-    /** Barra que se llena hasta el mínimo de caracteres: siempre visible, o solo cuando ya se ha empezado a escribir. */
+    /** Bar that fills up to the minimum of characters: always visible, or only once typing has started. */
     readonly progress?: 'always' | 'typing'
 }
 
 /**
- * Un campo de contraseña con «Mostrar»: en el móvil, teclear doce caracteres a ciegas es la causa más habitual de un
- * acceso fallido. Va como etiqueta y campo hermanos, porque un botón no puede ir dentro de una etiqueta.
+ * A password field with «Mostrar»: on phones, typing twelve characters blindly is the most common cause of a failed
+ * sign-in. Label and field are siblings, because a button cannot be inside a label.
  */
 export function PasswordField({ label, hint, name, required, minLength, maxLength, autoComplete, enterKeyHint, subject, progress }: PasswordFieldProps) {
     const [visible, setVisible] = useState(false)

@@ -27,24 +27,24 @@ interface StatisticsControlsProps {
     readonly onLine: (lineId: number | undefined) => void
     readonly granularity: Granularity
     readonly onGranularity: (granularity: Granularity) => void
-    /** El periodo que se ve, en palabras. */
+    /** The period on screen, in words. */
     readonly period: string
     readonly canNext: boolean
     readonly onStep: (steps: -1 | 1) => void
-    /** Si lleva las flechas de periodo; en el móvil van en la barra fija y aquí sobran. */
+    /** Whether it has the period arrows; on phones they are in the sticky bar and are not needed here. */
     readonly stepper?: boolean
-    /** Un día cualquiera del periodo que se ve, para el selector de fecha. */
+    /** Any day of the period on screen, for the date picker. */
     readonly date: string
-    /** El último día que se puede elegir: hoy. */
+    /** The last day that can be chosen: today. */
     readonly maxDate: string
     readonly onDate: (date: string) => void
 }
 
-/** Antes de esta fecha no hay estadísticas posibles; también corta los años a medio teclear («0002»). */
+/** Before this date there are no possible statistics; it also stops half-typed years («0002»). */
 export const MIN_DATE = '2000-01-01'
 const TYPING_PAUSE_MS = 500
 
-/** El selector de fecha (se vuelve a montar con cada periodo, para partir de su fecha): espera a que se deje de teclear para pedir el periodo y no acepta fechas absurdas. */
+/** The date picker (mounted again with each period, to start from its date): it waits until typing stops to request the period and does not accept absurd dates. */
 function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly maxDate: string, readonly onDate: (date: string) => void }) {
     const [draft, setDraft] = useState(date)
 
@@ -82,7 +82,7 @@ interface LineSearchProps {
     readonly onLine: (lineId: number | undefined) => void
 }
 
-/** Las líneas del mapa se buscan por su código o su recorrido; vaciar el campo vuelve a todo el mapa. Con 200 líneas, una lista nativa no se puede usar en el móvil. */
+/** The lines of the map are searched by their code or their route; emptying the field goes back to the whole map. With 200 lines, a native list cannot be used on phones. */
 function LineSearch({ lines, lineId, onLine }: LineSearchProps) {
     const options = useMemo(() => lines.map(line => ({
         id: String(line.id),
@@ -107,7 +107,7 @@ function LineSearch({ lines, lineId, onLine }: LineSearchProps) {
     )
 }
 
-/** Qué ver: mapa, línea opcional, tamaño del periodo y cuál. Cada cambio de estos queda en la dirección. */
+/** What to see: map, optional line, size of the period and which one. Each change of these is kept in the address. */
 export function StatisticsControls(props: StatisticsControlsProps) {
     const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, stepper = true, date, maxDate, onDate } = props
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('el formulario de registro dice en línea qué falta, en español y sin burbuja del navegador', async ({ page }) => {
+test('the sign-up form says inline what is missing, in Spanish and without the browser bubble', async ({ page }) => {
     await page.goto('/registro')
 
     await page.getByRole('button', { name: 'Crear cuenta' }).click()
@@ -10,7 +10,7 @@ test('el formulario de registro dice en línea qué falta, en español y sin bur
     await expect(page.getByLabel('Correo electrónico')).toHaveAttribute('aria-invalid', 'true')
 })
 
-test('avisa de cuántos caracteres faltan al salir de una contraseña corta y deja verla', async ({ page }) => {
+test('says how many characters are missing on leaving a short password and lets it be seen', async ({ page }) => {
     await page.goto('/registro')
 
     const password = page.getByLabel('Contraseña', { exact: true })
@@ -26,10 +26,10 @@ test('avisa de cuántos caracteres faltan al salir de una contraseña corta y de
     await expect(password).toHaveValue('corta')
 })
 
-test.describe('en el móvil', () => {
+test.describe('on phones', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-    test('el campo de contraseña y su botón caben sin desbordar y miden 44 px', async ({ page }) => {
+    test('the password field and its button fit without overflowing and measure 44 px', async ({ page }) => {
         await page.goto('/acceso')
 
         const toggle = page.getByRole('button', { name: 'Mostrar contraseña' })
@@ -40,7 +40,7 @@ test.describe('en el móvil', () => {
     })
 })
 
-test('la contraseña del registro tiene una barra que se llena y cambia de estado al cumplir el mínimo', async ({ page }) => {
+test('the sign-up password has a bar that fills and changes state on reaching the minimum', async ({ page }) => {
     await page.goto('/registro')
 
     const password = page.getByLabel('Contraseña', { exact: true })
@@ -57,19 +57,19 @@ test('la contraseña del registro tiene una barra que se llena y cambia de estad
     await expect(page.getByText('Ya cumple el mínimo de 12 caracteres.')).toBeVisible()
 })
 
-test('el inicio de sesión no lleva barra: ahí no se elige contraseña', async ({ page }) => {
+test('sign-in has no bar: no password is chosen there', async ({ page }) => {
     await page.goto('/acceso')
 
     await expect(page.getByRole('progressbar')).toHaveCount(0)
 })
 
-test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempre cae en uno', async ({ page }) => {
+test('between two navigation links there is no dead gap: the pointer always lands on one', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/acceso')
 
     await expect(page.getByRole('navigation', { name: /principal/i })).toBeVisible()
 
-    // Se mide todo de una vez, con las fuentes ya cargadas: entre dos medidas la cabecera podría moverse.
+    // Everything is measured at once, with the fonts already loaded: between two measurements the header could move.
     const { gap, hit } = await page.evaluate(async () => {
         await document.fonts.ready
         const [first, second] = [...document.querySelectorAll('nav[aria-label="Navegación principal"] a')].map(link => link.getBoundingClientRect())
@@ -78,7 +78,7 @@ test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempr
         return { gap: second.left - first.right, hit: document.elementFromPoint(x, first.top + first.height / 2)?.closest('a')?.textContent }
     })
 
-    // Justo entre los dos enlaces, donde antes había un hueco de 4 px, el puntero cae en un enlace.
+    // Right between the two links, where there used to be a 4 px gap, the pointer lands on a link.
     expect(hit).toBeTruthy()
     expect(gap).toBeLessThan(1)
 })

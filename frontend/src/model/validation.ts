@@ -1,5 +1,5 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-// La misma forma que acepta el backend: palabras separadas por puntos, una @ y un dominio con extensión.
+// The same form that the backend accepts: words separated by dots, an @ and a domain with an extension.
 const EMAIL_PATTERN = /^[a-z0-9_%+-]+(?:\.[a-z0-9_%+-]+)*@(?:[a-z0-9-]+\.)+[a-z]{2,}$/
 const EMAIL_MAX_LENGTH = 254
 const INTEGER_PATTERN = /^-?\d+$/
@@ -52,7 +52,7 @@ export function parseExternalIds(value: string): string[] {
     return [...new Set(ids)]
 }
 
-/** El correo como lo guarda el backend: sin espacios alrededor y en minúsculas. */
+/** The email as the backend stores it: without surrounding spaces and in lowercase. */
 export function validateEmail(value: string): string {
     const email = value.trim().toLowerCase()
 

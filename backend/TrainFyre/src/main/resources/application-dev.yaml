@@ -1,23 +1,13 @@
 spring:
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
-    defer-datasource-initialization: true
-  sql:
-    init:
-      mode: always
-      data-locations:
-        # Maps and incidences come from the real sources (EMT Madrid). To load the fictional ones again,
-        # uncomment these three lines and set trainfyre.ingest.simulated.enabled to true (below).
-        # - classpath:/seed/network-postgresql.sql
-        # - classpath:/seed/incidences-postgresql.sql
-        # - classpath:/seed/incidences-live-postgresql.sql
-        - classpath:/seed/users-postgresql.sql
+  liquibase:
+    # The schema and the sample data. Every start rebuilds both on an empty database.
+    change-log: classpath:/db/changelog/db.changelog-dev.yaml
+    drop-first: true
 
 trainfyre:
   ingest:
     simulated:
-      # Fictional incidences on the seed maps: they need the seed maps above, so they are off by default.
+      # Fictional incidences on the seed maps: they need the seed maps of db.changelog-dev.yaml, so they are off by default.
       enabled: ${TRAINFYRE_SIMULATED_ENABLED:false}
 
 server:

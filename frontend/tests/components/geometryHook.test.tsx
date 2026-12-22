@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('useGeometry', () => {
-    it('no pide nada mientras el mapa esté plegado ni sin mapa elegido', async () => {
+    it('requests nothing while the map is folded or without a chosen map', async () => {
         const folded = renderHook(() => useGeometry('a', false))
         const none = renderHook(() => useGeometry(undefined, true))
 
@@ -31,7 +31,7 @@ describe('useGeometry', () => {
         expect(loadGeometry).not.toHaveBeenCalled()
     })
 
-    it('lo pide al desplegarse y lo devuelve ya en el primer render la siguiente vez', async () => {
+    it('requests it on unfolding and returns it in the first render the next time', async () => {
         vi.mocked(loadGeometry).mockResolvedValue(collection)
 
         const first = renderHook(() => useGeometry('a', true))

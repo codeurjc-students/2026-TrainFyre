@@ -43,7 +43,7 @@ export function AvatarSection({ id }: AvatarSectionProps) {
 
             <Notice error>{error}</Notice>
 
-            {/* Subir y eliminar en la misma fila, cada una en un extremo: la acción que borra queda lejos de la principal. */}
+            {/* Upload and delete in the same row, each one at one end: the action that deletes is far from the main one. */}
             <Form
                 label="Subir foto"
                 onSubmit={upload}

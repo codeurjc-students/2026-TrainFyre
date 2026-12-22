@@ -69,11 +69,11 @@ class EmtMadridMapMappingTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+    void shouldExistOnlyInTheDevAndProdProfilesAsAPrimaryAdapter() {
         Profile profile = EmtMadridMapMapping.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
         assertThat(EmtMadridMapMapping.class).hasAnnotation(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class);
     }
 

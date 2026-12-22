@@ -10,18 +10,18 @@ import type {
 } from './types'
 
 const MS_PER_SECOND = 1000
-/** Un aviso instantáneo (duración 0) se considera vigente durante este tiempo. */
+/** An instant notice (duration 0) is considered current during this time. */
 export const INSTANT_WINDOW_HOURS = 6
 const MS_PER_HOUR = 3_600_000
 
-/** De más a menos grave. */
+/** From most to least serious. */
 export const severityOrder: readonly Severity[] = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', 'INFORMATIONAL']
 
 export function severityRank(severity: Severity): number {
     return severityOrder.length - severityOrder.indexOf(severity)
 }
 
-/** Momento en que termina la incidencia; los avisos instantáneos usan una ventana fija. */
+/** Moment when the incidence ends; instant notices use a fixed window. */
 export function incidenceEnd(incidence: Incidence): Date {
     const start = new Date(stripZone(incidence.occurrence.timestamp)).getTime()
     const seconds = durationSeconds(incidence.occurrence.duration)
@@ -39,7 +39,7 @@ export function isActive(incidence: Incidence, now: Date): boolean {
 export interface LineStatus {
     line: NetworkLine
     map: TransportMap
-    /** Gravedad de la incidencia vigente más grave; `undefined` si la línea va bien. */
+    /** Severity of the most serious current incidence; `undefined` if the line runs well. */
     severity?: Severity
     incidence?: Incidence
     until?: Date
@@ -53,7 +53,7 @@ function affects(incidence: Incidence, map: TransportMap, line: NetworkLine): bo
         && lineExternalIds.includes(line.externalId)
 }
 
-/** Elige la incidencia más grave y, a igual gravedad, la que termina más tarde. */
+/** Chooses the most serious incidence and, with the same severity, the one that ends later. */
 function worst(candidates: Incidence[]): Incidence | undefined {
     return candidates.reduce<Incidence | undefined>((best, current) => {
         if (!best) return current
@@ -78,19 +78,19 @@ export function lineStatuses(map: TransportMap, incidences: Incidence[], now: Da
     })
 }
 
-/** Más grave primero y, a igual gravedad, la más reciente. */
+/** Most serious first and, with the same severity, the most recent one. */
 export function bySeverityThenRecent(a: Incidence, b: Incidence): number {
     const rank = severityRank(b.classification.severity) - severityRank(a.classification.severity)
 
     return rank === 0 ? byRecent(a, b) : rank
 }
 
-/** La más reciente primero. */
+/** The most recent first. */
 export function byRecent(a: Incidence, b: Incidence): number {
     return new Date(stripZone(b.occurrence.timestamp)).getTime() - new Date(stripZone(a.occurrence.timestamp)).getTime()
 }
 
-/** Primero las líneas con incidencia, de más a menos graves; el resto conserva su orden. */
+/** First the lines with incidences, from most to least serious; the rest keep their order. */
 export function bySeverity(statuses: LineStatus[]): LineStatus[] {
     return statuses
         .map((status, index) => ({ status, index }))
@@ -103,7 +103,7 @@ export function bySeverity(statuses: LineStatus[]): LineStatus[] {
         .map(entry => entry.status)
 }
 
-/** Identificadores de las líneas que el usuario sigue en alguna suscripción. */
+/** Identifiers of the lines that the user follows in some subscription. */
 export function subscribedLineIds(subscriptions: Subscription[]): Set<number> {
     return new Set(subscriptions.flatMap(subscription => subscription.lines))
 }
@@ -114,8 +114,8 @@ export interface NetworkDescription {
 }
 
 /**
- * Traduce los identificadores externos de una incidencia a nombres legibles con el catálogo.
- * Lo que el catálogo no conoce se muestra con su identificador: nunca se inventa un nombre.
+ * Translates the external identifiers of an incidence to readable names with the catalogue. What the catalogue does
+ * not know is shown with its identifier: a name is never made up.
  */
 export function describeNetwork(network: IncidenceDetails['affectedNetwork'], maps: TransportMap[]): NetworkDescription {
     const map = maps.find(candidate => candidate.provider === network.provider
@@ -131,14 +131,14 @@ export function describeNetwork(network: IncidenceDetails['affectedNetwork'], ma
     }
 }
 
-/** Nombre de la ruta sin el prefijo con el código ("Línea 1: Norte - Sur" → "Norte - Sur"). */
+/** Name of the route without the prefix with the code ("Línea 1: Norte - Sur" → "Norte - Sur"). */
 export function routeName(longName: string): string {
     return longName.includes(':') ? longName.slice(longName.indexOf(':') + 1).trim() : longName
 }
 
 /**
- * Extremos de una línea a partir de su nombre largo, si tiene la forma
- * "Línea 1: Norte - Sur" o "Norte - Sur". Si no, `undefined`: no se inventa nada.
+ * Ends of a line from its long name, if it has the form "Línea 1: Norte - Sur" or "Norte - Sur". If not, `undefined`:
+ * nothing is made up.
  */
 export function terminals(longName: string): [string, string] | undefined {
     const parts = routeName(longName).split(' - ').map(part => part.trim())
@@ -147,8 +147,8 @@ export function terminals(longName: string): [string, string] | undefined {
 }
 
 /**
- * El título de una incidencia sin el recuento que el proveedor le pega al final ("Afectadas 3 líneas de EMT.",
- * "Afectada línea 105 de EMT."): lo que dice sobre las líneas lo cuentan las placas, que son lo que de verdad hay.
+ * The title of an incidence without the count that the provider adds at the end ("Afectadas 3 líneas de EMT.",
+ * "Afectada línea 105 de EMT."): what it says about the lines is told by the plates, which are what there really is.
  */
 export function displayName(name: string): string {
     const at = name.toLowerCase().lastIndexOf('afectad')
@@ -158,10 +158,10 @@ export function displayName(name: string): string {
     return withoutFinalStop(name.slice(0, at)) || name
 }
 
-/** Lo que el proveedor añade: «Afectadas 3 líneas de EMT.» o «Afectada línea 105 de EMT.», en una sola frase. */
+/** What the provider adds: «Afectadas 3 líneas de EMT.» or «Afectada línea 105 de EMT.», in a single sentence. */
 const COUNT_TAIL = /^afectad[ao]s? (?:\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
 
-/** El texto sin espacios ni puntos al final. */
+/** The text without spaces or periods at the end. */
 export function withoutFinalStop(text: string): string {
     let end = text.length
 
@@ -170,7 +170,7 @@ export function withoutFinalStop(text: string): string {
     return text.slice(0, end)
 }
 
-/** Una incidencia vigente con todas las líneas de un mapa a las que afecta. */
+/** A current incidence with every line of a map that it affects. */
 export interface IncidenceGroup {
     incidence: Incidence
     severity: Severity
@@ -179,10 +179,11 @@ export interface IncidenceGroup {
 }
 
 /**
- * Las incidencias vigentes que afectan a estas líneas, cada una con sus líneas: una incidencia que toca a 17 líneas
- * es un solo aviso, no diecisiete. Las que comparten título, gravedad y fin son el mismo aviso aunque la API las dé
- * por separado, una por línea. Una línea con varias incidencias va en la que `lineStatuses` eligió como peor.
- * Primero las más graves y, a igual gravedad, las que tocan a más líneas y las que terminan más tarde.
+ * The current incidences that affect these lines, each one with its lines: an incidence that touches 17 lines is a
+ * single notice, not seventeen. The ones that share title, severity and end are the same notice even if the API gives
+ * them separately, one per line. A line with several incidences goes in the one that `lineStatuses` chose as the
+ * worst. First the most serious ones and, with the same severity, the ones that touch more lines and the ones that end
+ * later.
  */
 export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
     const groups = new Map<string, IncidenceGroup>()
@@ -190,7 +191,7 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
     for (const { line, incidence, severity, until } of statuses) {
         if (!incidence || !severity || !until) continue
 
-        // Un mismo aviso puede llegar como una incidencia por línea (EMT lo hace): lleva el mismo título, gravedad y fin.
+        // The same notice can arrive as one incidence per line (EMT does it): it has the same title, severity and end.
         const key = `${severity}|${displayName(incidence.description.name)}|${until.getTime()}`
         const group = groups.get(key)
 
@@ -201,20 +202,20 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
     return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.lines.length - a.lines.length || b.until.getTime() - a.until.getTime())
 }
 
-/** Las incidencias de una misma gravedad, para presentarlas en bloques que se pueden plegar. */
+/** The incidences of the same severity, to present them in blocks that can be folded. */
 export interface SeveritySection {
     severity: Severity
     groups: IncidenceGroup[]
 }
 
-/** Las incidencias en bloques por gravedad, de la más grave a la menos; los bloques vacíos no existen. */
+/** The incidences in blocks by severity, from the most to the least serious; empty blocks do not exist. */
 export function severitySections(groups: readonly IncidenceGroup[]): SeveritySection[] {
     return severityOrder
         .map(severity => ({ severity, groups: groups.filter(group => group.severity === severity) }))
         .filter(section => section.groups.length > 0)
 }
 
-/** Cuándo pasa una incidencia respecto a ahora: si aún no ha empezado, hasta cuándo dura o cuándo terminó. */
+/** When an incidence happens relative to now: whether it has not started yet, until when it lasts or when it ended. */
 export function timingLabel(incidence: Incidence, now = new Date()): string {
     const start = new Date(stripZone(incidence.occurrence.timestamp))
     const end = incidenceEnd(incidence)

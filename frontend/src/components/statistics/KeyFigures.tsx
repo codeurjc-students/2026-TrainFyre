@@ -9,20 +9,20 @@ import type { Change, Statistic } from '../../model'
 
 interface KeyFiguresProps {
     readonly statistic: Statistic
-    /** El periodo anterior: `undefined` mientras carga, `null` si no tiene estadística. */
+    /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
     readonly previous: Statistic | null | undefined
-    /** En el móvil solo van a la vista las dos cifras que cuentan; el resto, y las notas, tras «Más datos». */
+    /** On phones only the two figures that matter are in view; the rest, and the notes, are behind «Más datos». */
     readonly compact?: boolean
-    /** Las notas que acompañan a las cifras; en modo compacto se guardan tras «Más datos». */
+    /** The notes that go with the figures; in compact mode they are kept behind «Más datos». */
     readonly children?: ReactNode
 }
 
 interface Figure {
     readonly label: string
     readonly value: string
-    /** El cambio en palabras frente al periodo anterior, si hay con qué comparar. */
+    /** The change in words against the previous period, if there is something to compare with. */
     readonly change?: string
-    /** Si esta cifra lleva cambio cuando llega el periodo anterior: mientras tanto se le reserva el sitio. */
+    /** Whether this figure has a change when the previous period arrives: until then its place is reserved. */
     readonly pending?: boolean
 }
 
@@ -78,7 +78,7 @@ function FigureList({ figures, previous, reference }: FigureListProps) {
     )
 }
 
-/** «Más datos»: lo que no hace falta para saber cómo fue, con la explicación de cada cifra. */
+/** «Más datos»: what is not needed to know how it went, with the explanation of each figure. */
 function MoreData({ figures, previous, reference, children }: FigureListProps & { readonly children?: ReactNode }) {
     const { open, panelId, toggle } = useDisclosure()
 
@@ -101,7 +101,7 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
     )
 }
 
-/** Las cifras que más cuentan del periodo, una junto a otra, con lo que cambiaron frente al periodo anterior. */
+/** The figures that matter most in the period, side by side, with what changed against the previous period. */
 export function KeyFigures({ statistic, previous, compact = false, children }: KeyFiguresProps) {
     const change = previous ? compareMetrics(statistic.metrics, previous.metrics) : undefined
     const reference = periodReference(statistic.granularity, shiftPeriod(statistic.granularity, statistic.periodStart, -1))

@@ -21,7 +21,7 @@ interface Row {
     readonly values: LineValues
 }
 
-/** Crea un mapa y, si se quiere, varias líneas de una vez. */
+/** Creates a map and, if wanted, several lines at once. */
 export function MapCreate() {
     const navigate = useNavigate()
     const { countries, zones } = useGeoOptions()

@@ -1,0 +1,155 @@
+# Accounts, alert subscriptions and the log of the alerts sent (module users).
+databaseChangeLog:
+  - changeSet:
+      id: 0.2.0-users
+      author: psainz
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: version, type: "bigint", constraints: { nullable: false } }
+              - column: { name: email, type: "varchar(254)", constraints: { nullable: false } }
+              - column: { name: password, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: registered_at, type: "timestamp(6) with time zone", constraints: { nullable: false } }
+              - column: { name: email_confirmed, type: "boolean", constraints: { nullable: false } }
+              - column: { name: pending_email, type: "varchar(254)" }
+              - column: { name: pending_token_hash, type: "varchar(64)" }
+              - column: { name: pending_expires_at, type: "timestamp(6) with time zone" }
+        - addUniqueConstraint: { constraintName: uk_users_email, tableName: users, columnNames: "email" }
+        - addUniqueConstraint: { constraintName: uk_users_pending_token_hash, tableName: users, columnNames: "pending_token_hash" }
+        - createIndex:
+            indexName: idx_users_unconfirmed_registered_at
+            tableName: users
+            columns:
+              - column: { name: email_confirmed }
+              - column: { name: registered_at }
+  - changeSet:
+      id: 0.2.0-user-roles
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_roles
+            columns:
+              - column: { name: user_id, type: "uuid", constraints: { nullable: false } }
+              - column: { name: role_name, type: "varchar(255)", constraints: { nullable: false } }
+        - addUniqueConstraint: { constraintName: uk_user_role, tableName: user_roles, columnNames: "user_id, role_name" }
+        - addForeignKeyConstraint:
+            constraintName: fk_user_roles_user
+            baseTableName: user_roles
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+  - changeSet:
+      id: 0.2.0-user-alert-subscriptions
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_alert_subscriptions
+            columns:
+              - column: { name: id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: version, type: "bigint", constraints: { nullable: false } }
+              - column: { name: user_id, type: "uuid", constraints: { nullable: false } }
+              - column: { name: subscription_position, type: "integer" }
+              - column: { name: start_time, type: "time(6)", constraints: { nullable: false } }
+              - column: { name: end_time, type: "time(6)", constraints: { nullable: false } }
+              - column: { name: zone_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: expiration, type: "timestamp(6) with time zone", constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            constraintName: fk_user_alert_subscriptions_user
+            baseTableName: user_alert_subscriptions
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_user_alert_subscriptions_expiration
+            tableName: user_alert_subscriptions
+            columns:
+              - column: { name: expiration }
+        - createIndex:
+            indexName: idx_user_alert_subscriptions_user
+            tableName: user_alert_subscriptions
+            columns:
+              - column: { name: user_id }
+  - changeSet:
+      id: 0.2.0-user-alert-subscription-days
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_alert_subscription_days
+            columns:
+              - column: { name: subscription_id, type: "uuid", constraints: { nullable: false } }
+              - column: { name: day_of_week, type: "varchar(255)", constraints: { nullable: false } }
+        - addUniqueConstraint: { constraintName: uk_subscription_day, tableName: user_alert_subscription_days, columnNames: "subscription_id, day_of_week" }
+        - addForeignKeyConstraint:
+            constraintName: fk_subscription_days_subscription
+            baseTableName: user_alert_subscription_days
+            baseColumnNames: subscription_id
+            referencedTableName: user_alert_subscriptions
+            referencedColumnNames: id
+  - changeSet:
+      id: 0.2.0-user-alert-subscription-lines
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_alert_subscription_lines
+            columns:
+              - column: { name: subscription_id, type: "uuid", constraints: { nullable: false } }
+              - column: { name: line_id, type: "bigint", constraints: { nullable: false } }
+        - addUniqueConstraint: { constraintName: uk_subscription_line, tableName: user_alert_subscription_lines, columnNames: "subscription_id, line_id" }
+        - addForeignKeyConstraint:
+            constraintName: fk_subscription_lines_subscription
+            baseTableName: user_alert_subscription_lines
+            baseColumnNames: subscription_id
+            referencedTableName: user_alert_subscriptions
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_subscription_lines_line
+            tableName: user_alert_subscription_lines
+            columns:
+              - column: { name: line_id }
+  - changeSet:
+      id: 0.2.0-user-alert-maps
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_alert_maps
+            columns:
+              - column: { name: map_id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: provider, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: external_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: name, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: timezone, type: "varchar(255)", constraints: { nullable: false } }
+        - addUniqueConstraint: { constraintName: uk_user_alert_maps_source, tableName: user_alert_maps, columnNames: "provider, external_id" }
+  - changeSet:
+      id: 0.2.0-user-alert-map-lines
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_alert_map_lines
+            columns:
+              - column: { name: map_id, type: "uuid", constraints: { nullable: false } }
+              - column: { name: line_id, type: "bigint", constraints: { nullable: false } }
+              - column: { name: external_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: code, type: "varchar(255)", constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            constraintName: fk_user_alert_map_lines_map
+            baseTableName: user_alert_map_lines
+            baseColumnNames: map_id
+            referencedTableName: user_alert_maps
+            referencedColumnNames: map_id
+        - createIndex:
+            indexName: idx_user_alert_map_lines_map
+            tableName: user_alert_map_lines
+            columns:
+              - column: { name: map_id }
+  - changeSet:
+      id: 0.2.0-user-incidence-alerts
+      author: psainz
+      changes:
+        - createTable:
+            tableName: user_incidence_alerts
+            columns:
+              - column: { name: incidence_id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: user_id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: incidence_version, type: "bigint", constraints: { primaryKey: true, nullable: false } }

@@ -24,8 +24,8 @@ function renderButton(onConfirm = vi.fn().mockResolvedValue(undefined)) {
     return onConfirm
 }
 
-describe('botón de mantener para confirmar', () => {
-    it('empieza en reposo y enseña las dos maneras de confirmar', () => {
+describe('hold to confirm button', () => {
+    it('starts at rest and shows the two ways to confirm', () => {
         renderButton()
 
         expect(button()).toHaveTextContent('Eliminar mi cuenta')
@@ -33,7 +33,7 @@ describe('botón de mantener para confirmar', () => {
         expect(button()).toHaveAccessibleDescription('Mantén pulsado, o pulsa dos veces seguidas, para confirmar.')
     })
 
-    it('una pulsación suelta no confirma: arma el botón, lo dice y espera una segunda', async () => {
+    it('a single press does not confirm: it arms the button, says so and waits for a second one', async () => {
         const onConfirm = renderButton()
 
         await setup().click(button())
@@ -43,7 +43,7 @@ describe('botón de mantener para confirmar', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Pulsa otra vez para confirmar.')
     })
 
-    it('la segunda pulsación confirma', async () => {
+    it('the second press confirms', async () => {
         const onConfirm = renderButton()
         const user = setup()
 
@@ -53,7 +53,7 @@ describe('botón de mantener para confirmar', () => {
         expect(onConfirm).toHaveBeenCalledOnce()
     })
 
-    it('si no llega la segunda pulsación a tiempo, el botón vuelve a reposo', async () => {
+    it('if the second press does not arrive in time, the button goes back to rest', async () => {
         const onConfirm = renderButton()
 
         await setup().click(button())
@@ -63,7 +63,7 @@ describe('botón de mantener para confirmar', () => {
         expect(onConfirm).not.toHaveBeenCalled()
     })
 
-    it('manteniéndolo pulsado el tiempo entero confirma, y soltar después no cuenta como otra pulsación', async () => {
+    it('holding it the whole time confirms, and releasing it later does not count as another press', async () => {
         const onConfirm = renderButton()
         const user = setup()
 
@@ -79,7 +79,7 @@ describe('botón de mantener para confirmar', () => {
         expect(button()).toHaveTextContent('Eliminar mi cuenta')
     })
 
-    it('soltarlo antes de llenarse lo cancela, se vacía, y ese clic no arma el botón', async () => {
+    it('releasing it before it is full cancels, it empties, and that click does not arm the button', async () => {
         const onConfirm = renderButton()
         const user = setup()
 
@@ -95,7 +95,7 @@ describe('botón de mantener para confirmar', () => {
         expect(onConfirm).not.toHaveBeenCalled()
     })
 
-    it('un toque corto, que no es un intento de mantener, sí arma el botón', async () => {
+    it('a short tap, which is not an attempt to hold, does arm the button', async () => {
         const onConfirm = renderButton()
         const user = setup()
 
@@ -107,7 +107,7 @@ describe('botón de mantener para confirmar', () => {
         expect(button()).toHaveTextContent('Pulsa otra vez para confirmar')
     })
 
-    it('salirse del botón mientras se mantiene también lo cancela, y el siguiente clic cuenta de nuevo', async () => {
+    it('leaving the button while holding also cancels it, and the next click counts again', async () => {
         const onConfirm = renderButton()
         const user = setup()
 
@@ -126,7 +126,7 @@ describe('botón de mantener para confirmar', () => {
         expect(button()).toHaveTextContent('Pulsa otra vez para confirmar')
     })
 
-    it('el botón derecho del ratón no empieza a mantener', async () => {
+    it('the right mouse button does not start to hold', async () => {
         const onConfirm = renderButton()
 
         await setup().pointer({ keys: '[MouseRight>]', target: button() })
@@ -135,7 +135,7 @@ describe('botón de mantener para confirmar', () => {
         expect(onConfirm).not.toHaveBeenCalled()
     })
 
-    it('mientras se procesa dice «Procesando…» y no admite más pulsaciones', async () => {
+    it('while it is processing it says «Procesando…» and accepts no more presses', async () => {
         let finish: () => void = () => undefined
         const onConfirm = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
         renderButton(onConfirm)
@@ -154,7 +154,7 @@ describe('botón de mantener para confirmar', () => {
         expect(button()).toHaveTextContent('Eliminar mi cuenta')
     })
 
-    it('no empieza a mantener mientras se está procesando', async () => {
+    it('does not start to hold while it is processing', async () => {
         let finish: () => void = () => undefined
         const onConfirm = vi.fn(() => new Promise<void>(resolve => { finish = resolve }))
         renderButton(onConfirm)
@@ -169,7 +169,7 @@ describe('botón de mantener para confirmar', () => {
         await act(async () => { finish() })
     })
 
-    it('si la acción falla, lo dice', async () => {
+    it('if the action fails, it says so', async () => {
         renderButton(vi.fn().mockRejectedValue(new Error('No se pudo eliminar.')))
         const user = setup()
 
@@ -179,7 +179,7 @@ describe('botón de mantener para confirmar', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo eliminar.')
     })
 
-    it('con «reducir movimiento» no hay mantener, solo la doble pulsación, y lo dice', async () => {
+    it('with reduced motion there is no holding, only the double press, and it says so', async () => {
         vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
         const onConfirm = renderButton()
         const user = setup()
@@ -197,7 +197,7 @@ describe('botón de mantener para confirmar', () => {
         expect(onConfirm).toHaveBeenCalledOnce()
     })
 
-    it('al desmontarse no deja temporizadores que confirmen después', async () => {
+    it('on unmount it leaves no timers that confirm later', async () => {
         const onConfirm = renderButton()
 
         await setup().pointer({ keys: '[MouseLeft>]', target: button() })

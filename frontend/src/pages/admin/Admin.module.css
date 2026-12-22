@@ -1,4 +1,4 @@
-/* Submenú de Administración: pestañas planas; la activa es un bloque de tinta, como en el encabezado. */
+/* Administration submenu: flat tabs; the active one is a block of ink, as in the header. */
 .subnav {
     display: flex;
     flex-wrap: wrap;
@@ -7,7 +7,7 @@
     border-bottom: 3px solid var(--ink);
 }
 
-/* Como en el encabezado: el hueco entre pestañas es del enlace de su derecha, así el resaltado no parpadea. */
+/* As in the header: the gap between tabs belongs to the link on its right, so the highlight does not flicker. */
 .subnav a + a { border-left: var(--space-1) solid transparent; background-clip: padding-box; }
 
 .subnav a {
@@ -46,12 +46,12 @@
 
 .filter { width: min(100%, 22rem); }
 
-/* Datos de un mapa: pares etiqueta/valor sin cajas. */
+/* Data of a map: label/value pairs without boxes. */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: 0; }
 .facts dt { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
-/* Líneas y panel de edición: lado a lado en escritorio, el panel a pantalla completa en móvil. */
+/* Lines and edit panel: side by side on desktop, the panel in full screen on phones. */
 .linesLayout { display: grid; gap: var(--space-5); align-items: start; }
 
 @media (min-width: 1000px) {
@@ -81,10 +81,10 @@
 .panelHead { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); }
 .panelHead h2 { margin: 0 0 var(--space-3); }
 
-/* Cabecera del panel: el título y la placa quedan a la vista mientras se rellenan los campos. */
+/* Header of the panel: the title and the plate stay in view while the fields are filled. */
 .panelTop { position: sticky; top: 0; z-index: 1; padding-top: var(--space-1); background: var(--surface); }
 
-/* Los botones de guardar quedan siempre al alcance, al final del panel. */
+/* The save buttons are always within reach, at the end of the panel. */
 .panelActions {
     position: sticky;
     bottom: 0;
@@ -129,7 +129,7 @@
     margin-bottom: var(--space-4);
 }
 
-/* El hueco reservado para las imágenes que llegarán en una segunda tanda. */
+/* The space reserved for the images that will arrive in a second batch. */
 .reserved {
     margin: 0;
     padding: var(--space-3) 0 0;
@@ -143,7 +143,7 @@
     td.logoCell.logoCell { display: none; }
 }
 
-/* La fila en edición se marca entera (fondo y contorno) y lo dice con palabras, no con una franja lateral. */
+/* The row being edited is marked whole (background and outline) and says it in words, not with a side stripe. */
 .activeRow { background: var(--paper); outline: 2px solid var(--ink); outline-offset: -2px; }
 .editing { display: block; margin-top: var(--space-1); }
 

@@ -12,22 +12,23 @@ import styles from './LinePicker.module.css'
 import type { NetworkLine } from '../model'
 
 interface LinePickerProps {
-    /** Identificadores de las líneas seleccionadas al empezar. */
+    /** Identifiers of the lines selected at the start. */
     readonly selected: number[]
 }
 
-/** Una línea de la que solo se conoce el identificador: se muestra con un código neutro. */
+/** A line of which only the identifier is known: it is shown with a neutral code. */
 function unknownLine(id: number): NetworkLine {
     return { id, externalId: '', shortName: `#${id}`, longName: '', type: 'OTHER', color: '46586A', textColor: 'FFFFFF' }
 }
 
 /**
- * Elige líneas buscando primero su mapa. Las líneas elegidas, de cualquier mapa, quedan como
- * etiquetas y se envían en campos `lines`, como el campo de texto de reserva.
+ * Chooses lines by finding their map first. The chosen lines, of any map, stay as tags and are sent in `lines` fields,
+ * like the fallback text field.
  */
 export function LinePicker({ selected }: LinePickerProps) {
     const catalog = useMapSummaries()
-    // Las líneas que ya estaban elegidas se nombran desde la caché; las que faltan se buscan en segundo plano.
+    // The lines that were already chosen take their names from the cache; the missing ones are looked up in the
+    // background.
     const lineOf = useLineLabels(selected)
     const [ids, setIds] = useState(selected)
     const [seen, setSeen] = useState<ReadonlyMap<number, NetworkLine>>(new Map())

@@ -11,14 +11,14 @@ interface FieldProps {
     readonly children: ReactNode
 }
 
-/** Un campo con su etiqueta, su pista y, si no cumple lo que se pide, el motivo en línea. */
+/** A field with its label, its hint and, if it does not meet what is asked, the reason inline. */
 export function Field({ label, hint, children }: FieldProps) {
     const hintId = useId()
     const { message, errorId, ref, handlers } = useInlineValidation(hint ? hintId : undefined)
 
     return (
         <div className={styles.field} ref={ref} {...handlers}>
-            {/* La etiqueta solo envuelve su texto y el control: así el nombre del campo es su etiqueta y nada más. */}
+            {/* The label only wraps its text and the control: this way the name of the field is its label and nothing else. */}
             <label className={styles.control}>
                 <span className={styles.label}>{label}</span>
                 {children}

@@ -16,7 +16,7 @@ const CORS_HEADERS = {
     'Access-Control-Allow-Origin': APP_ORIGIN,
 }
 
-test('un visitante consulta incidencias y no ve administración', async ({ page }) => {
+test('a visitor browses incidences and does not see administration', async ({ page }) => {
     await page.route(`${API_ORIGIN}${API_PATH}/**`, route => route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -52,7 +52,7 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
 
     await page.goto('/incidencias')
 
-    // Por defecto solo se listan las vigentes; esta incidencia ya terminó.
+    // By default only the current ones are listed; this incidence is already over.
     await expect(
         page.getByRole('heading', { name: 'Incidencias vigentes' }),
     ).toBeVisible()
@@ -74,7 +74,7 @@ test('un visitante consulta incidencias y no ve administración', async ({ page 
     ).toBeVisible()
 })
 
-test('el registro inicia sesión y conserva la sesión al recargar', async ({ page }) => {
+test('signing up signs in and keeps the session on reload', async ({ page }) => {
     const calls: string[] = []
 
     const payload = Buffer.from(JSON.stringify({
@@ -140,8 +140,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
 
     await page.goto('/registro')
 
-    // Seleccionamos por name para que los textos de ayuda
-    // incluidos en los labels no alteren los selectores.
+    // Selected by name so that the help texts inside the labels do not alter the selectors.
     await page.locator('input[name="email"]').fill('pablo@trainfyre.test')
 
     await page.locator('input[name="password"]').fill(
@@ -187,7 +186,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
     await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible()
 })
 
-test('las rutas administrativas no son accesibles sin sesión', async ({ page }) => {
+test('the administration routes are not accessible without a session', async ({ page }) => {
     await page.goto('/admin/usuarios')
 
     await expect(
@@ -205,7 +204,7 @@ test('las rutas administrativas no son accesibles sin sesión', async ({ page })
     ).toHaveCount(0)
 })
 
-test('un administrador consulta su cuenta y publica una incidencia', async ({ page }) => {
+test('an administrator checks their account and publishes an incidence', async ({ page }) => {
     const calls: string[] = []
     const payload = Buffer.from(JSON.stringify({
         sub: USER_ID,
@@ -271,8 +270,8 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     await expect(page.getByRole('heading', { name: 'Qué está ocurriendo' })).toBeVisible()
     expect(calls).toContain(`POST ${API_PATH}/incidences`)
 
-    // En el veredicto, título, líneas y acciones comparten eje (la marca cuelga a la izquierda) y «Editar» no se
-    // estira hasta la altura del aviso de mantener pulsado.
+    // In the verdict, title, lines and actions share an axis (the mark hangs on the left) and «Editar» does not stretch
+    // to the height of the hold hint.
     const title = await page.getByRole('heading', { level: 1 }).boundingBox()
     const line = await page.getByText('Línea C4').boundingBox()
     const edit = await page.getByRole('link', { name: 'Editar' }).boundingBox()
@@ -283,8 +282,9 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     expect(Math.abs(edit!.height - remove!.height)).toBeLessThan(6)
 })
 
-test('muestra y recupera un error de carga de incidencias', async ({ page }) => {
-    // Falla hasta que se pide volver a cargar: no depende de cuántas peticiones haga la app (en desarrollo, React las dobla).
+test('shows and recovers from an error loading incidences', async ({ page }) => {
+    // Fails until a reload is requested: it does not depend on how many requests the app makes (in development, React
+    // doubles them).
     let failing = true
 
     await page.route(`${API_ORIGIN}${API_PATH}/**`, async route => {
@@ -329,7 +329,7 @@ test('muestra y recupera un error de carga de incidencias', async ({ page }) => 
     await expect(page.getByText('No hay incidencias para esta consulta')).toBeVisible()
 })
 
-test('el inicio muestra el estado de las líneas y el esquema de la red', async ({ page }) => {
+test('the home page shows the status of the lines and the diagram of the network', async ({ page }) => {
     const now = Date.now()
     const map = {
         id: '22222222-2222-4222-8222-222222222201',
@@ -383,7 +383,7 @@ test('el inicio muestra el estado de las líneas y el esquema de la red', async 
     await expect(page).toHaveURL(new RegExp(`/incidencias/${INCIDENCE_ID}$`))
 })
 
-test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ page }) => {
+test('the home page lets another map be found by a part of its name', async ({ page }) => {
     const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
     const metro = { ...base, id: '22222222-2222-4222-8222-222222222201', externalId: '1', name: 'Metro de Madrid' }
     const buses = { ...base, id: '22222222-2222-4222-8222-222222222202', externalId: '2', name: 'Autobuses urbanos' }
@@ -435,7 +435,7 @@ test('el inicio permite buscar otro mapa por una parte de su nombre', async ({ p
     await expect(search).toHaveValue('Autobuses urbanos')
 })
 
-test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', async ({ page }) => {
+test('the screens only request the maps they use and do not repeat what is already loaded', async ({ page }) => {
     const base = { timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', provider: 'seed' }
     const ids = ['22222222-2222-4222-8222-222222222201', '22222222-2222-4222-8222-222222222202', '22222222-2222-4222-8222-222222222203']
     const maps = ids.map((id, index) => ({ ...base, id, externalId: String(index + 1), name: `Mapa ${index + 1}` }))
@@ -472,7 +472,7 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     ))
     await page.route(`${API_ORIGIN}${API_PATH}/incidences/${INCIDENCE_ID}`, route => route.fulfill(reply(incidence)))
 
-    // Listado: se resuelve solo el mapa de la incidencia visible, por su origen.
+    // List: only the map of the visible incidence is resolved, by its source.
     await page.goto('/incidencias')
     await expect(page.getByRole('cell', { name: /Mapa 1/ })).toBeVisible()
 
@@ -482,7 +482,7 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     expect(bySource()).toBe(1)
     expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
 
-    // Detalle: el mapa ya está en la caché, no se pide otra vez.
+    // Detail: the map is already in the cache, so it is not requested again.
     await page.getByRole('link', { name: 'Retrasos en la línea 1' }).click()
     await expect(page.getByRole('heading', { name: /Retrasos en la línea 1/ })).toBeVisible()
     await expect(page.getByText('Mapa 1', { exact: true })).toBeVisible()
@@ -490,7 +490,7 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     expect(bySource()).toBe(1)
     expect(ids.map(id => detailOf(id))).toEqual([0, 0, 0])
 
-    // Inicio: solo se pide el detalle del mapa que se muestra.
+    // Home: only the detail of the map on screen is requested.
     await page.goto('/')
     await expect(page.getByRole('combobox', { name: 'Mapa' })).toHaveValue('Mapa 1')
 
@@ -498,7 +498,7 @@ test('las pantallas piden solo los mapas que usan y no repiten lo ya cargado', a
     expect(detailOf(ids[1]) + detailOf(ids[2])).toBe(0)
 })
 
-test.describe('esqueletos de carga', () => {
+test.describe('loading skeletons', () => {
     const map = {
         id: '22222222-2222-4222-8222-222222222201',
         provider: 'seed',
@@ -540,7 +540,7 @@ test.describe('esqueletos de carga', () => {
         })
     }
 
-    test('Inicio muestra su esqueleto sin mover la cabecera y colorea el esquema cuando llegan las incidencias', async ({ page }) => {
+    test('the home page shows its skeleton without moving the header and colors the diagram when the incidences arrive', async ({ page }) => {
         await slowRoutes(page, { mapMs: 900, incidenceMs: 1800 })
         await page.goto('/')
 
@@ -549,15 +549,15 @@ test.describe('esqueletos de carga', () => {
         await expect(title).toBeVisible()
         const before = await title.boundingBox()
 
-        // Pasados 200 ms, el esqueleto de paneles y de esquema es visible y avisa a los lectores de pantalla.
+        // After 200 ms, the skeleton of the panels and the diagram is visible and tells screen readers.
         await expect(page.locator('[aria-busy="true"] [aria-hidden="true"]').first()).toBeVisible()
         await expect(page.getByText('Cargando las líneas…')).toBeAttached()
 
-        // Llega el mapa: el esquema se dibuja en gris, sin afirmar nada del estado.
+        // The map arrives: the diagram is drawn in gray, without claiming anything about the status.
         await expect(page.getByRole('img', { name: /Todavía se está cargando el estado/ })).toBeVisible()
         await expect(page.getByRole('article')).toHaveCount(0)
 
-        // Llegan las incidencias: se colorea y aparecen los paneles.
+        // The incidences arrive: it is colored and the panels appear.
         await expect(page.getByRole('article', { name: 'Línea L6' })).toBeVisible()
         await expect(page.getByRole('img', { name: /Con incidencia: L6 \(moderada\)/ })).toBeVisible()
 
@@ -567,7 +567,7 @@ test.describe('esqueletos de carga', () => {
         expect(after?.x).toBe(before?.x)
     })
 
-    test('con movimiento reducido el esqueleto queda quieto', async ({ page }) => {
+    test('with reduced motion the skeleton stays still', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' })
         await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
         await page.goto('/')
@@ -578,7 +578,7 @@ test.describe('esqueletos de carga', () => {
         expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
     })
 
-    test('con movimiento normal el esqueleto pulsa con opacidad', async ({ page }) => {
+    test('with normal motion the skeleton pulses with opacity', async ({ page }) => {
         await slowRoutes(page, { mapMs: 1500, incidenceMs: 1500 })
         await page.goto('/')
 
@@ -588,7 +588,7 @@ test.describe('esqueletos de carga', () => {
         expect(await shapes.evaluate(element => getComputedStyle(element).animationName)).toMatch(/pulse/)
     })
 
-    test('una carga rápida no muestra esqueleto', async ({ page }) => {
+    test('a fast load shows no skeleton', async ({ page }) => {
         await slowRoutes(page, { mapMs: 0, incidenceMs: 0 })
         await page.goto('/')
 
@@ -598,9 +598,9 @@ test.describe('esqueletos de carga', () => {
 })
 
 
-// El servidor simulado hace de maqueta con estado: es largo a propósito, no es código de producción.
+// The simulated server acts as a stateful mock-up: it is long on purpose, it is not production code.
 // eslint-disable-next-line complexity
-test('un administrador crea, edita y borra un mapa con sus líneas', async ({ page }) => {
+test('an administrator creates, edits and deletes a map with its lines', async ({ page }) => {
     const payload = Buffer.from(JSON.stringify({ sub: USER_ID, roles: ['ADMIN'], exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url')
     const jwt = `header.${payload}.signature`
     const MAP_ID = '33333333-3333-4333-8333-333333333301'
@@ -678,7 +678,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
     await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()
 
-    // Lista vacía y creación con una línea inicial
+    // Empty list and creation with an initial line
     await page.getByRole('link', { name: 'Administración' }).click()
     await page.getByRole('link', { name: 'Mapas', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
@@ -696,13 +696,13 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await expect(page.getByRole('heading', { name: 'Metro de prueba', level: 1 })).toBeVisible()
     await expect(page.getByRole('table', { name: 'Líneas del mapa' })).toContainText('L1')
 
-    // El aviso de éxito traza su marca de verificación
+    // The success notice draws its check mark
     const created = page.getByRole('status').filter({ hasText: 'Mapa creado.' }).locator('svg')
 
     await expect(created).toBeVisible()
     expect(await created.evaluate(element => getComputedStyle(element).animationName)).toMatch(/check-draw/)
 
-    // Añadir una línea y detectar el duplicado
+    // Add a line and detect the duplicate
     await page.getByRole('button', { name: 'Nueva línea' }).first().click()
     await page.getByRole('textbox', { name: /^Identificador de la línea/ }).fill('L1')
     await page.getByRole('textbox', { name: /^Nombre corto/ }).fill('Otra')
@@ -713,7 +713,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await page.getByRole('button', { name: 'Crear línea' }).click()
     await expect(page.getByRole('heading', { name: 'Líneas (2)' })).toBeVisible()
 
-    // Editar una línea (solo cambia el tipo) y los datos del mapa
+    // Edit a line (only the type changes) and the data of the map
     await page.getByRole('button', { name: /Editar la línea Otra/ }).click()
     await page.getByRole('combobox', { name: 'Tipo' }).selectOption('BUS')
     await page.getByRole('button', { name: 'Guardar cambios' }).click()
@@ -725,14 +725,14 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await page.getByRole('button', { name: 'Guardar datos' }).click()
     await expect(page.getByRole('heading', { name: 'Metro renombrado', level: 1 })).toBeVisible()
 
-    // Borrar una línea y después el mapa, escribiendo su nombre
+    // Delete a line and then the map, typing its name
     await page.getByRole('button', { name: /Borrar la línea Otra/ }).click()
     await page.getByRole('button', { name: 'Borrar línea' }).click()
     await expect(page.getByRole('heading', { name: 'Líneas (1)' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Borrar mapa' }).click()
 
-    // En oscuro, el diálogo queda delante con una superficie más clara que la de la página, sin sombras
+    // In dark mode, the dialog stands in front with a lighter surface than the one of the page, without shadows
     await page.emulateMedia({ colorScheme: 'dark' })
     const [surface, raised] = await page.getByRole('alertdialog').evaluate(dialog => {
         const probe = document.createElement('div')
@@ -753,7 +753,8 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await expect(confirm).toBeDisabled()
     await page.getByRole('alertdialog').getByRole('textbox').fill('Metro renombrado')
 
-    // El rojo de lo destructivo se aclara en oscuro: el botón de borrar, ya activo, sigue en AA (4,5:1).
+    // The red of destructive actions gets lighter in dark mode: the delete button, once enabled, still meets AA
+    // (4.5:1).
     await page.emulateMedia({ colorScheme: 'dark' })
     const dangerContrast = () => confirm.evaluate(button => {
         const channels = (color: string) => (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
@@ -772,7 +773,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
         return (light + 0.05) / (dark + 0.05)
     })
 
-    // Se espera a que acabe la transición de color del cambio de tema.
+    // Waits for the color transition of the theme change to end.
     await expect.poll(dangerContrast).toBeGreaterThanOrEqual(4.5)
     await page.emulateMedia({ colorScheme: 'light' })
 
@@ -781,7 +782,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     await expect(page.getByRole('heading', { name: 'Todavía no hay mapas' })).toBeVisible()
     expect(calls).toContain(`DELETE /maps/${MAP_ID}`)
 
-    // Con movimiento reducido la marca aparece ya trazada
+    // With reduced motion the mark appears already drawn
     await page.emulateMedia({ reducedMotion: 'reduce' })
 
     const deleted = page.getByRole('status').filter({ hasText: 'Mapa borrado.' }).locator('svg')

@@ -38,8 +38,8 @@ afterEach(() => {
     vi.resetAllMocks()
 })
 
-describe('listado de mapas del buscador', () => {
-    it('muestra la primera página enseguida y crece cuando llegan las demás', async () => {
+describe('list of maps of the search', () => {
+    it('shows the first page at once and grows when the others arrive', async () => {
         let second: (value: ReturnType<typeof slice>) => void = () => undefined
 
         vi.mocked(loadMapSummaryPage)
@@ -58,7 +58,7 @@ describe('listado de mapas del buscador', () => {
         expect(result.current.loadingMore).toBe(false)
     })
 
-    it('al volver a pedirlo no repite las peticiones', async () => {
+    it('when requested again it does not repeat the requests', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
 
         const first = renderHook(() => useMapSummaries())
@@ -72,7 +72,7 @@ describe('listado de mapas del buscador', () => {
         expect(loadMapSummaryPage).toHaveBeenCalledOnce()
     })
 
-    it('muestra el error si falla la primera página', async () => {
+    it('shows the error if the first page fails', async () => {
         vi.mocked(loadMapSummaryPage).mockRejectedValue(new Error('sin conexión'))
 
         const { result } = renderHook(() => useMapSummaries())
@@ -82,8 +82,8 @@ describe('listado de mapas del buscador', () => {
     })
 })
 
-describe('mapa completo', () => {
-    it('lo pide una vez aunque lo usen dos pantallas y no pide nada sin mapa elegido', async () => {
+describe('complete map', () => {
+    it('requests it once even if two screens use it and requests nothing without a chosen map', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
 
         const one = renderHook(() => useMap('a'))
@@ -104,10 +104,10 @@ describe('mapa completo', () => {
     })
 })
 
-describe('mapas de las incidencias', () => {
+describe('maps of the incidences', () => {
     const network = (mapExternalId: string) => ({ provider: 'seed', mapExternalId, lineExternalIds: ['101'] })
 
-    it('pide solo los mapas distintos que aparecen, por su origen, y omite los que no existen', async () => {
+    it('requests only the distinct maps that appear, by their source, and leaves out the ones that do not exist', async () => {
         vi.mocked(loadMapBySource).mockImplementation(async (_provider, externalId) => {
             if (externalId === 'missing') throw new Error('No se ha encontrado el recurso.')
 
@@ -121,7 +121,7 @@ describe('mapas de las incidencias', () => {
         expect(loadMap).not.toHaveBeenCalled()
     })
 
-    it('no pide nada sin incidencias', async () => {
+    it('requests nothing without incidences', async () => {
         const { result } = renderHook(() => useNetworksOf([]))
 
         await waitFor(() => expect(result.current.data).toEqual([]))
@@ -129,8 +129,8 @@ describe('mapas de las incidencias', () => {
     })
 })
 
-describe('líneas por su identificador', () => {
-    it('devuelve la línea en cuanto su mapa llega a la caché', async () => {
+describe('lines by their identifier', () => {
+    it('returns the line as soon as its map reaches the cache', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a'), summary('b')], false))
         vi.mocked(loadMap).mockImplementation(async id => full(id, id === 'b' ? [line(7, '107')] : [line(1, '101')]))
 
@@ -142,8 +142,8 @@ describe('líneas por su identificador', () => {
     })
 })
 
-describe('etiquetas de líneas en las pantallas', () => {
-    it('el selector de líneas rotula con #id y lo cambia por el nombre al resolverse', async () => {
+describe('line labels on the screens', () => {
+    it('the line picker labels with #id and changes it for the name once resolved', async () => {
         let finish: (map: TransportMap) => void = () => undefined
 
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
@@ -157,7 +157,7 @@ describe('etiquetas de líneas en las pantallas', () => {
         expect(screen.queryByText('#7')).not.toBeInTheDocument()
     })
 
-    it('el selector de líneas no recorre mapas si no hay líneas elegidas', async () => {
+    it('the line picker does not scan maps if there are no chosen lines', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
 
         render(<LinePicker selected={[]} />)
@@ -166,7 +166,7 @@ describe('etiquetas de líneas en las pantallas', () => {
         expect(loadMap).not.toHaveBeenCalled()
     })
 
-    it('las suscripciones muestran "Línea N" y luego el código de la línea cuando se resuelve', async () => {
+    it('the subscriptions show "Línea N" and then the code of the line once resolved', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(7, '107')]))
 
@@ -191,8 +191,8 @@ describe('etiquetas de líneas en las pantallas', () => {
     })
 })
 
-describe('caché caliente: sin estado de carga', () => {
-    it('un mapa que ya está en memoria se entrega en el primer render', async () => {
+describe('warm cache: without a loading state', () => {
+    it('a map already in memory is delivered in the first render', async () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(1, '101')]))
         await getMap('a')
         vi.mocked(loadMap).mockClear()
@@ -206,7 +206,7 @@ describe('caché caliente: sin estado de carga', () => {
         expect(loadMap).not.toHaveBeenCalled()
     })
 
-    it('el listado de mapas ya descargado se entrega al instante', async () => {
+    it('the list of maps already downloaded is delivered instantly', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
         await loadFirstSummaries()
 
@@ -217,7 +217,7 @@ describe('caché caliente: sin estado de carga', () => {
         expect(result.current.loadingMore).toBe(false)
     })
 
-    it('los mapas de unas incidencias que ya se conocen dan sus nombres en el primer render', async () => {
+    it('the maps of incidences already known give their names in the first render', async () => {
         vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
         await getMapBySource('seed', 'ext-a')
         vi.mocked(loadMapBySource).mockClear()
@@ -229,7 +229,7 @@ describe('caché caliente: sin estado de carga', () => {
         expect(loadMapBySource).not.toHaveBeenCalled()
     })
 
-    it('si falta alguno de los mapas, sigue en carga hasta resolverlos', async () => {
+    it('if one of the maps is missing, it keeps loading until they are resolved', async () => {
         vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
         await getMapBySource('seed', 'ext-a')
         vi.mocked(loadMapBySource).mockImplementation(async (_provider, externalId) => full(`id-${externalId}`, [], externalId))

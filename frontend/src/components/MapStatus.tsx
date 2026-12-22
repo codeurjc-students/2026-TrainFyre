@@ -3,12 +3,12 @@ import { Loading, PlatesSkeleton } from './ui/Skeleton'
 import { Button } from './ui/Button'
 
 interface MapStatusProps {
-    /** Mapa cuyas líneas se están cargando; sin mapa no hay nada que indicar. */
+    /** Map whose lines are being loaded; without a map there is nothing to say. */
     readonly mapId: string | undefined
     readonly resource: { readonly loading: boolean, readonly error: string, readonly reload: () => void }
 }
 
-/** Avisa de que se están cargando las líneas de un mapa, o de que no se pudieron cargar. */
+/** Says that the lines of a map are being loaded, or that they could not be loaded. */
 export function MapStatus({ mapId, resource }: MapStatusProps) {
     if (!mapId) return null
 

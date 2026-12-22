@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +29,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -45,8 +48,11 @@ public class IncidenceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public IncidenceCreatedResponse createIncidence(@Valid @RequestBody CreateIncidenceRequest request) {
-        return new IncidenceCreatedResponse(createIncidenceUseCase.execute(request.toCommand()));
+    public ResponseEntity<IncidenceCreatedResponse> createIncidence(@Valid @RequestBody CreateIncidenceRequest request) {
+        UUID id = createIncidenceUseCase.execute(request.toCommand());
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}").build(id);
+        return ResponseEntity.created(location).body(new IncidenceCreatedResponse(id));
     }
 
     @GetMapping

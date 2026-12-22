@@ -3,8 +3,11 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.per
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +21,18 @@ public interface SpringDataIncidenceRepository extends JpaRepository<IncidenceEn
         ORDER BY i.id ASC
     """)
     Slice<IncidenceEntity> findAllSlice(Pageable pageable);
+
+    @Modifying
+    @Query("""
+        UPDATE IncidenceEntity i
+        SET i.lastReportedAt = :now
+        WHERE i.id = :id AND (i.lastReportedAt IS NULL OR i.lastReportedAt < :lastNote)
+    """)
+    void noteReported(@Param("id") UUID id, @Param("now") Instant now, @Param("lastNote") Instant lastNote);
+
+    @Modifying
+    @Query("DELETE FROM IncidenceEntity i WHERE i.endsAt < :end AND i.lastReportedAt < :reported")
+    int deleteEndedAndNotReportedSince(@Param("end") ZonedDateTime end, @Param("reported") Instant reported);
 
     Optional<IncidenceEntity> findByMapProviderAndExternalId(String mapProvider, String externalId);
 

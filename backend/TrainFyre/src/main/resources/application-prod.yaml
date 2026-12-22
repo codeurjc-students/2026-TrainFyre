@@ -1,0 +1,18 @@
+# Published version. The proxy of docker/docker-compose.yml has the certificate and talks HTTP to the application, which
+# is not reachable from outside its Docker network.
+server:
+  port: 8080
+  # The proxy tells the original scheme and host, used for example in the Location header of what is created.
+  forward-headers-strategy: native
+
+# The client is served from the same origin, so no other one needs access unless it is configured.
+trainfyre:
+  security:
+    cors:
+      allowed-origins: ${TRAINFYRE_CORS_ALLOWED_ORIGINS:${trainfyre.public-url}}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

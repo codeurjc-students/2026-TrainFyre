@@ -48,7 +48,7 @@ import java.util.Set;
  * a line there is no network to affect.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 @PrimaryAdapter
 public class RenfeAlertMapping extends FeedGtfsAlertMapping {
 

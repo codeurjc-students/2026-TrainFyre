@@ -27,7 +27,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -50,6 +53,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UpsertIncidenceServiceTest {
 
+    private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
     private static final String EXTERNAL_ID = "ext-1";
     private static final AffectedNetwork NETWORK = generateDefaultAffectedNetwork();
     private static final String PROVIDER = NETWORK.provider();
@@ -68,7 +72,7 @@ class UpsertIncidenceServiceTest {
 
     @BeforeEach
     void setUp() {
-        upsertIncidenceUseCase = new UpsertIncidenceService(incidencePort, changePublisher);
+        upsertIncidenceUseCase = new UpsertIncidenceService(incidencePort, changePublisher, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static UpsertIncidenceCommand commandWithTheDefaultData() {
@@ -104,6 +108,16 @@ class UpsertIncidenceServiceTest {
 
         assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
         verify(incidencePort, never()).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldNoteThatTheProviderStillReportsTheIncidenceWhenItHasNotChanged() {
+        Incidence stored = storedWithTheDefaultData();
+        whenTheStoreHas(stored);
+
+        upsertIncidenceUseCase.execute(commandWithTheDefaultData());
+
+        verify(incidencePort).noteReported(stored.getId(), NOW);
     }
 
     static Stream<Arguments> commandsThatDifferInOnePart() {

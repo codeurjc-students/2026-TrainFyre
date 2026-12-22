@@ -1,6 +1,6 @@
 import { normalizeText } from './mapSearch'
 
-/** Los códigos ISO 3166-1 alfa-2 que acepta el servidor. Los nombres salen de `Intl.DisplayNames`. */
+/** The ISO 3166-1 alpha-2 codes that the server accepts. The names come from `Intl.DisplayNames`. */
 const COUNTRY_CODES = [
     'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
     'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
@@ -25,7 +25,7 @@ export interface CountryOption {
     readonly name: string
 }
 
-/** Todos los países con su nombre en español, ordenados por nombre. */
+/** Every country with its name in Spanish, sorted by name. */
 export function countryOptions(): CountryOption[] {
     const names = new Intl.DisplayNames(['es'], { type: 'region' })
 
@@ -34,14 +34,14 @@ export function countryOptions(): CountryOption[] {
         .sort((a, b) => a.name.localeCompare(b.name, 'es'))
 }
 
-/** El texto que se ve en el campo de país: "España (ES)". */
+/** The text seen in the country field: "España (ES)". */
 export function countryLabel(option: CountryOption): string {
     return `${option.name} (${option.code})`
 }
 
 /**
- * El país que quiso decir quien escribió: por código ("es"), por nombre ("España", sin tildes ni mayúsculas)
- * o con el formato de la lista ("España (ES)"). `undefined` si no coincide con ninguno.
+ * The country that whoever typed meant: by code ("es"), by name ("España", ignoring accents and case) or with the
+ * format of the list ("España (ES)"). `undefined` if it matches none.
  */
 export function findCountry(text: string, options: readonly CountryOption[]): CountryOption | undefined {
     const typed = normalizeText(text)
@@ -55,22 +55,22 @@ export function findCountry(text: string, options: readonly CountryOption[]): Co
 
 export const FALLBACK_TIME_ZONES = ['Europe/Madrid', 'Europe/London', 'America/New_York', 'UTC'] as const
 
-/** Las zonas horarias que conoce el navegador (las mismas con las que el servidor entiende `ZoneId`). */
+/** The time zones that the browser knows (the same ones with which the server understands `ZoneId`). */
 export function timeZoneOptions(): string[] {
     const supported = (Intl as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone')
 
     const zones = supported?.length ? supported : [...FALLBACK_TIME_ZONES]
 
-    // Los navegadores no listan UTC, pero es la zona de mucha gente y el servidor la acepta.
+    // Browsers do not list UTC, but it is the zone of many people and the server accepts it.
     return zones.includes('UTC') ? zones : [...zones, 'UTC']
 }
 
-/** La zona horaria del navegador, como sugerencia al crear un mapa. */
+/** The time zone of the browser, as a suggestion when creating a map. */
 export function suggestedTimeZone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-/** Las zonas horarias de un país según el navegador; vacío si no lo sabe (no todos los navegadores lo ofrecen). */
+/** The time zones of a country according to the browser; empty if it does not know (not every browser offers it). */
 export function zonesForCountry(code: string): string[] {
     try {
         const locale = new Intl.Locale('und', { region: code }) as Intl.Locale & { getTimeZones?: () => string[], timeZones?: string[] }
@@ -81,7 +81,7 @@ export function zonesForCountry(code: string): string[] {
     }
 }
 
-/** Todas las zonas, con las del país elegido primero. */
+/** Every zone, with the ones of the chosen country first. */
 export function orderZones(all: readonly string[], preferred: readonly string[]): string[] {
     const first = preferred.filter(zone => all.includes(zone))
 

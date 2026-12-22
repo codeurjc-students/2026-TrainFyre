@@ -47,7 +47,7 @@ afterEach(() => {
 })
 
 describe('getStatistic', () => {
-    it('pide la estadística de un mapa sin enviar credenciales y la convierte', async () => {
+    it('requests the statistic of a map without sending credentials and converts it', async () => {
         fetchMock.mockResolvedValueOnce(json(body()))
 
         const statistic = await getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-18' })
@@ -58,7 +58,7 @@ describe('getStatistic', () => {
         expect(statistic?.metrics.affectedSeconds).toBe(9000)
     })
 
-    it('añade la línea cuando se pide la de una línea', async () => {
+    it('adds the line when the one of a line is requested', async () => {
         fetchMock.mockResolvedValueOnce(json(body(7)))
 
         await getStatistic({ mapId: MAP_ID, lineId: 7, granularity: 'MONTH', date: '2026-03-01' })
@@ -66,7 +66,7 @@ describe('getStatistic', () => {
         expect((fetchMock.mock.calls[0] as [string])[0]).toContain('lineId=7')
     })
 
-    it('recuerda la estadística: otro día del mismo periodo no vuelve a pedirla', async () => {
+    it('remembers the statistic: another day of the same period does not request it again', async () => {
         fetchMock.mockResolvedValueOnce(json(body()))
 
         const first = await getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })
@@ -76,7 +76,7 @@ describe('getStatistic', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    it('distingue la línea del mapa entero al recordar', async () => {
+    it('tells the line from the whole map when remembering', async () => {
         fetchMock.mockResolvedValueOnce(json(body())).mockResolvedValueOnce(json(body(7)))
 
         await getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })
@@ -85,7 +85,7 @@ describe('getStatistic', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('devuelve null si el periodo aún no tiene estadística y la vuelve a pedir después', async () => {
+    it('returns null if the period has no statistic yet and requests it again later', async () => {
         fetchMock.mockResolvedValueOnce(json({}, 404)).mockResolvedValueOnce(json(body()))
 
         expect(await getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).toBeNull()
@@ -93,13 +93,13 @@ describe('getStatistic', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('deja pasar los demás errores', async () => {
+    it('lets the other errors through', async () => {
         fetchMock.mockResolvedValueOnce(json({}, 500))
 
         await expect(getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).rejects.toBeInstanceOf(ApiError)
     })
 
-    it('rechaza una respuesta que no tiene la forma esperada', async () => {
+    it('rejects a response that does not have the expected shape', async () => {
         fetchMock.mockResolvedValueOnce(json({ ...body(), granularity: 'DECADE' }))
 
         await expect(getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).rejects.toThrow('estadística no válida')
@@ -107,7 +107,7 @@ describe('getStatistic', () => {
 })
 
 describe('getLineStatistics', () => {
-    it('pide las líneas de un mapa en un periodo y recuerda la lista', async () => {
+    it('requests the lines of a map in a period and remembers the list', async () => {
         fetchMock.mockResolvedValueOnce(json([body(1), body(2)]))
 
         const lines = await getLineStatistics({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-18' })
@@ -119,7 +119,7 @@ describe('getLineStatistics', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
-    it('no recuerda una lista vacía: el periodo puede generarse después', async () => {
+    it('does not remember an empty list: the period may be generated later', async () => {
         fetchMock.mockResolvedValueOnce(json([])).mockResolvedValueOnce(json([body(1)]))
 
         expect(await getLineStatistics({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).toEqual([])

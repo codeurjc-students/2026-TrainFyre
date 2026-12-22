@@ -5,7 +5,7 @@ const SECONDS_PER_HOUR = 3600
 const SECONDS_PER_DAY = 86_400
 const DEFAULT_EXPIRATION_MS = 30 * 24 * 60 * 60 * 1000
 
-// java.time.Duration: días, horas, minutos y segundos; no meses o años.
+// java.time.Duration: days, hours, minutes and seconds; no months or years.
 const DURATION_DATE_PART = /^(?:(\d+)D)?$/
 const DURATION_TIME_PART = /^(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d{1,9})?)S)?$/
 const INVALID_DURATION = 'Duración no válida. Ejemplos: PT0S, PT15M, PT1H30M o P1D.'
@@ -24,7 +24,7 @@ function splitDuration(value: string): [datePart: string, timePart: string] {
 
     const timePart = body.slice(separator + 1)
 
-    // "PT" y "P1DT" no son duraciones válidas.
+    // "PT" and "P1DT" are not valid durations.
     if (!timePart) throw new Error(INVALID_DURATION)
 
     return [body.slice(0, separator), timePart]
@@ -56,14 +56,14 @@ export function durationSeconds(value: string): number {
     return total
 }
 
-/** Una duración en horas y minutos, para editarla en dos campos; los segundos sueltos se redondean al minuto. */
+/** A duration in hours and minutes, to edit it in two fields; loose seconds are rounded to the minute. */
 export function durationParts(value: string): { readonly hours: number, readonly minutes: number } {
     const minutes = Math.round(durationSeconds(value) / SECONDS_PER_MINUTE)
 
     return { hours: Math.floor(minutes / MINUTES_PER_HOUR), minutes: minutes % MINUTES_PER_HOUR }
 }
 
-/** La duración ISO 8601 de unas horas y minutos (`PT1H30M`, `PT45M`, `PT2H`), sin que nadie tenga que escribirla. */
+/** The ISO 8601 duration of some hours and minutes (`PT1H30M`, `PT45M`, `PT2H`), without anyone having to write it. */
 export function durationFromParts(hours: number, minutes: number): string {
     const valid = Number.isInteger(hours) && Number.isInteger(minutes) && hours >= 0 && minutes >= 0 && minutes < MINUTES_PER_HOUR
 
@@ -76,10 +76,10 @@ export function durationFromParts(hours: number, minutes: number): string {
     return `PT${hoursPart}${minutesPart}`
 }
 
-/** Desde aquí una duración se dice en días: «13375 h 9 min» no se lee, «557 d» sí. */
+/** From here on a duration is said in days: «13375 h 9 min» cannot be read, «557 d» can. */
 const LONG_DURATION = 2 * SECONDS_PER_DAY
 
-/** Los días y, mientras sean pocos, las horas que sobran; con muchos días las horas ya no importan. */
+/** The days and, while they are few, the hours left over; with many days the hours no longer matter. */
 function daysLabel(seconds: number): string {
     const days = Math.floor(seconds / SECONDS_PER_DAY)
     const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR)
@@ -111,8 +111,8 @@ export function durationLabel(value: string): string {
 }
 
 /**
- * Elimina el sufijo de región `[Europe/Madrid]` de un ZonedDateTime de Java.
- * Se evita una expresión regular con retroceso para que el coste sea lineal.
+ * Removes the region suffix `[Europe/Madrid]` of a Java ZonedDateTime. A regular expression with backtracking is
+ * avoided so that the cost is linear.
  */
 export function stripZone(value: string): string {
     const close = value.length - 1
@@ -142,7 +142,7 @@ export function localToIso(value: string): string {
         throw new Error('Introduce una fecha y hora válidas.')
     }
 
-    // Detecta horas inexistentes durante el cambio al horario de verano.
+    // Detects times that do not exist during the change to daylight saving time.
     const normalizedInput = value.length === 16 ? `${value}:00` : value
 
     if (localInput(date.toISOString()) !== normalizedInput) {
@@ -159,7 +159,8 @@ export function displayDate(value: string): string {
 
     if (Number.isNaN(date.getTime())) return value
 
-    // La hora con dos cifras, como en los paneles («00:05», no «0:05»): una sola forma de escribirla en toda la app.
+    // The hour with two digits, as on the station boards («00:05», not «0:05»): a single way of writing it in the whole
+    // app.
     return `${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}, ${timeLabel(date)}`
 }
 
@@ -167,14 +168,14 @@ export function defaultExpiration(now = new Date()): string {
     return new Date(now.getTime() + DEFAULT_EXPIRATION_MS).toISOString()
 }
 
-/** Una hora del día (`07:00` o `07:00:30`) siempre con segundos: `07:00:00`. */
+/** A time of day (`07:00` or `07:00:30`) always with seconds: `07:00:00`. */
 export function clock(value: string): string {
     const match = /^(\d{2}:\d{2})(:\d{2})?/.exec(value)
 
     return match ? `${match[1]}${match[2] ?? ':00'}` : '00:00:00'
 }
 
-/** Una hora del día para leerla: `07:00`, con segundos solo si los tiene (`07:00:30`). */
+/** A time of day to be read: `07:00`, with seconds only if it has them (`07:00:30`). */
 export function clockLabel(value: string): string {
     const time = clock(value)
 
@@ -198,7 +199,7 @@ export function normalizeClock(value: string): string {
     return result
 }
 
-/** Identificador de la zona horaria del navegador, p. ej. `Europe/Madrid`. */
+/** Identifier of the time zone of the browser, e.g. `Europe/Madrid`. */
 export function localZone(): string {
     return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
@@ -207,7 +208,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-/** Cuánto hace de algo, para leerlo de un vistazo: «ahora mismo», «hace 3 min», «hace 2 h», «hace 4 d». */
+/** How long ago something was, to read it at a glance: «ahora mismo», «hace 3 min», «hace 2 h», «hace 4 d». */
 export function ageLabel(milliseconds: number): string {
     if (milliseconds < MINUTE) return 'ahora mismo'
     if (milliseconds < HOUR) return `hace ${Math.floor(milliseconds / MINUTE)} min`
@@ -216,7 +217,7 @@ export function ageLabel(milliseconds: number): string {
     return `hace ${Math.floor(milliseconds / DAY)} d`
 }
 
-/** Hora local en formato 24 h, p. ej. `10:30`. */
+/** Local time in 24 h format, e.g. `10:30`. */
 export function timeLabel(value: Date | string): string {
     const date = typeof value === 'string' ? new Date(stripZone(value)) : value
 
@@ -227,7 +228,7 @@ function startOfDay(date: Date, offsetDays = 0): number {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime()
 }
 
-/** El día de una fecha en palabras respecto a ahora: «hoy», «mañana», «ayer» o «el 24 dic». */
+/** The day of a date in words relative to now: «hoy», «mañana», «ayer» or «el 24 dic». */
 export function dayPhrase(date: Date, now = new Date()): string {
     const day = startOfDay(date)
 
@@ -238,7 +239,7 @@ export function dayPhrase(date: Date, now = new Date()): string {
     return `el ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}`
 }
 
-/** Hasta cuándo dura algo que está en marcha, con el día siempre que no sea hoy: «Hasta mañana a las 08:45». */
+/** Until when something in progress lasts, with the day whenever it is not today: «Hasta mañana a las 08:45». */
 export function endLabel(end: Date, now = new Date()): string {
     const day = dayPhrase(end, now)
 

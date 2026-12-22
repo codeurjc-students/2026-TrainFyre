@@ -56,6 +56,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -64,6 +65,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -82,6 +84,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         FixedClockConfiguration.class
 })
 class LineControllerIntegrationTest {
+
+    @Test
+    void shouldLetTheClientInDevelopmentUpdateALineFromItsOwnOrigin() throws Exception {
+        mockMvc.perform(options("/api/v2/maps/sources/renfe/10/lines/external/C1")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, containsString("PATCH")));
+    }
 
     private static final Instant NOW = FixedClockConfiguration.NOW;
     private static final String MAP_ID_TEXT = "123e4567-e89b-12d3-a456-426614174000";

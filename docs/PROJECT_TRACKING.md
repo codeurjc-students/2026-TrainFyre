@@ -22,12 +22,12 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-Phase 3 (version 0.1 - basic functionality and Docker) is being completed. The work of this phase includes:
+Phase 4 (version 0.2 - intermediate functionality and deployment) is being completed. The work of this phase includes:
 
-- user accounts, authentication and avatars,
-- management of incidences,
-- packaging with Docker and Docker Compose,
-- continuous delivery of images and Compose files to DockerHub,
-- updated documentation.
+- maps and lines, with their geographic path and their administration (issues #60 and #75),
+- import of real maps and incidences (#11),
+- statistics (#9),
+- email alerts and confirmation of accounts (#10 and #61),
+- preparation of the deployment, optimization and documentation (#81).
 
-Test releases were used to validate the release process before publishing `0.1.0`, the first release of the project.
+Phase 3 ended with the release `0.1.0`, published on 2026-11-14.

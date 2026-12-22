@@ -29,8 +29,8 @@ const subscription: Subscription = {
     expiration: '2030-12-03T10:00:00Z',
 }
 
-describe('Identificadores y credenciales', () => {
-    it('valida UUID', () => {
+describe('Identifiers and credentials', () => {
+    it('validates UUIDs', () => {
         expect(
             isUuid('00000000-0000-4000-8000-000000000001'),
         ).toBe(true)
@@ -38,7 +38,7 @@ describe('Identificadores y credenciales', () => {
         expect(isUuid('incorrecto')).toBe(false)
     })
 
-    it('deduplica líneas y rechaza IDs imprecisos', () => {
+    it('removes duplicate lines and rejects imprecise IDs', () => {
         expect(parseIds('1, 2, 1')).toEqual([1, 2])
 
         expect(() => parseIds('')).toThrow()
@@ -46,14 +46,14 @@ describe('Identificadores y credenciales', () => {
         expect(() => parseId('9007199254740992')).toThrow()
     })
 
-    it('separa, recorta y deduplica los IDs externos de líneas', () => {
+    it('splits, trims and removes duplicates of the external IDs of lines', () => {
         expect(parseExternalIds('C1, C2 ,,C1')).toEqual(['C1', 'C2'])
 
         expect(() => parseExternalIds('')).toThrow(/al menos una línea/)
         expect(() => parseExternalIds(' , ')).toThrow(/al menos una línea/)
     })
 
-    it('acepta un correo como lo guarda el backend y rechaza los que no lo son', () => {
+    it('accepts an email as the backend stores it and rejects the ones that are not', () => {
         expect(validateEmail('  Pablo.Sainz@TrainFyre.test ')).toBe('pablo.sainz@trainfyre.test')
 
         expect(() => validateEmail('pablo')).toThrow(/correo electrónico válido/)
@@ -62,7 +62,7 @@ describe('Identificadores y credenciales', () => {
         expect(() => validateEmail(`${'x'.repeat(250)}@a.es`)).toThrow()
     })
 
-    it('aplica las restricciones de contraseña', () => {
+    it('applies the password restrictions', () => {
         expect(
             validatePassword('contraseña-larga'),
         ).toBe('contraseña-larga')
@@ -73,15 +73,15 @@ describe('Identificadores y credenciales', () => {
     })
 })
 
-describe('Duraciones', () => {
-    it('interpreta el formato java.time.Duration', () => {
+describe('Durations', () => {
+    it('reads the format of java.time.Duration', () => {
         expect(durationSeconds('PT0S')).toBe(0)
         expect(durationSeconds('PT1H30M')).toBe(5400)
         expect(durationSeconds('P1D')).toBe(86_400)
         expect(durationSeconds('PT0.5S')).toBe(0.5)
     })
 
-    it('rechaza formatos incompletos y duraciones negativas', () => {
+    it('rejects incomplete formats and negative durations', () => {
         const invalid = [
             'P',
             'PT',
@@ -97,8 +97,8 @@ describe('Duraciones', () => {
     })
 })
 
-describe('Suscripciones', () => {
-    it('establece exactamente 30 días de expiración por defecto', () => {
+describe('Subscriptions', () => {
+    it('sets exactly 30 days of expiration by default', () => {
         const now = new Date('2026-11-03T10:00:00Z')
 
         expect(defaultExpiration(now)).toBe(
@@ -106,7 +106,7 @@ describe('Suscripciones', () => {
         )
     })
 
-    it('compara los conjuntos sin depender del orden', () => {
+    it('compares the sets without depending on the order', () => {
         const reordered: Subscription = {
             ...subscription,
             lines: [2, 1],
@@ -118,13 +118,13 @@ describe('Suscripciones', () => {
         ).toBe(true)
     })
 
-    it('no envía una actualización sin cambios', () => {
+    it('does not send an update without changes', () => {
         expect(
             subscriptionPatch(subscription, { ...subscription }),
         ).toBeNull()
     })
 
-    it('edita añadiendo el nuevo objeto y eliminando el original', () => {
+    it('edits by adding the new object and deleting the original', () => {
         const next: Subscription = {
             ...subscription,
             lines: [3],
@@ -140,7 +140,7 @@ describe('Suscripciones', () => {
     })
 })
 
-describe('Filtros', () => {
+describe('Filters', () => {
     const item: Incidence = {
         id: '00000000-0000-4000-8000-000000000001',
         affectedNetwork: {
@@ -162,7 +162,7 @@ describe('Filtros', () => {
     },
 }
 
-    it('combina mapa y línea sin confundir mapas distintos', () => {
+    it('combines map and line without confusing different maps', () => {
         const other: Incidence = {
             ...item,
             id: '00000000-0000-4000-8000-000000000002',
@@ -182,7 +182,7 @@ describe('Filtros', () => {
         ).toEqual([item])
     })
 
-    it('filtra por cualquiera de las líneas elegidas y no filtra sin líneas', () => {
+    it('filters by any of the chosen lines and does not filter without lines', () => {
         const other = { ...item, id: '00000000-0000-4000-8000-000000000003', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C7'] } }
         const third = { ...item, id: '00000000-0000-4000-8000-000000000004', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C9'] } }
 
@@ -190,7 +190,7 @@ describe('Filtros', () => {
         expect(filterIncidences([item, other, third], { ...emptyFilters, line: [] })).toEqual([item, other, third])
     })
 
-    it('busca por descripción y gravedad', () => {
+    it('searches by description and severity', () => {
         expect(
             filterIncidences([item], {
                 ...emptyFilters,

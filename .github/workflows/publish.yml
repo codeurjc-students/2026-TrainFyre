@@ -24,6 +24,9 @@ permissions:
 env:
   IMAGE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/trainfyre
   COMPOSE_REPOSITORY: ${{ secrets.DOCKERHUB_USERNAME }}/trainfyre-compose
+  # Docker Compose only runs an artifact with exactly these types
+  COMPOSE_ARTIFACT_TYPE: application/vnd.docker.compose.project
+  COMPOSE_FILE_TYPE: application/vnd.docker.compose.file+yaml
 
 jobs:
   publish:
@@ -124,7 +127,7 @@ jobs:
             ${{ env.IMAGE_REPOSITORY }}:${{ steps.metadata.outputs.image_tag }}
             ${{ github.event_name == 'release' && format('{0}:latest', env.IMAGE_REPOSITORY) || '' }}
           build-args: |
-            AOT_PROFILES=${{ steps.metadata.outputs.image_tag == 'dev' && 'dev' || 'prod' }}
+            AOT_PROFILES=${{ github.event_name == 'release' && 'prod' || 'dev' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -145,17 +148,30 @@ jobs:
           sed -E "s|\\\$\{IMAGE_TAG:-[^}]*\}|${RELEASE_IMAGE_TAG}|g" \
             docker/docker-compose.yml > "$compose_file"
 
-          oras push "docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" \
-            "$compose_file:application/vnd.docker.compose.v1+yaml"
+          oras push --artifact-type "$COMPOSE_ARTIFACT_TYPE" "docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" \
+            "$compose_file:$COMPOSE_FILE_TYPE"
 
-          oras push "docker.io/${COMPOSE_REPOSITORY}:latest" \
-            "$compose_file:application/vnd.docker.compose.v1+yaml"
+          oras push --artifact-type "$COMPOSE_ARTIFACT_TYPE" "docker.io/${COMPOSE_REPOSITORY}:latest" \
+            "$compose_file:$COMPOSE_FILE_TYPE"
 
       - name: Publish development Compose OCI artifact
         if: github.event_name != 'release'
         shell: bash
+        env:
+          BUILD_IMAGE_TAG: ${{ steps.metadata.outputs.image_tag }}
         run: |
           set -euo pipefail
 
-          oras push "docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" \
-            docker/docker-compose-dev.yml:application/vnd.docker.compose.v1+yaml
+          # A manual build has its own image tag, and its Compose file must run that image and not "dev".
+          compose_file="docker-compose-build.yml"
+          trap 'rm -f "$compose_file"' EXIT
+
+          sed "s|/trainfyre:dev|/trainfyre:${BUILD_IMAGE_TAG}|" \
+            docker/docker-compose-dev.yml > "$compose_file"
+
+          oras push --artifact-type "$COMPOSE_ARTIFACT_TYPE" "docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" \
+            "$compose_file:$COMPOSE_FILE_TYPE"
+
+      - name: Check that Docker Compose can run the published artifact
+        if: github.event_name == 'release'
+        run: docker compose -f "oci://docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" config -q

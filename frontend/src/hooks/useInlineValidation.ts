@@ -8,7 +8,7 @@ import type { ControlState } from '../model/fieldMessage'
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
-/** Lo que dice un control, sea campo, lista o área de texto: no todos tienen largo ni rango. */
+/** What a control says, be it a field, a list or a text area: not all of them have a length or a range. */
 function stateOf(control: Control): ControlState {
     const field = control as Partial<HTMLInputElement>
 
@@ -25,16 +25,17 @@ function stateOf(control: Control): ControlState {
 }
 
 /**
- * El mensaje de error de un campo, en línea y en español. Sale cuando un envío lo rechaza, o al salir del campo si
- * ya se había tecleado en él (no se riñe a quien solo pasó por encima), y se quita en cuanto el valor es bueno. Lo
- * recoge desde cualquier control que haya dentro, y marca el control con `aria-invalid` y enlazado al mensaje.
+ * The error message of a field, inline and in Spanish. It appears when a submission rejects it, or on leaving the
+ * field if something had been typed in it (whoever only passed through is not scolded), and it is removed as soon as
+ * the value is good. It picks it up from any control inside, and marks the control with `aria-invalid` and linked to
+ * the message.
  */
 export function useInlineValidation(hintId?: string) {
     const errorId = useId()
     const [message, setMessage] = useState('')
     const edited = useRef(false)
 
-    /** Lo que describe al campo: su pista, si la tiene, y el error cuando lo hay. */
+    /** What describes the field: its hint, if it has one, and the error when there is one. */
     const describedBy = (withError: boolean) => [hintId, withError ? errorId : undefined].filter(Boolean).join(' ')
 
     function show(control: Control) {
@@ -50,7 +51,7 @@ export function useInlineValidation(hintId?: string) {
         else control.removeAttribute('aria-describedby')
     }
 
-    /** Enlaza la pista al control que haya dentro desde el principio; un campo ya marcado como inválido conserva su enlace al error. */
+    /** Links the hint to the control inside from the start; a field already marked as invalid keeps its link to the error. */
     const ref = useCallback((element: HTMLElement | null) => {
         const control = element?.querySelector('input, select, textarea')
 
@@ -62,7 +63,7 @@ export function useInlineValidation(hintId?: string) {
         errorId,
         ref,
         handlers: {
-            // Sustituye a la burbuja del navegador, que no sale en todos los móviles ni va en nuestro idioma.
+            // Replaces the bubble of the browser, which does not appear on every phone and is not in our language.
             onInvalidCapture(event: SyntheticEvent) {
                 event.preventDefault()
                 show(event.target as Control)

@@ -2,13 +2,13 @@ import { loadGeometry, loadMap, loadMapBySource, loadMapSummaryPage } from './cl
 
 import type { LineFeatureCollection, NetworkLine, TransportMap, TransportMapSummary } from '../model'
 
-/** Cuánto vive en memoria lo que se descarga de un mapa antes de volver a pedirlo. */
+/** How long what is downloaded of a map lives in memory before it is requested again. */
 export const CACHE_TTL_MS = 10 * 60_000
 
-/** Cuántos mapas se piden a la vez al buscar líneas por su identificador numérico. */
+/** How many maps are requested at once when looking for lines by their numeric identifier. */
 const SCAN_BATCH = 3
 
-/** Las peticiones compartidas no se cancelan: una consumidora que se va no debe romper a las demás. */
+/** Shared requests are not cancelled: a consumer that leaves must not break the others. */
 const NEVER_ABORTED = new AbortController().signal
 
 interface Entry<T> {
@@ -54,7 +54,7 @@ function notify() {
     for (const listener of listeners) listener()
 }
 
-/** Para `useSyncExternalStore`: avisa cada vez que la caché gana o pierde datos. */
+/** For `useSyncExternalStore`: notifies every time the cache gains or loses data. */
 export function subscribeMapCache(listener: () => void): () => void {
     listeners.add(listener)
 
@@ -65,7 +65,7 @@ export function mapCacheVersion(): number {
     return version
 }
 
-/** Vacía toda la caché. Se llama al pulsar "Actualizar" y cuando un administrador cambia mapas o líneas. */
+/** Empties the whole cache. Called when "Actualizar" is pressed and when an administrator changes maps or lines. */
 export function clearMapCache(): void {
     generation++
     maps = new Map()
@@ -79,7 +79,7 @@ export function clearMapCache(): void {
     notify()
 }
 
-/** Una sola petición por clave aunque la pidan varias a la vez; si falla, no se recuerda. */
+/** A single request per key even if several ask for it at once; if it fails, it is not remembered. */
 function shared<T>(key: string, task: () => Promise<T>): Promise<T> {
     const running = inflight.get(key)
 
@@ -95,7 +95,7 @@ function shared<T>(key: string, task: () => Promise<T>): Promise<T> {
 }
 
 function storeMap(map: TransportMap, startedIn: number): TransportMap {
-    // Una descarga iniciada antes de vaciar la caché puede traer datos ya obsoletos: se entrega pero no se guarda.
+    // A download started before the cache was emptied may bring outdated data: it is delivered but not stored.
     if (startedIn !== generation) return map
 
     const expires = Date.now() + CACHE_TTL_MS
@@ -115,29 +115,29 @@ function storeMap(map: TransportMap, startedIn: number): TransportMap {
     return map
 }
 
-/** El mapa completo si está en memoria y no ha caducado. */
+/** The complete map if it is in memory and has not expired. */
 export function cachedMap(id: string): TransportMap | undefined {
     return alive(maps.get(id))
 }
 
-/** El mapa completo de ese origen (proveedor e id externo) si está en memoria y no ha caducado. */
+/** The complete map of that source (provider and external id) if it is in memory and has not expired. */
 export function cachedMapBySource(provider: string, externalId: string): TransportMap | undefined {
     const id = alive(sources.get(sourceKey(provider, externalId)))
 
     return id ? cachedMap(id) : undefined
 }
 
-/** La línea con ese identificador numérico, si alguno de sus mapas está en memoria. */
+/** The line with that numeric identifier, if one of its maps is in memory. */
 export function cachedLine(id: number): NetworkLine | undefined {
     return alive(linesById.get(id))?.line
 }
 
-/** La línea con ese origen (proveedor, id externo del mapa e id externo de la línea), si está en memoria. */
+/** The line with that source (provider, external id of the map and external id of the line), if it is in memory. */
 export function cachedLineBySource(provider: string, mapExternalId: string, externalId: string): NetworkLine | undefined {
     return alive(linesBySource.get(lineKey(provider, mapExternalId, externalId)))?.line
 }
 
-/** Un mapa completo: de la caché si lo tiene y, si no, se descarga una vez y se guarda. */
+/** A complete map: from the cache if it has it and, if not, it is downloaded once and stored. */
 export function getMap(id: string): Promise<TransportMap> {
     const hit = cachedMap(id)
 
@@ -148,7 +148,7 @@ export function getMap(id: string): Promise<TransportMap> {
     return shared(`map:${id}`, async () => storeMap(await loadMap(id, NEVER_ABORTED), startedIn))
 }
 
-/** Lo mismo, a partir del origen del mapa (lo que llevan las incidencias). */
+/** The same, from the source of the map (which is what incidences carry). */
 export function getMapBySource(provider: string, externalId: string): Promise<TransportMap> {
     const key = sourceKey(provider, externalId)
     const id = alive(sources.get(key))
@@ -164,18 +164,18 @@ export function getMapBySource(provider: string, externalId: string): Promise<Tr
 const NO_MAPS: readonly TransportMapSummary[] = []
 
 function liveCatalog(): Catalog {
-    // Un listado a medias que aún se está descargando no se tira: solo caduca lo completo o lo parado.
+    // A half-finished list that is still downloading is not thrown away: only what is complete or stopped expires.
     if (catalog.expires && catalog.expires <= Date.now() && (catalog.complete || !catalogTask)) catalog = EMPTY_CATALOG
 
     return catalog
 }
 
-/** Los metadatos de mapas descargados hasta ahora; la referencia solo cambia cuando llega una página. */
+/** The metadata of the maps downloaded so far; the reference only changes when a page arrives. */
 export function catalogSnapshot(): readonly TransportMapSummary[] {
     return liveCatalog().maps.length ? catalog.maps : NO_MAPS
 }
 
-/** Si ya se descargaron todas las páginas del listado. */
+/** Whether every page of the list has already been downloaded. */
 export function catalogComplete(): boolean {
     return liveCatalog().complete
 }
@@ -199,7 +199,7 @@ function fetchNextPage(): Promise<void> {
     })
 }
 
-/** Pide las páginas que faltan una tras otra, mientras no cambie la caché ni se complete el catálogo. */
+/** Requests the missing pages one after another, while the cache does not change and the catalogue is not complete. */
 async function pullCatalog(startedIn: number): Promise<void> {
     if (startedIn !== generation || catalog.complete) return
 
@@ -207,7 +207,7 @@ async function pullCatalog(startedIn: number): Promise<void> {
     await pullCatalog(startedIn)
 }
 
-/** Sigue pidiendo páginas en segundo plano; si una falla, lo ya descargado se conserva y se reanuda desde ahí. */
+/** Keeps requesting pages in the background; if one fails, what was downloaded is kept and it resumes from there. */
 function continueCatalog(): Promise<void> {
     if (liveCatalog().complete) return Promise.resolve()
 
@@ -225,8 +225,8 @@ function continueCatalog(): Promise<void> {
 }
 
 /**
- * Devuelve los metadatos en cuanto llega la primera página, sin esperar al resto: las demás páginas se
- * piden en segundo plano y la caché avisa al crecer. Todo queda guardado.
+ * Returns the metadata as soon as the first page arrives, without waiting for the rest: the other pages are requested
+ * in the background and the cache notifies as it grows. Everything is stored.
  */
 export async function loadFirstSummaries(): Promise<readonly TransportMapSummary[]> {
     const startedIn = generation
@@ -234,7 +234,7 @@ export async function loadFirstSummaries(): Promise<readonly TransportMapSummary
 
     if (!liveCatalog().nextPage) {
         await new Promise<void>((resolve, reject) => {
-            // Si se vacía la caché mientras se espera, quien pedía ya no tiene nada que esperar.
+            // If the cache is emptied while waiting, whoever asked has nothing left to wait for.
             const stop = subscribeMapCache(() => {
                 if (catalog.nextPage || startedIn !== generation) {
                     stop()
@@ -248,7 +248,7 @@ export async function loadFirstSummaries(): Promise<readonly TransportMapSummary
             })
         })
     } else {
-        // Los errores de las páginas siguientes no estropean lo que ya se puede mostrar.
+        // The errors of the following pages do not spoil what can already be shown.
         task.catch(() => undefined)
     }
 
@@ -256,17 +256,17 @@ export async function loadFirstSummaries(): Promise<readonly TransportMapSummary
 }
 
 /**
- * Busca las líneas con esos identificadores numéricos y deja sus mapas en la caché.
+ * Finds the lines with those numeric identifiers and leaves their maps in the cache.
  *
- * Recorrido PROVISIONAL: la API no dice de qué mapa es una línea, así que se recorren los mapas del
- * catálogo de 3 en 3, sin repetir los que ya están en memoria, hasta encontrar todas o agotarlos. Se
- * puede quitar cuando el backend ofrezca el mapa de cada línea (p. ej. GET /lines/{id}).
+ * PROVISIONAL scan: the API does not say which map a line belongs to, so the maps of the catalogue are scanned 3 at a
+ * time, without repeating the ones already in memory, until all the lines are found or the maps run out. It can be
+ * removed when the backend offers the map of each line (e.g. GET /lines/{id}).
  */
 export async function resolveLines(ids: readonly number[]): Promise<void> {
     await scanLines(new Set(ids.filter(id => !cachedLine(id))), new Set())
 }
 
-/** Un paso del recorrido de `resolveLines`: mira el siguiente lote de mapas y sigue hasta encontrar todas o agotarlos. */
+/** One step of the scan of `resolveLines`: looks at the next batch of maps and goes on until it finds every line or runs out of maps. */
 async function scanLines(pending: Set<number>, visited: Set<string>): Promise<void> {
     if (!pending.size) return
 
@@ -288,12 +288,12 @@ async function scanLines(pending: Set<number>, visited: Set<string>): Promise<vo
     return scanLines(pending, visited)
 }
 
-/** El trazado de un mapa si está en memoria y no ha caducado. */
+/** The geometry of a map if it is in memory and has not expired. */
 export function cachedGeometry(id: string): LineFeatureCollection | undefined {
     return alive(geometries.get(id))
 }
 
-/** El trazado de un mapa: de la caché si lo tiene y, si no, se descarga una vez (puede pesar más de 1 MB) y se guarda. */
+/** The geometry of a map: from the cache if it has it and, if not, it is downloaded once (it can weigh more than 1 MB) and stored. */
 export function getGeometry(id: string): Promise<LineFeatureCollection> {
     const hit = cachedGeometry(id)
 

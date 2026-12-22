@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisti
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CompactStatisticCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.GenerateDayStatisticsCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.RunStatisticsCycleCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
 import es.codeurjc.students.trainfyre.statistics.application.service.RunStatisticsCycleService;
@@ -24,9 +25,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -38,10 +41,12 @@ import java.util.stream.Stream;
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.anIncidenceMetrics;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,6 +69,8 @@ class RunStatisticsCycleServiceTest {
     @Mock
     private StatisticPort statisticPort;
     @Mock
+    private IncidencePort incidencePort;
+    @Mock
     private GenerateDayStatisticsUseCase generateDayStatisticsUseCase;
     @Mock
     private CompactStatisticUseCase compactStatisticUseCase;
@@ -72,7 +79,7 @@ class RunStatisticsCycleServiceTest {
     @BeforeEach
     void setUp() {
         runStatisticsCycleUseCase = new RunStatisticsCycleService(
-                trackedMapPort, statisticPort, generateDayStatisticsUseCase, compactStatisticUseCase);
+                trackedMapPort, statisticPort, incidencePort, generateDayStatisticsUseCase, compactStatisticUseCase);
         lenient().when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenReturn(0);
     }
 
@@ -215,12 +222,52 @@ class RunStatisticsCycleServiceTest {
     }
 
     @Test
+    void shouldGenerateTheOlderDaysThatAreMissingSinceTheFirstStoredOneAfterALongStop() {
+        givenMaps(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of()));
+        when(statisticPort.findAllByTargetAndGranularityBetween(any(), any(), any(), any())).thenReturn(List.of());
+        when(statisticPort.findAllByTargetAndGranularityBetween(
+                MAP_TARGET, Granularity.DAY, LocalDate.of(2026, 2, 20), LocalDate.of(2026, 3, 15)))
+                .thenReturn(List.of(aDay(LocalDate.of(2026, 3, 11)), aDay(LocalDate.of(2026, 3, 13))));
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        assertThat(generatedDays(10)).extracting(GenerateDayStatisticsCommand::day).contains(
+                LocalDate.of(2026, 3, 12), LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16));
+    }
+
+    private static Statistic aDay(LocalDate day) {
+        return new Statistic(new StatisticKey(MAP_TARGET, Granularity.DAY, day), anIncidenceMetrics().build());
+    }
+
+    @Test
+    void shouldDeleteTheIncidencesThatEndedBeforeTheReviewedDaysAndAreNoLongerReportedOnceEverythingIsGenerated() {
+        givenMaps(MAP);
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        InOrder order = inOrder(generateDayStatisticsUseCase, incidencePort);
+        order.verify(generateDayStatisticsUseCase, times(7)).execute(any(GenerateDayStatisticsCommand.class));
+        order.verify(incidencePort).deleteEndedAndNotReportedSince(MONDAY.minus(Duration.ofDays(8)), MONDAY.minus(Duration.ofDays(2)));
+    }
+
+    @Test
+    void shouldNotDeleteAnyIncidenceWhenTheStatisticsOfAMapFailed() {
+        givenMaps(MAP);
+        when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenThrow(new IllegalStateException("failed"));
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        verifyNoInteractions(incidencePort);
+    }
+
+    @Test
     void shouldDoNothingWhenThereAreNoActiveMaps() {
         givenMaps();
 
         Integer stored = runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
 
         assertThat(stored).isZero();
+        verifyNoInteractions(incidencePort);
     }
 
     private static Integer failWith(String message) {

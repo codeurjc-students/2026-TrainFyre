@@ -36,7 +36,7 @@ const incidence: Incidence = {
     classification: { severity: 'LOW', cause: 'MAINTENANCE' },
 }
 
-/** Muestra la ruta actual para comprobar a dónde navega cada acción. */
+/** Shows the current route to check where each action navigates to. */
 function Where() {
     return <output data-testid="where">{useLocation().pathname}</output>
 }
@@ -62,8 +62,8 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-describe('navegación tras las acciones', () => {
-    it('abre una cuenta por UUID y navega tras crear un usuario desde administración', async () => {
+describe('navigation after the actions', () => {
+    it('opens an account by UUID and navigates after creating a user from administration', async () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'register').mockResolvedValue(id)
 
@@ -83,7 +83,7 @@ describe('navegación tras las acciones', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/admin/usuarios/${id}`))
     })
 
-    it('vuelve al acceso al cambiar la contraseña propia', async () => {
+    it('goes back to sign-in on changing the own password', async () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         signIn()
@@ -96,9 +96,9 @@ describe('navegación tras las acciones', () => {
     })
 
     it.each([
-        ['propia', true, '/'],
-        ['ajena', false, '/admin/usuarios'],
-    ])('navega tras eliminar una cuenta %s', async (_name, own, expected) => {
+        ['own', true, '/'],
+        ['of someone else', false, '/admin/usuarios'],
+    ])('navigates after deleting an account %s', async (_name, own, expected) => {
         const events = userEvent.setup()
         vi.spyOn(api, 'deleteUser').mockResolvedValue(undefined)
 
@@ -112,8 +112,8 @@ describe('navegación tras las acciones', () => {
     })
 
     it.each([
-        ['crea y abre el detalle', id, `/incidencias/${id}`],
-        ['crea y vuelve al listado si el identificador no es válido', 'no-uuid', '/incidencias'],
+        ['creates and opens the detail', id, `/incidencias/${id}`],
+        ['creates and goes back to the list if the identifier is not valid', 'no-uuid', '/incidencias'],
     ])('%s', async (_name, createdId, expected) => {
         const events = userEvent.setup()
         vi.spyOn(api, 'createIncidence').mockResolvedValue(createdId)
@@ -129,7 +129,7 @@ describe('navegación tras las acciones', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))
     })
 
-    it('vuelve al detalle tras actualizar una incidencia', async () => {
+    it('goes back to the detail after updating an incidence', async () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'updateIncidence').mockResolvedValue(undefined)
 
@@ -139,7 +139,7 @@ describe('navegación tras las acciones', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/incidencias/${id}`))
     })
 
-    it('vuelve al listado tras eliminar una incidencia', async () => {
+    it('goes back to the list after deleting an incidence', async () => {
         const events = userEvent.setup()
         vi.spyOn(api, 'deleteIncidence').mockResolvedValue(undefined)
         vi.mocked(useResource).mockImplementation(((key: string) => ({
@@ -156,7 +156,7 @@ describe('navegación tras las acciones', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/incidencias$/))
     })
 
-    it('entra en la cuenta tras iniciar sesión', async () => {
+    it('enters the account after signing in', async () => {
         const events = userEvent.setup()
         vi.mocked(login).mockResolvedValue(undefined)
 
@@ -168,7 +168,7 @@ describe('navegación tras las acciones', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/cuenta'))
     })
 
-    it('vuelve al inicio al cerrar sesión desde la cabecera', async () => {
+    it('goes back to the home page on signing out from the header', async () => {
         const events = userEvent.setup()
         signIn()
 
@@ -179,14 +179,14 @@ describe('navegación tras las acciones', () => {
     })
 })
 
-describe('rutas protegidas', () => {
-    it('ofrece iniciar sesión a un visitante en una ruta que la exige', () => {
+describe('protected routes', () => {
+    it('offers a visitor to sign in on a route that requires it', () => {
         render(<AppRoutes />, { route: '/cuenta' })
 
         expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
     })
 
-    it('niega a un usuario sin rol de administrador la creación de incidencias', () => {
+    it('denies the creation of incidences to a user without the administrator role', () => {
         publishSession({
             id,
             token: 'token',
@@ -200,7 +200,7 @@ describe('rutas protegidas', () => {
         expect(screen.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/')
     })
 
-    it('muestra el formulario de nueva incidencia a un administrador', () => {
+    it('shows the form of a new incidence to an administrator', () => {
         signIn()
 
         render(<AppRoutes />, { route: '/incidencias/nueva' })
@@ -208,7 +208,7 @@ describe('rutas protegidas', () => {
         expect(screen.getByRole('heading', { name: 'Nueva incidencia' })).toBeInTheDocument()
     })
 
-    it('«/admin» lleva a la primera sección de administración en lugar de a una página no encontrada', () => {
+    it('«/admin» leads to the first administration section instead of a page not found', () => {
         render(<><AppRoutes /><Where /></>, { route: '/admin' })
 
         expect(screen.getByTestId('where')).toHaveTextContent(/^\/admin\/usuarios$/)

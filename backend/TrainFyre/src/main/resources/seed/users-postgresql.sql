@@ -1,11 +1,11 @@
--- TrainFyre: SOLO DESARROLLO. Cuentas ficticias con credenciales publicas.
+-- TrainFyre: DEVELOPMENT ONLY. Fictitious accounts with public credentials.
 -- alice@trainfyre.test / TrainFyre-dev-Alice-2026!
 -- bob@trainfyre.test   / TrainFyre-dev-Bob-2026!
 -- admin@trainfyre.test / admin123456789
--- Requiere esquema vacio generado por Hibernate (ddl-auto=create-drop).
+-- Requires the empty schema that Liquibase creates.
 -- Argon2id v=19, m=16384 KiB, t=2, p=1; salt=16 bytes, hash=32 bytes.
--- Para Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(), sin prefijo {argon2}.
--- Las tres cuentas tienen el correo confirmado. No crea suscripciones. version=0 para las entidades persistidas.
+-- For Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(), without the {argon2} prefix.
+-- The three accounts have a confirmed email. It creates no subscriptions. version=0 for the persisted entities.
 
 INSERT INTO users (id, version, email, password, registered_at, email_confirmed)
 VALUES

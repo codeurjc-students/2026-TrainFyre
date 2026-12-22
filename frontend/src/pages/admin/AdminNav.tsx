@@ -2,7 +2,7 @@ import { NavLink } from 'react-router'
 
 import styles from './Admin.module.css'
 
-/** Las dos secciones de Administración. */
+/** The two sections of Administration. */
 export function AdminNav() {
     return (
         <nav className={styles.subnav} aria-label="Secciones de administración">

@@ -3,9 +3,9 @@ import { useLayoutEffect, useState } from 'react'
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
- * Cuánto tapa por la derecha un panel que flota sobre el mapa, medido en píxeles reales (lo que hay entre su borde
- * izquierdo y el de la ventana). Se vuelve a medir cuando el panel cambia de tamaño o la ventana se redimensiona.
- * Con `enabled` en falso, o sin el elemento, no tapa nada.
+ * How much a panel that floats over the map covers on the right, measured in real pixels (what there is between its
+ * left edge and the one of the window). It is measured again when the panel changes its size or the window is resized.
+ * With `enabled` false, or without the element, it covers nothing.
  */
 export function useRightInset(elementId: string, enabled: boolean) {
     const [inset, setInset] = useState(NONE)

@@ -8,7 +8,7 @@ export interface ButtonStyle {
     readonly compact?: boolean
 }
 
-/** Clases de un botón; también para un `<a>` que se comporta como botón fuera del enrutador. */
+/** Classes of a button; also for an `<a>` that behaves as a button outside the router. */
 export function buttonClasses({ variant = 'secondary', compact = false }: ButtonStyle): string {
     return classNames(styles.button, styles[variant], compact && styles.compact)
 }

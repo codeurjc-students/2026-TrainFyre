@@ -19,9 +19,12 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -39,8 +42,11 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserCreatedResponse createUser(@Valid @RequestBody CreateUserRequest request) {
-        return new UserCreatedResponse(createUserUseCase.execute(request.toCommand()));
+    public ResponseEntity<UserCreatedResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
+        UUID id = createUserUseCase.execute(request.toCommand());
+
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}").build(id);
+        return ResponseEntity.created(location).body(new UserCreatedResponse(id));
     }
 
     @GetMapping("/{id}")

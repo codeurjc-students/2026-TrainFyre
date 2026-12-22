@@ -15,7 +15,7 @@ interface NetworkFilterProps {
     readonly onChange: <K extends keyof Filters>(key: K, value: Filters[K]) => void
 }
 
-/** Filtra por mapa y, si se quiere acotar, por una o varias de sus líneas; sin líneas marcadas, todas. */
+/** Filters by map and, to narrow it down, by one or several of its lines; without checked lines, all of them. */
 export function NetworkFilter({ filters, onChange }: NetworkFilterProps) {
     const catalog = useMapSummaries()
     const selected = catalog.data?.find(map => map.externalId === filters.map)

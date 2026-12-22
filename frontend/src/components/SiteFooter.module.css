@@ -5,7 +5,7 @@
     font-size: var(--text-sm);
 }
 
-/* Tres columnas en escritorio (quién, proyecto, datos) y una sola en el móvil; el aviso legal cierra debajo. */
+/* Three columns on desktop (who, project, data) and a single one on phones; the legal notice closes below. */
 .inner {
     width: min(1240px, calc(100% - 2 * var(--space-5)));
     margin: 0 auto;
@@ -34,7 +34,7 @@
 
 .links { margin: 0; padding: 0; list-style: none; }
 
-/* Una lista de enlaces se toca con el dedo: cada uno con el alto de un objetivo táctil. */
+/* A list of links is tapped with the finger: each one has the height of a touch target. */
 .links li { display: flex; align-items: center; min-height: var(--target); }
 
 .legal { grid-column: 1 / -1; padding-top: var(--space-4); border-top: 1px solid var(--line); }

@@ -4,12 +4,12 @@ import { activeFilters, emptyFilters, readIncidenceView, writeIncidenceView } fr
 
 const read = (query: string) => readIncidenceView(new URLSearchParams(query))
 
-describe('listado de incidencias en la dirección', () => {
-    it('sin parámetros es la lista de vigentes, sin filtros y en la primera página', () => {
+describe('incidence list in the address', () => {
+    it('without parameters it is the list of current ones, without filters and on the first page', () => {
         expect(read('')).toEqual({ filters: emptyFilters, page: 0, onlyActive: true })
     })
 
-    it('lee filtros, varias líneas, el historial y la página (que en la dirección empieza en 1)', () => {
+    it('reads filters, several lines, the history and the page (which starts at 1 in the address)', () => {
         expect(read('texto=obras&mapa=10&linea=C1&linea=C4&gravedad=HIGH&causa=STRIKE&desde=2026-12-01&hasta=2026-12-19&vista=historial&pagina=3')).toEqual({
             filters: {
                 text: 'obras',
@@ -26,32 +26,32 @@ describe('listado de incidencias en la dirección', () => {
     })
 
     it.each([
-        ['gravedad=URGENTE', 'una gravedad que no existe'],
-        ['causa=toString', 'una causa que no existe, aunque sea un nombre heredado'],
-        ['desde=19-12-2026', 'una fecha con otro formato'],
-        ['hasta=2026-13-45', 'una fecha imposible'],
-        ['linea=C1', 'líneas sin mapa'],
-        ['pagina=0', 'la página cero'],
-        ['pagina=-2', 'una página negativa'],
-        ['pagina=1.5', 'una página con decimales'],
-        ['pagina=dos', 'una página que no es un número'],
-        ['vista=otra', 'una vista desconocida'],
-    ])('%s: ignora %s y deja el valor por defecto', query => {
+        ['gravedad=URGENTE', 'a severity that does not exist'],
+        ['causa=toString', 'a cause that does not exist, even if it is an inherited name'],
+        ['desde=19-12-2026', 'a date with another format'],
+        ['hasta=2026-13-45', 'an impossible date'],
+        ['linea=C1', 'lines without a map'],
+        ['pagina=0', 'page zero'],
+        ['pagina=-2', 'a negative page'],
+        ['pagina=1.5', 'a page with decimals'],
+        ['pagina=dos', 'a page that is not a number'],
+        ['vista=otra', 'an unknown view'],
+    ])('%s: ignores %s and leaves the default value', query => {
         expect(read(query)).toEqual({ filters: emptyFilters, page: 0, onlyActive: true })
     })
 
-    it('la lista por defecto deja la dirección limpia', () => {
+    it('the default list leaves the address clean', () => {
         expect(writeIncidenceView({ filters: emptyFilters, page: 0, onlyActive: true }).toString()).toBe('')
     })
 
-    it('escribir y volver a leer da lo mismo', () => {
+    it('writing and reading again gives the same', () => {
         const view = read('texto=a b&mapa=10&linea=C1&linea=C4&gravedad=LOW&causa=OTHER&desde=2026-01-01&hasta=2026-01-02&vista=historial&pagina=2')
 
         expect(readIncidenceView(writeIncidenceView(view))).toEqual(view)
         expect(writeIncidenceView(view).get('pagina')).toBe('2')
     })
 
-    it('cuenta los filtros puestos; varias líneas cuentan como uno', () => {
+    it('counts the filters that are set; several lines count as one', () => {
         expect(activeFilters(emptyFilters)).toBe(0)
         expect(activeFilters({ ...emptyFilters, map: '10', line: ['C1', 'C4'], severity: 'LOW' })).toBe(3)
     })

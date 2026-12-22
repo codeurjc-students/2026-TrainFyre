@@ -281,11 +281,11 @@ class EmtMadridAlertMappingTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+    void shouldExistOnlyInTheDevAndProdProfilesAsAPrimaryAdapter() {
         org.springframework.context.annotation.Profile profile = EmtMadridAlertMapping.class.getAnnotation(org.springframework.context.annotation.Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
         assertThat(EmtMadridAlertMapping.class).hasAnnotation(org.jmolecules.architecture.hexagonal.PrimaryAdapter.class);
     }
 }

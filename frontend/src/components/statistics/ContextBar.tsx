@@ -6,19 +6,20 @@ import styles from './ContextBar.module.css'
 import type { ReactNode } from 'react'
 
 interface ContextBarProps {
-    /** De qué habla la página: el mapa, y la línea si hay una. */
+    /** What the page is about: the map, and the line if there is one. */
     readonly subject: string
-    /** El periodo que se ve, en palabras. */
+    /** The period on screen, in words. */
     readonly period: string
     readonly canNext: boolean
     readonly onStep: (steps: -1 | 1) => void
-    /** Los controles que se abren con «Cambiar»: mapa, línea, tamaño y fecha. */
+    /** The controls that open with «Cambiar»: map, line, size and date. */
     readonly children: ReactNode
 }
 
 /**
- * La barra que se queda pegada arriba en el móvil: dice qué se mira, deja pasar de periodo y abre el resto de
- * controles. Así, mire donde mire en la página, se sabe qué es y se puede cambiar sin volver arriba.
+ * The bar that sticks to the top on phones: it says what is being looked at, lets the period be changed and opens the
+ * other controls. This way, anywhere in the page, one knows what it is and can change it without going back to the
+ * top.
  */
 export function ContextBar({ subject, period, canNext, onStep, children }: ContextBarProps) {
     const { open, panelId, toggle, close } = useDisclosure()

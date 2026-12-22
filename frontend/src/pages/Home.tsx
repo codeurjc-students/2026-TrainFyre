@@ -24,25 +24,25 @@ import styles from './Home.module.css'
 
 import type { Incidence, LineStatus, Subscription, TransportMap, TransportMapSummary } from '../model'
 
-/** El estado de una carga que llega por su cuenta. */
+/** The state of a load that arrives on its own. */
 interface Zone<T> {
     readonly data?: T
     readonly loading: boolean
     readonly error: string
     readonly reload: () => void
-    /** Si se conserva lo anterior al recargar: cuándo llegó, si se está actualizando y por qué falló. */
+    /** If the previous data is kept on reload: when it arrived, whether it is being refreshed and why it failed. */
     readonly updatedAt?: Date
     readonly refreshing?: boolean
     readonly refreshError?: string
 }
 
-/** El ancho desde el que el mapa es el fondo y los paneles flotan; por debajo, todo va en columna. */
+/** The width from which the map is the background and the panels float; below it, everything goes in a column. */
 const WIDE = '(min-width: 1200px)'
 
-/** El panel de líneas: el mapa mide cuánto tapa para encuadrarse y colocar las placas en lo que queda libre. */
+/** The panel of lines: the map measures how much it covers to frame itself and to place the plates in what is left free. */
 const RAIL_ID = 'estado-lineas'
 
-/** La tarjeta del título, el resumen y el selector de mapa: flota sobre el mapa y las placas no se ponen debajo. */
+/** The card of the title, the summary and the map selector: it floats over the map and the plates are not placed under it. */
 const HEAD_ID = 'cabecera-mapa'
 
 
@@ -58,12 +58,12 @@ interface NetworkViewProps {
     readonly onRefresh: () => void
 }
 
-/** El título dice lo mismo que el resumen: «tus líneas» solo si sigues alguna línea de este mapa. */
+/** The title says the same as the summary: «tus líneas» only if you follow some line of this map. */
 function titleOf(mine: LineStatus[], signedIn: boolean): string {
     return signedIn && mine.length > 0 ? 'Tus líneas hoy' : 'Estado de la red'
 }
 
-/** La primera respuesta de la pantalla: ¿van bien mis líneas? */
+/** The first answer of the screen: are my lines running well? */
 function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): string {
     const scope = signedIn && mine.length ? mine : all
     const affected = scope.filter(status => status.severity)
@@ -72,7 +72,7 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
     if (affected.length === 0) return `Ninguna incidencia vigente en ${subject}.`
     if (affected.length === 1) return `1 línea de ${subject} tiene una incidencia vigente.`
 
-    // Una incidencia que toca a muchas líneas es un solo aviso: se cuentan los avisos y, luego, las líneas.
+    // An incidence that touches many lines is a single notice: the notices are counted and, then, the lines.
     const incidences = incidenceGroups(affected).length
 
     if (incidences === affected.length) return `${affected.length} líneas de ${subject} tienen una incidencia vigente.`
@@ -83,8 +83,8 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
 }
 
 /**
- * La invitación a seguir líneas: un título que dice qué se gana, una frase y una acción principal clara.
- * Mirar el estado de la red nunca exige cuenta; la invitación va después de las incidencias, no antes.
+ * The invitation to follow lines: a title that says what is gained, a sentence and a clear main action. Looking at the
+ * status of the network never requires an account; the invitation goes after the incidences, not before.
  */
 function Invite({ signedIn }: { readonly signedIn: boolean }) {
     const titleId = useId()
@@ -113,7 +113,7 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-/** Lo que une los paneles con el mapa: las líneas que se miran y cómo se pide mirar otras. */
+/** What joins the panels with the map: the lines being looked at and how to ask to look at others. */
 interface Focus {
     readonly selectedIds: readonly number[]
     readonly onSelect: (lineIds: readonly number[]) => void
@@ -125,7 +125,7 @@ interface PanelListProps extends Focus {
     readonly signedIn: boolean
 }
 
-/** El salto que lleva el teclado al mapa sin recorrer antes todos los avisos. */
+/** The skip link that takes the keyboard to the map without going through every notice first. */
 function SkipToMap() {
     return (
         <a
@@ -141,7 +141,7 @@ function SkipToMap() {
     )
 }
 
-/** Qué significa cada marca: solo las gravedades que hay ahora en este mapa, una línea. */
+/** What each mark means: only the severities that there are now in this map, one line. */
 function Legend({ ready, statuses }: { readonly ready: boolean, readonly statuses: readonly LineStatus[] }) {
     const present = severityOrder.filter(severity => statuses.some(status => status.severity === severity))
 
@@ -159,7 +159,7 @@ function Legend({ ready, statuses }: { readonly ready: boolean, readonly statuse
     )
 }
 
-/** Los saltos del teclado, antes que el resto de la cabecera. */
+/** The keyboard skip links, before the rest of the header. */
 function SkipLinks({ ready, toMap, toQuiet }: { readonly ready: boolean, readonly toMap: boolean, readonly toQuiet: boolean }) {
     if (!ready) return null
 
@@ -171,7 +171,7 @@ function SkipLinks({ ready, toMap, toQuiet }: { readonly ready: boolean, readonl
     )
 }
 
-/** Saltar a las líneas tranquilas solo sirve con varios paneles por delante y líneas que van bien detrás. */
+/** Skipping to the quiet lines is only useful with several panels ahead and lines that run well behind. */
 function hasQuietToSkipTo(statuses: readonly LineStatus[], mineIds: ReadonlySet<number>): boolean {
     const others = statuses.filter(status => !mineIds.has(status.line.id))
     const panels = incidenceGroups(others).length + statuses.length - others.length
@@ -179,7 +179,7 @@ function hasQuietToSkipTo(statuses: readonly LineStatus[], mineIds: ReadonlySet<
     return panels > 1 && others.some(status => !status.severity)
 }
 
-/** El salto que ahorra recorrer todos los avisos con el teclado para llegar a las líneas que van bien. */
+/** The skip link that avoids going through every notice with the keyboard to reach the lines that run well. */
 function SkipToQuiet() {
     return (
         <a
@@ -195,20 +195,20 @@ function SkipToQuiet() {
     )
 }
 
-/** Cuántas líneas tranquilas se ven antes de pedir «Ver todas»: con cientos, la lista taparía lo importante. */
+/** How many quiet lines are seen before asking for «Ver todas»: with hundreds, the list would hide what matters. */
 const QUIET_LIMIT = 30
 
 interface QuietLinesProps extends Focus {
     readonly quiet: LineStatus[]
 }
 
-/** Las líneas que van bien, una fila cada una; con muchas, un buscador por código y un tope. */
+/** The lines that run well, one row each; with many, a search by code and a limit. */
 function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
     const [query, setQuery] = useState('')
     const [all, setAll] = useState(false)
     const needle = query.trim().toLowerCase()
     const matching = needle ? quiet.filter(status => status.line.shortName.toLowerCase().includes(needle)) : quiet
-    // La línea elegida en el mapa se ve siempre, aunque caiga fuera del tope.
+    // The line chosen on the map is always seen, even if it falls outside the limit.
     const shown = all || needle ? matching : quiet.filter((status, index) => index < QUIET_LIMIT || selectedIds.includes(status.line.id))
 
     return (
@@ -236,7 +236,7 @@ function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
     )
 }
 
-/** Los paneles, ya conocido el estado: las líneas del viajero una a una y el resto agrupado por incidencia. */
+/** The panels, once the status is known: the lines of the rider one by one and the rest grouped by incidence. */
 function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
@@ -268,7 +268,8 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
                 <>
                     <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'} ({groups.length})</h2>
                     {sections.map((section, index) => (
-                        // La más grave va abierta y el resto plegado; si una línea elegida en el mapa está dentro, se abre.
+                        // The most serious one is open and the rest folded; if a line chosen on the map is inside, it
+                        // opens.
                         <details
                             key={section.severity}
                             className={styles.section}
@@ -295,7 +296,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
             {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
 
             {quiet.length > 0 && (
-                // Si una línea elegida en el mapa va bien, su panel está aquí dentro: se abre para que se vea.
+                // If a line chosen on the map runs well, its panel is in here: it opens so that it is seen.
                 <details id="lineas-tranquilas" className={styles.quiet} open={quiet.some(status => selectedIds.includes(status.line.id)) || undefined}>
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
@@ -308,7 +309,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
 }
 
 interface LinesViewProps extends Focus {
-    /** El mapa plegado del móvil está desplegado. */
+    /** The folded map of phones is unfolded. */
     readonly mapOpen: boolean
     readonly onMapToggle: (open: boolean) => void
     readonly catalog: Zone<TransportMapSummary[]>
@@ -320,7 +321,7 @@ interface LinesViewProps extends Focus {
 }
 
 
-/** Las filas de paneles de las líneas: esqueleto, error o paneles según lo que ya haya llegado. */
+/** The rows of line panels: skeleton, error or panels depending on what has arrived. */
 function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
@@ -345,8 +346,9 @@ function affectedLabel(count: number): string {
 }
 
 /**
- * El mapa de la red (o el esquema, si no tiene trazados). En pantalla ancha con trazados es el fondo y ocupa
- * toda la zona; en el móvil va plegado y no se descarga hasta que se despliega; sin trazados es el esquema de siempre.
+ * The map of the network (or the diagram, if it has no paths). On a wide screen with paths it is the background and
+ * takes the whole area; on phones it is folded and is not downloaded until it is unfolded; without paths it is the
+ * usual diagram.
  */
 function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
     const wide = useMediaQuery(WIDE)
@@ -393,9 +395,9 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
 }
 
 /**
- * Paneles a un lado y el mapa al otro. Cada zona se pinta en cuanto tiene sus datos: los paneles esperan al mapa
- * y a las incidencias; el dibujo, solo al mapa (en gris hasta conocer el estado). Los esqueletos viven siempre en
- * el mismo sitio del árbol: al llegar el mapa no se reinician ni se mueve nada.
+ * Panels on one side and the map on the other. Each area is painted as soon as it has its data: the panels wait for
+ * the map and the incidences; the drawing, only for the map (in gray until the status is known). The skeletons always
+ * live in the same place of the tree: when the map arrives nothing restarts or moves.
  */
 function LinesView({ catalog, ...rest }: LinesViewProps) {
     const failure = [catalog, rest.detail].find(zone => zone.error)
@@ -411,7 +413,7 @@ function LinesView({ catalog, ...rest }: LinesViewProps) {
 }
 
 
-/** De cuándo es lo que se ve (con su aviso si una actualización falló) y el botón para actualizar. */
+/** How old what is seen is (with its notice if a refresh failed) and the button to refresh. */
 function RefreshBar({ incidences, onRefresh }: { readonly incidences: Zone<Incidence[]>, readonly onRefresh: () => void }) {
     const { updatedAt, refreshing = false, refreshError = '' } = incidences
 
@@ -428,9 +430,9 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const map = detail.data
     const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
     const mineIds = useMemo(() => subscribedLineIds(subscriptions ?? []), [subscriptions])
-    // Hasta que llegan las incidencias no se afirma nada del estado: los estados salen todos sin incidencia
-    // pero el dibujo se pinta en gris y los paneles son un esqueleto. Se calcula una vez por dato nuevo: el
-    // mapa vuelve a pintar todos los trazados cada vez que esto cambia.
+    // Until the incidences arrive nothing is claimed about the status: every status comes out without incidences but
+    // the drawing is painted in gray and the panels are a skeleton. It is calculated once per new data: the map paints
+    // every path again each time this changes.
     const statuses = useMemo(() => (map ? lineStatuses(map, incidences.data ?? [], now) : []), [map, incidences.data, now])
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
@@ -443,24 +445,24 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
         setSelectedIds(lineIds)
 
         if (floating && !wide) {
-            // En el móvil el mapa está plegado: se despliega y se baja hasta él, para que se vea lo elegido.
+            // On phones the map is folded: it is unfolded and scrolled to, so that what was chosen is seen.
             setMapOpen(true)
             requestAnimationFrame(() => document.getElementById('mapa-red')?.scrollIntoView({ block: 'start' }))
 
             return
         }
 
-        // El panel que contiene la primera línea se trae a la vista (los paneles pueden estar fuera de la pantalla).
+        // The panel that contains the first line is brought into view (the panels may be off screen).
         requestAnimationFrame(() => document.querySelector(`[data-lines~="${lineIds[0]}"]`)?.scrollIntoView({ block: 'nearest' }))
     }
 
     return (
         <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
             <header id={HEAD_ID} className={styles.head}>
-                {/* Los saltos van primero: el teclado no debe pasar por el botón y el selector antes de poder usarlos. */}
+                {/* The skip links go first: the keyboard must not go through the button and the selector before being able to use them. */}
                 <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
                 <h1>{titleOf(mine, signedIn)}</h1>
-                {/* El resumen reserva su sitio desde el principio: al llegar el texto, nada se desplaza. */}
+                {/* The summary reserves its place from the start: when the text arrives, nothing shifts. */}
                 {!failed && (
                     <p className={styles.summary}>
                         {map && incidences.data
@@ -510,8 +512,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
 }
 
 /**
- * El listado de mapas y el mapa que se muestra: el recordado, o el primero. El recordado se pide por su
- * id porque puede no estar aún entre las primeras páginas del listado, que llegan poco a poco.
+ * The list of maps and the map on screen: the remembered one, or the first one. The remembered one is requested by its
+ * id because it may not be yet among the first pages of the list, which arrive little by little.
  */
 function useChosenMap(chosenId: string | undefined) {
     const catalog = useMapSummaries()

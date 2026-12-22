@@ -9,17 +9,17 @@ import styles from './LineRanking.module.css'
 
 import type { NetworkLine, RankingOrder, Statistic } from '../../model'
 
-/** Cuántas líneas se ven de entrada: más que esto no se lee de un vistazo. */
+/** How many lines are seen at first: more than this cannot be read at a glance. */
 export const RANKING_LIMIT = 10
 
-/** Una línea con incidencias nunca se queda sin barra, aunque sea mucho menor que la primera. */
+/** A line with incidences is never left without a bar, even if it is much smaller than the first one. */
 const MIN_BAR_PERCENT = 2
 
 interface LineRankingProps {
     readonly statistics: readonly Statistic[]
     readonly lines: readonly NetworkLine[]
     readonly onOpen: (line: NetworkLine) => void
-    /** Sin tarjeta ni título propios: dentro de una sección plegable. */
+    /** Without its own card or title: inside a folding section. */
     readonly bare?: boolean
 }
 
@@ -28,7 +28,7 @@ const ORDERS: readonly { readonly value: RankingOrder, readonly label: string }[
     { value: 'incidences', label: 'Más incidencias' },
 ]
 
-/** Las líneas del mapa con más problemas en el periodo; las que no tuvieron ninguna solo se cuentan. */
+/** The lines of the map with most problems in the period; the ones that had none are only counted. */
 export function LineRanking({ statistics, lines, onOpen, bare }: LineRankingProps) {
     const [order, setOrder] = useState<RankingOrder>('affected')
     const [expanded, setExpanded] = useState(false)

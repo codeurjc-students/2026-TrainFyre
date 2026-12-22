@@ -13,7 +13,7 @@ import { pageTitle } from './model'
 import styles from './App.module.css'
 import { AppRoutes } from './Routes'
 
-/** Revalida la sesión cuando la pestaña recupera el foco o vuelve a ser visible. */
+/** Revalidates the session when the tab regains focus or becomes visible again. */
 function useSessionWatch() {
     useEffect(() => {
         const check = () => checkSession()
@@ -38,7 +38,7 @@ export default function App() {
     useScrollMemory(path, key, back)
 
     useEffect(() => {
-        // El foco va al contenido para los lectores de pantalla, pero sin desplazar la página: se queda arriba.
+        // Focus goes to the content for screen readers, but without scrolling the page: it stays at the top.
         main.current?.focus({ preventScroll: true })
         document.title = `${pageTitle(path)} · TrainFyre`
     }, [path])

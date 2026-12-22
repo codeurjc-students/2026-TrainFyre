@@ -11,31 +11,31 @@ export interface TabItem {
 }
 
 interface TabsProps {
-    /** Qué agrupan las pestañas; lo anuncian los lectores de pantalla. */
+    /** What the tabs group; screen readers announce it. */
     readonly label: string
     readonly tabs: readonly TabItem[]
     readonly selected: string
     readonly onSelect: (id: string) => void
 }
 
-/** El identificador del botón de una pestaña, para que su panel diga de cuál depende. */
+/** The identifier of the button of a tab, so that its panel says which one it depends on. */
 function tabId(id: string): string {
     return `tab-${id}`
 }
 
-/** El identificador del panel de una pestaña. */
+/** The identifier of the panel of a tab. */
 function panelId(id: string): string {
     return `panel-${id}`
 }
 
 interface TabPanelProps {
-    /** La pestaña a la que pertenece el panel. */
+    /** The tab the panel belongs to. */
     readonly tab: string
     readonly className?: string
     readonly children: ReactNode
 }
 
-/** El contenido de la pestaña elegida, ligado a su botón para los lectores de pantalla. */
+/** The content of the chosen tab, linked to its button for screen readers. */
 export function TabPanel({ tab, className, children }: TabPanelProps) {
     return (
         <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} tabIndex={0} className={className}>
@@ -59,7 +59,7 @@ function targetOf(key: string, index: number, count: number): number | undefined
     }
 }
 
-/** Pestañas con el teclado de siempre: flechas, inicio y fin mueven y activan; solo la elegida entra con Tab. */
+/** Tabs with the usual keyboard: arrows, home and end move and activate; only the chosen one is reached with Tab. */
 export function Tabs({ label, tabs, selected, onSelect }: TabsProps) {
     const buttons = useRef<(HTMLButtonElement | null)[]>([])
 

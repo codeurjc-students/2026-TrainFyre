@@ -10,7 +10,7 @@
 .intro { padding-top: var(--space-3); }
 .intro h1 { margin-top: 0; }
 
-/* En el móvil la página sirve para una cosa: el formulario ha de verse en la primera pantalla. */
+/* On phones the page has one purpose: the form has to be seen on the first screen. */
 @media (max-width: 720px) {
     .layout { gap: var(--space-4); margin: var(--space-3) auto var(--space-5); }
     .intro { padding-top: 0; }

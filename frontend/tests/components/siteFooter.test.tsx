@@ -12,8 +12,8 @@ const linksOf = (section: string) => within(screen.getByRole('region', { name: s
     .getAllByRole('link')
     .map(link => [link.textContent, link.getAttribute('href')])
 
-describe('pie de página', () => {
-    it('dice quién hace TrainFyre y en qué marco, con enlace al autor', () => {
+describe('page footer', () => {
+    it('says who makes TrainFyre and in what context, with a link to the author', () => {
         render(<SiteFooter />)
 
         const about = screen.getByRole('region', { name: 'TrainFyre' })
@@ -23,7 +23,7 @@ describe('pie de página', () => {
         expect(linksOf('TrainFyre')).toEqual([['Pablo Sainz López', 'https://github.com/Escipion48']])
     })
 
-    it('enlaza el código y la licencia y dice la versión, sin repetir las secciones del menú', () => {
+    it('links the code and the license and says the version, without repeating the sections of the menu', () => {
         render(<SiteFooter />)
 
         expect(linksOf('Proyecto')).toEqual([
@@ -34,7 +34,7 @@ describe('pie de página', () => {
         expect(screen.queryByRole('link', { name: 'Incidencias' })).not.toBeInTheDocument()
     })
 
-    it('cita las fuentes de los datos y del mapa', () => {
+    it('cites the sources of the data and of the map', () => {
         render(<SiteFooter />)
 
         expect(linksOf('Datos').map(([name]) => name)).toEqual([

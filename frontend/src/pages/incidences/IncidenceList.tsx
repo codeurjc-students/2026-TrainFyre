@@ -35,8 +35,8 @@ interface Ordered {
 }
 
 /**
- * Las incidencias que se ven, ordenadas. Mientras llegan más páginas, el orden se recalcula; pero si
- * alguien ya ha tocado filtros, vista o página, lo que se ve conserva su sitio y lo nuevo va detrás.
+ * The incidences on screen, sorted. While more pages arrive, the order is recalculated; but if someone has already
+ * touched filters, view or page, what is seen keeps its place and the new ones go behind.
  */
 function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, onlyActive: boolean, interacted: boolean) {
     const [now] = useState(() => new Date())
@@ -63,25 +63,25 @@ function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, only
 export function IncidenceList() {
     const admin = useIsAdmin()
     const stream = useIncidences()
-    // Filtros, página y vista viven en la dirección: al volver de una incidencia, la lista sigue como estaba.
+    // Filters, page and view live in the address: on coming back from an incidence, the list is as it was.
     const [params, setParams] = useSearchParams()
     const view = readIncidenceView(params)
     const { filters, page, onlyActive } = view
-    // Cuando alguien ya ha tocado filtros, vista o página, lo que llega después no mueve lo que ve.
+    // When someone has already touched filters, view or page, what arrives later does not move what they see.
     const [interacted, setInteracted] = useState(false)
     const filtered = useOrderedIncidences(stream.rows, filters, onlyActive, interacted)
 
     const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_LENGTH) - 1)
     const currentPage = Math.min(page, lastPage)
     const visible = filtered.slice(currentPage * PAGE_LENGTH, (currentPage + 1) * PAGE_LENGTH)
-    // Solo se piden los mapas de las incidencias que se ven, no todo el catálogo.
+    // Only the maps of the incidences on screen are requested, not the whole catalogue.
     const network = useNetworksOf(visible.map(row => row.affectedNetwork))
     const summaries = useMapSummaries()
     const filterMap = useMap(summaries.data?.find(map => map.externalId === filters.map)?.id)
     const title = onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'
 
-    // Se sustituye la entrada del historial: «atrás» lleva a la página anterior, no deshace un filtro.
-    // Varios cambios seguidos (elegir mapa vacía las líneas) se encadenan sobre lo último escrito, no sobre lo pintado.
+    // The history entry is replaced: «back» leads to the previous page, it does not undo a filter. Several changes in a
+    // row (choosing a map empties the lines) are chained over the last thing written, not over what was painted.
     const pending = useRef<IncidenceView>(undefined)
 
     useLayoutEffect(() => {
@@ -140,7 +140,7 @@ export function IncidenceList() {
                 title="Incidencias"
                 actions={
                     <>
-                        {/* La acción principal va primero: en el móvil es la que se ve sin buscarla. */}
+                        {/* The main action goes first: on phones it is the one seen without looking for it. */}
                         {admin && (
                             <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
                         )}

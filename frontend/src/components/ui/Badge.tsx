@@ -9,7 +9,7 @@ export function Badge({ children }: { readonly children: ReactNode }) {
     return <span className={styles.badge}>{children}</span>
 }
 
-/** Etiqueta de gravedad: color, marca y palabra, nunca solo color. */
+/** Severity label: color, mark and word, never only color. */
 export function SeverityBadge({ severity }: { readonly severity: Severity }) {
     return (
         <span className={`${styles.badge} ${styles[severity]}`}>

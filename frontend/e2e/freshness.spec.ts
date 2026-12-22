@@ -11,7 +11,7 @@ const incidence = {
     classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
 }
 
-test('si una actualización falla se sigue viendo el listado, se avisa con la hora y al volver la red se actualiza solo', async ({ page }) => {
+test('if a refresh fails the list is still seen, the time is told and it refreshes by itself when the network returns', async ({ page }) => {
     let online = true
 
     await page.route(`${API}/maps?**`, route => route.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify({ content: [], page: 0, hasNext: false }) }))

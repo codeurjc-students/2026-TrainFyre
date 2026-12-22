@@ -11,15 +11,15 @@ import type { MapDefaults } from './geo'
 
 interface MapFieldsProps {
     readonly defaults: MapDefaults
-    /** Al editar, el origen queda en solo lectura hasta que se pide cambiarlo. */
+    /** When editing, the source is read-only until changing it is requested. */
     readonly lockOrigin?: boolean
-    /** El servidor dijo que ya existe un mapa con este origen: se marcan los dos campos. */
+    /** The server said that a map with this source already exists: both fields are marked. */
     readonly originConflict?: boolean
 }
 
 /**
- * Los campos de los datos de un mapa. Los nombres de los campos son `provider`, `externalId`, `name`,
- * `timezone`, `country` y `website`; el formulario que los contiene los lee con `FormData`.
+ * The fields of the data of a map. The names of the fields are `provider`, `externalId`, `name`, `timezone`, `country`
+ * and `website`; the form that contains them reads them with `FormData`.
  */
 export function MapFields({ defaults, lockOrigin = false, originConflict = false }: MapFieldsProps) {
     const { countries, zones } = useGeoOptions()

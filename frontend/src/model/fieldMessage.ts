@@ -1,4 +1,4 @@
-/** Lo que se necesita saber de un control de formulario para decir en español qué le pasa. */
+/** What has to be known of a form control to say in Spanish what is wrong with it. */
 export interface ControlState {
     readonly validity: Partial<Record<keyof ValidityState, boolean>>
     readonly type: string
@@ -7,7 +7,7 @@ export interface ControlState {
     readonly maxLength: number
     readonly min: string
     readonly max: string
-    /** El mensaje del navegador, que solo se usa cuando se fijó uno a propósito o no hay uno nuestro. */
+    /** The message of the browser, only used when one was set on purpose or there is none of ours. */
     readonly validationMessage: string
 }
 
@@ -18,8 +18,9 @@ function rangeText(min: string, max: string): string {
 }
 
 /**
- * El mensaje de un campo que no cumple lo que se le pide, en nuestro idioma y con el dato que hace falta (cuántos
- * caracteres, entre qué valores). El del navegador sale en el idioma del navegador y, en algunos móviles, no sale.
+ * The message of a field that does not meet what is asked, in our language and with the data that is needed (how many
+ * characters, between which values). The one of the browser is in the language of the browser and, on some phones,
+ * does not appear.
  */
 export function fieldMessage(control: ControlState): string {
     const { validity } = control

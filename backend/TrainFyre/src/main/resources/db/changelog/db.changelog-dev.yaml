@@ -1,0 +1,14 @@
+# The schema plus the sample data of the dev profile. Production uses db.changelog-master.yaml, so it never has the
+# accounts of the seed, whose passwords are public.
+databaseChangeLog:
+  - include: { file: db.changelog-master.yaml, relativeToChangelogFile: true }
+  - changeSet:
+      id: dev-seed
+      author: psainz
+      changes:
+        # Maps and incidences come from the real sources. To load the fictional ones again, uncomment these three
+        # lines and set trainfyre.ingest.simulated.enabled to true (application-dev.yaml).
+        # - sqlFile: { path: seed/network-postgresql.sql }
+        # - sqlFile: { path: seed/incidences-postgresql.sql }
+        # - sqlFile: { path: seed/incidences-live-postgresql.sql }
+        - sqlFile: { path: seed/users-postgresql.sql }

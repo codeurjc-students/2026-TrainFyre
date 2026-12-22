@@ -14,7 +14,7 @@
     margin: 0 0 var(--space-2);
     font-size: var(--text-lg);
     font-weight: 700;
-    /* Dos líneas en pantallas estrechas, una en las anchas: así el texto no mueve nada al llegar. */
+    /* Two lines on narrow screens, one on wide ones: this way the text does not move anything when it arrives. */
     min-height: 4rem;
 }
 
@@ -66,7 +66,7 @@
     .diagram { position: sticky; top: var(--space-4); }
 }
 
-/* El mapa real, plegado en el móvil: solo se descarga al desplegarlo. */
+/* The real map, folded on phones: it is only downloaded when it is unfolded. */
 .fold { grid-area: diagram; min-width: 0; }
 
 .foldBody {
@@ -80,8 +80,8 @@
 }
 
 /*
- * Con trazados reales y pantalla ancha, el mapa es el fondo de toda la zona y la cabecera y los paneles
- * flotan sobre él. Superficies planas con borde, sin sombra.
+ * With real paths and a wide screen, the map is the background of the whole area and the header and the panels float
+ * over it. Flat surfaces with a border, without shadow.
  */
 @media (min-width: 1200px) {
     .floating {
@@ -114,7 +114,7 @@
     .floating .rail {
         top: var(--space-4);
         right: var(--space-4);
-        /* Sin alto fijo: crece con el contenido (incidencias y líneas desplegadas) hasta el borde y entonces hace scroll. */
+        /* Without a fixed height: it grows with the content (unfolded incidences and lines) up to the edge and then it scrolls. */
         max-height: calc(100% - 2 * var(--space-4));
         width: 26rem;
         padding: var(--space-3);
@@ -126,8 +126,8 @@
 }
 
 /*
- * En columna, con un mapa real: el mapa plegado va antes que los paneles. Es lo que distingue este producto y, plegado,
- * ocupa una sola fila: así no hay que pasar por decenas de avisos para llegar a él.
+ * In a column, with a real map: the folded map goes before the panels. It is what sets this product apart and, folded,
+ * it takes a single row: this way there is no need to go through dozens of notices to reach it.
  */
 .floating {
     grid-template-areas:
@@ -136,7 +136,7 @@
         "rail";
 }
 
-/* El salto del teclado: invisible hasta que recibe el foco. */
+/* The keyboard skip link: invisible until it receives the focus. */
 .skip {
     position: absolute;
     width: 1px;
@@ -160,18 +160,18 @@
     border-radius: var(--radius-control);
 }
 
-/* El mapa plegado del móvil se lee como un control, no como un título: borde y fondo de superficie. */
+/* The folded map of phones reads as a control, not as a title: border and surface background. */
 .foldSummary {
     padding: 0 var(--space-1);
     font-weight: 700;
     border-bottom: 2px solid var(--line-strong);
 }
 
-/* Un bloque de incidencias por gravedad: el más grave abierto y los demás plegados. */
+/* A block of incidences by severity: the most serious one open and the others folded. */
 .section { margin-top: var(--space-1); }
 .section .list { margin-top: var(--space-3); }
 
-/* El buscador y el tope de las líneas tranquilas. */
+/* The search field and the limit of the quiet lines. */
 .search { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-weight: 700; }
 .none { display: block; margin: var(--space-2) 0 0; color: var(--muted); }
 .more {
@@ -184,7 +184,7 @@
     font-weight: 700;
 }
 
-/* La leyenda de las marcas: una fila, solo las gravedades que hay. */
+/* The legend of the marks: one row, only the severities that there are. */
 .legend {
     display: flex;
     flex-wrap: wrap;
@@ -200,8 +200,8 @@
 .legend svg { color: var(--ink); --mark-ink: var(--surface); }
 
 /*
- * Invitación a seguir líneas: un aviso de la marca (borde de señal, fondo de aviso), con título, una frase y la
- * acción principal. Plano, sin tarjeta propia dentro del carril.
+ * Invitation to follow lines: a notice of the brand (signal border, notice background), with a title, a sentence and
+ * the main action. Flat, without its own card inside the rail.
  */
 .invite {
     display: grid;

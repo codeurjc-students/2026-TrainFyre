@@ -30,8 +30,8 @@ afterEach(() => {
     resource.mockReset()
 })
 
-describe('detalle de incidencia mientras carga', () => {
-    it('muestra un esqueleto del panel y de la tarjeta con un aviso de carga', () => {
+describe('incidence detail while it loads', () => {
+    it('shows a skeleton of the panel and of the card with a loading notice', () => {
         resource.mockReturnValue({ data: undefined, error: '', loading: true, reload: vi.fn() })
 
         render(<IncidencePage id={id} />)
@@ -40,7 +40,7 @@ describe('detalle de incidencia mientras carga', () => {
         expect(screen.queryByRole('heading', { name: 'Qué está ocurriendo' })).not.toBeInTheDocument()
     })
 
-    it('con la incidencia ya cargada, deja huecos para el nombre del mapa y de las líneas hasta que llegan', () => {
+    it('with the incidence already loaded, leaves placeholders for the name of the map and the lines until they arrive', () => {
         resource.mockImplementation(((key: string) => ({
             data: key.startsWith('network') ? undefined : incidence,
             error: '',
@@ -56,7 +56,7 @@ describe('detalle de incidencia mientras carga', () => {
         expect(container.querySelectorAll('[class*="reserved"]')).toHaveLength(3)
     })
 
-    it('cuando llegan los nombres, ocupan el sitio de los huecos', () => {
+    it('when the names arrive, they take the place of the placeholders', () => {
         resource.mockImplementation(((key: string) => ({
             data: key.startsWith('network') ? [] : incidence,
             error: '',
@@ -71,8 +71,8 @@ describe('detalle de incidencia mientras carga', () => {
     })
 })
 
-describe('cuenta mientras carga', () => {
-    it('muestra un esqueleto con un aviso de carga', () => {
+describe('account while it loads', () => {
+    it('shows a skeleton with a loading notice', () => {
         publishSession({
             id,
             token: 'token',

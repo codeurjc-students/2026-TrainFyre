@@ -10,8 +10,8 @@ import shared from '../styles/shared.module.css'
 type Outcome = 'checking' | 'confirmed' | 'failed'
 
 /**
- * La página a la que lleva el enlace del correo de confirmación. Envía el token una sola vez y lo quita de la barra
- * de direcciones, para que no quede en el historial ni viaje a otras páginas.
+ * The page that the link of the confirmation email leads to. It sends the token only once and removes it from the
+ * address bar, so that it does not stay in the history or travel to other pages.
  */
 export function ConfirmEmail() {
     const { session } = useAuth()

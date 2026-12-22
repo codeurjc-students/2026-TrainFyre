@@ -9,13 +9,13 @@ import { render } from './render'
 
 const check = (container: HTMLElement) => container.querySelector('svg')
 
-describe('aviso de acción completada', () => {
+describe('notice of a completed action', () => {
     afterEach(() => {
         cleanup()
         act(() => notify(''))
     })
 
-    it('traza una marca decorativa junto al texto y sigue anunciándose como estado', () => {
+    it('draws a decorative mark next to the text and is still announced as a status', () => {
         const { container } = render(<Notice success>Mapa creado.</Notice>)
 
         expect(screen.getByRole('status')).toHaveTextContent('Mapa creado.')
@@ -24,15 +24,15 @@ describe('aviso de acción completada', () => {
     })
 
     it.each([
-        ['un aviso informativo', <Notice key="info">La alerta no tiene cambios.</Notice>],
-        ['un error, aunque se marque como éxito', <Notice key="error" error success>No se pudo guardar.</Notice>],
-    ])('no lleva marca en %s', (_case, notice) => {
+        ['an informational notice', <Notice key="info">La alerta no tiene cambios.</Notice>],
+        ['an error, even if marked as success', <Notice key="error" error success>No se pudo guardar.</Notice>],
+    ])('has no mark in %s', (_case, notice) => {
         const { container } = render(notice)
 
         expect(check(container)).toBeNull()
     })
 
-    it('la sesión distingue los avisos de éxito de los informativos y del cierre de sesión', () => {
+    it('the session tells success notices from informational ones and from signing out', () => {
         notifySuccess('Alerta guardada.')
         expect(getAuthState()).toMatchObject({ notice: 'Alerta guardada.', success: true })
 
@@ -44,12 +44,12 @@ describe('aviso de acción completada', () => {
         expect(getAuthState()).toMatchObject({ notice: 'Has cerrado la sesión.', success: false })
     })
 
-    it('la aplicación marca el aviso global de éxito y lo quita si llega uno informativo', () => {
+    it('the application marks the global success notice and removes the mark if an informational one arrives', () => {
         const { container } = render(<App />)
 
         act(() => notifySuccess('Incidencia creada.'))
         expect(screen.getByText('Incidencia creada.')).toBeInTheDocument()
-        // La marca de éxito es el trazo que se dibuja (pathLength 1); el aspa de cerrar no cuenta.
+        // The success mark is the stroke that is drawn (pathLength 1); the closing cross does not count.
         expect(container.querySelector('main svg path[pathLength="1"]')).not.toBeNull()
 
         act(() => notify('Tu sesión ha caducado. Vuelve a iniciar sesión.'))

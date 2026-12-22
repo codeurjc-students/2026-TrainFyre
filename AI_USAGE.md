@@ -23,6 +23,44 @@ All content generated with AI assistance has been reviewed and adapted by the st
 * Context files regarding AI usage in the project (CLAUDE.md or similar)
 * If tools relying on specific files for AI-driven development are used (e.g., Spec-Driven Development tools), indicate the location of these documents within the repository and how they were utilized.
 
+## GitHub Copilot CLI: drafts of the documentation of version 0.2
+
+* Date: 2026/12/22
+* Phase: 4
+* Objective: Write drafts of the documentation of version 0.2
+* Tool: GitHub Copilot CLI (`@github/copilot`), executed locally
+* Specific version: The latest one when it was executed with `npx` (number not recorded)
+* Tool configuration: Non-interactive mode, with a limit of credits. The model was not recorded. It worked on a copy of the repository without the Git history, with permission to write files and without permission to run commands
+* Usage details:
+  * It was launched from Claude Code, only to write drafts of documentation. It did not write code, commits or pull requests.
+  * The drafts were checked against the code and corrected before they were added to the repository, because they left out sections that the guide of the tutors requires.
+* Tool add-ons: None (its integrated MCP servers were disabled).
+* Context files regarding AI usage in the project: None specific to this tool.
+* AI-driven development files: None.
+
+## Claude Code: development of version 0.2
+
+* Date: Throughout Phase 4 (from 2026/11/15 to 2026/12/22)
+* Phase: 4
+* Objective: Develop the intermediate functionality, its tests, the deployment, the optimizations and the documentation of version 0.2
+* Tool: Claude Code (Anthropic), used from JetBrains Air
+* Specific version: Claude Code is updated automatically; the last version used in the phase is 2.1.325
+* Tool configuration: Agentic mode, with access to the files and the terminal of the project. Models Claude Sonnet 5.5, Claude Opus 5.5 and Claude Opus 5.6. The reasoning level was not recorded
+* Usage details:
+  * **Backend, domain and business logic**: Test-Driven Development. The student defined the business rules and the signatures, the AI wrote the failing tests from them, the student implemented the code that makes them pass, and both refactored it together.
+  * **Backend, repetitive parts** (request and response records, exception handlers, mechanical refactorings): the AI wrote the tests and the code, following the same cycle of commits.
+  * **Deployment and optimizations** (issue #81): at the request of the student, the AI also wrote the production code, the Compose files, the scripts and the load tests, and ran the measurements. The student took the decisions, such as Liquibase, AutoHttps or keeping PostgreSQL instead of ScyllaDB.
+  * **Frontend**: the AI had more autonomy to create, extend and refactor the client from the API documentation, with its tests, within the architecture, the accessibility rules and the visual design accepted by the student.
+  * **Quality**: correction of the problems reported by SonarQube Cloud and translation to English of the comments and the names of the tests that were in Spanish.
+  * **Documentation**: update of the documents of this repository, compared with the code, the guide of the tutors and the rubric of the phase. The AI also took the screenshots and recorded the video with Playwright, and its narration is a synthetic voice of Windows.
+  * The commits have only the identity of the student, including the ones that the AI created at their request.
+* Tool add-ons:
+  * Skill `/tests`, written for this project in `.claude/skills/tests`: conventions to write the failing tests of the backend.
+  * Skill Impeccable 4.12.1, in `.claude/skills/impeccable`, with its review agents in `.claude/agents`: design, review and accessibility of the interface.
+  * SonarQube MCP server: to read the quality gate and the issues of the project.
+* Context files regarding AI usage in the project: `CLAUDE.md` (commands, architecture, conventions, and how the work is divided between the student and the AI), which replaced the files of `.junie/guidelines/` at the beginning of the phase.
+* AI-driven development files: `PRODUCT.md` (users and purpose of the product), `DESIGN.md` and `.impeccable/` (visual system and direction of the screens). The design skill reads them before changing the interface, and they are updated after each visual change.
+
 ## Claude: documentation of version 0.1
 
 * Date: 2026/11/14
@@ -85,7 +123,7 @@ All content generated with AI assistance has been reviewed and adapted by the st
   * The student reviews and adapts every change before committing it.
 * Tool add-ons: the MCP server that JetBrains installs automatically with the IDE (latest update), enabled in JetBrains Air during the whole phase
 * Context files regarding AI usage in the project: `.junie/guidelines/` (see below)
-* AI-driven development files: The guideline files in `.junie/guidelines/` are instructions for the agents. They were created during the phase and refined while trying them with the agents:
+* AI-driven development files: The guideline files in `.junie/guidelines/`, which are in the tag `0.1.0` and were removed in Phase 4, are instructions for the agents. They were created during the phase and refined while trying them with the agents:
   * `TDD_PAIR_PROGRAMMING.md`: roles and steps of the red, green, refactor workflow.
   * `TESTING_CONVENTIONS.md`: package structure, naming and conventions of the tests.
   * `SONARQUBE_QUALITY.md`: quality and security rules that the generated code has to follow.

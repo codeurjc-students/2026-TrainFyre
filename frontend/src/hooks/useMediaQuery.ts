@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** Si la consulta de medios se cumple ahora, y se vuelve a evaluar cuando cambia. Sin `matchMedia`, nunca. */
+/** Whether the media query matches now, evaluated again when it changes. Without `matchMedia`, never. */
 export function useMediaQuery(query: string): boolean {
     return useSyncExternalStore(
         notify => {

@@ -1,4 +1,4 @@
-/* Base global: reinicio, tipografía, foco y piezas del navegador que también llevan el diseño. */
+/* Global base: reset, typography, focus and the browser parts that also follow the design. */
 @import "@fontsource-variable/overpass";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
@@ -49,7 +49,7 @@ main:focus { outline: none; }
     }
 }
 
-/* Despliegue de lo que se abre (secciones, panel de la barra, «Más datos»): aparece desde arriba en un instante. */
+/* Unfolding of what opens (sections, panel of the bar, «Más datos»): it appears from above in an instant. */
 @keyframes reveal {
     from { opacity: 0; transform: translateY(-4px) scale(0.98); }
     to { opacity: 1; transform: none; }
@@ -58,9 +58,9 @@ main:focus { outline: none; }
 .reveal { transform-origin: top center; animation: reveal var(--duration-base) var(--ease-out); }
 
 /*
- * Lo que se pliega y despliega (filtros, líneas tranquilas, valores de una gráfica) crece y encoge en lugar de
- * aparecer de golpe: se ve de dónde sale. CSS nativo; donde el navegador no lo sabe hacer, se abre como siempre, y
- * con movimiento reducido no hay transición. El margen de recorte deja ver los anillos de foco del borde.
+ * What folds and unfolds (filters, quiet lines, values of a chart) grows and shrinks instead of appearing all at once:
+ * one sees where it comes from. Native CSS; where the browser cannot do it, it opens as always, and with reduced
+ * motion there is no transition. The clip margin lets the focus rings of the edge be seen.
  */
 @media (prefers-reduced-motion: no-preference) {
     :root { interpolate-size: allow-keywords; }
@@ -75,7 +75,7 @@ main:focus { outline: none; }
     details[open]::details-content { block-size: auto; }
 }
 
-/* Lo que llega donde antes había un esqueleto: aparece con un fundido en lugar de saltar. */
+/* What arrives where there was a skeleton before: it fades in instead of jumping. */
 @keyframes arrive {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -83,7 +83,7 @@ main:focus { outline: none; }
 
 .arrive { animation: arrive var(--duration-base) var(--ease-out); }
 
-/* Solo para lectores de pantalla. */
+/* Only for screen readers. */
 .sr-only {
     position: absolute;
     width: 1px;
@@ -96,7 +96,7 @@ main:focus { outline: none; }
     border: 0;
 }
 
-/* Controles de formulario: borde con contraste suficiente (3:1) y objetivo táctil de 44 px. */
+/* Form controls: border with enough contrast (3:1) and a touch target of 44 px. */
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
@@ -115,7 +115,7 @@ select:disabled,
 textarea:disabled { background: var(--surface-quiet); color: var(--muted); }
 textarea { resize: vertical; }
 
-/* Un campo con error: borde rojo (además del mensaje), para verlo sin leerlo. Mismo peso que la regla de arriba, y después. */
+/* A field with an error: red border (besides the message), to see it without reading it. Same weight as the rule above, and after it. */
 input:not([type="checkbox"]):not([type="radio"])[aria-invalid="true"],
 select[aria-invalid="true"],
 textarea[aria-invalid="true"] { border-color: var(--error-text); }
@@ -128,5 +128,5 @@ input[type="checkbox"] { width: 1.375rem; height: 1.375rem; flex: none; accent-c
     min-height: var(--target);
     margin-right: var(--space-4);
 }
-/* Una casilla suelta en un formulario es un grupo propio: deja el mismo aire que un campo antes del siguiente. */
+/* A single checkbox in a form is a group of its own: it leaves the same air as a field before the next one. */
 form > fieldset > .check { margin-bottom: var(--space-4); }

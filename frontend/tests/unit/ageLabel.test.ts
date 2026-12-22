@@ -4,7 +4,7 @@ import { ageLabel } from '../../src/model'
 
 const MINUTE = 60_000
 
-describe('cuánto hace de algo', () => {
+describe('how long ago something was', () => {
     it.each([
         [0, 'ahora mismo'],
         [59_999, 'ahora mismo'],

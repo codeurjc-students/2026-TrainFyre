@@ -5,13 +5,13 @@ import type { Plugin } from 'vite'
 
 const DEFAULT_API_BASE_URL = 'https://localhost:443/api/v2'
 
-// Cabeceras seguras también en desarrollo (no bloquean vistas previas del IDE).
+// Security headers in development too (they do not block IDE previews).
 const DEV_SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
 }
 
-// Cabeceras adicionales solo para la versión compilada.
+// Additional headers only for the compiled version.
 const BASE_SECURITY_HEADERS = {
     ...DEV_SECURITY_HEADERS,
     'X-Frame-Options': 'DENY',
@@ -20,8 +20,8 @@ const BASE_SECURITY_HEADERS = {
 }
 
 /**
- * Content-Security-Policy de la aplicación compilada. `frame-ancestors` solo
- * es válido como cabecera HTTP, no en una etiqueta <meta>.
+ * Content-Security-Policy of the compiled application. `frame-ancestors` is only valid as an HTTP header, not in a
+ * <meta> tag.
  */
 function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean): string {
     // A same-origin path such as /api/v2 is already covered by 'self'.
@@ -31,7 +31,7 @@ function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean):
         "script-src 'self'",
         "style-src 'self'",
         "img-src 'self' data: blob:",
-        // MapLibre dibuja en un Worker creado desde un blob y lee los PMTiles del propio servidor.
+        // MapLibre draws in a Worker created from a blob and reads the PMTiles of the server itself.
         "worker-src 'self' blob:",
         "child-src 'self' blob:",
         "font-src 'self' data:",
@@ -46,7 +46,7 @@ function contentSecurityPolicy(apiBaseUrl: string, withFrameAncestors: boolean):
     return directives.join('; ')
 }
 
-/** Inserta la CSP como <meta> en el index.html de producción. */
+/** Inserts the CSP as a <meta> in the production index.html. */
 function cspMeta(apiBaseUrl: string): Plugin {
     return {
         name: 'trainfyre:csp-meta',
@@ -64,7 +64,7 @@ function cspMeta(apiBaseUrl: string): Plugin {
     }
 }
 
-/** La URL sin las barras del final, sin una expresión regular que pueda retroceder. */
+/** The URL without the trailing slashes, without a regular expression that can backtrack. */
 function withoutTrailingSlashes(url: string): string {
     let end = url.length
 
@@ -74,8 +74,9 @@ function withoutTrailingSlashes(url: string): string {
 }
 
 /**
- * La imagen que se ve al compartir un enlace. Las redes piden una URL absoluta: se toma de `VITE_SITE_URL` (sin barra
- * final) y, si no se da, se deja la ruta relativa, que sirve para ver la etiqueta pero no para la vista previa.
+ * The image seen when a link is shared. Social networks ask for an absolute URL: it is taken from `VITE_SITE_URL`
+ * (without a trailing slash) and, if it is not given, the relative path is left, which is enough to see the tag but
+ * not for the preview.
  */
 function socialImage(siteUrl: string): Plugin {
     const url = `${withoutTrailingSlashes(siteUrl)}/og-image.png`
@@ -99,7 +100,7 @@ export default defineConfig(({ mode }) => {
 
     return {
         plugins: [react(), cspMeta(apiBaseUrl), socialImage(env.VITE_SITE_URL || '')],
-        // MapLibre crea su trabajador como módulo: se empaqueta con sus dependencias en un solo fichero.
+        // MapLibre creates its worker as a module: it is bundled with its dependencies in a single file.
         worker: { format: 'es' as const },
         server: {
             host: 'localhost',

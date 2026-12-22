@@ -25,7 +25,7 @@ const MAPS_PATH = '/maps'
 const HTTP_NOT_FOUND = 404
 const HTTP_CONFLICT = 409
 
-/** El conflicto de un alta o un cambio de correo solo puede ser uno: el correo ya es de otra cuenta. */
+/** The conflict of a sign-up or an email change can only be one: the email already belongs to another account. */
 async function withEmailConflict<T>(pending: Promise<T>, message: string): Promise<T> {
     try {
         return await pending
@@ -49,7 +49,7 @@ export const api = {
         return created.id
     },
 
-    /** Confirma el correo con el token del enlace; no necesita sesión. */
+    /** Confirms the email with the token of the link; it needs no session. */
     confirmEmail(token: string) {
         return request<void>(`${USERS_PATH}/email-confirmation`, {
             method: 'POST',
@@ -58,7 +58,7 @@ export const api = {
         })
     },
 
-    /** Vuelve a enviar el enlace del correo que espera confirmación en la cuenta `id` (UUID o `me`). */
+    /** Sends again the link of the email that is waiting for confirmation in the account `id` (UUID or `me`). */
     resendConfirmationEmail(id: string) {
         return request<void>(`${USERS_PATH}/${encode(id)}/confirmation-email`, {
             method: 'POST',
@@ -84,7 +84,7 @@ export const api = {
         })
     },
 
-    /** Descarga el avatar de `id` (UUID o `me`). Devuelve `null` si el usuario no tiene. */
+    /** Downloads the avatar of `id` (UUID or `me`). Returns `null` if the user has none. */
     async avatar(id: string, signal?: AbortSignal): Promise<Blob | null> {
         try {
             const blob = await request<Blob>(`${AVATARS_PATH}/${encode(id)}`, {
@@ -137,7 +137,7 @@ export const api = {
     },
 }
 
-/** Una página del listado de incidencias. */
+/** A page of the incidence list. */
 export const loadIncidencePage = fetchPage
 
 async function fetchPage(
@@ -163,7 +163,7 @@ async function fetchPage(
     return response
 }
 
-/** Añade los elementos nuevos a `rows` y devuelve cuántos se añadieron. */
+/** Adds the new items to `rows` and returns how many were added. */
 function appendNew(
     rows: Incidence[],
     seen: Set<string>,
@@ -217,7 +217,7 @@ export async function loadIncidences(
     }
 }
 
-/** Una página del listado público de mapas (solo metadatos, sin líneas). */
+/** A page of the public list of maps (only metadata, without lines). */
 export async function loadMapSummaryPage(page: number, signal: AbortSignal): Promise<Slice<TransportMapSummary>> {
     const slice = await request<Slice<TransportMapSummary>>(
         `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
@@ -239,12 +239,12 @@ function validMap(map: TransportMap | undefined): TransportMap {
     return map
 }
 
-/** Un mapa con sus líneas. Lectura pública. */
+/** A map with its lines. Public read. */
 export async function loadMap(id: string, signal: AbortSignal): Promise<TransportMap> {
     return validMap(await request<TransportMap>(`${MAPS_PATH}/${encode(id)}`, { signal, public: true }))
 }
 
-/** Un mapa con sus líneas a partir de su origen (proveedor e id externo). Lectura pública. */
+/** A map with its lines from its source (provider and external id). Public read. */
 export async function loadMapBySource(provider: string, externalId: string, signal: AbortSignal): Promise<TransportMap> {
     return validMap(await request<TransportMap>(
         `${MAPS_PATH}/sources/${encode(provider)}/${encode(externalId)}`,
@@ -268,8 +268,8 @@ export async function loadIncidence(
         return normalizeIncidence({ ...details, id })
     }
 
-    // El backend actual protege GET /incidences/{id}.
-    // El detalle público se obtiene del listado público, que ya contiene sus datos.
+    // The current backend protects GET /incidences/{id}. The public detail is taken from the public list, which already
+    // has its data.
     const rows = await loadIncidences(signal, id)
     const result = rows.find(row => row.id === id)
 
@@ -280,7 +280,7 @@ export async function loadIncidence(
 
 const GEO_JSON = 'application/geo+json'
 
-/** El trazado real de las líneas de un mapa (solo las que lo tienen), como GeoJSON. Lectura pública. */
+/** The real path of the lines of a map (only the ones that have it), as GeoJSON. Public read. */
 export async function loadGeometry(id: string, signal: AbortSignal): Promise<LineFeatureCollection> {
     const collection = await request<LineFeatureCollection>(
         `${MAPS_PATH}/${encode(id)}/geometry`,

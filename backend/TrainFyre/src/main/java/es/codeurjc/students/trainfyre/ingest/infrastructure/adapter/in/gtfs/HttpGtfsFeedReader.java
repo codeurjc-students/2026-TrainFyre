@@ -14,7 +14,7 @@ import java.time.Duration;
  * Reads a GTFS feed, realtime or static, over HTTP, for the providers that publish it without authentication.
  */
 @Component
-@Profile("dev")
+@Profile({"dev", "prod"})
 public class HttpGtfsFeedReader implements GtfsFeedReader {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(20);

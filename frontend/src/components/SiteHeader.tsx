@@ -32,9 +32,9 @@ export function SiteHeader() {
     const admin = useIsAdmin()
     const { pathname } = useLocation()
     const inAdmin = pathname.startsWith('/admin')
-    // En la propia página de acceso el botón de acceder llevaría a donde ya se está.
+    // On the sign-in page itself, the sign-in button would lead to where one already is.
     const onAccess = pathname === '/acceso' || pathname === '/registro'
-    // Las secciones de la barra y cuál está activa: el bloque de «estás aquí» de la barra inferior se desliza hasta ella.
+    // The sections of the bar and which one is active: the «you are here» block of the bottom bar slides to it.
     const sections = admin ? [...SECTIONS, ADMIN_SECTION] : SECTIONS
     const activeIndex = sections.findIndex(section => matchPath({ path: section.to, end: section.end }, pathname))
     const hidden = useScrollHidden()
@@ -67,7 +67,7 @@ export function SiteHeader() {
                 <div className={styles.account}>
                     {session ? (
                         <>
-                            {/* La clave reinicia la carga del avatar al cambiar de usuario. */}
+                            {/* The key restarts the loading of the avatar when the user changes. */}
                             <HeaderAvatar key={session.id} />
                             <Link className={styles.user} to="/cuenta" title={session.user.email}>{session.user.email.split('@')[0]}</Link>
                             <Button onClick={() => {

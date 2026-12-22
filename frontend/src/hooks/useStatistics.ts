@@ -5,7 +5,7 @@ import { useResource } from './useResource'
 import type { LineStatisticsQuery } from '../api'
 import type { Statistic, StatisticQuery } from '../model'
 
-/** Una estadística del periodo que contiene `query.date`; `null` si aún no existe y `undefined` mientras no hay qué pedir. */
+/** A statistic of the period that contains `query.date`; `null` if it does not exist yet and `undefined` while there is nothing to request. */
 export function useStatistic(query: StatisticQuery | undefined) {
     const key = query
         ? `statistic:${query.mapId}:${query.lineId ?? 'map'}:${query.granularity}:${periodStartOf(query.granularity, query.date)}`
@@ -18,13 +18,13 @@ export function useStatistic(query: StatisticQuery | undefined) {
 }
 
 export interface SeriesPoint {
-    /** Primer día del periodo. */
+    /** First day of the period. */
     readonly start: string
-    /** Su estadística, o `null` si ese periodo no la tiene. */
+    /** Its statistic, or `null` if that period does not have it. */
     readonly statistic: Statistic | null
 }
 
-/** Las estadísticas de los `count` periodos que terminan en el de `query`, del más antiguo al más reciente. */
+/** The statistics of the `count` periods that end in the one of `query`, from the oldest to the most recent. */
 export function useStatisticSeries(query: StatisticQuery | undefined, count: number) {
     const key = query
         ? `statistic-series:${query.mapId}:${query.lineId ?? 'map'}:${query.granularity}:${periodStartOf(query.granularity, query.date)}:${count}`
@@ -40,7 +40,7 @@ export function useStatisticSeries(query: StatisticQuery | undefined, count: num
     })
 }
 
-/** Las estadísticas de todas las líneas de un mapa en un periodo; vacío si no hay ninguna. */
+/** The statistics of every line of a map in a period; empty if there are none. */
 export function useLineStatistics(query: LineStatisticsQuery | undefined) {
     const key = query
         ? `line-statistics:${query.mapId}:${query.granularity}:${periodStartOf(query.granularity, query.date)}`

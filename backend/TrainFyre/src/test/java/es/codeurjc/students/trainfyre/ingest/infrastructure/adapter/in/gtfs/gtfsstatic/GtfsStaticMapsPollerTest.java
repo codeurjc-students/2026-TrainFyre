@@ -169,11 +169,11 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfile() {
+    void shouldExistOnlyInTheDevAndProdProfiles() {
         Profile profile = GtfsStaticMapsPoller.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
     }
 
     @ParameterizedTest(name = "readsGeometry={0}")

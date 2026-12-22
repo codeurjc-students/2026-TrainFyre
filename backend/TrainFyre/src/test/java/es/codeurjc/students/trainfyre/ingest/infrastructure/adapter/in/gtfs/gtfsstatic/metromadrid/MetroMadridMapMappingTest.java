@@ -70,11 +70,11 @@ class MetroMadridMapMappingTest {
     }
 
     @Test
-    void shouldExistOnlyInTheDevProfileAsAPrimaryAdapter() {
+    void shouldExistOnlyInTheDevAndProdProfilesAsAPrimaryAdapter() {
         Profile profile = MetroMadridMapMapping.class.getAnnotation(Profile.class);
 
         assertThat(profile).isNotNull();
-        assertThat(profile.value()).containsExactly("dev");
+        assertThat(profile.value()).containsExactlyInAnyOrder("dev", "prod");
         assertThat(MetroMadridMapMapping.class).hasAnnotation(PrimaryAdapter.class);
     }
 

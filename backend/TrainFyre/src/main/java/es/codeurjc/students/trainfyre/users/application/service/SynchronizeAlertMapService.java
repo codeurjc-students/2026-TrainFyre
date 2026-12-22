@@ -16,6 +16,7 @@ public class SynchronizeAlertMapService implements SynchronizeAlertMapUseCase {
     @CommandHandler
     @Override
     public Void execute(AlertMap map) {
-        throw new UnsupportedOperationException("not implemented yet");
+        alertMapPort.save(map);
+        return null;
     }
 }

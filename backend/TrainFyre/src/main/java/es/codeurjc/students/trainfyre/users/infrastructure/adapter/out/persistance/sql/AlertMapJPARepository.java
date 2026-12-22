@@ -7,6 +7,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,18 +21,20 @@ public class AlertMapJPARepository implements AlertMapPort {
     @Override
     @Transactional
     public void save(AlertMap map) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(map, "map should not be null");
+        repository.save(new AlertMapEntity(map));
     }
 
     @Override
     @Transactional
     public void deleteById(UUID mapId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(mapId, "map id should not be null");
+        repository.deleteById(mapId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<AlertMap> findBySource(String provider, String externalId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        return repository.findByProviderAndExternalId(provider, externalId).map(AlertMapEntity::toDomain);
     }
 }

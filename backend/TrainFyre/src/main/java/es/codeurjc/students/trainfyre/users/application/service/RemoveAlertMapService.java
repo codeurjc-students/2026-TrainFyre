@@ -17,6 +17,7 @@ public class RemoveAlertMapService implements RemoveAlertMapUseCase {
     @CommandHandler
     @Override
     public Void execute(UUID mapId) {
-        throw new UnsupportedOperationException("not implemented yet");
+        alertMapPort.deleteById(mapId);
+        return null;
     }
 }

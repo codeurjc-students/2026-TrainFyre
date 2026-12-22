@@ -34,7 +34,7 @@ class AlertLogJPARepositoryIntegrationTest {
 
     @Test
     void shouldTellWhoWasAlreadyToldAboutThatVersionOnly() {
-        adapter.record(INCIDENCE, 0L, List.of(ANA));
+        adapter.note(INCIDENCE, 0L, List.of(ANA));
         entityManager.flush();
         entityManager.clear();
 

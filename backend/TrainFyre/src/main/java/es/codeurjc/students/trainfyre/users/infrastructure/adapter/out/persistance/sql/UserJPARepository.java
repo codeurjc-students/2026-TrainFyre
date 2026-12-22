@@ -107,6 +107,9 @@ public class UserJPARepository implements UserPort {
     @Override
     @Transactional(readOnly = true)
     public List<User> findWithAlertsOnAnyLine(Set<Long> lineIds) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(lineIds, "lineIds should not be null");
+        if (lineIds.isEmpty()) return List.of();
+
+        return repository.findWithAlertsOnAnyLine(lineIds).stream().map(UserEntity::toDomain).toList();
     }
 }

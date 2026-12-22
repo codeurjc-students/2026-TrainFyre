@@ -120,13 +120,13 @@ This builds the image from the source code (the first build can take several min
 
 Open <https://localhost>. The certificate is self-signed, so the browser shows a warning that has to be accepted once.
 
-The development version contains the following accounts, created from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. They are fictitious accounts with public credentials that exist only in the `dev` profile:
+The development version contains the following accounts, created from `backend/TrainFyre/src/main/resources/seed/users-postgresql.sql`. They are fictitious accounts with public credentials that exist only in the `dev` profile, and their email is already confirmed:
 
-| Username | Password | Role |
+| Email | Password | Role |
 | --- | --- | --- |
-| `admin` | `admin123456789` | `ADMIN` |
-| `dev_alice` | `TrainFyre-dev-Alice-2026!` | `USER` |
-| `dev_bob` | `TrainFyre-dev-Bob-2026!` | `USER` |
+| `admin@trainfyre.test` | `admin123456789` | `ADMIN` |
+| `alice@trainfyre.test` | `TrainFyre-dev-Alice-2026!` | `USER` |
+| `bob@trainfyre.test` | `TrainFyre-dev-Bob-2026!` | `USER` |
 
 ### Sample data
 

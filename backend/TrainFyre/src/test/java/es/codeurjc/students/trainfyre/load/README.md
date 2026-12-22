@@ -41,7 +41,7 @@ Run from the Maven project root. Supply a real account with the `ADMIN` role:
   -Dgatling.simulationClass=es.codeurjc.students.trainfyre.load.TrainFyreLoadSimulation \\
   -DloadProfile=smoke \\
   -DbaseUrl=https://localhost:443 \\
-  -DloadAdminUsername=YOUR_ADMIN_USERNAME \\
+  -DloadAdminUsername=YOUR_ADMIN_EMAIL \\
   -DloadAdminPassword=YOUR_ADMIN_PASSWORD \\
   -DincludeAvatarTests=true
 ```
@@ -67,7 +67,7 @@ The avatar journey is enabled by default because the supplied Compose configurat
   -Dgatling.simulationClass=es.codeurjc.students.trainfyre.load.TrainFyreLoadSimulation \\
   -DloadProfile=realistic \\
   -DbaseUrl=https://localhost:443 \\
-  -DloadAdminUsername=YOUR_ADMIN_USERNAME \\
+  -DloadAdminUsername=YOUR_ADMIN_EMAIL \\
   -DloadAdminPassword=YOUR_ADMIN_PASSWORD \\
   -DrampUpSeconds=60 \\
   -DdurationSeconds=180 \\
@@ -83,7 +83,7 @@ The avatar journey is enabled by default because the supplied Compose configurat
   -DloadFactor=1.0 \\
   -DstageSeconds=90 \\
   -DbaseUrl=https://localhost:443 \\
-  -DloadAdminUsername=YOUR_ADMIN_USERNAME \\
+  -DloadAdminUsername=YOUR_ADMIN_EMAIL \\
   -DloadAdminPassword=YOUR_ADMIN_PASSWORD \\
   -DincludeAvatarTests=true
 ```
@@ -95,7 +95,7 @@ The avatar journey is enabled by default because the supplied Compose configurat
   -Dgatling.simulationClass=es.codeurjc.students.trainfyre.load.TrainFyreLoadSimulation \\
   -DloadProfile=spike \\
   -DbaseUrl=https://localhost:443 \\
-  -DloadAdminUsername=YOUR_ADMIN_USERNAME \\
+  -DloadAdminUsername=YOUR_ADMIN_EMAIL \\
   -DloadAdminPassword=YOUR_ADMIN_PASSWORD \\
   -DincludeAvatarTests=true
 ```
@@ -108,7 +108,7 @@ The avatar journey is enabled by default because the supplied Compose configurat
   -DloadProfile=soak \\
   -DsoakDurationSeconds=1200 \\
   -DbaseUrl=https://localhost:443 \\
-  -DloadAdminUsername=YOUR_ADMIN_USERNAME \\
+  -DloadAdminUsername=YOUR_ADMIN_EMAIL \\
   -DloadAdminPassword=YOUR_ADMIN_PASSWORD \\
   -DincludeAvatarTests=true
 ```
@@ -141,7 +141,7 @@ Before load starts, the simulation reads existing incidence IDs and creates enou
 | Property | Default | Description |
 |---|---:|---|
 | `baseUrl` | `https://localhost:443` | Backend base URL as reachable from the Gatling host. |
-| `loadAdminUsername` | `admin` | Account used for admin-only incidence operations. Override it with a real test admin. |
+| `loadAdminUsername` | `admin@trainfyre.test` | Account used for admin-only incidence operations. Override it with a real test admin. |
 | `loadAdminPassword` | `admin123456789` | Password for the configured admin account. Override it; do not use production credentials. |
 | `loadNewUserPassword` | `LoadTestUser1234!` | Password assigned to generated test users. |
 | `loadProfile` | `realistic` | `smoke`, `realistic`, `stress`, `spike`, or `soak`. |

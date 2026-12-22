@@ -135,6 +135,16 @@ class IntermediateFeaturesE2ETest {
     }
 
     @Test
+    void shouldTellTheAddressOfWhatIsCreatedSoItCanBeReadThere() {
+        String incidence = createIncidence(signIn(ADMIN), "anywhere", Instant.now());
+        String user = api().body(credentials("located@trainfyre.test")).post("/api/v2/users")
+                .then().statusCode(201).extract().header("Location");
+
+        as(signIn(ADMIN)).get(incidence).then().statusCode(200).body("description.name", equalTo("Broken train"));
+        as(signIn("located@trainfyre.test")).get(user).then().statusCode(200).body("email", equalTo("located@trainfyre.test"));
+    }
+
+    @Test
     void shouldRejectAConfirmationLinkThatWasNeverSentAndARepeatedAddress() {
         register("repeated@trainfyre.test");
 
@@ -150,14 +160,15 @@ class IntermediateFeaturesE2ETest {
                 .post("/api/v2/maps").then().statusCode(201).extract().as(String.class);
     }
 
-    private void createIncidence(String admin, String mapExternalId, Instant start) {
-        as(admin).body("""
+    /** @return the address of the incidence */
+    private String createIncidence(String admin, String mapExternalId, Instant start) {
+        return as(admin).body("""
                 {"affectedNetwork": {"provider": "renfe", "mapExternalId": "%s", "lineExternalIds": ["C1"]},
                  "occurrence": {"timestamp": "%s", "duration": "PT1H"},
                  "description": {"name": "Broken train", "summary": "A train is broken"},
                  "classification": {"severity": "MODERATE", "cause": "TECHNICAL_PROBLEM"}}
                 """.formatted(mapExternalId, start))
-                .post("/api/v2/incidences").then().statusCode(201);
+                .post("/api/v2/incidences").then().statusCode(201).extract().header("Location");
     }
 
     private static String subscriptionTo(long lineId) {

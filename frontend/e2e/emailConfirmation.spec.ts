@@ -6,7 +6,7 @@ const API_ORIGIN = 'https://localhost:443'
 const CONFIRMATION_URL = `${API_ORIGIN}/api/v2/users/email-confirmation`
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': 'http://localhost:4173' }
 
-/** Responde a la confirmación con `status` y devuelve los tokens que recibe. */
+/** Answers the confirmation with `status` and returns the tokens it receives. */
 async function answerConfirmation(page: Page, status: number) {
     const tokens: string[] = []
 

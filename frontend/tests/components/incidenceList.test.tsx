@@ -243,7 +243,7 @@ describe('el orden mientras llegan páginas', () => {
         stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 12 }))
         rerender(<IncidenceList />)
 
-        // La crítica sería la primera si se reordenara; en cambio queda al final.
+        // The critical one would be the first if it were sorted again; instead it stays at the end.
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
         expect(within(screen.getByRole('table')).getByRole('link', { name: 'Aviso 3' })).toBeInTheDocument()
 
@@ -492,7 +492,7 @@ describe('el listado guarda en la dirección lo que se ve', () => {
 
         expect(screen.getByRole('heading', { name: 'Historial de incidencias' })).toBeInTheDocument()
         expect(screen.getByLabelText('Gravedad')).toHaveValue('LOW')
-        // Con filtros puestos, el panel llega abierto y dice cuántos hay.
+        // With filters set, the panel arrives open and says how many there are.
         expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()
         expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
@@ -511,7 +511,7 @@ describe('el listado guarda en la dirección lo que se ve', () => {
         expect(address).toHaveTextContent('?pagina=2')
 
         await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
-        // Un filtro nuevo vuelve a la primera página.
+        // A new filter goes back to the first page.
         expect(address).toHaveTextContent('?gravedad=LOW')
 
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()

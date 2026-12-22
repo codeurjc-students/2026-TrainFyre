@@ -41,8 +41,8 @@
 
 
 /*
- * Foto de perfil: subir a la izquierda y eliminar a la derecha, en la misma fila también en el móvil. El aviso de
- * mantener pulsado se ajusta al hueco que queda bajo «Eliminar foto», alineado con él, en lugar de empujarlo abajo.
+ * Profile photo: upload on the left and delete on the right, in the same row on phones too. The hold hint fits in the
+ * space left under «Eliminar foto», aligned with it, instead of pushing it down.
  */
 .avatarActions {
     display: grid;

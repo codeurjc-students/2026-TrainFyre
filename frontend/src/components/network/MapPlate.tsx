@@ -13,15 +13,15 @@ interface MapPlateProps {
 }
 
 /**
- * La placa de una línea sobre el mapa: su código en Overpass 800 y, si tiene incidencia, la marca de su gravedad
- * (forma, color y palabra en el nombre accesible). Es un botón: lleva al panel de la línea.
+ * The plate of a line on the map: its code in Overpass 800 and, if it has an incidence, the mark of its severity
+ * (shape, color and word in the accessible name). It is a button: it leads to the panel of the line.
  */
 export function MapPlate({ plate, selected, onSelect }: MapPlateProps) {
     const { colors, severity } = plate
     const style: CSSProperties = {
         background: colors.background,
         color: colors.color,
-        // Una placa sin incidencia lleva borde de tinta: así no se confunde con los colores de gravedad.
+        // A plate without incidences has an ink border: this way it is not confused with the severity colors.
         ['--plate-border' as string]: colors.border ?? (severity ? '#ffffff' : 'var(--ink)'),
         ...(severity ? { ['--mark-ink' as string]: `var(--sev-${severity.toLowerCase()}-bg)` } : {}),
     }

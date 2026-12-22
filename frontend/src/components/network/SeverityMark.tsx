@@ -1,6 +1,6 @@
 import type { Severity } from '../../model'
 
-/** Una marca por gravedad. La forma, no solo el color, dice lo grave que es. */
+/** One mark per severity. The shape, not only the color, says how serious it is. */
 export type MarkKind = Severity | 'OK'
 
 interface SeverityMarkProps {

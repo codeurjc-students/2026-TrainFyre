@@ -28,9 +28,8 @@ function signIn() {
 }
 
 /**
- * jsdom no refleja en `new FormData(form)` los archivos asignados por
- * `userEvent.upload` (llegan vacíos). Un navegador real sí lo hace, así que el
- * helper completa el campo desde `input.files`.
+ * jsdom does not reflect in `new FormData(form)` the files assigned by `userEvent.upload` (they arrive empty). A real
+ * browser does, so the helper completes the field from `input.files`.
  */
 function formDataSeesSelectedFiles() {
     const Original = globalThis.FormData
@@ -130,7 +129,7 @@ describe('AvatarSection', () => {
         const button = await screen.findByRole('button', { name: 'Eliminar foto' })
 
         expect(screen.getByText('Foto de perfil actual.')).toBeInTheDocument()
-        // Va en la fila de acciones del formulario, junto a «Subir foto», pero sin enviarlo.
+        // It goes in the row of actions of the form, next to «Subir foto», but without submitting it.
         expect(screen.getByRole('button', { name: 'Subir foto' }).parentElement).toContainElement(button)
         expect(button).toHaveAttribute('type', 'button')
 

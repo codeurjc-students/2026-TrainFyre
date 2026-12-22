@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** La hora actual en milisegundos, que se renueva cada `intervalMs`: para textos como «hace 3 min» que han de envejecer solos. */
+/** The current time in milliseconds, renewed every `intervalMs`: for texts such as «hace 3 min» that have to age by themselves. */
 export function useNow(intervalMs: number): number {
     const [now, setNow] = useState(() => Date.now())
 

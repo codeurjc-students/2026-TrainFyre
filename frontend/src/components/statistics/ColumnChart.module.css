@@ -10,7 +10,7 @@
 
 .column { position: relative; min-width: 0; height: 100%; }
 
-/* El globo y la columna resaltada: planos, con el valor completo escrito. Los lectores de pantalla leen el valor oculto de cada columna. */
+/* The tooltip and the highlighted column: flat, with the complete value written. Screen readers read the hidden value of each column. */
 .column::after {
     content: attr(data-tip);
     position: absolute;

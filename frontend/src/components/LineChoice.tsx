@@ -12,11 +12,11 @@ interface LineChoiceProps {
     readonly label: string
     readonly isSelected: (line: NetworkLine) => boolean
     readonly onToggle: (line: NetworkLine) => void
-    /** Si se da, ofrece marcar o quitar todas las líneas del mapa de una vez. */
+    /** If given, it offers to check or uncheck every line of the map at once. */
     readonly onToggleAll?: (select: boolean) => void
 }
 
-/** La placa de una línea: su código en Overpass 800, siempre legible aunque el color de la API no lo sea. */
+/** The plate of a line: its code in Overpass 800, always readable even if the color of the API is not. */
 export function LinePlate({ line }: { readonly line: NetworkLine }) {
     const { background, color, border } = plateColors(line.color, line.textColor)
     const style: CSSProperties = { background, color, ...(border && { border: `3px solid ${border}` }) }
@@ -24,7 +24,7 @@ export function LinePlate({ line }: { readonly line: NetworkLine }) {
     return <span className={styles.code} style={style}>{line.shortName}</span>
 }
 
-/** Las líneas de un mapa como placas que se marcan o desmarcan. */
+/** The lines of a map as plates that are checked or unchecked. */
 export function LineChoice({ lines, label, isSelected, onToggle, onToggleAll }: LineChoiceProps) {
     const all = lines.every(line => isSelected(line))
 
@@ -54,7 +54,7 @@ interface LineTagsProps {
     readonly onRemove: (line: NetworkLine) => void
 }
 
-/** Las líneas ya elegidas, cada una con su botón para quitarla. */
+/** The lines already chosen, each one with its button to remove it. */
 export function LineTags({ lines, onRemove }: LineTagsProps) {
     return (
         <ul className={styles.options}>

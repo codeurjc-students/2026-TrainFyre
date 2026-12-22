@@ -18,7 +18,8 @@ interface IncidenceFiltersProps {
 
 export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFiltersProps) {
     const active = activeFilters(filters)
-    // Si se llega con filtros (al volver atrás o por un enlace), se ven abiertos: lo que se está filtrando no queda escondido.
+    // If it is reached with filters (on going back or through a link), they are seen open: what is being filtered is
+    // not hidden.
     const [open] = useState(active > 0)
 
     return (

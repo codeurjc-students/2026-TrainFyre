@@ -45,7 +45,7 @@ interface Settings {
     readonly errors?: Record<string, string>
 }
 
-/** Responde a cada recurso por su clave; `settings` simula cargas lentas o errores concretos. */
+/** Answers each resource by its key; `settings` simulates slow loads or specific errors. */
 function provide(table: Record<string, unknown>, { loading = [], errors = {} }: Settings = {}) {
     resource.mockImplementation(((key: string) => ({
         data: table[key],
@@ -58,7 +58,7 @@ function provide(table: Record<string, unknown>, { loading = [], errors = {} }: 
 const { lines: _lines, ...metroSummary } = metro
 const openMetro = { 'map-summaries': [metroSummary], [`map:${metro.id}`]: metro }
 
-/** Valores que enviaría el formulario con ese nombre. */
+/** Values that the form with that name would send. */
 function submitted(container: HTMLElement, name: string): string[] {
     const form = container.querySelector('form')!
 
@@ -71,7 +71,7 @@ afterEach(() => {
     clearMapCache()
 })
 
-/** Deja el mapa en la caché, como si ya se hubiera cargado en otra pantalla. */
+/** Leaves the map in the cache, as if it had already been loaded on another screen. */
 async function cacheMap(map: TransportMap) {
     vi.mocked(loadMap).mockResolvedValueOnce(map)
     await getMap(map.id)

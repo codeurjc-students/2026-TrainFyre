@@ -36,9 +36,9 @@ interface IncidencePageProps {
 interface IncidenceDetailProps {
     readonly item: Incidence
     readonly maps: TransportMap[]
-    /** Los nombres del mapa y de las líneas aún no han llegado. */
+    /** The names of the map and the lines have not arrived yet. */
     readonly namesLoading?: boolean
-    /** Solo para administración: acciones y el identificador, que no le sirve a un viajero. */
+    /** Only for administration: actions and the identifier, which is no use to a rider. */
     readonly actions?: ReactNode
     readonly identifier?: string
 }
@@ -89,7 +89,7 @@ interface AffectedLineProps {
     readonly loading: boolean
 }
 
-/** Una línea afectada: su placa legible, la etiqueta si aún no se conoce su nombre, o un hueco mientras llega. */
+/** An affected line: its readable plate, the label if its name is not known yet, or a placeholder while it arrives. */
 function AffectedLine({ label, line, loading }: AffectedLineProps) {
     if (loading) return <InlineSkeleton width="3rem" />
     if (line) return <LinePlate line={line} />

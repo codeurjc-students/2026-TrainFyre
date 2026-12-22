@@ -8,22 +8,22 @@ import type { IncidenceStream } from '../model'
 interface StreamState {
     readonly stream: IncidenceStream
     readonly error: string
-    /** Lo que se veía antes de actualizar: se sigue mostrando hasta que llega la primera página nueva, o si esta falla. */
+    /** What was seen before refreshing: it is still shown until the first new page arrives, or if it fails. */
     readonly previous?: IncidenceStream
-    /** Cuándo llegó la primera página de lo que se muestra. */
+    /** When the first page of what is shown arrived. */
     readonly updatedAt?: Date
 }
 
 const INITIAL: StreamState = { stream: EMPTY_STREAM, error: '' }
 
 /**
- * El listado de incidencias, que llega por páginas: la primera se puede mostrar enseguida y el resto
- * sigue en segundo plano. Si falla una página posterior, lo descargado se conserva y se puede reanudar.
+ * The list of incidences, which arrives by pages: the first one can be shown at once and the rest goes on in the
+ * background. If a later page fails, what was downloaded is kept and it can be resumed.
  */
 export function useIncidences() {
     const [state, setState] = useState<StreamState>(INITIAL)
     const [attempt, setAttempt] = useState(0)
-    // Lo descargado hasta ahora, para reanudar sin volver a pedirlo.
+    // What has been downloaded so far, to resume without requesting it again.
     const progress = useRef<IncidenceStream>(EMPTY_STREAM)
 
     useEffect(() => {
@@ -59,7 +59,7 @@ export function useIncidences() {
         return () => controller.abort()
     }, [attempt])
 
-    /** Vuelve a empezar desde la primera página, sin quitar de la vista lo que ya había hasta que llegue lo nuevo. */
+    /** Starts again from the first page, without removing from view what was there until the new data arrives. */
     const reload = useCallback(() => {
         progress.current = EMPTY_STREAM
         setState(state => ({
@@ -71,7 +71,7 @@ export function useIncidences() {
         setAttempt(value => value + 1)
     }, [])
 
-    /** Sigue desde la página que falló, conservando lo ya descargado. */
+    /** Goes on from the page that failed, keeping what was already downloaded. */
     const resume = useCallback(() => {
         setState(previous => ({ ...previous, error: '' }))
         setAttempt(value => value + 1)
@@ -84,17 +84,17 @@ export function useIncidences() {
     return {
         rows: shown.rows,
         total: shown.total,
-        /** Todavía no ha llegado ni la primera página, ni hay nada anterior que mostrar. */
+        /** Not even the first page has arrived yet, and there is nothing earlier to show. */
         loading: !started && !error && !previous,
-        /** Siguen llegando páginas. */
+        /** Pages keep arriving. */
         loadingMore: started && !stream.complete && !error,
-        /** Falló la primera página y no hay nada que mostrar. */
+        /** The first page failed and there is nothing to show. */
         error: started || previous ? '' : error,
-        /** Falló una página posterior: se muestra lo que hay. */
+        /** A later page failed: what there is is shown. */
         partialError: started ? error : '',
-        /** Se pide una versión nueva y mientras tanto se ve la anterior. */
+        /** A new version is being requested and meanwhile the previous one is seen. */
         refreshing: !started && Boolean(previous) && !error,
-        /** Falló la actualización: se sigue viendo lo anterior. */
+        /** The refresh failed: the previous data is still seen. */
         refreshError: !started && previous ? error : '',
         updatedAt,
         reload,

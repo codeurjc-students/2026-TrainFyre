@@ -22,8 +22,8 @@ import type { IncidenceDetails, NetworkLine, TransportMap, TransportMapSummary }
 type AffectedNetwork = IncidenceDetails['affectedNetwork']
 
 /**
- * Metadatos de mapas (sin líneas) para el buscador. Llegan por páginas: `data` crece mientras se
- * siguen pidiendo en segundo plano y `loadingMore` avisa de que aún faltan.
+ * Metadata of maps (without lines) for the search. They arrive by pages: `data` grows while more are requested in the
+ * background and `loadingMore` says that some are still missing.
  */
 export function useMapSummaries() {
     const resource = useResource('map-summaries', () => loadFirstSummaries())
@@ -34,7 +34,7 @@ export function useMapSummaries() {
 
     return {
         ...resource,
-        // Con el listado ya en memoria no hay estado de carga: se muestra al instante.
+        // With the list already in memory there is no loading state: it is shown instantly.
         loading: resource.loading && grown.length === 0,
         data: data as TransportMapSummary[] | undefined,
         loadingMore: Boolean(data) && !complete && !resource.error,
@@ -42,8 +42,8 @@ export function useMapSummaries() {
 }
 
 /**
- * Un mapa con sus líneas; sin `id` no hay nada que cargar. Se pide una vez y queda en la caché: si ya
- * está en memoria se devuelve en el primer render, sin pasar por el estado de carga.
+ * A map with its lines; without `id` there is nothing to load. It is requested once and stays in the cache: if it is
+ * already in memory it is returned in the first render, without going through the loading state.
  */
 export function useMap(id: string | undefined) {
     const resource = useResource(
@@ -61,8 +61,8 @@ function networkKey(networks: readonly AffectedNetwork[]): string {
 }
 
 /**
- * Los mapas completos a los que se refieren esas incidencias, para poner nombres. Solo se piden los que
- * aparecen y que no estén ya en la caché; los que no existen se omiten (se mostrará su identificador).
+ * The complete maps those incidences refer to, to show names. Only the ones that appear and are not in the cache yet
+ * are requested; the ones that do not exist are left out (their identifier will be shown).
  */
 export function useNetworksOf(networks: readonly AffectedNetwork[]) {
     const key = networkKey(networks)
@@ -77,13 +77,13 @@ export function useNetworksOf(networks: readonly AffectedNetwork[]) {
     const hits = [...new Map(networks.map(network => [`${network.provider}/${network.mapExternalId}`, network])).values()]
         .map(network => cachedMapBySource(network.provider, network.mapExternalId))
 
-    // Si todos los mapas ya están en memoria, los nombres están disponibles en el primer render.
+    // If every map is already in memory, the names are available in the first render.
     return hits.every(Boolean) ? { ...resource, data: hits as TransportMap[], loading: false } : resource
 }
 
 /**
- * Función que da la línea de cada identificador numérico en cuanto está en la caché. Pone en marcha la
- * búsqueda de las que faltan; mientras tanto devuelve `undefined` y se vuelve a pintar al llegar cada mapa.
+ * Function that gives the line of each numeric identifier as soon as it is in the cache. It starts the search for the
+ * missing ones; meanwhile it returns `undefined` and renders again when each map arrives.
  */
 export function useLineLabels(ids: readonly number[]): (id: number) => NetworkLine | undefined {
     const key = [...new Set(ids)].sort((a, b) => a - b).join(',')
@@ -95,8 +95,8 @@ export function useLineLabels(ids: readonly number[]): (id: number) => NetworkLi
 }
 
 /**
- * El trazado real de las líneas de un mapa. Solo se pide si `enabled` (el mapa puede estar plegado en el móvil) y
- * si el mapa tiene alguna línea con trazado; si ya está en memoria se devuelve en el primer render.
+ * The real path of the lines of a map. It is only requested if `enabled` (the map may be folded on phones) and if the
+ * map has some line with geometry; if it is already in memory it is returned in the first render.
  */
 export function useGeometry(id: string | undefined, enabled: boolean) {
     const wanted = enabled && id !== undefined

@@ -1,4 +1,4 @@
-/* La misma caja que un campo de texto, con un botón secundario anidado y el nombre del archivo a su lado. */
+/* The same box as a text field, with a nested secondary button and the name of the file next to it. */
 .picker {
     position: relative;
     display: flex;
@@ -12,7 +12,7 @@
     border-radius: var(--radius-control);
 }
 
-/* El control real cubre toda la caja: cualquier punto abre el diálogo. Invisible, pero no oculto. */
+/* The real control covers the whole box: any point opens the dialog. Invisible, but not hidden. */
 .picker .input {
     position: absolute;
     inset: 0;
@@ -25,7 +25,7 @@
     cursor: pointer;
 }
 
-/* Su foco se dibuja en la caja, que es lo que se ve. */
+/* Its focus is drawn on the box, which is what is seen. */
 .picker:has(.input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .picker:has(.input[aria-invalid="true"]) { border-color: var(--error-text); }
 

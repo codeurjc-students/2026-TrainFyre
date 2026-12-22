@@ -6,7 +6,7 @@ import type { Granularity, Statistic, StatisticQuery, StatisticResponse } from '
 const STATISTICS_PATH = '/statistics'
 const HTTP_NOT_FOUND = 404
 
-/** Qué estadísticas de las líneas de un mapa se piden: un periodo que contiene `date`. */
+/** Which statistics of the lines of a map are requested: a period that contains `date`. */
 export interface LineStatisticsQuery {
     readonly mapId: string
     readonly granularity: Granularity
@@ -14,8 +14,8 @@ export interface LineStatisticsQuery {
 }
 
 /**
- * Una estadística guardada no cambia, así que se recuerda mientras la página siga abierta. Lo que no existe
- * no se recuerda: aparecerá cuando el periodo termine y el sistema lo genere.
+ * A stored statistic does not change, so it is remembered while the page stays open. What does not exist is not
+ * remembered: it will appear when the period ends and the system generates it.
  */
 const statistics = new Map<string, Statistic>()
 const lineStatistics = new Map<string, Statistic[]>()
@@ -36,7 +36,7 @@ function paramsOf(query: StatisticQuery | LineStatisticsQuery): string {
     return params.toString()
 }
 
-/** La estadística de un mapa o de una de sus líneas en un periodo, o `null` si el periodo aún no la tiene. */
+/** The statistic of a map or of one of its lines in a period, or `null` if the period does not have it yet. */
 export async function getStatistic(query: StatisticQuery, signal?: AbortSignal): Promise<Statistic | null> {
     const key = keyOf(query)
     const known = statistics.get(key)
@@ -56,7 +56,7 @@ export async function getStatistic(query: StatisticQuery, signal?: AbortSignal):
     }
 }
 
-/** Las estadísticas de todas las líneas de un mapa en un periodo; vacío si el periodo aún no tiene ninguna. */
+/** The statistics of every line of a map in a period; empty if the period has none yet. */
 export async function getLineStatistics(query: LineStatisticsQuery, signal?: AbortSignal): Promise<Statistic[]> {
     const key = keyOf(query)
     const known = lineStatistics.get(key)
@@ -71,7 +71,7 @@ export async function getLineStatistics(query: LineStatisticsQuery, signal?: Abo
     return found
 }
 
-/** Olvida lo recordado, para volver a pedirlo a la API. */
+/** Forgets what was remembered, to request it from the API again. */
 export function clearStatisticsCache(): void {
     statistics.clear()
     lineStatistics.clear()

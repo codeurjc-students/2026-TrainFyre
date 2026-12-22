@@ -1,4 +1,4 @@
-/** Qué operación falló: el mismo código HTTP significa cosas distintas según lo que se intentaba. */
+/** Which operation failed: the same HTTP code means different things depending on what was attempted. */
 export type NetworkOperation =
     | 'create-map'
     | 'update-map'
@@ -13,7 +13,7 @@ const HTTP_CONFLICT = 409
 
 const OUTDATED = 'Alguien ha modificado esto mientras lo editabas. Recarga y vuelve a intentarlo.'
 
-/** Pistas del mensaje del servidor (en inglés) para decir qué campo está mal sin enseñar el original. */
+/** Hints of the server message (in English) to say which field is wrong without showing the original. */
 const BAD_VALUE_HINTS: ReadonlyArray<readonly [RegExp, string]> = [
     [/time-?zone|zone id|zoneid/i, 'La zona horaria no es válida. Elige una de la lista.'],
     [/website|uri|url|scheme|http/i, 'La web debe ser una dirección que empiece por http:// o https://.'],
@@ -41,8 +41,8 @@ function badRequest(detail: string): string {
 }
 
 /**
- * Traduce un error de las escrituras de mapas y líneas a un mensaje para quien administra, sin jerga.
- * Devuelve `fallback` cuando el código no tiene una explicación mejor que la genérica.
+ * Translates an error of the map and line writes to a message for the administrator, without jargon. Returns
+ * `fallback` when the code has no better explanation than the generic one.
  */
 export function networkErrorMessage(
     operation: NetworkOperation,

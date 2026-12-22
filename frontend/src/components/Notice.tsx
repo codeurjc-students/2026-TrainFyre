@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 interface NoticeProps {
     readonly children?: ReactNode
     readonly error?: boolean
-    /** Confirma una acción completada: una marca de verificación se traza junto al texto. */
+    /** Confirms a completed action: a check mark is drawn next to the text. */
     readonly success?: boolean
 }
 

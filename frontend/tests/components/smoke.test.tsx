@@ -37,7 +37,7 @@ const incidence = {
 }
 
 beforeEach(() => {
-    // La cabecera autenticada pide el avatar; se evita tocar la red.
+    // The authenticated header requests the avatar; touching the network is avoided.
     vi.spyOn(api, 'avatar').mockResolvedValue(null)
 })
 
@@ -94,7 +94,7 @@ describe('componentes de presentación y rutas públicas', () => {
         const focus = vi.spyOn(HTMLElement.prototype, 'focus')
         render(<App />)
 
-        // El foco va al contenido sin desplazar la página: la cabecera no desaparece al cargar.
+        // Focus goes to the content without scrolling the page: the header does not disappear on load.
         expect(screen.getByRole('main')).toHaveFocus()
         expect(focus).toHaveBeenCalledWith({ preventScroll: true })
         focus.mockRestore()

@@ -10,8 +10,8 @@ interface RequireProps {
 }
 
 /**
- * Guarda de interfaz. La autorización real la aplica siempre el backend;
- * esto solo evita mostrar pantallas que el usuario no podría usar.
+ * Interface guard. The real authorization is always enforced by the backend; this only avoids showing screens that the
+ * user could not use.
  */
 export function Require({ children, admin = false }: RequireProps) {
     const { session } = useAuth()

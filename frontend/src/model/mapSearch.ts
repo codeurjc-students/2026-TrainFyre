@@ -2,7 +2,7 @@ import type { TransportMapSummary } from './types'
 
 const FUZZY_MIN_LENGTH = 4
 
-/** Minúsculas, sin tildes ni signos: lo que el usuario teclea y lo que dice el catálogo se comparan igual. */
+/** Lowercase, without accents or punctuation: what the user types and what the catalogue says are compared the same way. */
 export function normalizeText(value: string): string {
     return value
         .normalize('NFD')
@@ -18,7 +18,7 @@ function words(value: string): string[] {
     return normalized ? normalized.split(' ') : []
 }
 
-/** ¿Se diferencian en una sola inserción, borrado o sustitución como máximo? */
+/** Do they differ in a single insertion, deletion or substitution at most? */
 function withinOneEdit(a: string, b: string): boolean {
     if (Math.abs(a.length - b.length) > 1) return false
 
@@ -47,7 +47,7 @@ function withinOneEdit(a: string, b: string): boolean {
     return edits + (a.length - i) + (b.length - j) <= 1
 }
 
-/** Cuánto encaja una palabra tecleada con las palabras de un texto; menor es mejor, `undefined` es nada. */
+/** How well a typed word fits the words of a text; lower is better, `undefined` is nothing. */
 function tokenScore(token: string, candidates: string[]): number | undefined {
     let best: number | undefined
 
@@ -68,7 +68,7 @@ function tokenScore(token: string, candidates: string[]): number | undefined {
     return best
 }
 
-/** Una palabra del nombre pesa más que una del país o del proveedor. */
+/** A word of the name weighs more than one of the country or the provider. */
 const SECONDARY_PENALTY = 4
 
 function mapScore(tokens: string[], map: TransportMapSummary): number | undefined {
@@ -93,9 +93,9 @@ function byName(a: TransportMapSummary, b: TransportMapSummary): number {
 }
 
 /**
- * Mapas que encajan con lo escrito, de más a menos relevantes. Cada palabra tecleada debe aparecer
- * (en cualquier orden, sin tildes ni mayúsculas, con una errata tolerada). Sin texto, devuelve todos:
- * primero los preferidos y luego el resto por nombre.
+ * Maps that fit what was typed, from most to least relevant. Each typed word must appear (in any order, ignoring
+ * accents and case, with one typo tolerated). Without text, it returns all of them: first the preferred ones and then
+ * the rest by name.
  */
 export function searchMaps(
     maps: readonly TransportMapSummary[],

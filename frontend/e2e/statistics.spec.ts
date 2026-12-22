@@ -58,10 +58,11 @@ test.describe('en el móvil', () => {
         await expect(bar).toBeVisible()
         await expect(page.getByRole('tab')).toHaveCount(0)
 
-        // El ranking de la sección abierta carga solo: se espera a que acabe para que nada se desplace bajo el dedo.
+        // The ranking of the open section loads by itself: wait for it to finish so that nothing moves under the
+        // finger.
         await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 
-        // El código de una línea nunca se corta, aunque sea largo (SE766) y el nombre de al lado ocupe la fila.
+        // The code of a line is never cut, even if it is long (SE766) and the name next to it fills the row.
         const clipped = await page.getByRole('list', { name: /Líneas ordenadas por/ }).evaluate(list =>
             [...list.querySelectorAll('li span[style]')].filter(plate => plate.scrollWidth > plate.clientWidth + 1).map(plate => plate.textContent))
 
@@ -72,7 +73,7 @@ test.describe('en el móvil', () => {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
         await expect(bar).toBeInViewport()
 
-        // Los botones van dentro de la barra: su radio es el de ella menos borde y relleno, no el mismo.
+        // The buttons are inside the bar: their radius is the one of the bar minus border and padding, not the same.
         const radius = (element: Element) => Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
         const outer = await bar.locator('xpath=ancestor::*[contains(@class, "bar")][1]').evaluate(radius)
         const inner = await page.getByRole('button', { name: 'Periodo anterior' }).evaluate(radius)

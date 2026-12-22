@@ -32,7 +32,7 @@ export async function login(email: string, password: string): Promise<void> {
     const identity = readIdentity(response.accessToken)
     const deadline = tokenDeadline(response)
 
-    // No se publica la sesión hasta recuperar correctamente el perfil.
+    // The session is not published until the profile has been retrieved correctly.
     const user = validateUser(await request<UserDetails>('/users/me', {
         token: response.accessToken,
     }))

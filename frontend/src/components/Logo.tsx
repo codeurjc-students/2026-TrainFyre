@@ -3,8 +3,8 @@ interface LogoMarkProps {
 }
 
 /**
- * Marca de TrainFyre: el frente de un tren (parabrisas, faros y carriles) con una llama
- * que sale del techo. Dibujada a mano; la llama es el color de marca.
+ * TrainFyre mark: the front of a train (windshield, headlights and rails) with a flame that comes out of the roof.
+ * Drawn by hand; the flame is the brand color.
  */
 export function LogoMark({ size = 44 }: LogoMarkProps) {
     return (

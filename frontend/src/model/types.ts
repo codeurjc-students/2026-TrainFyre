@@ -35,10 +35,10 @@ export interface Incidence extends IncidenceDetails {
 
 export interface Subscription {
     lines: number[]
-    /** Hora local del día, `07:00` o `07:00:00`, en la zona `zone`. */
+    /** Local time of day, `07:00` or `07:00:00`, in the zone `zone`. */
     startTime: string
     endTime: string
-    /** Zona horaria de la franja, p. ej. `Europe/Madrid`. */
+    /** Time zone of the window, e.g. `Europe/Madrid`. */
     zone: string
     daysOfTheWeek: Day[]
     expiration: string
@@ -46,12 +46,12 @@ export interface Subscription {
 
 export interface UserDetails {
     email: string
-    /** Solo las cuentas con el correo confirmado reciben avisos. Si no llega, la cuenta se da por confirmada. */
+    /** Only the accounts with a confirmed email receive alerts. If it does not arrive, the account is taken as confirmed. */
     emailConfirmed?: boolean
-    /** El correo nuevo que espera confirmación, si lo hay. */
+    /** The new email that is waiting for confirmation, if any. */
     pendingEmail?: string | null
     alertSubscriptions: Subscription[]
-    // Compatibilidad temporal con el backend actual.
+    // Temporary compatibility with the current backend.
     roles?: Role[]
 }
 
@@ -78,7 +78,7 @@ export interface Page<T> {
 export interface Filters {
     text: string
     map: string
-    /** Identificadores externos de las líneas elegidas; vacío significa todas. */
+    /** External identifiers of the chosen lines; empty means all of them. */
     line: string[]
     severity: string
     cause: string
@@ -104,10 +104,10 @@ export interface NetworkLine {
     shortName: string
     longName: string
     type: LineType
-    /** Seis dígitos hexadecimales en mayúsculas, sin `#`. */
+    /** Six hexadecimal digits in uppercase, without `#`. */
     color: string
     textColor: string
-    /** Si la línea tiene trazado real en `/geometry`. */
+    /** Whether the line has a real path in `/geometry`. */
     hasGeometry?: boolean
 }
 
@@ -120,7 +120,7 @@ export interface TransportMapSummary {
     country: string
     website: string | null
     lastUpdatedAt: string
-    /** Los límites que enmarcan el mapa, si el proveedor los conoce. */
+    /** The bounds that frame the map, if the provider knows them. */
     bounds?: MapBounds | null
 }
 
@@ -134,7 +134,7 @@ export interface Slice<T> {
     hasNext: boolean
 }
 
-/** El rectángulo que enmarca un mapa, en grados; cada borde lleva su nombre para no confundir las esquinas. */
+/** The rectangle that frames a map, in degrees; each edge has its name so that the corners are not confused. */
 export interface MapBounds {
     south: number
     west: number
@@ -142,7 +142,7 @@ export interface MapBounds {
     east: number
 }
 
-/** Un trazado: pares `[longitud, latitud]`, como en GeoJSON. */
+/** A path: `[longitude, latitude]` pairs, as in GeoJSON. */
 export type GeoPath = [number, number][]
 
 export interface LineFeatureProperties {
@@ -162,7 +162,7 @@ export interface LineFeature {
     geometry: { type: 'MultiLineString'; coordinates: GeoPath[] }
 }
 
-/** Las líneas de un mapa que tienen trazado, como GeoJSON. */
+/** The lines of a map that have geometry, as GeoJSON. */
 export interface LineFeatureCollection {
     type: 'FeatureCollection'
     features: LineFeature[]

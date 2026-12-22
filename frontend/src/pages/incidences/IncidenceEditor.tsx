@@ -25,7 +25,7 @@ interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
-/** Fecha y hora hasta el minuto; los segundos solo se muestran si la incidencia guardada los tiene. */
+/** Date and time up to the minute; the seconds are only shown if the stored incidence has them. */
 function timestampField(initial?: Incidence): { defaultValue: string, step?: number } {
     const value = localInput(initial?.occurrence.timestamp ?? new Date().toISOString())
 
@@ -44,7 +44,7 @@ function defaultsOf(initial?: Incidence) {
 
 export function IncidenceEditor({ initial }: IncidenceEditorProps) {
     const navigate = useNavigate()
-    // Se calculan una sola vez: un renderizado posterior no debe alterar el formulario.
+    // They are calculated only once: a later render must not alter the form.
     const [defaults] = useState(() => defaultsOf(initial))
     const [severity, setSeverity] = useState<Severity>(
         initial?.classification.severity ?? 'LOW',
@@ -112,13 +112,13 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     </Field>
                 </div>
 
-                {/* Horas, minutos, «sin retraso» y su explicación van juntos: son una sola respuesta. */}
+                {/* Hours, minutes, «sin retraso» and their explanation go together: they are a single answer. */}
                 <fieldset className={shared.group} aria-describedby={durationHint}>
                     <legend>Duración o retraso</legend>
                     <p id={durationHint} className={shared.groupHint}>
                         Para incidencias pasadas, indica cuánto duraron; para futuras, el retraso previsto.
                     </p>
-                    {/* La duración se da en horas y minutos; la app la convierte al formato que guarda el servidor. */}
+                    {/* The duration is given in hours and minutes; the app converts it to the format that the server stores. */}
                     <div className={shared.pair}>
                         <Field label="Horas">
                             <input

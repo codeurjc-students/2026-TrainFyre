@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-/** Cuánto se espera, como mucho, a que la página crezca lo bastante para volver al punto guardado. */
+/** How long to wait, at most, for the page to grow enough to go back to the stored point. */
 export const RESTORE_TIMEOUT_MS = 3000
 
-/** Posición vertical de cada entrada del historial, por su clave. Vive lo que la pestaña. */
+/** Vertical position of each history entry, by its key. It lives as long as the tab. */
 const positions = new Map<string, number>()
 
-/** Gestos con los que la persona toma el control: si aparecen, deja de buscarse el punto guardado. */
+/** Gestures with which the person takes control: if they appear, the stored point is no longer looked for. */
 const TAKEOVER = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
 
 function reachable(target: number): boolean {
@@ -14,8 +14,8 @@ function reachable(target: number): boolean {
 }
 
 /**
- * Espera a que la página mida lo bastante (los datos llegan después de pintar) y vuelve al punto guardado.
- * Se rinde si pasa el tiempo o si la persona empieza a moverse por su cuenta. Devuelve cómo cancelarlo.
+ * Waits until the page is tall enough (the data arrives after painting) and goes back to the stored point. It gives up
+ * if the time passes or if the person starts to move on their own. Returns how to cancel it.
  */
 function restore(target: number): () => void {
     let observer: ResizeObserver | undefined
@@ -45,14 +45,14 @@ function restore(target: number): () => void {
 }
 
 /**
- * Al ir a otra página se empieza arriba; al volver atrás (o adelante) se recupera el punto en que se dejó,
- * como en una web de toda la vida. `key` identifica la entrada del historial; `back` dice si se llega por él.
+ * Going to another page starts at the top; going back (or forward) recovers the point where it was left, as in any
+ * traditional website. `key` identifies the history entry; `back` says whether it was reached through it.
  */
 export function useScrollMemory(path: string, key: string, back: boolean) {
     const current = useRef(key)
     const arrival = useRef(back)
 
-    // Antes de pintar: el desplazamiento que provoca la página nueva ya cuenta para su propia entrada.
+    // Before painting: the scroll caused by the new page already counts for its own entry.
     useLayoutEffect(() => {
         current.current = key
         arrival.current = back
@@ -77,6 +77,6 @@ export function useScrollMemory(path: string, key: string, back: boolean) {
         }
 
         return restore(saved)
-        // Solo al cambiar de página: los filtros que se guardan en la dirección no mueven la vista.
+        // Only when the page changes: the filters stored in the address do not move the view.
     }, [path])
 }

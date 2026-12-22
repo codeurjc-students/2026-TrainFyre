@@ -13,8 +13,8 @@ if (!container) throw new Error('No se encontró el elemento #root.')
 
 const root = createRoot(container)
 
-// La aplicación se importa de forma diferida para poder mostrar los errores de
-// arranque (p. ej. una configuración .env inválida) en lugar de una pantalla en blanco.
+// The application is imported lazily to be able to show the startup errors (e.g. an invalid .env configuration) instead
+// of a blank screen.
 try {
     const { default: App } = await import('./App')
 

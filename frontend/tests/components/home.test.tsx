@@ -85,7 +85,7 @@ function withoutLines({ lines: _lines, ...summary }: TransportMap) {
 }
 
 interface Overrides {
-    /** Estado del detalle del mapa abierto, en lugar de los datos. */
+    /** State of the detail of the open map, instead of the data. */
     readonly detail?: { loading?: boolean, error?: string }
 }
 
@@ -101,7 +101,7 @@ function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | unde
     }) as typeof useResource)
 }
 
-/** Responde a cada recurso por su clave, con un valor fijo. */
+/** Answers each resource by its key, with a fixed value. */
 function provide(table: Record<string, unknown>) {
     resource.mockImplementation(((key: string) => ({
         data: table[key],
@@ -208,7 +208,8 @@ describe('pantalla de estado de la red', () => {
 
         render(<Home />)
 
-        // Sin líneas seguidas, el título no promete «tus líneas»: dice lo mismo que el resumen de la red.
+        // Without followed lines, the title does not promise «tus líneas»: it says the same as the summary of the
+        // network.
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
@@ -390,7 +391,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Cargando las líneas…')).toBeInTheDocument()
         expect(screen.getByText('Cargando el mapa…')).toBeInTheDocument()
         expect(screen.queryByText(/líneas de la red tienen/)).not.toBeInTheDocument()
-        // Mientras no se sabe el estado, el resumen dice qué se espera.
+        // While the status is not known, the summary says what is being waited for.
         expect(screen.getByText('Comprobando el estado de las líneas…')).toBeInTheDocument()
     })
 

@@ -11,9 +11,9 @@
 .hint { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-ui); }
 .error { color: var(--error-text); font-size: var(--text-sm); font-weight: 700; line-height: var(--leading-ui); }
 
-/* La barra de longitud de una contraseña y lo que dice con palabras. */
+/* The length bar of a password and what it says in words. */
 .progress { display: grid; gap: var(--space-1); }
 .progressText { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
-/* Contraseña: el campo y su botón de mostrar, en una fila. */
+/* Password: the field and its show button, in a row. */
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: start; }

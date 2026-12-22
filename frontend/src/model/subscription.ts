@@ -12,7 +12,7 @@ import { parseIds, text } from './validation'
 
 import type { Day, Subscription, UpdateUser } from './types'
 
-/** La hora tal como llegó si no ha cambiado (`07:00` y `07:00:00` son la misma hora), o la nueva. */
+/** The time as it arrived if it has not changed (`07:00` and `07:00:00` are the same time), or the new one. */
 function keepTime(time: string, original?: string): string {
     return original && clock(original) === time ? original : time
 }
@@ -59,7 +59,7 @@ export function makeSubscription(
         lines: parseIds(data.getAll('lines').map(String).join(',')),
         startTime: keepTime(start, original?.startTime),
         endTime: keepTime(end, original?.endTime),
-        // Una alerta nueva usa la zona horaria de quien la crea; al editarla conserva la suya.
+        // A new alert uses the time zone of whoever creates it; when edited it keeps its own.
         zone: original?.zone ?? localZone(),
         daysOfTheWeek: days,
         expiration,
@@ -80,7 +80,7 @@ export function sameSubscription(a: Subscription, b: Subscription): boolean {
     return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 }
 
-/** Clave estable y comparable de una suscripción (independiente del orden). */
+/** Stable and comparable key of a subscription (independent of the order). */
 export function subscriptionKey(value: Subscription): string {
     return JSON.stringify(canonical(value))
 }

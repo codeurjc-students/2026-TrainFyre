@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
-// Cobertura conjunta (unitarias + integración + componentes) para SonarQube.
+// Joint coverage (unit + integration + components) for SonarQube.
 export default defineConfig({
     test: {
         environment: 'node',
-        // Con la cobertura activa, los tests de formularios largos tardan más de los 5 s por defecto en una máquina cargada.
+        // With coverage enabled, the tests of long forms take more than the default 5 s on a busy machine.
         testTimeout: 15_000,
         setupFiles: ['tests/components/setup.ts'],
         include: [

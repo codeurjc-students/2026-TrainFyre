@@ -14,24 +14,24 @@ export interface MapDefaults {
     readonly website: string
 }
 
-/** Valores iniciales de un mapa nuevo: la zona horaria del navegador y nada más. */
+/** Initial values of a new map: the time zone of the browser and nothing else. */
 export function emptyMapDefaults(): MapDefaults {
     return { provider: '', externalId: '', name: '', timezone: suggestedTimeZone(), country: '', website: '' }
 }
 
-/** Los países y las zonas horarias se calculan una vez: son listas fijas. */
+/** The countries and the time zones are calculated once: they are fixed lists. */
 export function useGeoOptions() {
     return useMemo(() => ({ countries: countryOptions(), zones: timeZoneOptions() }), [])
 }
 
-/** Texto de un país tal como se ve en el campo ("España (ES)"), a partir del código que guarda el mapa. */
+/** Text of a country as seen in the field ("España (ES)"), from the code that the map stores. */
 export function countryText(code: string | null | undefined, countries: readonly CountryOption[]): string {
     const found = countries.find(option => option.code.toLowerCase() === code?.toLowerCase())
 
     return found ? countryLabel(found) : (code ?? '')
 }
 
-/** Los valores de los campos de un mapa en un formulario, como texto. */
+/** The values of the fields of a map in a form, as text. */
 export function mapValues(data: FormData): Record<'provider' | 'externalId' | 'name' | 'timezone' | 'country' | 'website', string> {
     const get = (name: string) => {
         const value = data.get(name)
@@ -49,7 +49,7 @@ export function mapValues(data: FormData): Record<'provider' | 'externalId' | 'n
     }
 }
 
-/** Si el servidor rechazó el origen del mapa porque ya hay otro igual. */
+/** Whether the server rejected the source of the map because there is already an equal one. */
 export function isOriginConflict(error: unknown): boolean {
     return error instanceof ApiError && error.status === 409
 }

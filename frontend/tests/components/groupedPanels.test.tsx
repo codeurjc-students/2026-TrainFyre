@@ -93,7 +93,7 @@ describe('useRightInset', () => {
 
         vi.stubGlobal('ResizeObserver', class {
             constructor(callback: () => void) { observed.callback = callback }
-            observe() { /* sin efecto */ }
+            observe() { /* no effect */ }
             disconnect() { observed.disconnect() }
         })
         vi.stubGlobal('innerWidth', 1440)

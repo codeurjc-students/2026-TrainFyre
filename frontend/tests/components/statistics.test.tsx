@@ -112,7 +112,7 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
-/** Simula una pantalla estrecha: solo se cumplen las consultas de medios que se dan. */
+/** Simulates a narrow screen: only the given media queries match. */
 function viewport(...matching: string[]) {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: matching.includes(query), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
 }

@@ -26,7 +26,7 @@ import type { NetworkLine, TransportMap } from '../../model'
 
 type Panel = { readonly line?: NetworkLine } | undefined
 
-/** Las líneas que coinciden con lo escrito en el filtro: por nombre, identificador o tipo. */
+/** The lines that match what was typed in the filter: by name, identifier or type. */
 function matching(lines: readonly NetworkLine[], filter: string): NetworkLine[] {
     const typed = normalizeText(filter)
 
@@ -35,7 +35,7 @@ function matching(lines: readonly NetworkLine[], filter: string): NetworkLine[] 
     return lines.filter(line => normalizeText(`${line.shortName} ${line.longName} ${line.externalId} ${lineTypeLabels[line.type]}`).includes(typed))
 }
 
-/** Lo que se pierde al borrar un mapa, en una frase. */
+/** What is lost when a map is deleted, in one sentence. */
 function deleteText(name: string, lines: number): string {
     if (lines === 0) return `Se borrará el mapa «${name}», que no tiene líneas.`
 
@@ -101,7 +101,7 @@ interface LinesSectionProps {
     readonly onSaved: () => void
 }
 
-/** La tabla de líneas con su filtro y el panel para crear o editar una. */
+/** The table of lines with its filter and the panel to create or edit one. */
 function LinesSection({ map, onSaved }: LinesSectionProps) {
     const [filter, setFilter] = useState('')
     const [panel, setPanel] = useState<Panel>()
@@ -174,7 +174,7 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
     )
 }
 
-/** Datos de un mapa y sus líneas, con todo lo necesario para editarlos o borrarlos. */
+/** Data of a map and its lines, with everything needed to edit or delete them. */
 export function MapDetail({ id }: { readonly id: string }) {
     const navigate = useNavigate()
     const detail = useMap(id)

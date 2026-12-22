@@ -5,14 +5,14 @@ import styles from './FilePicker.module.css'
 interface FilePickerProps {
     readonly name: string
     readonly accept: string
-    /** Qué se elige, en singular: «imagen» da «Elegir imagen» y «Ninguna imagen elegida». */
+    /** What is chosen, in singular: «imagen» gives «Elegir imagen» and «Ninguna imagen elegida». */
     readonly noun: string
 }
 
 /**
- * Un selector de archivo con los textos de la aplicación. El nativo habla el idioma del navegador («Choose File»,
- * «No file chosen») y no el de la página. El control real sigue ahí, invisible y encima: el clic, el teclado, el
- * foco y el nombre que lee el lector de pantalla son los suyos; lo dibujado es solo lo que se ve.
+ * A file picker with the texts of the application. The native one speaks the language of the browser («Choose File»,
+ * «No file chosen») and not the one of the page. The real control is still there, invisible and on top: the click, the
+ * keyboard, the focus and the name that the screen reader reads are its own; what is drawn is only what is seen.
  */
 export function FilePicker({ name, accept, noun }: FilePickerProps) {
     const [chosen, setChosen] = useState('')

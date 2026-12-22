@@ -10,7 +10,7 @@ import { useMediaQuery } from '../../src/hooks/useMediaQuery'
 
 import type { LineFeatureCollection, LineStatus, NetworkLine, TransportMap } from '../../src/model'
 
-// Una biblioteca de mapas falsa que recuerda lo que se le pide: aquí no hay WebGL.
+// A fake map library that remembers what is asked of it: there is no WebGL here.
 const lib = vi.hoisted(() => {
     const handlers = new Map<string, (event?: unknown) => void>()
     const source = { setData: vi.fn() }
@@ -74,7 +74,7 @@ function renderMap(props: Partial<React.ComponentProps<typeof NetworkMap>> = {})
     return { ...view, onSelect }
 }
 
-/** El mapa avisa de que ha cargado su estilo. */
+/** The map says that it has loaded its style. */
 async function load() {
     await act(async () => lib.handlers.get('once:load')?.())
 }
@@ -104,7 +104,8 @@ describe('NetworkMap', () => {
         expect(lib.addProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function))
         expect(lib.setWorkerUrl).toHaveBeenCalledWith('/assets/worker.js')
         expect(lib.map.addControl).toHaveBeenCalledTimes(2)
-        // La atribución va en el control, no en las fuentes: con el zoom de ciudad el TileJSON del PMTiles la dejaba vacía.
+        // The attribution goes in the control, not in the sources: with the city zoom the TileJSON of the PMTiles left
+        // it empty.
         expect(vi.mocked(maplibre.AttributionControl)).toHaveBeenCalledWith({ compact: true, customAttribution: expect.stringContaining('OpenStreetMap') })
         expect(screen.getByRole('region', { name: /Mapa de Metro/ })).toBeInTheDocument()
     })
@@ -341,7 +342,8 @@ describe('límites del mapa', () => {
 
 describe('placas fuera de lo visible y pista', () => {
     it('no pone placas bajo el panel que flota a la derecha y avisa de que acercando se ven más', async () => {
-        // El panel tapa los últimos 200 px de un mapa de 1000: la línea 1 cae en x = 750 (cabe) y la 2 en x = 850 (no).
+        // The panel covers the last 200 px of a map of 1000: line 1 falls at x = 750 (fits) and line 2 at x = 850 (does
+        // not).
         renderMap({ inset: { top: 0, right: 200, bottom: 0, left: 0 } })
         await load()
 
@@ -412,7 +414,7 @@ describe('pista de zoom y zonas tapadas', () => {
         renderMap({ coveredBy: ['tarjeta', 'no-existe'] })
         await load()
 
-        // La línea 1 cae en x = 750, bajo la tarjeta; la 2, en x = 850, queda libre.
+        // Line 1 falls at x = 750, under the card; line 2, at x = 850, is free.
         expect(screen.queryByRole('button', { name: /Línea L1/ })).not.toBeInTheDocument()
         expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
         card.remove()

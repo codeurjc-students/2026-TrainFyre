@@ -20,7 +20,7 @@ export const DAYS_PER_WEEK = 7
 
 const SECONDS_PER_MINUTE = 60
 const MINUTES_PER_HOUR = 60
-/** Una hora corta se redondea a décimas: seis minutos. */
+/** A short time is rounded to tenths of an hour: six minutes. */
 const SHORT_HOUR_STEP = 6
 const MS_PER_DAY = 86_400_000
 const DAYS_IN_A_WEEK = 7
@@ -35,7 +35,7 @@ const MONTH_NAMES = [
 
 const SHORT_MONTH_NAMES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const
 
-/** Lo que la API cuenta de un periodo, con las duraciones ya en segundos. */
+/** What the API tells of a period, with the durations already in seconds. */
 export interface StatisticMetrics {
     readonly incidenceCount: number
     readonly countBySeverity: Readonly<Record<Severity, number>>
@@ -50,17 +50,17 @@ export interface StatisticMetrics {
 
 export interface Statistic {
     readonly mapId: string
-    /** `null` cuando la estadística es de todo el mapa. */
+    /** `null` when the statistic is of the whole map. */
     readonly lineId: number | null
     readonly granularity: Granularity
-    /** Primer día del periodo, `AAAA-MM-DD`. */
+    /** First day of the period, `YYYY-MM-DD`. */
     readonly periodStart: string
-    /** Último día del periodo, incluido. */
+    /** Last day of the period, included. */
     readonly periodEnd: string
     readonly metrics: StatisticMetrics
 }
 
-/** Qué estadística se pide: un mapa o una línea suya, un periodo que contiene `date`. */
+/** Which statistic is requested: a map or one of its lines, a period that contains `date`. */
 export interface StatisticQuery {
     readonly mapId: string
     readonly lineId?: number
@@ -68,7 +68,7 @@ export interface StatisticQuery {
     readonly date: string
 }
 
-/** La respuesta de la API tal cual llega. */
+/** The response of the API as it arrives. */
 export interface StatisticResponse {
     mapId: string
     lineId: number | null
@@ -88,7 +88,7 @@ export interface StatisticResponse {
     }
 }
 
-/** Convierte la respuesta de la API; rechaza lo que no tiene la forma esperada (24 horas, 7 días). */
+/** Converts the response of the API; it rejects what does not have the expected shape (24 hours, 7 days). */
 export function toStatistic(response: StatisticResponse): Statistic {
     const { metrics } = response
 
@@ -135,7 +135,7 @@ function formatDate(date: Date): string {
     return date.toISOString().slice(0, 10)
 }
 
-/** Primer día del periodo de esa granularidad que contiene `date` (las semanas empiezan en lunes). */
+/** First day of the period of that granularity that contains `date` (weeks start on Monday). */
 export function periodStartOf(granularity: Granularity, date: string): string {
     const day = parseDate(date)
 
@@ -151,7 +151,7 @@ export function periodStartOf(granularity: Granularity, date: string): string {
     }
 }
 
-/** El periodo `steps` periodos antes (negativo) o después (positivo) del que empieza en `start`. */
+/** The period `steps` periods before (negative) or after (positive) the one that starts at `start`. */
 export function shiftPeriod(granularity: Granularity, start: string, steps: number): string {
     const day = parseDate(start)
 
@@ -167,22 +167,22 @@ export function shiftPeriod(granularity: Granularity, start: string, steps: numb
     }
 }
 
-/** Último día, incluido, del periodo que empieza en `start`. */
+/** Last day, included, of the period that starts at `start`. */
 export function periodEndOf(granularity: Granularity, start: string): string {
     return formatDate(new Date(parseDate(shiftPeriod(granularity, start, 1)).getTime() - MS_PER_DAY))
 }
 
-/** El último periodo ya terminado antes de `today`: es el más reciente que puede tener estadística. */
+/** The last period already over before `today`: it is the most recent one that can have a statistic. */
 export function lastClosedPeriod(granularity: Granularity, today: string): string {
     return shiftPeriod(granularity, periodStartOf(granularity, today), -1)
 }
 
-/** Los `count` periodos que terminan en el que empieza en `start`, del más antiguo al más reciente. */
+/** The `count` periods that end in the one that starts at `start`, from the oldest to the most recent. */
 export function periodsUntil(granularity: Granularity, start: string, count: number): string[] {
     return Array.from({ length: count }, (_, index) => shiftPeriod(granularity, start, index - count + 1))
 }
 
-/** Si el periodo que empieza en `start` ya ha terminado antes de `today`. */
+/** Whether the period that starts at `start` was already over before `today`. */
 export function isClosed(granularity: Granularity, start: string, today: string): boolean {
     return periodEndOf(granularity, start) < today
 }
@@ -194,7 +194,7 @@ function dayInWords(date: string, withYear = true): string {
     return withYear ? `${text} de ${day.getUTCFullYear()}` : text
 }
 
-/** El periodo en palabras: «18 de marzo de 2026», «semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
+/** The period in words: «18 de marzo de 2026», «semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
 export function periodLabel(granularity: Granularity, start: string): string {
     const first = parseDate(start)
 
@@ -216,7 +216,7 @@ export function periodLabel(granularity: Granularity, start: string): string {
     }
 }
 
-/** El periodo como complemento de una frase: «el 18 de marzo de 2026», «la semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
+/** The period as a complement of a sentence: «el 18 de marzo de 2026», «la semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
 export function periodReference(granularity: Granularity, start: string): string {
     const label = periodLabel(granularity, start)
 
@@ -230,7 +230,7 @@ export function periodReference(granularity: Granularity, start: string): string
     }
 }
 
-/** El comienzo de una frase sobre el periodo: «El 18 de marzo de 2026», «En la semana del 16 al 22 de marzo de 2026», «En marzo de 2026», «En 2026». */
+/** The start of a sentence about the period: «El 18 de marzo de 2026», «En la semana del 16 al 22 de marzo de 2026», «En marzo de 2026», «En 2026». */
 export function periodPhrase(granularity: Granularity, start: string): string {
     const label = periodLabel(granularity, start)
 
@@ -244,7 +244,7 @@ export function periodPhrase(granularity: Granularity, start: string): string {
     }
 }
 
-/** El periodo en pocas letras, para el eje de una gráfica: «18 mar», «16 mar», «mar», «2026». */
+/** The period in a few letters, for the axis of a chart: «18 mar», «16 mar», «mar», «2026». */
 export function shortPeriodLabel(granularity: Granularity, start: string): string {
     const first = parseDate(start)
     const month = SHORT_MONTH_NAMES[first.getUTCMonth() % MONTHS_IN_A_YEAR]
@@ -260,7 +260,7 @@ export function shortPeriodLabel(granularity: Granularity, start: string): strin
     }
 }
 
-/** Una duración en segundos como «45 min», «2 h» o «2 h 30 min»; los segundos sueltos se redondean al minuto. */
+/** A duration in seconds as «45 min», «2 h» or «2 h 30 min»; loose seconds are rounded to the minute. */
 export function formatSeconds(seconds: number): string {
     const minutes = Math.round(seconds / SECONDS_PER_MINUTE)
 
@@ -272,7 +272,7 @@ export function formatSeconds(seconds: number): string {
     return [hours ? `${hours} h` : '', rest ? `${rest} min` : ''].filter(Boolean).join(' ')
 }
 
-/** Una duración en segundos en pocas letras, para el eje de una gráfica: «45 min», «2 h», «25,5 h». */
+/** A duration in seconds in a few letters, for the axis of a chart: «45 min», «2 h», «25,5 h». */
 export function formatSecondsShort(seconds: number): string {
     const minutes = Math.round(seconds / SECONDS_PER_MINUTE)
 
@@ -281,18 +281,18 @@ export function formatSecondsShort(seconds: number): string {
     return `${String(Math.round(minutes / SHORT_HOUR_STEP) / (MINUTES_PER_HOUR / SHORT_HOUR_STEP)).replace(".", ",")} h`
 }
 
-/** «1 incidencia» o «3 incidencias». */
+/** «1 incidencia» or «3 incidencias». */
 export function incidencesText(count: number): string {
     return count === 1 ? '1 incidencia' : `${count} incidencias`
 }
 
 export interface Change {
-    /** Cuánto más (positivo) o menos (negativo) que el periodo con el que se compara. */
+    /** How much more (positive) or less (negative) than the period it is compared with. */
     readonly incidences: number
     readonly affectedSeconds: number
 }
 
-/** La diferencia entre un periodo y otro con el que se compara. */
+/** The difference between a period and another one it is compared with. */
 export function compareMetrics(current: StatisticMetrics, previous: StatisticMetrics): Change {
     return {
         incidences: current.incidenceCount - previous.incidenceCount,
@@ -300,14 +300,14 @@ export function compareMetrics(current: StatisticMetrics, previous: StatisticMet
     }
 }
 
-/** Un cambio en palabras: «2 más», «1 h 10 min menos» o «igual». Nunca solo un signo ni un color. */
+/** A change in words: «2 más», «1 h 10 min menos» or «igual». Never only a sign or a color. */
 export function describeChange(delta: number, format: (amount: number) => string): string {
     if (delta === 0) return 'igual'
 
     return `${format(Math.abs(delta))} ${delta > 0 ? 'más' : 'menos'}`
 }
 
-/** Cómo fue un periodo frente a otro, diciendo qué se compara: manda el tiempo afectado y, a igualdad, las incidencias. */
+/** How a period went against another one, saying what is compared: the affected time rules and, if equal, the incidences. */
 export function comparisonHeadline(current: StatisticMetrics, previous: StatisticMetrics): string {
     const change = compareMetrics(current, previous)
 
@@ -319,7 +319,7 @@ export function comparisonHeadline(current: StatisticMetrics, previous: Statisti
 
 export type RankingOrder = 'affected' | 'incidences'
 
-/** Las estadísticas de las líneas, de más a menos problemas según el criterio; a igualdad, la que tiene más del otro. */
+/** The statistics of the lines, from most to least problems by the criterion; if equal, the one with more of the other. */
 export function rankLines(statistics: readonly Statistic[], order: RankingOrder): Statistic[] {
     const key = (statistic: Statistic) => order === 'affected'
         ? [statistic.metrics.affectedSeconds, statistic.metrics.incidenceCount]
@@ -333,14 +333,14 @@ export function rankLines(statistics: readonly Statistic[], order: RankingOrder)
     })
 }
 
-/** El índice del valor más alto de una serie, o `-1` si todos son cero. */
+/** The index of the highest value of a series, or `-1` if all of them are zero. */
 export function peakIndex(counts: readonly number[]): number {
     const peak = Math.max(...counts)
 
     return peak > 0 ? counts.indexOf(peak) : -1
 }
 
-/** Una hora como «08:00». */
+/** An hour as «08:00». */
 const DAYPARTS = [
     { name: 'la madrugada', title: 'Madrugada', hours: 'de 0 a 6 h', range: '0–6 h', from: 0, to: 6 },
     { name: 'la mañana', title: 'Mañana', hours: 'de 6 a 12 h', range: '6–12 h', from: 6, to: 12 },
@@ -349,18 +349,18 @@ const DAYPARTS = [
 ] as const
 
 export interface Daypart {
-    /** Con artículo, para una frase: «la mañana». */
+    /** With the article, for a sentence: «la mañana». */
     readonly name: string
-    /** Solo el nombre, para un rótulo: «Mañana». */
+    /** Only the name, for a label: «Mañana». */
     readonly title: string
-    /** En una frase: «de 6 a 12 h». */
+    /** In a sentence: «de 6 a 12 h». */
     readonly hours: string
-    /** En un rótulo: «6–12 h». */
+    /** In a label: «6–12 h». */
     readonly range: string
     readonly count: number
 }
 
-/** Cuántas incidencias empiezan en cada franja del día: madrugada, mañana, tarde y noche. */
+/** How many incidences start in each part of the day: early morning, morning, afternoon and night. */
 export function daypartCounts(countByStartHour: readonly number[]): Daypart[] {
     return DAYPARTS.map(({ name, title, hours, range, from, to }) => ({
         name,
@@ -377,7 +377,7 @@ export interface TopCause {
     readonly total: number
 }
 
-/** La causa con más incidencias y cuántas hubo en total; la primera si empatan; nada si no hubo ninguna. */
+/** The cause with most incidences and how many there were in total; the first one if tied; nothing if there were none. */
 export function topCause(countByCause: Record<Cause, number>): TopCause | undefined {
     const entries = Object.entries(countByCause) as [Cause, number][]
     const total = entries.reduce((sum, [, count]) => sum + count, 0)
@@ -389,7 +389,7 @@ export function topCause(countByCause: Record<Cause, number>): TopCause | undefi
     return top.cause ? { cause: top.cause, count: top.count, total } : undefined
 }
 
-/** Lo esencial de «cuándo empiezan», en una línea para leerla con la sección cerrada. */
+/** The essence of «when they start», in one line to read it with the section closed. */
 export function whenSummary(metrics: StatisticMetrics): string {
     const peak = peakDaypart(metrics.countByStartHour)
 
@@ -400,14 +400,14 @@ export function whenSummary(metrics: StatisticMetrics): string {
     return `Sobre todo por ${peak.name}: ${peak.count} de ${total}`
 }
 
-/** Lo esencial de «por qué ocurren», en una línea para leerla con la sección cerrada. */
+/** The essence of «why they happen», in one line to read it with the section closed. */
 export function whySummary(metrics: StatisticMetrics): string {
     const top = topCause(metrics.countByCause)
 
     return top ? `${causeLabels[top.cause]}: ${top.count} de ${top.total}` : 'No hubo incidencias'
 }
 
-/** La franja del día en la que más incidencias empiezan; la primera si empatan; nada si no hay. */
+/** The part of the day when most incidences start; the first one if tied; nothing if there are none. */
 export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
     return daypartCounts(countByStartHour).reduce<Daypart | undefined>(
         (best, part) => (part.count > (best?.count ?? 0) ? part : best),
@@ -415,7 +415,7 @@ export function peakDaypart(countByStartHour: readonly number[]): Daypart | unde
     )
 }
 
-/** La media de los valores que existen, o nada si no hay ninguno. */
+/** The average of the values that exist, or nothing if there are none. */
 export function averageOf(values: readonly (number | null)[]): number | undefined {
     const present = values.filter((value): value is number => value !== null)
 

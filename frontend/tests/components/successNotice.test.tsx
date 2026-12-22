@@ -49,7 +49,7 @@ describe('aviso de acción completada', () => {
 
         act(() => notifySuccess('Incidencia creada.'))
         expect(screen.getByText('Incidencia creada.')).toBeInTheDocument()
-        // La marca de éxito es el trazo que se dibuja (pathLength 1); el aspa de cerrar no cuenta.
+        // The success mark is the stroke that is drawn (pathLength 1); the closing cross does not count.
         expect(container.querySelector('main svg path[pathLength="1"]')).not.toBeNull()
 
         act(() => notify('Tu sesión ha caducado. Vuelve a iniciar sesión.'))

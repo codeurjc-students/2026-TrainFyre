@@ -201,7 +201,7 @@ describe('lista de mapas', () => {
         expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     })
 
-    /** Deja el listado de mapas como completamente descargado, para que no diga que sigue llegando más. */
+    /** Leaves the list of maps as completely downloaded, so that it does not say that more keep arriving. */
     async function completeCatalog() {
         vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [], page: 0, hasNext: false })
         await loadFirstSummaries()

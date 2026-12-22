@@ -18,7 +18,7 @@ import styles from './Admin.module.css'
 
 const PAGE_LENGTH = 10
 
-/** Lista de mapas para administrar: un buscador para abrir uno y la tabla de todos, por páginas. */
+/** List of maps to administer: a search field to open one and the table of all of them, by pages. */
 export function MapsAdmin() {
     const navigate = useNavigate()
     const catalog = useMapSummaries()

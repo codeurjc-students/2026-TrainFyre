@@ -14,25 +14,25 @@ interface IncidenceTableProps {
     readonly rows: Incidence[]
     readonly total: number
     readonly title: string
-    /** Qué red filtra el listado, para que un resultado vacío no parezca un fallo. */
+    /** Which network filters the list, so that an empty result does not look like a failure. */
     readonly filterNote?: string
     readonly filteredCount: number
     readonly page: number
     readonly lastPage: number
     readonly onPageChange: (page: number) => void
-    /** Siguen llegando páginas del listado: el contador y una nota lo dicen. */
+    /** Pages of the list keep arriving: the counter and a note say it. */
     readonly loadingMore?: boolean
-    /** Cuántas incidencias se han descargado hasta ahora. */
+    /** How many incidences have been downloaded so far. */
     readonly loaded?: number
-    /** Se llama al abrir una fila: quien mira el listado ya está leyendo. */
+    /** Called when a row is opened: whoever looks at the list is already reading. */
     readonly onOpen?: () => void
-    /** Catálogo para mostrar nombres; sin él se muestran los identificadores. */
+    /** Catalogue to show names; without it the identifiers are shown. */
     readonly maps?: TransportMap[]
-    /** Se ven solo las vigentes: el contador dice «3 vigentes», no «3 de 282», que parecería 3 de las 282 vigentes. */
+    /** Only the current ones are seen: the counter says «3 vigentes», not «3 de 282», which would look like 3 of the 282 current ones. */
     readonly current?: boolean
 }
 
-/** Lo que cuenta el contador del encabezado: cuántas vigentes, o cuántas incidencias de todas las que hay. */
+/** What the counter of the header counts: how many current ones, or how many incidences out of all there are. */
 function countLabel(current: boolean, filteredCount: number, total: number, loadingMore: boolean): string {
     const currentNoun = filteredCount === 1 ? 'vigente' : 'vigentes'
     const text = current ? `${filteredCount} ${currentNoun}` : `${filteredCount} de ${total} incidencias`
@@ -139,7 +139,7 @@ export function IncidenceTable({
     )
 }
 
-/** La tabla mientras llega la primera página: el título ya está y las filas son un esqueleto. */
+/** The table while the first page arrives: the title is already there and the rows are a skeleton. */
 export function IncidenceTableSkeleton({ title }: { readonly title: string }) {
     return (
         <Card flush>

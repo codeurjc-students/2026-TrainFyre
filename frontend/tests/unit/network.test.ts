@@ -165,7 +165,7 @@ describe('líneas del usuario y rótulos', () => {
 })
 
 describe('esquema de carriles', () => {
-    /** Ordenada de un carril en la abscisa `x`, interpolando entre sus puntos. */
+    /** Ordinate of a track at the abscissa `x`, interpolating between its points. */
     function yAt(points: { x: number, y: number }[], x: number): number {
         const index = points.findIndex((point, i) => i > 0 && x <= point.x)
         const [a, b] = [points[index - 1], points[index]]
@@ -372,7 +372,7 @@ describe('severitySections', () => {
 })
 
 describe('cuándo pasa una incidencia, dicho con el día', () => {
-    // Fechas locales: el día que se nombra es el de quien mira.
+    // Local dates: the day that is named is the one of the viewer.
     const now = new Date(2026, 11, 19, 10, 0)
     const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 

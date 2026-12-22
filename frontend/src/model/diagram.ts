@@ -1,8 +1,7 @@
 /**
- * Esquema de líneas generado en el cliente. Todavía no hay paradas ni geometría en la API,
- * así que cada línea es un carril: los carriles nunca se cruzan (no se insinúan transbordos)
- * y se doblan a 45° en bloques, como un haz de líneas de un diagrama de metro.
- * Cada carril lleva su placa con el código en los dos extremos, para no tener que seguirlo.
+ * Line diagram generated on the client. The API has no stops or geometry for it, so each line is a track: the tracks
+ * never cross (no transfers are suggested) and bend at 45° in blocks, like a bundle of lines of a metro diagram. Each
+ * track has its plate with the code at both ends, so that it does not have to be followed.
  */
 export interface Point {
     x: number
@@ -10,13 +9,13 @@ export interface Point {
 }
 
 export interface Lane {
-    /** Puntos del trazo, de izquierda a derecha. */
+    /** Points of the stroke, from left to right. */
     points: Point[]
-    /** Centro del tramo final, donde se marca una incidencia. */
+    /** Center of the last section, where an incidence is marked. */
     mark: Point
-    /** Centro de la placa del extremo izquierdo. */
+    /** Center of the plate of the left end. */
     plate: Point
-    /** Centro de la placa del extremo derecho. */
+    /** Center of the plate of the right end. */
     endPlate: Point
 }
 
@@ -37,7 +36,7 @@ const MARGIN = 36
 const BEND = 56
 const BLOCKS = 3
 
-/** Desplazamiento vertical del bloque al que pertenece el carril `index`. */
+/** Vertical offset of the block that the track `index` belongs to. */
 function shiftOf(index: number, count: number): number {
     const block = Math.ceil(count / BLOCKS)
 

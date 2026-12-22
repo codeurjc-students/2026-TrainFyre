@@ -17,7 +17,7 @@ import type { UserDetails } from '../../src/model'
 const id = '00000000-0000-4000-8000-000000000001'
 const confirmed: UserDetails = { email: 'pablo@trainfyre.test', roles: ['USER'], alertSubscriptions: [], emailConfirmed: true, pendingEmail: null }
 
-/** Muestra la dirección actual con su consulta, para comprobar que el token desaparece. */
+/** Shows the current address with its query, to check that the token disappears. */
 function Where() {
     const location = useLocation()
 

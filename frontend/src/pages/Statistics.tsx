@@ -35,20 +35,20 @@ import styles from './Statistics.module.css'
 import type { TabItem } from '../components/statistics/Tabs'
 import type { Granularity, NetworkLine, Statistic, StatisticQuery } from '../model'
 
-/** Cómo se nombra cada tamaño de periodo en la dirección de la página. */
+/** How each period size is named in the address of the page. */
 const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK: 'semana', MONTH: 'mes', YEAR: 'anio' }
 const DEFAULT_GRANULARITY: Granularity = 'MONTH'
 const SERIES_WIDE = 12
 const SERIES_NARROW = 6
-/** A 320 px seis columnas quedarían por debajo de los 44 px de lado. */
+/** At 320 px six columns would be under 44 px wide. */
 const SERIES_TINY = 5
 const NARROW = '(max-width: 40rem)'
-/** Cuántas filas de gravedad y causa se ven de entrada en una pantalla estrecha. */
+/** How many rows of severity and cause are seen at first on a narrow screen. */
 const NARROW_ROWS = 4
 const TINY = '(max-width: 22rem)'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
-/** Las vistas de la página: qué se muestra bajo el resumen. */
+/** The views of the page: what is shown under the summary. */
 const VIEWS = { detalle: 'Cuándo y por qué', evolucion: 'Evolución', lineas: 'Líneas' } as const
 type View = keyof typeof VIEWS
 const DEFAULT_VIEW: View = 'detalle'
@@ -59,14 +59,14 @@ function isoToday(): string {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-/** Al cambiar el tamaño se queda en la misma fecha; solo si ese periodo aún no ha terminado salta al último que sí. */
+/** When the size changes it stays on the same date; only if that period is not over yet does it jump to the last one that is. */
 function sameDateIn(granularity: Granularity, date: string, today: string): string {
     const start = periodStartOf(granularity, date)
 
     return isClosed(granularity, start, today) ? start : lastClosedPeriod(granularity, today)
 }
 
-/** Lo que dice la barra fija del móvil: el mapa y, si hay, la línea. */
+/** What the sticky bar of phones says: the map and, if any, the line. */
 function contextSubject(mapName: string | undefined, line: NetworkLine | undefined): string {
     if (!mapName) return 'Cargando…'
 
@@ -86,9 +86,9 @@ interface SummaryProps {
     readonly subject: string
     readonly previous: Statistic | null | undefined
     readonly compact: boolean
-    /** Si se mira una línea, cómo volver a todo el mapa. */
+    /** If a line is being looked at, how to go back to the whole map. */
     readonly onAll?: () => void
-    /** La referencia que lleva la vista hasta el resumen cuando un toque lo cambia desde abajo. */
+    /** The reference that brings the view to the summary when a tap changes it from below. */
     readonly attach: (element: HTMLElement | null) => void
 }
 
@@ -102,7 +102,7 @@ function Summary({ statistic, subject, previous, compact, onAll, attach }: Summa
     )
 }
 
-/** En pantallas anchas: dos tarjetas, cuándo empiezan y gravedad y causa, una junto a otra. */
+/** On wide screens: two cards, when they start and severity and cause, side by side. */
 function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonly hasLine: boolean }) {
     const { metrics } = statistic
 
@@ -168,7 +168,7 @@ interface TrendProps {
     readonly bare?: boolean
 }
 
-/** Cuántos periodos caben en la evolución según el ancho de la pantalla. */
+/** How many periods fit in the evolution depending on the width of the screen. */
 function useSeriesLength(): number {
     const narrow = useMediaQuery(NARROW)
     const tiny = useMediaQuery(TINY)
@@ -178,7 +178,7 @@ function useSeriesLength(): number {
     return narrow ? SERIES_NARROW : SERIES_WIDE
 }
 
-/** La evolución: pide sus periodos solo cuando se abre su pestaña. */
+/** The evolution: it requests its periods only when its tab is opened. */
 function Trend({ query, onSelect, bare }: TrendProps) {
     const periods = useSeriesLength()
     const series = useStatisticSeries(query, periods)
@@ -196,7 +196,7 @@ interface RankingProps {
     readonly bare?: boolean
 }
 
-/** El ranking de líneas: pide las estadísticas de todas solo cuando se abre su pestaña. */
+/** The line ranking: it requests the statistics of all of them only when its tab is opened. */
 function Ranking({ query, lines, onOpen, bare }: RankingProps) {
     const ranking = useLineStatistics({ mapId: query.mapId, granularity: query.granularity, date: query.date })
 
@@ -207,15 +207,15 @@ function Ranking({ query, lines, onOpen, bare }: RankingProps) {
 }
 
 interface ChangeOptions {
-    /** Sustituye la entrada del historial en lugar de añadir otra. */
+    /** Replaces the history entry instead of adding another one. */
     readonly replace?: boolean
-    /** Lleva la vista al resumen cuando llegue lo nuevo, si ha quedado por encima. */
+    /** Brings the view to the summary when the new data arrives, if it is above. */
     readonly reveal?: boolean
 }
 
 type Change = (updates: Record<string, string | undefined>, options?: ChangeOptions) => void
 
-/** Lo que dice la dirección de la página: tamaño y día del periodo, mapa y línea, con valores por defecto sensatos. */
+/** What the address of the page says: size and day of the period, map and line, with sensible default values. */
 function useView() {
     const [params, setParams] = useSearchParams()
     const [today] = useState(isoToday)
@@ -258,15 +258,15 @@ interface ContentProps {
     readonly lines: readonly NetworkLine[] | undefined
     readonly today: string
     readonly view: View
-    /** Una pantalla estrecha: resumen corto y secciones plegables en lugar de pestañas. */
+    /** A narrow screen: short summary and folding sections instead of tabs. */
     readonly narrow: boolean
     readonly change: Change
     readonly attach: (element: HTMLElement | null) => void
-    /** El listado de mapas: mientras carga no se sabe si hay alguno, y si falla ya lo dicen los controles. */
+    /** The list of maps: while it loads it is not known whether there is any, and if it fails the controls already say it. */
     readonly catalog: { readonly loading: boolean, readonly error: string }
 }
 
-/** Lo que se ve bajo los controles: la estadística del periodo y, si la hay, su evolución y el ranking de líneas. */
+/** What is seen under the controls: the statistic of the period and, if there is one, its evolution and the line ranking. */
 function Content({ query, subject, line, lines, today, view, narrow, change, attach, catalog }: ContentProps) {
     const current = useStatistic(query)
     const previous = useStatistic(query && { ...query, date: shiftPeriod(query.granularity, query.date, -1) })
@@ -315,7 +315,7 @@ interface LoadedProps {
     readonly attach: (element: HTMLElement | null) => void
 }
 
-/** En una pantalla estrecha: la respuesta y, debajo, secciones con forma de pregunta que se despliegan. */
+/** On a narrow screen: the answer and, below, sections shaped as questions that unfold. */
 function Sections({ query, statistic, previous, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
     const { metrics } = statistic
     const showRanking = !line && Boolean(lines)
@@ -330,7 +330,7 @@ function Sections({ query, statistic, previous, subject, line, lines, change, at
                         <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
                     </Fold>
                 )}
-                {/* La clave hace que, al saberse si es un mapa o una línea, la sección vuelva a su estado por defecto en lugar de heredar el de antes. */}
+                {/* The key makes the section go back to its default state, instead of inheriting the previous one, once it is known whether it is a map or a line. */}
                 <Fold key={showRanking ? 'map' : 'line'} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!showRanking}>
                     <When metrics={metrics} />
                 </Fold>
@@ -345,7 +345,7 @@ function Sections({ query, statistic, previous, subject, line, lines, change, at
     )
 }
 
-/** La estadística del periodo con su resumen y, bajo él, la vista elegida: el detalle, la evolución o el ranking de líneas. */
+/** The statistic of the period with its summary and, under it, the chosen view: the detail, the evolution or the line ranking. */
 function Loaded({ query, statistic, previous, subject, line, lines, view, narrow, change, attach }: LoadedProps) {
     const showRanking = !line && Boolean(lines)
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])

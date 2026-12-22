@@ -24,7 +24,7 @@ function token() {
         exp: Math.floor(Date.now() / 1000) + 900,
     }))
 
-    // Token ficticio: solo se usa con fetch simulado.
+    // Fictitious token: only used with a simulated fetch.
     return `header.${payload}.signature`
 }
 

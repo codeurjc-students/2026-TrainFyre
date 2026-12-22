@@ -8,29 +8,29 @@ import { NetworkDiagram } from './NetworkDiagram'
 
 import type { LineStatus, TransportMap } from '../../model'
 
-// MapLibre pesa unos 250 KB: solo se descarga cuando hay un mapa que dibujar.
+// MapLibre weighs about 250 KB: it is only downloaded when there is a map to draw.
 const NetworkMap = lazy(() => import('./NetworkMap'))
 
 interface NetworkStageProps {
     readonly map: TransportMap
     readonly statuses: LineStatus[]
-    /** Líneas del usuario. */
+    /** Lines of the user. */
     readonly mine: ReadonlySet<number>
-    /** Aún no se conoce el estado de las líneas. */
+    /** The status of the lines is not known yet. */
     readonly neutral: boolean
     readonly selectedIds: readonly number[]
     readonly onSelect: (lineIds: readonly number[]) => void
-    /** Si el trazado debe pedirse ya: en el móvil, solo cuando el mapa está desplegado. */
+    /** Whether the geometry must be requested now: on phones, only when the map is unfolded. */
     readonly active: boolean
-    /** Los elementos (por su id) que flotan sobre el mapa: las placas no se ponen debajo de ellos. */
+    /** The elements (by their id) that float over the map: the plates are not placed under them. */
     readonly coveredBy?: readonly string[]
-    /** Espacio que tapan los paneles flotantes, para encuadrar sin quedar debajo. */
+    /** Space covered by the floating panels, to frame the map without ending up under them. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
 /**
- * Lo que ocupa el centro de la pantalla: el mapa real si alguna línea tiene trazado y, si no (o si falla), el
- * esquema generado. Así un mapa sin geometría se ve como siempre y no se inventa nada.
+ * What takes the center of the screen: the real map if some line has geometry and, if not (or if it fails), the
+ * generated diagram. This way a map without geometry looks as always and nothing is made up.
  */
 export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, active, inset, coveredBy }: NetworkStageProps) {
     const drawable = map.lines.some(line => line.hasGeometry)

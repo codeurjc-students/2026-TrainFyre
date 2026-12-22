@@ -26,9 +26,8 @@ function resolveSameOriginPath(candidate: string): string {
 }
 
 /**
- * Valida la URL base de la API. El token viaja en la cabecera Authorization,
- * así que solo se admite HTTPS (o HTTP únicamente contra la propia máquina)
- * o una ruta del mismo origen que la página.
+ * Validates the base URL of the API. The token travels in the Authorization header, so only HTTPS is accepted (or HTTP
+ * only to the machine itself), or a path of the same origin as the page.
  */
 export function resolveApiBaseUrl(configured: string | undefined): string {
     const candidate = configured || DEFAULT_API_BASE_URL

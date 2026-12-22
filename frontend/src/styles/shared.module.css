@@ -1,4 +1,4 @@
-/* Utilidades de composición compartidas por las páginas. */
+/* Composition utilities shared by the pages. */
 .muted { color: var(--muted); }
 .small { font-size: var(--text-sm); }
 .preserve { white-space: pre-wrap; }
@@ -37,12 +37,12 @@
     .stack { gap: var(--space-4); }
 }
 
-/* Un bloque de formulario con su título, separado del anterior. */
+/* A form block with its title, separated from the previous one. */
 .block { margin-bottom: var(--space-4); }
 .block h2, .block h3 { margin-bottom: var(--space-2); font-size: var(--text-base); }
 .block > p { margin: 0 0 var(--space-3); }
 
-/* Resumen de un <details>: un chevron que gira al abrirse, para que se vea que se despliega. */
+/* Summary of a <details>: a chevron that turns when it opens, to show that it unfolds. */
 .disclosure {
     display: flex;
     align-items: center;
@@ -58,7 +58,7 @@
 
 .disclosure::-webkit-details-marker { display: none; }
 
-/* El mismo chevron dibujado que usa el resto (trazo de 2,5, puntas redondas), con el color del texto y girando al abrir. */
+/* The same drawn chevron that the rest uses (2.5 stroke, round caps), with the color of the text and turning when it opens. */
 .disclosure::after {
     content: "";
     flex: none;
@@ -67,7 +67,7 @@
     background: currentColor;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7 10 12.5l5.5-5.5'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7 10 12.5l5.5-5.5'/%3E%3C/svg%3E") center / contain no-repeat;
-    /* Ajuste óptico: centrado en la caja queda bajo el centro de las mayúsculas del título; se sube a su altura. */
+    /* Optical adjustment: centered in the box it falls below the center of the capitals of the title; it is raised to their height. */
     translate: 0 -2px;
     transition: transform var(--duration-base) var(--ease-out);
 }
@@ -75,13 +75,13 @@
 details[open] > .disclosure::after { transform: rotate(180deg); }
 
 /*
- * Grupo de campos que dan una sola respuesta (duración, franja horaria): título y explicación pegados, los campos
- * juntos y más aire por fuera del grupo que dentro, para que se lea como una unidad.
+ * Group of fields that give a single answer (duration, time window): title and explanation close together, the fields
+ * together and more air outside the group than inside, so that it reads as a unit.
  */
 .group { margin-bottom: var(--space-6); }
 .group legend { margin-bottom: var(--space-1); }
 .groupHint { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
-/* Dos cifras cortas (horas y minutos, desde y hasta): caben una al lado de la otra también en el móvil. */
+/* Two short figures (hours and minutes, from and to): they fit side by side on phones too. */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); max-width: 30rem; }
 .group :global(.check) { margin-bottom: var(--space-2); }
 .disclosure:active { background: var(--pressed); }

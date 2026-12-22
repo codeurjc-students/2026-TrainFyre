@@ -4,8 +4,8 @@ import { buttonClasses } from '../components/ui/buttonClasses'
 import { Card } from '../components/ui/Card'
 
 /**
- * Se muestra también fuera del enrutador (errores de arranque), así que el enlace al inicio
- * es un `<a>` normal que recarga la aplicación.
+ * It is also shown outside the router (startup errors), so the link to the home page is a normal `<a>` that reloads
+ * the application.
  */
 export function ErrorPage() {
     return (

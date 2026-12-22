@@ -5,14 +5,14 @@
     border-radius: var(--radius-panel);
 }
 
-/* El esquema escala a cualquier ancho: sin rótulos que recortar ni desplazamiento lateral. */
+/* The diagram scales to any width: no labels to clip and no sideways scrolling. */
 .svg {
     display: block;
     width: 100%;
     height: auto;
 }
 
-/* En escritorio el esquema es fijo junto a los paneles: nunca más alto que la ventana. */
+/* On desktop the diagram is fixed next to the panels: never taller than the window. */
 @media (min-width: 1000px) {
     .svg { max-height: calc(100svh - 6rem); }
 }
@@ -20,8 +20,8 @@
 .track, .casing { fill: none; }
 
 /*
- * El único momento de movimiento: las líneas se trazan de izquierda a derecha y, al terminar,
- * las marcas de incidencia aparecen. Con movimiento reducido se muestra el resultado final.
+ * The only moment of motion: the lines are drawn from left to right and, at the end, the incidence marks appear. With
+ * reduced motion the final result is shown.
  */
 .track { animation: draw 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
 .mark { transform-box: fill-box; transform-origin: center; animation: pop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: 900ms; }
@@ -45,7 +45,7 @@
     .track, .mark, .casing { animation: none; }
 }
 
-/* El estado llegó después del trazo: las marcas salen enseguida. */
+/* The status arrived after the drawing: the marks come out at once. */
 .late .mark, .late .casing { animation-delay: 0ms; }
 
 .plate { stroke: var(--surface); stroke-width: 3px; }

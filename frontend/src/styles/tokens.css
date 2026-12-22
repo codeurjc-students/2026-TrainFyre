@@ -1,21 +1,23 @@
 /*
- * Tokens de diseño de TrainFyre. Un único lugar para color, tipografía, espacio y forma.
- * Naranja = marca (la llama). La gravedad usa azul, amarillo y rojo, nunca naranja.
+ * TrainFyre design tokens. A single place for color, typography, space and shape. Orange = brand (the flame). The
+ * severity uses blue, yellow and red, never orange.
  */
 :root {
-    /* Marca */
+    /* Brand */
     --ink: #12263a;
     --signal: #004b8d;
     --signal-deep: #003a70;
     --flame: #f26b21;
     --warning: #ffd400;
 
-    /* Superficies y texto */
+    /* Surfaces and text */
     --paper: #f4f6f8;
     --surface: #ffffff;
     --surface-quiet: #eef1f4;
-    /* Lo que queda delante (diálogos, desplegables, paneles sobre el mapa, la barra inferior). En claro es la
-       superficie; en oscuro es más clara, que es como se ve la cercanía sin sombras. */
+    /*
+     * What stands in front (dialogs, dropdowns, panels over the map, the bottom bar). In light mode it is the surface;
+     * in dark mode it is lighter, which is how closeness is seen without shadows.
+     */
     --surface-raised: var(--surface);
     --line: #d5dce4;
     --line-strong: #98a6b5;
@@ -23,19 +25,19 @@
     --text: var(--ink);
     --muted: #46586a;
 
-    /* Texto sobre el azul de señal y sobre el amarillo de aviso; cambian de lado con el tema. */
+    /* Text over the signal blue and over the warning yellow; they switch sides with the theme. */
     --on-signal: #ffffff;
     --on-warning: #12263a;
 
-    /* Avisos dentro de una tarjeta. */
+    /* Notices inside a card. */
     --notice-bg: #e9f1fa;
     --error-bg: #fdecef;
-    /* El texto de un error de campo: rojo con 4,5:1 sobre la superficie. */
+    /* The text of a field error: red with 4.5:1 over the surface. */
     --error-text: #b00d29;
-    /* Texto y borde de lo destructivo (borrar, eliminar). En claro es el rojo de «Alta»; en oscuro, el rojo claro de error. */
+    /* Text and border of destructive actions (delete, remove). In light mode it is the red of «Alta»; in dark mode, the light red of errors. */
     --danger: var(--sev-high-bg);
 
-    /* Gravedad: fondo, texto y marca propios. Siempre acompañados de texto. */
+    /* Severity: its own background, text and mark. Always accompanied by text. */
     --sev-informational-bg: #004b8d;
     --sev-informational-fg: #ffffff;
     --sev-low-bg: #fff4b8;
@@ -47,10 +49,10 @@
     --sev-critical-bg: #7a0a1e;
     --sev-critical-fg: #ffffff;
 
-    /* Foco: anillo oscuro sobre claro, amarillo sobre fondos de señal. */
+    /* Focus: dark ring over light, yellow over signal backgrounds. */
     --focus: var(--ink);
 
-    /* Tipografía */
+    /* Typography */
     --font-display: "Overpass Variable", "Arial Narrow", system-ui, sans-serif;
     --font-text: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
     --text-xs: 0.8125rem;
@@ -61,23 +63,25 @@
     --text-2xl: 1.953rem;
     --text-3xl: clamp(2rem, 4vw, 2.75rem);
 
-    /* Interlineado: cuanto más grande el texto, más apretado. Cifras y matrículas de una línea, 1; titulares, 110 %;
-       subtítulos y etiquetas compactas, 130 %; textos de la interfaz, 145 %; párrafos, 160 %. */
+    /*
+     * Line height: the larger the text, the tighter. Figures and plates of one line, 1; headlines, 110 %; subtitles
+     * and compact labels, 130 %; interface texts, 145 %; paragraphs, 160 %.
+     */
     --leading-none: 1;
     --leading-tight: 1.1;
     --leading-snug: 1.3;
     --leading-ui: 1.45;
     --leading-body: 1.6;
 
-    /* Al pulsar: un velo del color del texto, así responde igual sobre una tarjeta que sobre un panel de color. */
+    /* On press: a veil of the color of the text, so it responds the same over a card as over a colored panel. */
     --pressed: color-mix(in srgb, currentColor 14%, transparent);
 
-    /* Movimiento: funcional y corto; `prefers-reduced-motion` lo apaga entero en base.css. */
+    /* Motion: functional and short; `prefers-reduced-motion` turns it off completely in base.css. */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --duration-fast: 120ms;
     --duration-base: 180ms;
 
-    /* Espacio (base 4px) */
+    /* Space (4px base) */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -87,15 +91,15 @@
     --space-7: 3rem;
     --space-8: 4rem;
 
-    /* Forma */
+    /* Shape */
     --radius-control: 10px;
     --radius-panel: 14px;
-    /* Un control dentro de otro: radio exterior − borde − relleno, sin bajar de la mitad del exterior. */
+    /* A control inside another: outer radius − border − padding, without going below half of the outer one. */
     --radius-nested: max(calc(var(--radius-control) - 2px - var(--space-1)), calc(var(--radius-control) / 2));
     --border-panel: 4px;
     --target: 2.75rem;
 
-    /* Compatibilidad con la hoja heredada mientras se migra página a página. */
+    /* Compatibility with the inherited stylesheet while it is migrated page by page. */
     --navy: var(--ink);
     --accent: var(--signal);
     --accent-dark: var(--signal-deep);
@@ -113,10 +117,10 @@
 }
 
 /*
- * Tema oscuro: sigue el ajuste del dispositivo. Mismos nombres, otros valores: la tinta pasa a ser clara y el
- * papel oscuro, así que los estados «elegido» (tinta con texto de superficie) se invierten solos. El azul de
- * señal se aclara para tener 4,5:1 sobre las superficies. La gravedad no cambia: su color, su marca y su
- * palabra van siempre juntos y llevan su propio texto.
+ * Dark theme: it follows the setting of the device. Same names, other values: ink becomes light and paper dark, so the
+ * «chosen» states (ink with surface text) are inverted by themselves. The signal blue gets lighter to have 4.5:1 over
+ * the surfaces. The severity does not change: its color, its mark and its word always go together and have their own
+ * text.
  */
 @media (prefers-color-scheme: dark) {
     :root {
@@ -126,7 +130,7 @@
 
         --paper: #0c1620;
         --surface: #122230;
-        --surface-quiet: #1c2f40; /* mismo matiz que el resto de superficies (OKLCH ~247°) */
+        --surface-quiet: #1c2f40; /* same hue as the other surfaces (OKLCH ~247°) */
         --surface-raised: #1c3346;
         --line: #2a4256;
         --line-strong: #56728a;

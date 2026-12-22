@@ -5,9 +5,8 @@ import { blobToDataUrl } from '../lib/browser'
 import { useResource } from './useResource'
 
 /**
- * Carga el avatar de `id` (UUID o `me`) y expone una URL lista para `<img>`
- * (data URI, permitida por la CSP). Se recarga cuando cualquier vista sube
- * o elimina un avatar.
+ * Loads the avatar of `id` (UUID or `me`) and exposes a URL ready for `<img>` (data URI, allowed by the CSP). It
+ * reloads when any view uploads or deletes an avatar.
  */
 export function useAvatar(id: string) {
     const version = useSyncExternalStore(subscribeAvatar, getAvatarVersion, getAvatarVersion)

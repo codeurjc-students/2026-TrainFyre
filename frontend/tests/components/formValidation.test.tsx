@@ -17,7 +17,7 @@ afterEach(() => {
     vi.unstubAllGlobals()
 })
 
-/** jsdom no marca «demasiado corto» en lo tecleado (solo los navegadores): se fuerza el estado del control. */
+/** jsdom does not flag what is typed as «too short» (only browsers do): the state of the control is forced. */
 function tooShort(control: HTMLElement, short: boolean) {
     Object.defineProperty(control, 'validity', { configurable: true, value: { valid: !short, tooShort: short } })
 }
@@ -243,7 +243,7 @@ describe('campo de contraseña', () => {
 
     describe('barra de longitud', () => {
         const bar = () => screen.getByRole('progressbar', { name: 'Longitud de contraseña' })
-        /** La barra que se ve: el `<progress>` nativo va dentro, solo para los lectores de pantalla. */
+        /** The bar that is seen: the native `<progress>` goes inside, only for screen readers. */
         const track = () => bar().parentElement as HTMLElement
 
         it('se llena mientras se escribe, con el avance dicho con palabras, y cambia de estado al llegar al mínimo', async () => {

@@ -183,7 +183,7 @@ describe('buscador de mapas', () => {
         await events.keyboard('{Enter}')
         expect(onSelect).toHaveBeenCalledWith(metro)
 
-        // Con la lista cerrada, la primera flecha solo la abre y cae en el mapa elegido.
+        // With the list closed, the first arrow only opens it and lands on the chosen map.
         await events.keyboard('{ArrowDown}')
         expect(screen.getByRole('listbox')).toBeInTheDocument()
         expect(search).toHaveAttribute('aria-activedescendant', screen.getAllByRole('option')[0].id)

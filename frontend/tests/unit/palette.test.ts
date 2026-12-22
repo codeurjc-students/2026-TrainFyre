@@ -6,7 +6,7 @@ const tokens = readFileSync(new URL('../../src/styles/tokens.css', import.meta.u
 
 const linear = (channel: number) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
 
-/** Croma y tono OKLCH de un color hexadecimal de seis cifras. */
+/** OKLCH chroma and hue of a hexadecimal color of six digits. */
 function oklch(hex: string): { chroma: number, hue: number } {
     const [r, g, b] = [1, 3, 5].map(index => linear(Number.parseInt(hex.slice(index, index + 2), 16) / 255))
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
@@ -19,13 +19,13 @@ function oklch(hex: string): { chroma: number, hue: number } {
     return { chroma: Math.hypot(a, bb), hue: hue < 0 ? hue + 360 : hue }
 }
 
-/** Los colores de marca e interfaz; la severidad, la llama y los errores tienen su propio color a propósito. */
+/** The brand and interface colors; the severity, the flame and the errors have their own color on purpose. */
 const OWN_HUE = /--(sev-(low|moderate|high|critical)|flame|warning|error)/
 
 const interfaceColors = [...tokens.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)]
     .filter(([, name]) => !OWN_HUE.test(name))
     .map(([, name, hex]) => ({ name, hex, ...oklch(hex) }))
-    // Los grises casi puros no tienen un tono que se note.
+    // Almost pure grays have no noticeable hue.
     .filter(color => color.chroma >= 0.012)
 
 describe('paleta', () => {

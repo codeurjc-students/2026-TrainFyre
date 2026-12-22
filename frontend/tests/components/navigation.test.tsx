@@ -36,7 +36,7 @@ const incidence: Incidence = {
     classification: { severity: 'LOW', cause: 'MAINTENANCE' },
 }
 
-/** Muestra la ruta actual para comprobar a dónde navega cada acción. */
+/** Shows the current route to check where each action navigates to. */
 function Where() {
     return <output data-testid="where">{useLocation().pathname}</output>
 }

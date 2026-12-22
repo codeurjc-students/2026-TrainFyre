@@ -20,16 +20,16 @@ interface UserPageProps {
     readonly id?: string
 }
 
-/** El tipo de cuenta en palabras («Usuario», «Administrador»); si no llega, se dice sin jerga. */
+/** The type of account in words («Usuario», «Administrador»); if it does not arrive, it is said without jargon. */
 function accountType(user: UserDetails, own: boolean, ownRoles?: readonly Role[]): string {
-    // Las cuentas ajenas pueden llegar sin tipo; la propia lo completa la sesión.
+    // The accounts of others may arrive without a type; the own one is completed by the session.
     const fallback = own ? ownRoles : undefined
     const roles = user.roles?.length ? user.roles : fallback
 
     return roles?.length ? roles.map(role => roleLabels[role]).join(', ') : 'Sin datos'
 }
 
-/** Cómo llegan los avisos: por correo, a la dirección de la cuenta, cuando una incidencia toca una alerta en su horario. */
+/** How alerts arrive: by email, to the address of the account, when an incidence touches an alert within its hours. */
 function EmailAlertsNote({ own, email }: { readonly own: boolean, readonly email: string }) {
     return (
         <Card as="aside">
@@ -69,7 +69,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
     }
 
     if (resource.error) {
-        // Una cuenta ajena que no existe (un identificador mal copiado) lleva de vuelta a la búsqueda de usuarios.
+        // An account of someone else that does not exist (a badly copied identifier) leads back to the user search.
         return <Retry error={resource.error} retry={resource.reload} missing={!own && resource.missing} back={{ to: '/admin/usuarios', label: 'Volver a usuarios' }} />
     }
     if (!resource.data) return null
@@ -85,7 +85,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
             <div className={shared.detailGrid}>
                 <Card as="section">
                     <h2>Datos de acceso</h2>
-                    {/* El identificador solo le sirve a quien administra otra cuenta; al viajero no le dice nada. */}
+                    {/* The identifier is only useful to whoever manages another account; it tells the rider nothing. */}
                     {!own && <p className={`${shared.muted} ${shared.small}`}>Identificador: {targetId}</p>}
                     <p className={`${shared.muted} ${shared.small}`}>
                         Tipo de cuenta: {accountType(user, own, session?.user.roles)}

@@ -18,7 +18,7 @@ const HTTP_MESSAGES = new Map<number, string>([
 
 export class ApiError extends Error {
     readonly status: number
-    /** El texto técnico que envía el servidor, si lo hay: sirve para explicar el error, no para mostrarlo. */
+    /** The technical text that the server sends, if any: it is used to explain the error, not to show it. */
     readonly detail?: string
 
     constructor(status: number, message: string, detail?: string) {
@@ -45,9 +45,9 @@ export interface RequestOptions {
     signal?: AbortSignal
     public?: boolean
     token?: string
-    /** `blob` para descargar ficheros binarios (por defecto, JSON). */
+    /** `blob` to download binary files (JSON by default). */
     responseType?: 'json' | 'blob'
-    /** El tipo que se acepta como respuesta; por defecto JSON. */
+    /** The type accepted as a response; JSON by default. */
     accept?: string
 }
 
@@ -63,7 +63,7 @@ function resolveToken(options: RequestOptions): string | undefined {
     return token
 }
 
-/** Une la cancelación del llamante con un tiempo máximo de espera. */
+/** Joins the cancellation of the caller with a maximum waiting time. */
 function withTimeout(external?: AbortSignal) {
     const controller = new AbortController()
     const abort = () => controller.abort()
@@ -83,8 +83,8 @@ function withTimeout(external?: AbortSignal) {
 }
 
 /**
- * Un `FormData` se envía tal cual: el navegador fija el `Content-Type`
- * multipart con su boundary. Cualquier otro cuerpo se serializa como JSON.
+ * A `FormData` is sent as it is: the browser sets the multipart `Content-Type` with its boundary. Any other body is
+ * serialized as JSON.
  */
 function encodeBody(body: unknown, headers: Record<string, string>): BodyInit | undefined {
     if (body === undefined) return undefined

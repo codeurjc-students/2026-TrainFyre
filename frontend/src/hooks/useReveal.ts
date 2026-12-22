@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 
 /**
- * Lleva la vista a un elemento cuando una acción lo ha cambiado y ha quedado por encima de lo que se ve.
- * `request` se llama al actuar; `attach` es la referencia del elemento: cuando aparece con la petición
- * pendiente, y solo si está fuera de pantalla por arriba, se desplaza hasta él.
+ * Brings an element into view when an action has changed it and it is above what is seen. `request` is called on
+ * acting; `attach` is the reference of the element: when it appears with the request pending, and only if it is off
+ * screen at the top, it scrolls to it.
  */
 export function useReveal() {
     const wanted = useRef(false)

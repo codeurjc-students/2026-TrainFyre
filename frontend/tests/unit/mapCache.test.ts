@@ -247,7 +247,7 @@ describe('listado de metadatos por páginas', () => {
 
         await expect(loadFirstSummaries()).resolves.toHaveLength(1)
         await vi.waitFor(() => expect(loadMapSummaryPage).toHaveBeenCalledTimes(3))
-        // Deja que la descarga fallida termine de limpiarse antes de reanudar.
+        // Lets the failed download finish cleaning up before resuming.
         await new Promise(resolve => setTimeout(resolve))
         expect(catalogSnapshot().map(map => map.id)).toEqual(['a'])
         expect(catalogComplete()).toBe(false)
@@ -296,7 +296,7 @@ describe('listado de metadatos por páginas', () => {
 
         const pending = loadFirstSummaries()
 
-        // Un mapa completo que llega a la caché avisa a los oyentes, pero la primera página aún no está.
+        // A complete map that reaches the cache notifies the listeners, but the first page is not there yet.
         await getMap('x')
         let settled = false
 
@@ -368,7 +368,8 @@ describe('búsqueda de líneas por su identificador', () => {
 
         expect(cachedLine(maps[1].lines[0].id)).toBeDefined()
         expect(cachedLine(maps[3].lines[0].id)).toBeDefined()
-        // Con la primera tanda (a, b, c) encuentra la de b; la de d pide la segunda página y la tanda d, e.
+        // With the first batch (a, b, c) it finds the one of b; the one of d requests the second page and the batch d,
+        // e.
         expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c', 'd', 'e'])
         expect(loadMapSummaryPage).toHaveBeenCalledTimes(2)
     })

@@ -15,6 +15,6 @@
     transition: width var(--duration-base) var(--ease-out), background var(--duration-base) var(--ease-out);
 }
 
-/* Al llegar, del gris de «falta» al azul de señal: nunca un color de gravedad, que dirían que algo va mal o bien. */
+/* On reaching the goal, from the gray of «missing» to the signal blue: never a severity color, which would say that something is right or wrong. */
 .done { border-color: var(--signal); }
 .done .fill { background: var(--signal); }

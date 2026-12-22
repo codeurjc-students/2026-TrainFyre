@@ -5,7 +5,7 @@ interface DaypartBandsProps {
     readonly counts: readonly number[]
 }
 
-/** Las cuatro franjas del día bajo la gráfica por horas, cada una con lo que suman sus seis horas. */
+/** The four parts of the day under the chart by hours, each one with the sum of its six hours. */
 export function DaypartBands({ counts }: DaypartBandsProps) {
     const parts = daypartCounts(counts)
     const peak = Math.max(...parts.map(part => part.count))

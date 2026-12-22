@@ -4,15 +4,16 @@ import styles from './ProgressBar.module.css'
 interface ProgressBarProps {
     readonly value: number
     readonly max: number
-    /** Qué mide la barra; lo anuncian los lectores de pantalla. */
+    /** What the bar measures; screen readers announce it. */
     readonly label: string
-    /** Se ha llegado a la meta: la barra cambia de color, y quien la usa lo dice también con palabras. */
+    /** The goal has been reached: the bar changes color, and whoever uses it also says it in words. */
     readonly done: boolean
 }
 
 /**
- * Una barra plana que se llena con `value` hasta `max` y cambia de color al llegar. Nunca es lo único que dice el progreso.
- * La barra se dibuja a mano y un `<progress>` nativo, oculto a la vista, es lo que leen los lectores de pantalla.
+ * A flat bar that fills with `value` up to `max` and changes color when it gets there. It is never the only thing that
+ * tells the progress. The bar is drawn by hand and a native `<progress>`, visually hidden, is what screen readers
+ * read.
  */
 export function ProgressBar({ value, max, label, done }: ProgressBarProps) {
     const ratio = Math.min(Math.max(value / max, 0), 1)

@@ -69,7 +69,7 @@ describe('zona de carga', () => {
         const { container } = render(<Loading label="Cargando…"><Bar /></Loading>)
         const shapes = container.querySelector('[aria-hidden="true"]') as HTMLElement
 
-        // Decorativos, con el espacio ya reservado para que la página no se desplace al aparecer.
+        // Decorative, with the space already reserved so that the page does not shift when they appear.
         expect(shapes).not.toBeNull()
         expect(shapes.querySelector('span')).not.toBeNull()
         expect(shapes.className).toMatch(/reserved/)
@@ -126,7 +126,7 @@ describe('formas de los esqueletos', () => {
         const { container } = render(<PlatesSkeleton count={10} />)
         const bars = [...container.querySelectorAll('span')] as HTMLElement[]
 
-        // título + botón + 10 placas, con anchos distintos para que el reparto en filas se parezca al real
+        // title + button + 10 plates, with different widths so that the distribution in rows resembles the real one
         expect(bars).toHaveLength(12)
         expect(new Set(bars.slice(2).map(bar => bar.style.width)).size).toBeGreaterThan(3)
     })

@@ -1,4 +1,4 @@
-/* La placa de una línea sobre el mapa: código en Overpass 800, borde que la separa del trazado. */
+/* The plate of a line on the map: code in Overpass 800, border that separates it from the path. */
 .plate {
     display: inline-flex;
     align-items: center;
@@ -18,9 +18,9 @@
 
 .plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* La línea elegida: anillo de tinta, no solo un cambio de color. */
+/* The chosen line: an ink ring, not just a change of color. */
 .selected { outline: 3px solid var(--ink); outline-offset: 2px; }
-/* La matrícula se hunde un poco al tocarla, como un botón. */
+/* The plate sinks a little when tapped, like a button. */
 @media (prefers-reduced-motion: no-preference) {
     .plate { transition: transform var(--duration-fast) var(--ease-out); }
     .plate:active { transform: scale(0.96); }

@@ -12,15 +12,15 @@ interface MapCatalogProps {
         readonly error: string
         readonly loading: boolean
         readonly reload: () => void
-        /** Siguen llegando páginas del listado en segundo plano. */
+        /** Pages of the list keep arriving in the background. */
         readonly loadingMore?: boolean
     }
     readonly children: (maps: TransportMapSummary[], loadingMore: boolean) => ReactNode
-    /** Qué ofrecer si el catálogo no carga; por defecto, un botón para reintentar. */
+    /** What to offer if the catalogue does not load; by default, a button to retry. */
     readonly fallback?: ReactNode
 }
 
-/** Resuelve la carga del listado de mapas para quien lo necesite: cargando, error o resultado. */
+/** Handles the loading of the list of maps for whoever needs it: loading, error or result. */
 export function MapCatalog({ catalog, children, fallback }: MapCatalogProps) {
     if (catalog.loading) return <Loading label="Cargando los mapas…"><FieldSkeleton /></Loading>
 

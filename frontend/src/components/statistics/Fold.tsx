@@ -5,15 +5,15 @@ import styles from './Fold.module.css'
 import type { ReactNode } from 'react'
 
 interface FoldProps {
-    /** La pregunta que responde la sección: «¿Cuándo empiezan?». */
+    /** The question that the section answers: «¿Cuándo empiezan?». */
     readonly title: string
-    /** Una línea con lo esencial de la respuesta, visible aunque la sección esté cerrada. */
+    /** A line with the essence of the answer, visible even if the section is closed. */
     readonly hint?: string
     readonly defaultOpen?: boolean
     readonly children: ReactNode
 }
 
-/** Una sección que se pliega: el contenido solo se monta (y pide sus datos) cuando se abre. */
+/** A folding section: the content is only mounted (and requests its data) when it is opened. */
 export function Fold({ title, hint, defaultOpen = false, children }: FoldProps) {
     const { open, panelId, toggle } = useDisclosure(defaultOpen)
 

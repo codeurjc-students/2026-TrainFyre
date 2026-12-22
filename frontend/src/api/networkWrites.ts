@@ -7,7 +7,7 @@ import type { LineChanges, LineInput, MapInput, NetworkOperation } from '../mode
 const encode = encodeURIComponent
 const MAPS_PATH = '/maps'
 
-/** Ejecuta una escritura: si sale bien vacía la caché de mapas, y si falla traduce el error. */
+/** Runs a write: if it succeeds it empties the map cache, and if it fails it translates the error. */
 async function write<T>(operation: NetworkOperation, send: () => Promise<T>): Promise<T> {
     try {
         const result = await send()
@@ -26,9 +26,9 @@ async function write<T>(operation: NetworkOperation, send: () => Promise<T>): Pr
     }
 }
 
-/** Las escrituras de mapas y líneas (solo administradores). Cada una vacía la caché al terminar. */
+/** The writes of maps and lines (administrators only). Each one empties the cache when it ends. */
 export const networkApi = {
-    /** Crea un mapa, con sus líneas si se dan, y devuelve su identificador. */
+    /** Creates a map, with its lines if they are given, and returns its identifier. */
     createMap(metadata: MapInput, lines: readonly LineInput[] = []) {
         return write('create-map', () => request<string>(MAPS_PATH, { method: 'POST', body: { metadata, lines } }))
     },

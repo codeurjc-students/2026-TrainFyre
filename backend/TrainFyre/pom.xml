@@ -60,7 +60,7 @@
                 <scope>import</scope>
             </dependency>
 
-            <!-- Se conserva la versión que ya utiliza el proyecto. -->
+            <!-- The version that the project already uses is kept. -->
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit</artifactId>
@@ -80,7 +80,7 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- Aplicación: HTTP, documentación y persistencia -->
+        <!-- Application: HTTP, documentation and persistence -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
@@ -127,7 +127,7 @@
             <artifactId>spring-modulith-starter-jpa</artifactId>
         </dependency>
 
-        <!-- jMolecules: dominio, arquitectura e integración -->
+        <!-- jMolecules: domain, architecture and integration -->
         <dependency>
             <groupId>org.jmolecules</groupId>
             <artifactId>jmolecules-ddd</artifactId>
@@ -149,14 +149,14 @@
             <artifactId>jmolecules-spring</artifactId>
         </dependency>
 
-        <!-- Lectura de feeds GTFS-Realtime (clases protobuf del estandar) -->
+        <!-- Reading of GTFS-Realtime feeds (protobuf classes of the standard) -->
         <dependency>
             <groupId>org.mobilitydata</groupId>
             <artifactId>gtfs-realtime-bindings</artifactId>
             <version>0.2.0</version>
         </dependency>
 
-        <!-- Herramientas de desarrollo -->
+        <!-- Development tools -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-devtools</artifactId>
@@ -169,7 +169,7 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- Tests de Spring y arquitectura -->
+        <!-- Spring and architecture tests -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -197,7 +197,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Bases de datos y Testcontainers para tests -->
+        <!-- Databases and Testcontainers for the tests -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
@@ -239,7 +239,7 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Clientes y simulaciones de carga -->
+        <!-- Clients and load simulations -->
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>

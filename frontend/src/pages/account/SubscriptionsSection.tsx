@@ -26,7 +26,7 @@ interface SubscriptionsSectionProps {
     readonly onChanged: () => void
 }
 
-/** Asigna claves únicas y estables aunque el backend devuelva suscripciones repetidas. */
+/** Assigns unique and stable keys even if the backend returns repeated subscriptions. */
 function withKeys(subscriptions: Subscription[]) {
     const counts = new Map<string, number>()
 
@@ -53,7 +53,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
 
     async function remove(subscription: Subscription) {
         await api.updateUser(id, {
-            // Se devuelve exactamente el objeto recibido.
+            // Exactly the received object is returned.
             alertSubscriptionListToDelete: [subscription],
         })
 
@@ -76,7 +76,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
             throw new Error('Ya existe una suscripción idéntica.')
         }
 
-        // Edición en una única petición: añadir el nuevo valor y borrar el original.
+        // Edition in a single request: add the new value and delete the original.
         await api.updateUser(id, changes)
         setEditing(undefined)
         notifySuccess(user.emailConfirmed === false

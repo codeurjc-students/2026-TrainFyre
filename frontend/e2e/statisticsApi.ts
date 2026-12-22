@@ -58,7 +58,7 @@ function startOf(granularity: string, date: string): string {
     return date
 }
 
-/** Periodos que existen: nada anterior a 2025-11, y nada a partir de diciembre de 2026. */
+/** Periods that exist: nothing before 2025-11, and nothing from December 2026 on. */
 function exists(granularity: string, start: string): boolean {
     if (granularity === 'DAY') return start >= '2026-12-01' && start < '2026-12-16'
 
@@ -78,7 +78,7 @@ function statistic(granularity: string, date: string, lineId: number | null) {
     }
 }
 
-/** Una API simulada de mapas y estadísticas, suficiente para recorrer la página. */
+/** A simulated API of maps and statistics, enough to go through the page. */
 export async function stubStatistics(page: Page): Promise<void> {
     await page.route(`${API}/**`, async route => {
         const url = new URL(route.request().url())

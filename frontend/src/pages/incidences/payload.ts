@@ -34,7 +34,7 @@ function readCause(data: FormData): Cause {
 
 function readTimestamp(data: FormData, initial?: Incidence): string {
     const input = text(data, 'timestamp')
-    // El campo llega sin segundos cuando la hora guardada no los tiene.
+    // The field arrives without seconds when the stored time does not have them.
     const withSeconds = input.length === 16 ? `${input}:00` : input
 
     return initial && withSeconds === localInput(initial.occurrence.timestamp)
@@ -43,8 +43,8 @@ function readTimestamp(data: FormData, initial?: Incidence): string {
 }
 
 /**
- * La duración sale de los campos de horas y minutos. Si es la misma que ya tenía la incidencia, se guarda la original:
- * así no se pierden los días o los segundos que no caben en esos dos campos.
+ * The duration comes from the hours and minutes fields. If it is the same that the incidence already had, the original
+ * is saved: this way the days or the seconds that do not fit in those two fields are not lost.
  */
 function readDuration(data: FormData, initial?: Incidence): string {
     const hours = Number(text(data, 'durationHours') || 0)
@@ -59,7 +59,7 @@ function readDuration(data: FormData, initial?: Incidence): string {
     return durationFromParts(hours, minutes)
 }
 
-/** Valida el formulario de incidencia y construye el cuerpo que espera la API. */
+/** Validates the incidence form and builds the body that the API expects. */
 export function buildIncidencePayload(
     data: FormData,
     { initial, severity, instant }: PayloadContext,

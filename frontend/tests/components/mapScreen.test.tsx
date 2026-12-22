@@ -18,7 +18,7 @@ vi.mock('../../src/api/client', async importOriginal => ({
     loadMapSummaryPage: vi.fn(),
 }))
 
-// MapLibre necesita WebGL, que no existe aquí: el mapa se sustituye por un doble que enseña lo que recibe.
+// MapLibre needs WebGL, which does not exist here: the map is replaced by a double that shows what it receives.
 vi.mock('../../src/components/network/NetworkMap', () => ({
     default: (props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, onSelect: (ids: readonly number[]) => void }) => (
         <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)}>

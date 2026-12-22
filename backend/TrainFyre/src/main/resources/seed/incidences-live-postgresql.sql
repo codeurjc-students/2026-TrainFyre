@@ -1,9 +1,9 @@
--- TrainFyre: SOLO DESARROLLO. 6 incidencias FICTICIAS vigentes en el momento de arrancar la aplicacion.
--- Las 300 incidencias de seed/incidences-postgresql.sql son de 2026-09 y 2026-10 y ya han terminado:
--- estas se calculan con now() para que la pantalla "Mi red" siempre muestre estados reales.
--- Mismos mapas y lineas que seed/network-postgresql.sql (providers 'seed', 'emt-madrid' y 'renfe').
--- timestamp en UTC (la columna no guarda zona); duration es un BIGINT en NANOSEGUNDOS.
--- INFORMATIONAL lleva duration=0. Ids fijos para que el arranque sea repetible.
+-- TrainFyre: DEVELOPMENT ONLY. 6 FICTITIOUS incidences that are current when the application starts.
+-- The 300 incidences of seed/incidences-postgresql.sql are from 2026-09 and 2026-10 and are already over:
+-- these ones are calculated with now() so that the home page always shows real statuses.
+-- Same maps and lines as seed/network-postgresql.sql (providers 'seed', 'emt-madrid' and 'renfe').
+-- timestamp in UTC (the column does not store a zone); duration is a BIGINT in NANOSECONDS.
+-- INFORMATIONAL has duration=0. Fixed ids so that the start is repeatable.
 
 INSERT INTO incidence
     (id, map_provider, map_external_id, line_external_ids, timestamp, duration, name, summary, severity, cause)

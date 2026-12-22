@@ -1,13 +1,13 @@
--- TrainFyre: SOLO DESARROLLO. 3 mapas y 255 lineas, alineados con seed/incidences-postgresql.sql.
--- Los external_id coinciden con los de las incidencias:
---   proveedor 'seed': mapa '1' metro (lineas 101-108), ficticio.
---   proveedor 'renfe': mapa '10' Cercanias Madrid (lineas C1..C10) con los codigos reales de Renfe, para que
---   coincida con el feed GTFS-Realtime que lee ingest; sus nombres y colores son inventados.
---   proveedor 'emt-madrid': mapa 'madrid' con las 238 lineas reales de EMT Madrid (GTFS estatico de EMT:
---   external_id = route_id, p. ej. '027'), con sus nombres y colores reales, para que coincida con el feed
---   GTFS-Realtime de alertas que lee ingest.
--- Requiere el esquema vacio que crea Liquibase. version=0.
--- last_updated_at en UTC. Los ids de linea los genera la base de datos.
+-- TrainFyre: DEVELOPMENT ONLY. 3 maps and 255 lines, aligned with seed/incidences-postgresql.sql.
+-- The external_id values match the ones of the incidences:
+--   provider 'seed': map '1' metro (lines 101-108), fictitious.
+--   provider 'renfe': map '10' Cercanias Madrid (lines C1..C10) with the real codes of Renfe, so that it
+--   matches the GTFS-Realtime feed that ingest reads; its names and colors are made up.
+--   provider 'emt-madrid': map 'madrid' with the 238 real lines of EMT Madrid (static GTFS of EMT:
+--   external_id = route_id, e.g. '027'), with their real names and colors, so that it matches the
+--   GTFS-Realtime alerts feed that ingest reads.
+-- Requires the empty schema that Liquibase creates. version=0.
+-- last_updated_at in UTC. The database generates the line ids.
 
 INSERT INTO transport_map (id, version, provider, external_id, name, timezone, country, website, last_updated_at)
 VALUES

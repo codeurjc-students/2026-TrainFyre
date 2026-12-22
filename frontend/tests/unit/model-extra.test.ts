@@ -131,13 +131,13 @@ describe('validateNewCredentials', () => {
             expect(created.daysOfTheWeek).toEqual(['MONDAY'])
             expect(created.startTime).toBe('07:00:00')
             expect(created.endTime).toBe('09:00:00')
-            // Una alerta nueva usa la zona horaria de quien la crea.
+            // A new alert uses the time zone of whoever creates it.
             expect(created.zone).toBe(localZone())
 
             const original = { ...created, startTime: '07:00', endTime: '09:00', zone: 'Pacific/Auckland', expiration }
             const edited = makeSubscription(data, original)
 
-            // Al editar se conservan la zona y las horas tal como llegaron si no cambian.
+            // When editing, the zone and the times are kept as they arrived if they do not change.
             expect(edited).toEqual(original)
             expect(sameSubscription(edited, { ...original, startTime: '07:00:00' })).toBe(true)
             expect(makeSubscription(subscriptionForm({ lines: '1', startTime: '07:30', endTime: '09:00', expiration: '2099-11-03T10:20:30' }), original)

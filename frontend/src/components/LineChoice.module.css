@@ -16,7 +16,7 @@
 
 .option:has(input:checked) { border-color: var(--ink); background: var(--surface-quiet); font-weight: 700; }
 .option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
-/* La placa va dentro del botón: su radio sigue al del botón en lugar de copiarlo. */
+/* The plate is inside the button: its radius follows the one of the button instead of copying it. */
 .option .code { border-radius: var(--radius-nested); }
 
 .code {
@@ -28,15 +28,15 @@
     font-family: var(--font-display);
     font-weight: 800;
     line-height: var(--leading-tight);
-    /* El código identifica la línea: la placa nunca se encoge ni lo parte, aunque el nombre de al lado sí. */
+    /* The code identifies the line: the plate never shrinks or breaks it, although the name next to it may. */
     flex: none;
     white-space: nowrap;
 }
 
 /*
- * Las líneas ya elegidas: una etiqueta con su código y un botón para quitarla. El borde es un contorno
- * interior para que el botón ocupe los 44 px completos, y el texto tiene su propio margen vertical
- * por si el recorrido ocupa dos líneas en pantallas estrechas.
+ * The lines already chosen: a tag with its code and a button to remove it. The border is an inner outline so that the
+ * button takes the full 44 px, and the text has its own vertical margin in case the route takes two lines on narrow
+ * screens.
  */
 .tag {
     display: inline-flex;

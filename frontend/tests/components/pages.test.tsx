@@ -39,7 +39,7 @@ const subscription: Subscription = {
     lines: [1, 2],
     startTime: '07:00',
     endTime: '09:00',
-    // La zona de quien mira: así el test no depende de la zona horaria de la máquina que lo ejecuta.
+    // The zone of the viewer: this way the test does not depend on the time zone of the machine that runs it.
     zone: LOCAL_ZONE,
     daysOfTheWeek: ['MONDAY'],
     expiration: '2099-12-03T10:00:00Z',
@@ -76,7 +76,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-/** Todos los recursos devuelven `data`, salvo el catálogo de la red, que llega vacío. */
+/** Every resource returns `data`, except the catalogue of the network, which arrives empty. */
 function loaded<T>(data: T) {
     resource.mockImplementation(((key: string) => ({
         data: resourceData(key, data),
@@ -346,7 +346,7 @@ describe('páginas de incidencias', () => {
     it('pide la duración en horas y minutos, sin formatos técnicos, y la fecha hasta el minuto', () => {
         render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT1H30M' } }} />)
 
-        // Horas, minutos y «sin retraso» forman un grupo con nombre y su explicación.
+        // Hours, minutes and «sin retraso» form a group with a name and its explanation.
         const duration = screen.getByRole('group', { name: 'Duración o retraso' })
 
         expect(duration).toHaveAccessibleDescription(/Para incidencias pasadas/)
@@ -359,7 +359,7 @@ describe('páginas de incidencias', () => {
         cleanup()
         render(<IncidenceEditor initial={{ ...incidence, occurrence: { timestamp: '2026-11-03T12:00:30Z', duration: 'PT15M' } }} />)
 
-        // Si la hora guardada tiene segundos, se muestran para no perderlos al guardar.
+        // If the stored time has seconds, they are shown so as not to lose them on saving.
         expect(screen.getByLabelText('Fecha y hora')).toHaveAttribute('step', '1')
     })
 
@@ -395,7 +395,7 @@ describe('páginas de incidencias', () => {
             </>,
         )
 
-        // La lista de incidencias lleva además el aviso del catálogo de mapas de sus filtros.
+        // The list of incidences also has the notice of the map catalogue of its filters.
         expect(screen.getAllByRole('alert')).toHaveLength(3)
         expect(screen.getAllByRole('button', { name: 'Volver a cargar' })).toHaveLength(2)
     })
@@ -483,7 +483,7 @@ describe('acceso y componentes de filtros', () => {
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
-        // Dice que los avisos llegan por correo, y no repite el mínimo que ya dice la barra.
+        // It says that alerts arrive by email, and does not repeat the minimum that the bar already says.
         expect(screen.getByText('Crea una cuenta para elegir tus líneas y recibir avisos por correo cuando les afecte una incidencia.')).toBeInTheDocument()
         expect(screen.queryByText(/Entre 12/)).not.toBeInTheDocument()
         expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()

@@ -4,7 +4,7 @@ export const AVATAR_MAX_BYTES = AVATAR_MAX_MB * 1024 * 1024
 
 const AVATAR_FIELD = 'file'
 
-/** Normaliza un tipo MIME ignorando parámetros y mayúsculas (`image/PNG; q=1` → `image/png`). */
+/** Normalizes a MIME type ignoring parameters and case (`image/PNG; q=1` → `image/png`). */
 function essence(type: string): string {
     return type.split(';', 1)[0].trim().toLowerCase()
 }
@@ -13,7 +13,7 @@ export function isAvatarType(type: string): boolean {
     return (AVATAR_TYPES as readonly string[]).includes(essence(type))
 }
 
-/** Valida en cliente tipo y tamaño. La validación definitiva la hace siempre el backend. */
+/** Validates type and size on the client. The final validation is always made by the backend. */
 export function validateAvatar(file: File): File {
     if (file.size === 0) {
         throw new Error('Selecciona una imagen.')
@@ -30,7 +30,7 @@ export function validateAvatar(file: File): File {
     return file
 }
 
-/** Lee y valida la imagen del campo `file` de un formulario. */
+/** Reads and validates the image of the `file` field of a form. */
 export function avatarFromForm(data: FormData): File {
     const value = data.get(AVATAR_FIELD)
 
@@ -52,7 +52,7 @@ function startsWith(bytes: Uint8Array, signature: number[], offset = 0): boolean
     return signature.every((value, index) => bytes[offset + index] === value)
 }
 
-/** Detecta el formato real de la imagen por sus primeros bytes, sin fiarse de la cabecera. */
+/** Detects the real format of the image by its first bytes, without trusting the header. */
 export function detectAvatarType(bytes: Uint8Array): (typeof AVATAR_TYPES)[number] | undefined {
     if (startsWith(bytes, PNG)) return 'image/png'
     if (startsWith(bytes, JPEG)) return 'image/jpeg'
@@ -62,8 +62,8 @@ export function detectAvatarType(bytes: Uint8Array): (typeof AVATAR_TYPES)[numbe
 }
 
 /**
- * Interpreta la respuesta de descarga: vacía → "sin avatar"; imagen admitida →
- * Blob con el tipo correcto aunque el backend no envíe `Content-Type`; otro contenido → error.
+ * Interprets the download response: empty → "no avatar"; accepted image → Blob with the right type even if the backend
+ * does not send `Content-Type`; other content → error.
  */
 export async function readAvatarBlob(blob: Blob): Promise<Blob | null> {
     if (blob.size === 0) return null

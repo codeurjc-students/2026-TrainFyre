@@ -8,14 +8,14 @@ import { Card } from './ui/Card'
 interface RetryProps {
     readonly error: string
     readonly retry: () => void
-    /** Lo pedido no existe: recargar no lo traerá, así que se ofrece `back` en lugar del botón de reintentar. */
+    /** What was requested does not exist: reloading will not bring it, so `back` is offered instead of the retry button. */
     readonly missing?: boolean
     readonly back?: { readonly to: string, readonly label: string }
 }
 
 const OFFLINE = 'Sin conexión a internet. Cuando vuelva se cargará de nuevo solo, o pulsa el botón.'
 
-/** Un error de carga con su botón para reintentar; sin conexión lo dice y reintenta solo al volver. */
+/** A loading error with its button to retry; without a connection it says so and retries by itself when it comes back. */
 export function Retry({ error, retry, missing = false, back }: RetryProps) {
     const offline = useOffline()
 

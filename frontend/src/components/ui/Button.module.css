@@ -14,7 +14,7 @@
     transition: background var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
-/* Mientras se procesa, un hilo avanza por el borde de abajo: el botón pasa a ser su propio indicador de progreso. */
+/* While it is processing, a thread moves along the bottom border: the button becomes its own progress indicator. */
 .button[aria-busy="true"] { position: relative; overflow: hidden; }
 .button[aria-busy="true"]::after {
     content: "";
@@ -32,7 +32,7 @@
     to { transform: translateX(260%); }
 }
 
-/* Responde al dedo: un hundimiento mínimo mientras se pulsa. */
+/* It responds to the finger: it sinks slightly while it is pressed. */
 .button:not(:disabled):active { transform: translateY(1px) scale(0.985); }
 
 @media (hover: hover) and (pointer: fine) {

@@ -9,22 +9,22 @@ import type { LineStatus } from '../../model'
 
 interface LinePanelProps {
     readonly status: LineStatus
-    /** Versión de una sola fila, para las líneas sin incidencia. */
+    /** Single-row version, for the lines without incidences. */
     readonly compact?: boolean
-    /** La línea que se está mirando en el mapa. */
+    /** The line being looked at on the map. */
     readonly selected?: boolean
-    /** Si se da y la línea tiene trazado, el panel ofrece enseñarla en el mapa. */
+    /** If given and the line has geometry, the panel offers to show it on the map. */
     readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
 interface LocateProps {
     readonly line: LineStatus['line']
     readonly onLocate?: (lineIds: readonly number[]) => void
-    /** La fila entera es el botón (una línea sin incidencias no tiene otra acción). */
+    /** The whole row is the button (a line without incidences has no other action). */
     readonly row?: boolean
 }
 
-/** Llevar el mapa a la línea; solo si hay mapa que lo atienda y la línea tiene trazado. */
+/** Take the map to the line; only if there is a map to handle it and the line has geometry. */
 function Locate({ line, onLocate, row = false }: LocateProps) {
     if (!onLocate || !line.hasGeometry) return null
 
@@ -36,8 +36,8 @@ function Locate({ line, onLocate, row = false }: LocateProps) {
 }
 
 /**
- * El veredicto va primero: es lo que el viajero necesita leer. En la fila de una línea tranquila el título del
- * bloque y la marca ya lo dicen, y solo lo oye el lector de pantalla.
+ * The verdict comes first: it is what the rider needs to read. In the row of a quiet line, the title of the block and
+ * the mark already say it, and only the screen reader hears it.
  */
 function Verdict({ status, hidden }: { readonly status: LineStatus, readonly hidden: boolean }) {
     const { severity, incidence } = status

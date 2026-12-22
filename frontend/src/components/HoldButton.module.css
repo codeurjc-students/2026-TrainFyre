@@ -4,8 +4,8 @@
 .label { position: relative; z-index: 1; }
 
 /*
- * El relleno es una copia del botón, en blanco sobre rojo, recortada de izquierda a derecha: así el texto se lee
- * a ambos lados de la línea de avance. Al soltar se vacía rápido; mientras se mantiene, avanza sin acelerar.
+ * The fill is a copy of the button, white on red, clipped from left to right: this way the text can be read on both
+ * sides of the progress line. It empties fast on release; while held, it advances without accelerating.
  */
 .fill {
     position: absolute;
@@ -27,7 +27,7 @@
     transition: clip-path var(--hold) linear;
 }
 
-/* Con la primera pulsación hecha, el botón espera la segunda: un hilo que se acorta dice cuánto queda. */
+/* After the first press, the button waits for the second one: a thread that shortens says how much is left. */
 .armed { background: var(--error-bg); }
 .armed::after {
     content: "";
@@ -40,7 +40,7 @@
     transform-origin: left center;
 }
 
-/* Con movimiento reducido el hilo se queda entero: el aviso escrito ya dice que falta la segunda pulsación. */
+/* With reduced motion the thread stays whole: the written hint already says that the second press is missing. */
 @media (prefers-reduced-motion: no-preference) {
     .armed::after { animation: runout 4000ms linear forwards; }
 }
@@ -50,5 +50,5 @@
     to { transform: scaleX(0); }
 }
 
-/* Sobre un panel de color (la ficha de una incidencia) el contenedor da su propio color de texto. */
+/* On a colored panel (the page of an incidence) the container gives its own text color. */
 .hint { color: var(--hold-hint, var(--muted)); font-size: var(--text-sm); }

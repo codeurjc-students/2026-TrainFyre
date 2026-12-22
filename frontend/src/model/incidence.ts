@@ -46,7 +46,7 @@ export function filterIncidences(rows: Incidence[], filters: Filters): Incidence
     })
 }
 
-/** Qué mapa y qué líneas están filtrando el listado, con nombres; `undefined` si no filtran por red. */
+/** Which map and which lines are filtering the list, with names; `undefined` if they do not filter by network. */
 export function describeFilter(filters: Filters, maps: readonly TransportMap[]): string | undefined {
     const map = maps.find(candidate => candidate.externalId === filters.map)
     const lines = filters.line.map(id => map?.lines.find(line => line.externalId === id)?.shortName ?? id)
@@ -58,10 +58,10 @@ export function describeFilter(filters: Filters, maps: readonly TransportMap[]):
     return mapName ?? (lines.length ? lineText.replace(/^./, first => first.toUpperCase()) : undefined)
 }
 
-/** Lo descargado hasta ahora del listado de incidencias, que llega por páginas. */
+/** What has been downloaded so far of the list of incidences, which arrives by pages. */
 export interface IncidenceStream {
     readonly rows: readonly Incidence[]
-    /** Total que anuncia el servidor; se conoce desde la primera página. */
+    /** Total that the server announces; it is known from the first page. */
     readonly total: number
     readonly nextPage: number
     readonly complete: boolean
@@ -69,7 +69,7 @@ export interface IncidenceStream {
 
 export const EMPTY_STREAM: IncidenceStream = { rows: [], total: 0, nextPage: 0, complete: false }
 
-/** Suma una página a lo descargado, sin repetir incidencias, y dice si ya no queda nada por pedir. */
+/** Adds a page to what was downloaded, without repeating incidences, and says whether there is nothing left to request. */
 export function appendIncidencePage(stream: IncidenceStream, page: Page<Incidence>): IncidenceStream {
     const seen = new Set(stream.rows.map(row => row.id))
     const added: Incidence[] = []
@@ -99,8 +99,8 @@ export function appendIncidencePage(stream: IncidenceStream, page: Page<Incidenc
 }
 
 /**
- * Ordena las incidencias que coinciden. Con `keepPositions`, las que ya se mostraban conservan su sitio y
- * las nuevas se añaden detrás, ordenadas entre sí: así no se mueve lo que alguien está leyendo.
+ * Sorts the incidences that match. With `keepPositions`, the ones already shown keep their place and the new ones are
+ * added behind, sorted among themselves: this way what someone is reading does not move.
  */
 export function mergeOrder(
     previous: readonly string[],

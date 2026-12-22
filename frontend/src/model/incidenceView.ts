@@ -2,10 +2,10 @@ import { causeLabels, severityLabels } from './labels'
 
 import type { Filters } from './types'
 
-/** Lo que muestra el listado de incidencias: filtros, página y si solo salen las vigentes. */
+/** What the list of incidences shows: filters, page and whether only the current ones appear. */
 export interface IncidenceView {
     readonly filters: Filters
-    /** Página empezando en cero. */
+    /** Page starting at zero. */
     readonly page: number
     readonly onlyActive: boolean
 }
@@ -28,8 +28,8 @@ function pageOf(value: string | null): number {
 }
 
 /**
- * Lee el listado de la dirección: al volver de una incidencia, recargar o compartir el enlace se ve lo mismo.
- * Un valor desconocido o mal escrito se ignora en lugar de dejar la lista vacía.
+ * Reads the list from the address: on coming back from an incidence, reloading or sharing the link, the same is seen.
+ * An unknown or misspelled value is ignored instead of leaving the list empty.
  */
 export function readIncidenceView(params: URLSearchParams): IncidenceView {
     const map = params.get('mapa')?.trim() ?? ''
@@ -38,7 +38,7 @@ export function readIncidenceView(params: URLSearchParams): IncidenceView {
         filters: {
             text: params.get('texto') ?? '',
             map,
-            // Las líneas solo tienen sentido dentro de un mapa.
+            // The lines only make sense inside a map.
             line: map ? params.getAll('linea').filter(Boolean) : [],
             severity: known(params.get('gravedad'), severityLabels),
             cause: known(params.get('causa'), causeLabels),
@@ -50,7 +50,7 @@ export function readIncidenceView(params: URLSearchParams): IncidenceView {
     }
 }
 
-/** Escribe el listado como parámetros de la dirección, sin los valores por defecto: la lista sin filtros queda limpia. */
+/** Writes the list as parameters of the address, without the default values: the list without filters stays clean. */
 export function writeIncidenceView({ filters, page, onlyActive }: IncidenceView): URLSearchParams {
     const params = new URLSearchParams()
     const single: [string, string][] = [
@@ -74,7 +74,7 @@ export function writeIncidenceView({ filters, page, onlyActive }: IncidenceView)
     return params
 }
 
-/** Cuántos filtros hay puestos; varias líneas cuentan como un solo filtro. */
+/** How many filters are set; several lines count as a single filter. */
 export function activeFilters(filters: Filters): number {
     return Object.values(filters).filter(value => value.length > 0).length
 }

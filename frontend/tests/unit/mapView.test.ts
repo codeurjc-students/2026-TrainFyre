@@ -125,7 +125,7 @@ describe('declutter', () => {
     const plate = (lineId: number, extra: Partial<Plate> = {}): Plate => ({
         lineId, shortName: `L${lineId}`, anchor: [lineId, 0], colors: { background: '#fff', color: '#000' }, severity: '', mine: false, ...extra,
     })
-    // Cada placa ocupa 76×48: las que distan menos en alguno de los dos ejes se tapan.
+    // Each plate takes 76×48: the ones closer than that on either axis cover each other.
     const project = (anchor: readonly [number, number]) => ({ x: anchor[0] * 10, y: 0 })
 
     it('deja pasar todas las que caben', () => {
@@ -232,7 +232,7 @@ describe('declutter con área visible', () => {
     it('omite las placas que caen bajo un panel o cortadas por el borde de lo visible', () => {
         const result = declutter([plate(1), plate(2), plate(3), plate(4)], spaced, NONE, { area })
 
-        // 100, 200 y 300 caben (la placa mide 76 de ancho); 400 queda fuera; y 300 + 38 = 338 ≤ 350.
+        // 100, 200 and 300 fit (the plate is 76 wide); 400 is left out; and 300 + 38 = 338 ≤ 350.
         expect(result.map(item => item.lineId)).toEqual([1, 2, 3])
     })
 

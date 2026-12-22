@@ -10,22 +10,22 @@ import styles from './HoldButton.module.css'
 import type { CSSProperties, PointerEvent } from 'react'
 
 interface HoldButtonProps {
-    /** La acción, tal como se lee antes de pulsar: «Eliminar mi cuenta». */
+    /** The action, as it is read before pressing: «Eliminar mi cuenta». */
     readonly children: string
     readonly onConfirm: () => Promise<void>
 }
 
-/** Cuánto hay que mantener pulsado, en milisegundos. */
+/** How long it has to be held, in milliseconds. */
 export const HOLD_MS = 1200
-/** Cuánto espera el botón una segunda pulsación después de la primera. */
+/** How long the button waits for a second press after the first one. */
 export const ARMED_MS = 4000
-/** Una pulsación más larga que esto es un intento de mantener: si se suelta antes de tiempo, se cancela. */
+/** A press longer than this is an attempt to hold: if it is released too early, it is cancelled. */
 const DELIBERATE_MS = 250
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 type Phase = 'idle' | 'holding' | 'armed'
 
-/** Lo que dice el botón: la acción, que espera una segunda pulsación, o que ya se está procesando. */
+/** What the button says: the action, that it waits for a second press, or that it is already being processed. */
 function labelOf(busy: boolean, phase: Phase, action: string): string {
     if (busy) return 'Procesando…'
 
@@ -33,9 +33,9 @@ function labelOf(busy: boolean, phase: Phase, action: string): string {
 }
 
 /**
- * Un botón para lo que no tiene vuelta atrás. Se confirma manteniéndolo pulsado: se va rellenando de rojo y, si se
- * suelta antes de llenarse, se vacía y no pasa nada. La alternativa, sin tiempos ni punteros (teclado, lectores de
- * pantalla, «reducir movimiento»), es pulsarlo dos veces seguidas: la primera lo arma y la segunda confirma.
+ * A button for what cannot be undone. It is confirmed by holding it: it fills with red and, if it is released before
+ * it is full, it empties and nothing happens. The alternative, without timing or pointers (keyboard, screen readers,
+ * reduced motion), is to press it twice in a row: the first press arms it and the second confirms.
  */
 export function HoldButton({ children, onConfirm }: HoldButtonProps) {
     const [phase, setPhase] = useState<Phase>('idle')
@@ -57,14 +57,14 @@ export function HoldButton({ children, onConfirm }: HoldButtonProps) {
     function startHold(event: PointerEvent<HTMLButtonElement>) {
         swallowClick.current = false
 
-        // Ya armado, la siguiente pulsación solo confirma: empezar a mantener haría perder el estado armado.
+        // Once armed, the next press only confirms: starting to hold would lose the armed state.
         if (reduced || busy || phase === 'armed' || event.button > 0) return
 
         pressedAt.current = Date.now()
         setPhase('holding')
         clearTimeout(timer.current)
         timer.current = setTimeout(() => {
-            // El clic que llega al soltar no ha de contar como una pulsación más.
+            // The click that arrives on release must not count as one more press.
             swallowClick.current = true
             confirm()
         }, HOLD_MS)
@@ -78,7 +78,8 @@ export function HoldButton({ children, onConfirm }: HoldButtonProps) {
 
         if (Date.now() - pressedAt.current >= DELIBERATE_MS) {
             swallowClick.current = true
-            // Si al soltar fuera del botón no llega ningún clic, la marca no ha de quedarse esperando a uno que no viene.
+            // If no click arrives when released outside the button, the flag must not keep waiting for one that never
+            // comes.
             setTimeout(() => { swallowClick.current = false }, DELIBERATE_MS)
         }
     }

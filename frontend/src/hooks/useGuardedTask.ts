@@ -11,8 +11,7 @@ async function execute(task: () => Promise<void>, fail: (message: string) => voi
 }
 
 /**
- * Ejecuta una tarea asíncrona evitando envíos duplicados y exponiendo
- * el estado de "ocupado" y el último error legible.
+ * Runs an asynchronous task avoiding duplicate submissions and exposing the "busy" state and the last readable error.
  */
 export function useGuardedTask() {
     const locked = useRef(false)

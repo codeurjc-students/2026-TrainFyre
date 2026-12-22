@@ -10,7 +10,7 @@ export interface Session {
 interface AuthState {
     session: Session | null
     notice: string
-    /** El aviso confirma una acción completada; App lo acompaña de una marca que se traza. */
+    /** The notice confirms a completed action; App shows it with a mark that is drawn. */
     success: boolean
 }
 
@@ -37,7 +37,7 @@ function storeSession(session: Session | null) {
             globalThis.sessionStorage.removeItem(SESSION_STORAGE_KEY)
         }
     } catch {
-        // La sesión en memoria sigue funcionando si el navegador bloquea el almacenamiento.
+        // The session in memory still works if the browser blocks the storage.
     }
 }
 
@@ -67,7 +67,7 @@ export function notify(notice: string) {
     emit({ ...state, notice, success: false })
 }
 
-/** Aviso de una acción completada (guardar, crear, borrar). */
+/** Notice of a completed action (save, create, delete). */
 export function notifySuccess(notice: string) {
     emit({ ...state, notice, success: true })
 }
@@ -101,7 +101,7 @@ function armExpiration() {
     }, delay)
 }
 
-/** Marca el inicio de un login. Cualquier logout posterior invalida el intento. */
+/** Marks the start of a login. Any later logout invalidates the attempt. */
 export function beginLogin(): number {
     return ++authGeneration
 }

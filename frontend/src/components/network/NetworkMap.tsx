@@ -18,16 +18,16 @@ interface NetworkMapProps {
     readonly geometry: LineFeatureCollection
     readonly bounds?: MapBounds | null
     readonly statuses: LineStatus[]
-    /** Líneas del usuario. */
+    /** Lines of the user. */
     readonly mine: ReadonlySet<number>
-    /** Aún no se conoce el estado de las líneas: todas se dibujan igual y sin placas. */
+    /** The status of the lines is not known yet: all of them are drawn the same and without plates. */
     readonly neutral: boolean
-    /** Las líneas que se están mirando: una elegida en el mapa o todas las de una incidencia. */
+    /** The lines being looked at: one chosen on the map or all the ones of an incidence. */
     readonly selectedIds: readonly number[]
     readonly onSelect: (lineIds: readonly number[]) => void
-    /** Los elementos que flotan sobre el mapa (por su id): las placas no se ponen debajo de ellos. */
+    /** The elements that float over the map (by their id): the plates are not placed under them. */
     readonly coveredBy?: readonly string[]
-    /** Espacio que tapan los paneles flotantes, para que el encuadre no quede debajo de ellos. */
+    /** Space covered by the floating panels, so that the framing does not end up under them. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
 }
 
@@ -36,7 +36,7 @@ const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
 const FIT_MARGIN = 32
 const MAX_FIT_ZOOM = 15
 const MAX_ZOOM = 17
-/** Desde este zoom la pista de "acerca" sobra: a esa escala ya se ven las líneas de una en una. */
+/** From this zoom on the "zoom in" hint is not needed: at that scale the lines are already seen one by one. */
 const HINT_UNTIL_ZOOM = 14
 const SPANISH = {
     'NavigationControl.ZoomIn': 'Acercar',
@@ -50,8 +50,8 @@ const CANVAS_LABEL = 'Mapa interactivo. Flechas para moverlo, más y menos para 
 let ready = false
 
 /**
- * Prepara MapLibre una sola vez: el protocolo que lee los ficheros PMTiles y el trabajador que dibuja, que se
- * empaqueta con la aplicación (con la política de seguridad de la página no puede venir de otro sitio).
+ * Prepares MapLibre only once: the protocol that reads the PMTiles files and the worker that draws, which is bundled
+ * with the application (with the security policy of the page it cannot come from anywhere else).
  */
 function ensureMapLibre() {
     if (ready) return
@@ -66,17 +66,18 @@ function reducedMotion(): boolean {
 }
 
 /**
- * El mapa de la red: las líneas con su trazado real sobre un mapa base que sirve el propio servidor. Las líneas
- * del viajero y las afectadas destacan y llevan placa; el resto se retira. Se carga bajo demanda (MapLibre pesa).
+ * The map of the network: the lines with their real path over a base map that the server itself serves. The lines of
+ * the rider and the affected ones stand out and have a plate; the rest recede. It is loaded on demand (MapLibre is
+ * heavy).
  */
 export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, coveredBy = NOTHING, inset = NO_INSET }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
-    // Cambia cada vez que el mapa se mueve: las placas que caben dependen del encuadre.
+    // Changes every time the map moves: the plates that fit depend on the framing.
     const [view, setView] = useState(0)
     const [zoom, setZoom] = useState(0)
-    // El viajero ya acercó el mapa por su cuenta: la pista de acercar sobra.
+    // The rider has already zoomed in: the hint to zoom in is not needed.
     const [zoomed, setZoomed] = useState(false)
     const [shown, setShown] = useState<Plate[]>([])
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
@@ -85,7 +86,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const select = useEffectEvent(onSelect)
     const chosen = useEffectEvent(() => selectedIds.length > 0)
 
-    // La línea bajo el puntero se resalta entera; entre cientos de líneas iguales es lo que permite seguir una.
+    // The line under the pointer is highlighted whole; among hundreds of identical lines it is what lets one be
+    // followed.
     const hovered = useRef<number | undefined>(undefined)
     const hover = useEffectEvent((lineId: number | undefined) => {
         if (hovered.current === lineId || !mapRef.current) return
@@ -110,14 +112,15 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
     })
 
-    // El mapa se crea una vez; todo lo demás lo actualizan los otros efectos.
+    // The map is created once; everything else is updated by the other effects.
     useEffect(() => {
         if (!container.current) return
 
         ensureMapLibre()
         const map = new maplibregl.Map({
             container: container.current,
-            // El mapa toma el tema del dispositivo al crearse; si cambia con la página abierta, se ve al recargar.
+            // The map takes the theme of the device when it is created; if it changes with the page open, it is seen on
+            // reload.
             style: mapStyle(globalThis.location.origin, globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false),
             attributionControl: false,
             maxZoom: MAX_ZOOM,
@@ -128,10 +131,10 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
 
         map.touchZoomRotate.disableRotation()
-        // El lienzo trae su propia etiqueta en inglés: se sustituye por una en español que dice cómo moverlo.
+        // The canvas has its own label in English: it is replaced by one in Spanish that says how to move it.
         map.getCanvas().setAttribute('aria-label', CANVAS_LABEL)
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left')
-        // La atribución va con el zoom, a la izquierda: a la derecha la taparían los paneles flotantes.
+        // The attribution goes with the zoom, on the left: on the right the floating panels would cover it.
         map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), 'bottom-left')
         map.on('click', LINE_LAYERS.hit, (event: MapLayerMouseEvent) => {
             const lineId = Number(event.features?.[0]?.properties?.lineId)
@@ -148,12 +151,12 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
             map.getCanvas().style.cursor = ''
             hover(undefined)
         })
-        // Sin el fichero del mapa base (aún no generado) el mapa sigue dibujando las líneas: no es un fallo.
+        // Without the base map file (not generated yet) the map still draws the lines: it is not a failure.
         map.on('error', () => undefined)
         map.on('zoomstart', (event: { originalEvent?: unknown }) => {
             if (event.originalEvent) setZoomed(true)
         })
-        // Solo cuenta el zoom que hace el viajero (rueda, pellizco o botones), no el encuadre automático.
+        // Only the zoom made by the rider counts (wheel, pinch or buttons), not the automatic framing.
         map.on('zoomstart', (event: { originalEvent?: unknown }) => {
             if (event.originalEvent) setZoomed(true)
         })
@@ -175,14 +178,14 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         }
     }, [])
 
-    // Los trazados.
+    // The paths.
     useEffect(() => {
         const source = loaded ? mapRef.current?.getSource(LINES_SOURCE) as GeoJSONSource | undefined : undefined
 
         source?.setData(decorated as never)
     }, [loaded, decorated])
 
-    // Las líneas elegidas: se resaltan y el mapa se encuadra en ellas.
+    // The chosen lines: they are highlighted and the map is framed on them.
     useEffect(() => {
         if (!loaded) return
 
@@ -194,19 +197,19 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         if (chosen.length > 0) fit(linesExtent(chosen))
     }, [loaded, selectedIds, geometry])
 
-    // El encuadre del mapa entero, al cambiar de mapa. Si cabe en lo que cubre el mapa base, no se deja salir de
-    // ahí: fuera solo hay un mundo borroso y el corte con el detalle se vería.
+    // The framing of the whole map, when the map changes. If it fits in what the base map covers, it cannot be left:
+    // outside there is only a blurry world and the cut with the detail would be seen.
     useEffect(() => {
         if (!loaded) return
 
         const extent = mapExtent(bounds, geometry)
 
         mapRef.current?.setMaxBounds(isCovered(extent) ? MADRID_COVERAGE as never : null)
-        // Si el mapa se abre con una línea ya elegida (el móvil lo despliega al pulsar «Ver en el mapa»), se queda en ella.
+        // If the map opens with a line already chosen (phones unfold it on pressing «Ver en el mapa»), it stays on it.
         if (!chosen()) fit(extent)
     }, [loaded, bounds, geometry])
 
-    // Las placas que caben sin taparse en este encuadre y fuera de los paneles que flotan encima.
+    // The plates that fit without covering each other in this framing and outside the panels that float on top.
     useEffect(() => {
         const map = mapRef.current
 
@@ -225,7 +228,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area, avoid }))
     }, [loaded, plates, selectedIds, view, inset, coveredBy])
 
-    // Las placas de las líneas que destacan, como marcadores HTML (llevan texto, foco y nombre accesible).
+    // The plates of the lines that stand out, as HTML markers (they have text, focus and an accessible name).
     useEffect(() => {
         const map = mapRef.current
 

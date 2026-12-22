@@ -1,6 +1,6 @@
 interface ChevronProps {
     readonly direction: 'left' | 'right' | 'up' | 'down'
-    /** Gira media vuelta, con transición: para lo que se abre y se cierra. */
+    /** Turns half a turn, with a transition: for what opens and closes. */
     readonly turned?: boolean
 }
 
@@ -8,11 +8,11 @@ const PATHS = {
     left: 'M12.5 4.5 7 10l5.5 5.5',
     right: 'M7.5 4.5 13 10l-5.5 5.5',
     up: 'M4.5 12.5 10 7l5.5 5.5',
-    // Hacia abajo, medio punto más arriba que el centro geométrico, como hacia arriba: las dos miden lo mismo al ojo.
+    // Downwards, half a point above the geometric center, as upwards: both look the same size to the eye.
     down: 'M4.5 7 10 12.5l5.5-5.5',
 } as const
 
-/** Una flecha dibujada, del mismo trazo y grosor en toda la página; es decorativa: el botón que la lleva ya se nombra. */
+/** A drawn arrow, with the same stroke and weight in the whole page; it is decorative: the button that holds it already has a name. */
 export function Chevron({ direction, turned = false }: ChevronProps) {
     return (
         <svg

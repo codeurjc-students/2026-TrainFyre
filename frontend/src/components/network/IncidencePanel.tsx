@@ -10,23 +10,23 @@ import type { IncidenceGroup } from '../../model'
 
 interface IncidencePanelProps {
     readonly group: IncidenceGroup
-    /** Todas las líneas de la incidencia son las que se miran en el mapa. */
+    /** Every line of the incidence is one of those being looked at on the map. */
     readonly selected: boolean
-    /** Si se da, el panel ofrece enseñar todas las líneas de la incidencia en el mapa. */
+    /** If given, the panel offers to show every line of the incidence on the map. */
     readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
 /**
- * Un panel de señal por incidencia: lo que pasa, hasta cuándo y las líneas a las que afecta, con sus códigos. Una
- * incidencia que toca a diecisiete líneas es un solo aviso, no diecisiete paneles iguales; la que toca a una sola
- * (lo normal en los avisos de EMT) usa la versión compacta, que ocupa menos de la mitad.
+ * One signal panel per incidence: what happens, until when and the lines it affects, with their codes. An incidence
+ * that touches seventeen lines is a single notice, not seventeen identical panels; one that touches a single line (the
+ * usual case in EMT notices) uses the compact version, which takes less than half.
  */
 export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProps) {
     const { incidence, severity, until, lines } = group
     const single = lines.length === 1
     const instant = incidence.occurrence.duration === 'PT0S'
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
-    // Sin el punto final del título: el nombre accesible lleva sus propios puntos y no debe quedar «EMT.. Línea».
+    // Without the final period of the title: the accessible name has its own periods and must not read «EMT.. Línea».
     const title = displayName(incidence.description.name)
     const who = single ? `Línea ${lines[0].shortName}` : `${lines.length} líneas`
     const name = `${severityLabels[severity]}. ${withoutFinalStop(title)}. ${who}`
@@ -36,7 +36,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
         <article
             data-lines={lines.map(line => line.id).join(' ')}
             className={classNames(linePanel.panel, linePanel[`tone-${severity}`], styles.group, single && styles.compact, selected && linePanel.selected)}
-            // El nombre incluye la línea (o cuántas son): dos avisos con el mismo título no se confunden.
+            // The name includes the line (or how many there are): two notices with the same title are not confused.
             aria-label={name}
             aria-current={selected || undefined}
         >

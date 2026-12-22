@@ -1,4 +1,4 @@
-/* Panel de señal: el veredicto de la línea, su marca y su código. El color de fondo es la gravedad. */
+/* Signal panel: the verdict of the line, its mark and its code. The background color is the severity. */
 .panel {
     --panel-bg: var(--signal);
     --panel-fg: #ffffff;
@@ -57,7 +57,7 @@
 .until { margin: var(--space-1) 0 0; font-size: var(--text-base); font-weight: 800; }
 .panel > svg { grid-area: mark; color: var(--panel-fg); }
 
-/* Todo el panel es el enlace: abrir la incidencia es la acción principal. */
+/* The whole panel is the link: opening the incidence is the main action. */
 .link {
     grid-area: link;
     justify-self: stretch;
@@ -88,7 +88,7 @@
 .compact .verdict { font-size: var(--text-base); }
 .compact .route { margin-top: 0; }
 
-/* Una línea que va bien es una fila discreta, no un panel de señal: borde fino y toda la fila lleva al mapa. */
+/* A line that runs well is a quiet row, not a signal panel: thin border, and the whole row leads to the map. */
 .compact.tone-OK { border-width: 2px; border-color: var(--line-strong); }
 .compact.tone-OK .route { font-size: var(--text-base); font-weight: 700; opacity: 1; }
 .compact .locateRow {
@@ -105,7 +105,7 @@
 }
 .compact .locateRow:focus-visible { outline-offset: -3px; }
 
-/* Llevar el mapa a esta línea. Va por encima del enlace que cubre el panel y ocupa su propia fila. */
+/* Take the map to this line. It is above the link that covers the panel and takes its own row. */
 .locate {
     position: relative;
     grid-column: 1 / -1;
@@ -124,5 +124,5 @@
 .locate:active { background: var(--pressed); }
 .locate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
 
-/* La línea que se mira en el mapa: un anillo de tinta, no solo un cambio de color. */
+/* The line being looked at on the map: an ink ring, not just a change of color. */
 .selected { outline: 4px solid var(--ink); outline-offset: 3px; }

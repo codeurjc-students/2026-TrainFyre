@@ -5,11 +5,11 @@ import type { RenderOptions } from '@testing-library/react'
 import type { ReactElement } from 'react'
 
 interface RouterRenderOptions extends Omit<RenderOptions, 'wrapper'> {
-    /** Ruta inicial del enrutador de prueba. */
+    /** Initial route of the test router. */
     readonly route?: string
 }
 
-/** `render` de Testing Library con un enrutador en memoria, para componentes que navegan. */
+/** `render` of Testing Library with an in-memory router, for components that navigate. */
 export function render(ui: ReactElement, { route = '/', ...options }: RouterRenderOptions = {}) {
     return baseRender(ui, {
         ...options,

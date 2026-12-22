@@ -14,13 +14,13 @@ export interface BreakdownRow {
 interface BreakdownProps {
     readonly label: string
     readonly rows: readonly BreakdownRow[]
-    /** Qué se dice cuando todas las filas valen cero. */
+    /** What is said when every row is zero. */
     readonly empty: string
-    /** Con tope, se ven las que más valen y las demás a petición: en una pantalla estrecha trece filas seguidas cansan. */
+    /** With a limit, the rows with the highest values are seen and the others on request: on a narrow screen thirteen rows in a row are tiring. */
     readonly limit?: number
 }
 
-/** Filas con su nombre, una barra plana proporcional y el número escrito: nunca solo la barra. */
+/** Rows with their name, a flat proportional bar and the written number: never only the bar. */
 export function Breakdown({ label, rows, empty, limit }: BreakdownProps) {
     const [expanded, setExpanded] = useState(false)
     const withValue = rows.filter(row => row.value > 0)

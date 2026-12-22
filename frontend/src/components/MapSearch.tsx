@@ -8,7 +8,7 @@ import type { KeyboardEvent } from 'react'
 
 import type { TransportMapSummary } from '../model'
 
-/** Resultados que se muestran a la vez: más que esto no se lee de un vistazo. */
+/** Results shown at once: more than this cannot be read at a glance. */
 export const MAX_RESULTS = 8
 
 type KeyAction = 'next' | 'previous' | 'close' | 'choose'
@@ -22,12 +22,12 @@ function keyAction(key: string, open: boolean): KeyAction | undefined {
     return key === 'Enter' ? 'choose' : undefined
 }
 
-/** Los textos del buscador, para poder buscar otra cosa que mapas (líneas) con la misma mecánica. */
+/** The texts of the search field, to be able to search for something other than maps (lines) with the same mechanics. */
 export interface SearchLabels {
     readonly placeholder: string
-    /** Lo que se anuncia a los lectores de pantalla al abrir la lista. */
+    /** What is announced to screen readers when the list opens. */
     readonly found: (count: number) => string
-    /** Lo que se dice cuando nada coincide con lo escrito. */
+    /** What is said when nothing matches what was typed. */
     readonly none: (query: string) => string
     readonly loadingMore: string
 }
@@ -51,8 +51,8 @@ function statusText(open: boolean, count: number, labels: SearchLabels): string 
 }
 
 /**
- * El mapa que el usuario quiso decir con lo que escribió, si no hay duda: el nombre exacto o el único
- * resultado. Así salir del campo no tira lo escrito.
+ * The map that the user meant with what they typed, if there is no doubt: the exact name or the only result. This way
+ * leaving the field does not throw away what was typed.
  */
 function intendedMap(results: readonly TransportMapSummary[], query: string | undefined): TransportMapSummary | undefined {
     const typed = normalizeText(query ?? '')
@@ -63,9 +63,9 @@ function intendedMap(results: readonly TransportMapSummary[], query: string | un
 }
 
 /**
- * Lo que el usuario escribió sobre el nombre mostrado, sin ese nombre: «Metro de Madrid» más una «c» al final
- * da «c»; borrar una letra da vacío. Así lo primero que se escribe sustituye al mapa elegido sin tener que
- * seleccionar el texto antes.
+ * What the user typed over the shown name, without that name: «Metro de Madrid» plus a «c» at the end gives «c»;
+ * deleting a letter gives an empty text. This way the first thing typed replaces the chosen map without having to
+ * select the text before.
  */
 function typedOver(shown: string, next: string): string {
     let start = 0
@@ -98,7 +98,7 @@ interface ResultsProps {
     readonly labels: SearchLabels
 }
 
-/** La lista desplegada: resultados, o el aviso de que no hay ninguno, y cuántos quedan por mostrar. */
+/** The open list: results, or the notice that there are none, and how many are left to show. */
 function Results({ label, listId, optionId, visible, total, query, active, selectedId, onActive, onChoose, loadingMore, labels }: ResultsProps) {
     const hidden = total - visible.length
 
@@ -114,7 +114,7 @@ function Results({ label, listId, optionId, visible, total, query, active, selec
                             aria-selected={map.id === selectedId}
                             className={styles.option}
                             data-active={index === active || undefined}
-                            // El campo no debe perder el foco al pulsar una opción: se elige al pulsar.
+                            // The field must not lose the focus when an option is pressed: it is chosen on press.
                             onMouseDown={event => {
                                 event.preventDefault()
                                 onChoose(map)
@@ -152,21 +152,21 @@ interface MapSearchProps {
     readonly label: string
     readonly maps: readonly TransportMapSummary[]
     readonly selectedId?: string
-    /** Mapas que se ofrecen primero cuando todavía no se ha escrito nada. */
+    /** Maps offered first when nothing has been typed yet. */
     readonly preferredIds?: readonly string[]
-    /** Si se puede vaciar el campo para quitar la elección. */
+    /** Whether the field can be emptied to remove the choice. */
     readonly clearable?: boolean
     readonly hint?: string
-    /** Todavía llegan más mapas del servidor: los resultados pueden crecer. */
+    /** More maps are still arriving from the server: the results may grow. */
     readonly loadingMore?: boolean
     readonly onSelect: (map: TransportMapSummary | undefined) => void
-    /** Qué se busca; por defecto, mapas. */
+    /** What is searched for; maps by default. */
     readonly labels?: SearchLabels
 }
 
 /**
- * Campo de búsqueda de mapas con la lista de resultados debajo. Es un combobox: se puede escribir
- * una idea aproximada ("metro madrid") o recorrer la lista con flechas.
+ * Search field for maps with the list of results below. It is a combobox: an approximate idea can be typed ("metro
+ * madrid") or the list can be browsed with the arrows.
  */
 export function MapSearch({
     label,
@@ -183,14 +183,14 @@ export function MapSearch({
     const inputId = `${base}-input`
     const listId = `${base}-list`
     const selected = maps.find(map => map.id === selectedId)
-    // `undefined` significa que no se está editando: el campo muestra el mapa elegido.
+    // `undefined` means that it is not being edited: the field shows the chosen map.
     const [query, setQuery] = useState<string>()
     const [open, setOpen] = useState(false)
     const [active, setActive] = useState(0)
 
     const results = searchMaps(maps, query ?? '', selected ? [selected.id, ...preferredIds] : preferredIds)
     const visible = results.slice(0, MAX_RESULTS)
-    // La lista solo existe, y el campo solo la controla, cuando está abierta y hay resultados.
+    // The list only exists, and the field only controls it, when it is open and there are results.
     const listed = open && visible.length > 0
     const optionId = (index: number) => `${base}-option-${index}`
 
@@ -200,13 +200,13 @@ export function MapSearch({
         setOpen(false)
     }
 
-    /** Escape cancela: vuelve al mapa elegido sin confirmar lo escrito. */
+    /** Escape cancels: it goes back to the chosen map without confirming what was typed. */
     function cancel() {
         setQuery(undefined)
         setOpen(false)
     }
 
-    /** Al salir del campo se queda con lo que el usuario quiso decir, si no hay duda. */
+    /** On leaving the field it keeps what the user meant, if there is no doubt. */
     function settle() {
         const intended = intendedMap(results, query)
 
@@ -215,7 +215,7 @@ export function MapSearch({
     }
 
     function move(step: number) {
-        // Con la lista cerrada, la flecha solo la abre: el primer elemento es el elegido.
+        // With the list closed, the arrow only opens it: the first item is the chosen one.
         if (!open) {
             setOpen(true)
             setActive(0)
@@ -230,7 +230,7 @@ export function MapSearch({
 
         if (!action) return
 
-        // Intro elige la opción en lugar de enviar el formulario que contiene el campo.
+        // Enter chooses the option instead of submitting the form that contains the field.
         event.preventDefault()
         if (action === 'next') move(1)
         else if (action === 'previous') move(-1)
@@ -255,11 +255,11 @@ export function MapSearch({
                     aria-activedescendant={listed ? optionId(active) : undefined}
                     placeholder={labels.placeholder}
                     value={query ?? selected?.name ?? ''}
-                    // Un clic reabre la lista aunque el campo ya tuviera el foco (p. ej. tras elegir un mapa).
+                    // A click reopens the list even if the field already had the focus (e.g. after choosing a map).
                     onClick={() => setOpen(true)}
-                    // Tabular hasta el campo no abre la lista: se abre con un clic, al escribir o con la flecha.
-                    // Enfocar o pulsar no selecciona el texto (en el móvil sacaba la barra de selección sobre un
-                    // campo que es, ante todo, un selector): lo primero que se escribe sustituye al mapa mostrado.
+                    // Tabbing to the field does not open the list: it opens with a click, on typing or with the arrow.
+                    // Focusing or pressing does not select the text (on phones it brought up the selection bar over a
+                    // field that is, above all, a selector): the first thing typed replaces the shown map.
                     onChange={event => {
                         const value = query === undefined && selected ? typedOver(selected.name, event.target.value) : event.target.value
 
@@ -269,7 +269,7 @@ export function MapSearch({
                         if (!value && clearable && selected) onSelect(undefined)
                     }}
                     onKeyDown={onKeyDown}
-                    // El campo es lo único enfocable del buscador: las opciones no le quitan el foco.
+                    // The field is the only focusable part of the search: the options do not take its focus.
                     onBlur={settle}
                 />
 

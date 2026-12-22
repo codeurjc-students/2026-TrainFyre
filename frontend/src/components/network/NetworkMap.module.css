@@ -4,7 +4,7 @@
     background: var(--surface-quiet);
 }
 
-/* Los controles de MapLibre con la medida y el borde del resto de controles. */
+/* The MapLibre controls with the size and the border of the other controls. */
 .map :global(.maplibregl-ctrl-group) {
     border: 2px solid var(--control-border);
     border-radius: var(--radius-control);
@@ -36,7 +36,7 @@
     color: var(--signal);
 }
 
-/* Los iconos de MapLibre son trazos oscuros: sobre superficies oscuras se invierten. */
+/* The MapLibre icons are dark strokes: on dark surfaces they are inverted. */
 @media (prefers-color-scheme: dark) {
     .map :global(.maplibregl-ctrl-icon) { filter: invert(1); }
 }
@@ -44,7 +44,7 @@
 .map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 
 
-/* La atribución compacta es un control más: mismo borde y misma altura que el zoom, con el botón dentro. */
+/* The compact attribution is one more control: same border and same height as the zoom, with the button inside. */
 .map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
     box-sizing: content-box;
     display: flex;
@@ -74,7 +74,7 @@
     background-position: center;
 }
 
-/* Una pista breve, arriba y a la derecha del mapa libre (los paneles flotantes tapan lo demás). */
+/* A short hint, at the top right of the free part of the map (the floating panels cover the rest). */
 .hint {
     position: absolute;
     top: var(--space-4);
@@ -89,7 +89,7 @@
     pointer-events: none;
 }
 
-/* El foco de la atribución con el mismo anillo de tinta que el resto de controles. */
+/* The focus of the attribution with the same ink ring as the other controls. */
 .map :global(.maplibregl-ctrl-attrib-button:focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: -3px;

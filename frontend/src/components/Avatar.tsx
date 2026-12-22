@@ -7,8 +7,8 @@ interface AvatarProps {
 }
 
 /**
- * Imagen de perfil decorativa (el nombre va al lado). Sin imagen no se muestra
- * nada, salvo en su versión grande, que deja un marco en blanco.
+ * Decorative profile picture (the name is next to it). Without a picture nothing is shown, except in its large
+ * version, which leaves a blank frame.
  */
 export function Avatar({ url, large = false }: AvatarProps) {
     const className = classNames(styles.avatar, large && styles.large)

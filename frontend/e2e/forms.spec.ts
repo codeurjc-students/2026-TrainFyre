@@ -69,7 +69,7 @@ test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempr
 
     await expect(page.getByRole('navigation', { name: /principal/i })).toBeVisible()
 
-    // Se mide todo de una vez, con las fuentes ya cargadas: entre dos medidas la cabecera podría moverse.
+    // Everything is measured at once, with the fonts already loaded: between two measurements the header could move.
     const { gap, hit } = await page.evaluate(async () => {
         await document.fonts.ready
         const [first, second] = [...document.querySelectorAll('nav[aria-label="Navegación principal"] a')].map(link => link.getBoundingClientRect())
@@ -78,7 +78,7 @@ test('entre dos enlaces de la navegación no hay hueco muerto: el puntero siempr
         return { gap: second.left - first.right, hit: document.elementFromPoint(x, first.top + first.height / 2)?.closest('a')?.textContent }
     })
 
-    // Justo entre los dos enlaces, donde antes había un hueco de 4 px, el puntero cae en un enlace.
+    // Right between the two links, where there used to be a 4 px gap, the pointer lands on a link.
     expect(hit).toBeTruthy()
     expect(gap).toBeLessThan(1)
 })

@@ -1,11 +1,10 @@
--- TrainFyre: 300 incidencias FICTICIAS para entorno de desarrollo.
--- Mapas: 'seed'/1 metro (ficticio), 'emt-madrid'/madrid autobuses reales de EMT, 'renfe'/10 Cercanías; line_external_ids siguen los de seed/network-postgresql.sql.
--- Sustituye estos identificadores si tus mapas y líneas reales tienen otros identificadores externos.
--- Fechas UTC del 2026-09-03 al 2026-10-02: la columna SQL no guarda zona horaria.
--- duration es un BIGINT en NANOSEGUNDOS (mapeo numérico de java.time.Duration).
--- INFORMATIONAL siempre lleva duration=0 para respetar la invariante del dominio.
--- Usar únicamente con el esquema JPA generado y spring.sql.init.mode=always,
--- db/changelog/db.changelog-dev.yaml, sobre el esquema vacio que crea Liquibase.
+-- TrainFyre: 300 FICTITIOUS incidences for the development environment.
+-- Maps: 'seed'/1 metro (fictitious), 'emt-madrid'/madrid real EMT buses, 'renfe'/10 Cercanias; line_external_ids follow the ones of seed/network-postgresql.sql.
+-- Replace these identifiers if your real maps and lines have other external identifiers.
+-- UTC dates from 2026-09-03 to 2026-10-02: the SQL column does not store the time zone.
+-- duration is a BIGINT in NANOSECONDS (numeric mapping of java.time.Duration).
+-- INFORMATIONAL always has duration=0 to respect the invariant of the domain.
+-- To be loaded only by db/changelog/db.changelog-dev.yaml, on the empty schema that Liquibase creates.
 
 INSERT INTO incidence
     (id, map_provider, map_external_id, line_external_ids, timestamp, duration, name, summary, severity, cause)

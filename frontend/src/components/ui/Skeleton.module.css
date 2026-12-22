@@ -1,7 +1,7 @@
 /*
- * Esqueletos de carga: bloques de gris tintado con la forma del contenido final. Planos, sin sombra.
- * El pulso de opacidad es movimiento funcional de carga (distinto del momento de marca del esquema);
- * con movimiento reducido, base.css lo detiene y los bloques quedan quietos.
+ * Loading skeletons: blocks of tinted gray with the shape of the final content. Flat, without shadow. The opacity
+ * pulse is functional loading motion (different from the brand moment of the diagram); with reduced motion, base.css
+ * stops it and the blocks stay still.
  */
 .loading { display: block; min-width: 0; }
 
@@ -66,7 +66,7 @@
 .plates { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .platesBlock { display: grid; gap: var(--space-3); justify-items: start; }
 
-/* El panel de veredicto: más bajo en pantallas anchas, más alto en estrechas, donde el texto se parte. */
+/* The verdict panel: shorter on wide screens, taller on narrow ones, where the text wraps. */
 .verdict { height: 9rem; }
 
 .titleBlock { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
@@ -83,7 +83,7 @@
     border-radius: var(--radius-panel);
 }
 
-/* Antes de que pase el retardo, el hueco ya ocupa su sitio pero no se ve. */
+/* Before the delay passes, the placeholder already takes its place but is not seen. */
 .reserved { visibility: hidden; }
 
 .pair {

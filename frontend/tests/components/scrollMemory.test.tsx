@@ -65,7 +65,7 @@ describe('recuerdo del desplazamiento', () => {
         scrollTo.mockClear()
 
         rerender({ path: '/incidencias', entry: 'lista', back: true })
-        // Aún carga: la página no llega a ese punto.
+        // Still loading: the page does not reach that point.
         expect(scrollTo).not.toHaveBeenCalled()
 
         height = 2400

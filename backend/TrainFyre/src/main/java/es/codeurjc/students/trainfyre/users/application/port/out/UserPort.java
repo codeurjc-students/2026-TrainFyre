@@ -7,7 +7,9 @@ import es.codeurjc.students.trainfyre.users.domain.User;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @SecondaryPort
@@ -26,4 +28,7 @@ public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
      * @return how many accounts were deleted
      */
     int deleteUnconfirmedRegisteredUpTo(Instant instant);
+
+    /** The accounts with at least one alert subscription to any of {@code lineIds}, with all their alerts. */
+    List<User> findWithAlertsOnAnyLine(Set<Long> lineIds);
 }

@@ -638,6 +638,27 @@ class UserJPARepositoryIntegrationTest {
         assertTrue(repository.existsById(confirmed.getId()));
     }
 
+    @Test
+    void findWithAlertsOnAnyLineShouldFindOnlyTheAccountsWithAnAlertOnThoseLinesOnce() {
+        long first = 9_001L;
+        long second = 9_002L;
+        var both = newTestUser();
+        both.addAlertSubscription(subscription(first));
+        both.addAlertSubscription(anAlertSubscription().withLines(first, second).withDays(DayOfWeek.FRIDAY).build());
+        var other = newTestUser();
+        other.addAlertSubscription(subscription(9_003L));
+        var none = newTestUser();
+        List.of(both, other, none).forEach(adapter::save);
+        entityManager.flush();
+        entityManager.clear();
+
+        var found = adapter.findWithAlertsOnAnyLine(Set.of(first, second));
+
+        assertEquals(List.of(both.getId()), found.stream().map(User::getId).toList());
+        assertEquals(2, found.getFirst().getAlertSubscriptions().size());
+        assertTrue(adapter.findWithAlertsOnAnyLine(Set.of()).isEmpty());
+    }
+
     private static User unconfirmedUser(Instant registeredAt) {
         return User.register(new EmailAddress("unconfirmed-" + UUID.randomUUID() + "@trainfyre.test"),
                 "encoded-password", EmailConfirmation.hashOf(UUID.randomUUID().toString()), registeredAt);

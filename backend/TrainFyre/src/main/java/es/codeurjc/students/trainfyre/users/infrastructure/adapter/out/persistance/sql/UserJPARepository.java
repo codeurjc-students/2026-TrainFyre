@@ -12,9 +12,11 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -100,5 +102,11 @@ public class UserJPARepository implements UserPort {
         var expired = repository.findByEmailConfirmedFalseAndRegisteredAtLessThanEqual(instant);
         repository.deleteAll(expired);
         return expired.size();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> findWithAlertsOnAnyLine(Set<Long> lineIds) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 }

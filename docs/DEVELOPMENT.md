@@ -75,7 +75,7 @@ The client does not use a UI component library or an HTTP library: styles are wr
 | --- | --- |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/) | IDE for the server (Java) |
 | [WebStorm](https://www.jetbrains.com/webstorm/) | IDE for the client (TypeScript and React) |
-| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents, such as Claude Code, in the IDEs (see the [AI usage log](AI_USAGE.md)) |
+| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents, such as Claude Code, in the IDEs (see the [AI usage log](../AI_USAGE.md)) |
 | [Git](https://git-scm.com/) and [GitHub](https://github.com/) | Version control and repository hosting |
 | [GitHub Issues and Projects](https://docs.github.com/en/issues) | Task management with a Kanban board |
 | [GitHub Actions](https://docs.github.com/en/actions) | Continuous integration and delivery |

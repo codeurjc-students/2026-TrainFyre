@@ -45,7 +45,7 @@ Version 1.0 will add the advanced functionality, which is still to be defined, a
   - [Optimizations](docs/OPTIMIZATIONS.md): what was optimized in version 0.2, why, and the measurements that prove it
   - [CI/CD and releases](docs/CI_CD.md)
 - [Changelog](CHANGELOG.md)
-- [AI usage log](docs/AI_USAGE.md)
+- [AI usage log](AI_USAGE.md)
 
 **Start of the project (Phase 1)**
 
@@ -90,4 +90,4 @@ The AI tools used in the phases completed or in progress are summarized here.
 | 4. Version 0.2 | Claude Code | TDD pair programming of the backend; repetitive code, deployment, optimizations and most of the frontend, under the decisions and the review of the student; and documentation |
 | 4. Version 0.2 | GitHub Copilot CLI | Drafts of the documentation |
 
-The file [docs/AI_USAGE.md](docs/AI_USAGE.md) has detailed information about each use.
+The file [AI_USAGE.md](AI_USAGE.md) has detailed information about each use.

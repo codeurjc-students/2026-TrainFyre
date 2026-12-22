@@ -55,7 +55,45 @@ Listing and filtering incidents were classified as intermediate in Phase 1 but a
 
 ## Advanced functionality
 
-No advanced functionality is listed for version 0.2.
+None of it is implemented in version 0.2. This is the proposal for version 1.0, whose goal is to measure how reliable each line is, and not only to show what is happening now. It may change while it is developed.
+
+### For anonymous users
+
+| Functionality | Status | Expected behaviour |
+| --- | --- | --- |
+| Impact of an incidence | Pending | Each incidence has a value calculated from its severity, its duration and the service it affects. The number of passengers is not published, so the service is estimated with the scheduled trips per hour. |
+| Reliability score of a line and of a map | Pending | A score from 0 to 100 for a period, calculated from the impact of its incidences, with the reasons that explain it. |
+| Punctuality of Renfe Cercanías Madrid | Pending | Difference between the timetable and the real position of the trains, which Renfe publishes. It is shown apart from the score, because the other providers are not covered. |
+| Probability of an incidence | Pending | Estimation for a line, day of the week and hour, from the stored history. It is only shown if it is more accurate than a simple average on data that was not used to calculate it. |
+
+### For registered users
+
+| Functionality | Status | Expected behaviour |
+| --- | --- | --- |
+| Reliability of the followed lines | Pending | Score, punctuality and evolution of the lines of the user's subscriptions, in their time windows. |
+| Alerts by impact | Pending | Each subscription can have a minimum impact, so minor incidences do not send an email. |
+
+### For administrators
+
+| Functionality | Status | Expected behaviour |
+| --- | --- | --- |
+| Configuration of the score | Pending | Weights of the severity, the duration and the affected service, with a preview of their effect before applying them. |
+| State of the data sources | Pending | Last correct reading, errors and stored data of each provider. It also completes the partial system-level statistics of the basic functionality. |
+
+### Order of work
+
+1. Archive the original incidences and the positions of the Renfe trains, because the history cannot be recovered later. Today the incidences are deleted once their statistics exist.
+2. Check that a credible delay can be obtained from the Renfe data. A first test on 2026-12-22 found every train of Madrid in the timetable, but the differences were not credible, so the punctuality depends on this step.
+3. Import the stops and timetables of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid.
+4. Calculate the impact and, from it, the score, with their screens and the options of each role.
+5. Calculate the punctuality of Renfe Cercanías Madrid.
+6. Estimate the probability of an incidence with the data stored until then.
+
+### Out of scope
+
+- **Alternative routes**: without every operator of the area and its incidences, the suggestions could be wrong.
+- **Data collected from the users**: following a journey needs a native application, and the location is personal data.
+- **Rewards for the users**: they need agreements with companies.
 
 ## Role matrix
 
@@ -63,7 +101,7 @@ No advanced functionality is listed for version 0.2.
 | --- | --- | --- | --- |
 | Basic | Browse maps, lines, network status and incidences; register (implemented) | Sign in, manage account and subscriptions, receive matching email alerts (implemented) | Manage maps, lines and incidences (implemented); system-wide statistics dashboard (not available) |
 | Intermediate | Public incidence list, filters, detail and map/line statistics (implemented) | Same as anonymous users, plus email confirmation and alerts (implemented) | Same as registered users, plus incidence and network administration (implemented) |
-| Advanced | Not listed | Not listed | Not listed |
+| Advanced | Impact, reliability score, punctuality and probability of incidences (pending) | Same as anonymous users, plus reliability of the followed lines and alerts by impact (pending) | Same as registered users, plus configuration of the score and state of the data sources (pending) |
 
 ## Permissions implemented in the backend
 

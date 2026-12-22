@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.common.PaginatedPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -30,4 +31,17 @@ public interface IncidencePort extends EntityPort<Incidence, UUID>, DeletePort<U
      * @throws NullPointerException if an argument is {@code null}
      */
     List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before);
+
+    /**
+     * Notes that the provider still reports an incidence that has not changed, so it is not deleted although it has
+     * ended. It does not change its version. It may note it only now and then, because reports repeat every minute.
+     */
+    void noteReported(UUID id, Instant now);
+
+    /**
+     * Deletes the incidences that ended before {@code end} and were last saved or reported before {@code reported}.
+     *
+     * @return how many incidences were deleted
+     */
+    int deleteEndedAndNotReportedSince(Instant end, Instant reported);
 }

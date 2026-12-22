@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 
@@ -32,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         IncidenceCountCache.class
 })
 class IncidencePersistenceIntegrationTest {
+
+    private static final ZonedDateTime LONG_AGO = ZonedDateTime.parse("2020-01-01T10:00:00Z");
 
     @Autowired
     private IncidenceJPARepository adapter;
@@ -57,6 +60,35 @@ class IncidencePersistenceIntegrationTest {
                 original.getAffectedNetwork().lineExternalIds(),
                 reloaded.getAffectedNetwork().lineExternalIds()
         );
+    }
+
+    @Test
+    void shouldDeleteOnlyTheIncidencesThatEndedAndAreNoLongerReported() {
+        Incidence ended = anIncidence().withExternalId("ended").withOccurrence(new Occurrence(LONG_AGO, Duration.ofHours(1))).build();
+        Incidence lasting = anIncidence().withExternalId("lasting").withOccurrence(new Occurrence(LONG_AGO, Duration.ofDays(3650))).build();
+        adapter.save(ended);
+        adapter.save(lasting);
+        Instant afterSaving = Instant.now().plusSeconds(60);
+        entityManager.clear();
+
+        assertEquals(0, adapter.deleteEndedAndNotReportedSince(afterSaving, LONG_AGO.toInstant()));
+        assertEquals(1, adapter.deleteEndedAndNotReportedSince(afterSaving, afterSaving));
+
+        assertTrue(adapter.findByExternalId(ended.getAffectedNetwork().provider(), "ended").isEmpty());
+        assertTrue(adapter.findByExternalId(lasting.getAffectedNetwork().provider(), "lasting").isPresent());
+    }
+
+    @Test
+    void shouldKeepAnEndedIncidenceThatTheProviderStillReportsWithoutChangingItsVersion() {
+        Incidence ended = anIncidence().withExternalId("ended").withOccurrence(new Occurrence(LONG_AGO, Duration.ZERO)).build();
+        adapter.save(ended);
+        Instant twoDaysLater = Instant.now().plus(Duration.ofDays(2));
+
+        adapter.noteReported(ended.getId(), twoDaysLater);
+        entityManager.clear();
+
+        assertEquals(0, adapter.deleteEndedAndNotReportedSince(twoDaysLater, twoDaysLater.minusSeconds(1)));
+        assertEquals(0L, adapter.findById(ended.getId(), Incidence.class).getVersion());
     }
 
     @Test

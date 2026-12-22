@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -104,6 +105,16 @@ public class IncidenceJPARepository implements IncidencePort {
                 .stream()
                 .map(IncidenceEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public void noteReported(UUID id, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int deleteEndedAndNotReportedSince(Instant end, Instant reported) {
+        throw new UnsupportedOperationException();
     }
 
     /**

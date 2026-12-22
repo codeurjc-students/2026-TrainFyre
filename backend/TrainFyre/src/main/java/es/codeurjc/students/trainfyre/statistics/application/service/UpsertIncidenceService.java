@@ -14,12 +14,15 @@ import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+
 @Service
 @AllArgsConstructor
 public class UpsertIncidenceService implements UpsertIncidenceUseCase {
 
     private final IncidencePort incidencePort;
     private final IncidenceChangePublisherPort changePublisher;
+    private final Clock clock;
 
     @CommandHandler
     @Override

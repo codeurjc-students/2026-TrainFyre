@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisti
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CompactStatisticCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.GenerateDayStatisticsCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.RunStatisticsCycleCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
@@ -41,6 +42,7 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
 
     private final TrackedMapPort trackedMapPort;
     private final StatisticPort statisticPort;
+    private final IncidencePort incidencePort;
     private final GenerateDayStatisticsUseCase generateDayStatisticsUseCase;
     private final CompactStatisticUseCase compactStatisticUseCase;
 

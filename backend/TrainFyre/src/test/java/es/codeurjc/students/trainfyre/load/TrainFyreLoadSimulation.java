@@ -85,6 +85,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 .baseUrl(config.baseUrl())
                 .acceptHeader(CONTENT_TYPE_JSON)
                 .acceptEncodingHeader("gzip, deflate")
+                // Every virtual user is a new visitor, so nothing is answered with a 304 from an earlier visit.
+                .disableCaching()
                 .userAgentHeader("TrainFyre-load-test/1.0");
 
         ScenarioBuilder browseScenario = scenario("01 - Public incidence browsing")

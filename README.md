@@ -22,7 +22,7 @@ TrainFyre is a web application to consult and manage transport incidents. In ver
 
 More screenshots, by type of user, in [Features of version 0.2](docs/FEATURES.md).
 
-[Video of version 0.1](https://urjc-my.sharepoint.com/:v:/r/personal/p_sainz_2023_alumnos_urjc_es/_layouts/15/stream.aspx?id=%2Fpersonal%2Fp_sainz_2023_alumnos_urjc_es%2FDocuments%2Ftrainfyre-v0.1.mp4&share=cQon4G8NGyZlQ4kpb484d6ZkEgUCgUqj26WeECB1z601JuPvVw&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0): one-minute walkthrough of the features by type of user.
+[Video of version 0.2](https://github.com/codeurjc-students/2026-TrainFyre/releases/download/0.2.0/trainfyre-v0.2.mp4): one-minute walkthrough, in Spanish, of the features by type of user.
 
 ## Next versions
 

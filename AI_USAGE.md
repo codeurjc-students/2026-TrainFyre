@@ -51,8 +51,8 @@ All content generated with AI assistance has been reviewed and adapted by the st
   * **Backend, repetitive parts** (request and response records, exception handlers, mechanical refactorings): the AI wrote the tests and the code, following the same cycle of commits.
   * **Deployment and optimizations** (issue #81): at the request of the student, the AI also wrote the production code, the Compose files, the scripts and the load tests, and ran the measurements. The student took the decisions, such as Liquibase, AutoHttps or keeping PostgreSQL instead of ScyllaDB.
   * **Frontend**: the AI had more autonomy to create, extend and refactor the client from the API documentation, with its tests, within the architecture, the accessibility rules and the visual design accepted by the student.
-  * **Quality**: correction of the problems reported by SonarQube Cloud and translation to English of the comments that were in Spanish.
-  * **Documentation**: update of the documents of this repository, compared with the code, the guide of the tutors and the rubric of the phase.
+  * **Quality**: correction of the problems reported by SonarQube Cloud and translation to English of the comments and the names of the tests that were in Spanish.
+  * **Documentation**: update of the documents of this repository, compared with the code, the guide of the tutors and the rubric of the phase. The AI also took the screenshots and recorded the video with Playwright, and its narration is a synthetic voice of Windows.
   * The commits have only the identity of the student, including the ones that the AI created at their request.
 * Tool add-ons:
   * Skill `/tests`, written for this project in `.claude/skills/tests`: conventions to write the failing tests of the backend.

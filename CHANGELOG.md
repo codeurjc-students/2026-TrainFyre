@@ -4,9 +4,9 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are ordered chronologically, with the newest version first.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
 
-Changes included in version 0.2.0 (Phase 4: intermediate functionality and deployment). Replace this heading with `## [0.2.0] - <release date>` when the release is published.
+Second release of the project (Phase 4: intermediate functionality and deployment).
 
 ### Added
 

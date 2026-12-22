@@ -1,6 +1,6 @@
 ARG BUILD_IMAGE_FRONTEND=node:26.12.1-alpine
 ARG BUILD_IMAGE_BACKEND=maven:3.10-eclipse-temurin-27
-ARG RUNTIME_IMAGE=eclipse-temurin:27-jre
+ARG RUNTIME_IMAGE=eclipse-temurin:27-jre-alpine
 
 FROM ${BUILD_IMAGE_FRONTEND} AS frontend-build
 
@@ -19,6 +19,7 @@ FROM ${BUILD_IMAGE_BACKEND} AS build
 
 WORKDIR /build
 
+# Spring AOT decides at build time which beans exist, so an image only works with the profile it was built for.
 ARG AOT_PROFILES=dev
 
 COPY backend/TrainFyre/pom.xml .
@@ -43,6 +44,14 @@ RUN --mount=type=cache,id=trainfyre-maven,target=/root/.m2,sharing=locked \
 
 FROM ${RUNTIME_IMAGE} AS runtime
 
+ARG AOT_PROFILES=dev
+ENV SPRING_PROFILES_ACTIVE=${AOT_PROFILES}
+
+# Heap: at most 60 % of the memory limit of the container, leaving room for threads, classes and buffers. When the
+# application is idle, G1 collects once a minute and gives the memory it does not need back to the system. If the heap
+# is exhausted the process ends and Docker starts it again, instead of staying half alive.
+ENV JDK_JAVA_OPTIONS="-XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=10 -XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:+ExitOnOutOfMemoryError"
+
 WORKDIR /app
 
 COPY --from=build --chown=0:0 /layers/dependencies/ ./
@@ -52,6 +61,12 @@ COPY --from=build --chown=0:0 /layers/application/ ./
 
 USER 10001:10001
 
-EXPOSE 443
+# 443: HTTPS of the development profile. 8080: HTTP of the published version, behind the HTTPS proxy.
+EXPOSE 443 8080
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=90s --retries=6 \
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health \
+     || wget -q -O /dev/null --no-check-certificate https://127.0.0.1:443/actuator/health \
+     || exit 1
 
 ENTRYPOINT ["java", "-Dspring.aot.enabled=true", "-jar", "/app/application.jar"]

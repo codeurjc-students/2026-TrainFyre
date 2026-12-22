@@ -1,3 +1,13 @@
+# Development version of TrainFyre with sample data. The database is rebuilt on every start of the application, so this
+# project has its own name and volumes and never touches the ones of the published version.
+name: trainfyre-dev
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   db:
     image: postgres:18-alpine
@@ -13,6 +23,7 @@ services:
       timeout: 3s
       retries: 10
       start_period: 20s
+    logging: *logging
 
   garage:
     image: dxflrs/garage:v2.5.0
@@ -32,12 +43,16 @@ services:
     ports:
       - "127.0.0.1:3900:3900"
 
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+
     volumes:
-      - ./infrastructure/garage/garage.toml:/etc/garage.toml:ro
       - garage_metadata:/var/lib/garage/meta
       - garage_data:/var/lib/garage/data
 
     restart: unless-stopped
+    logging: *logging
 
   # Catches every email the application sends, so nothing reaches a real inbox. Web UI on http://localhost:8025
   mailpit:
@@ -45,23 +60,20 @@ services:
     ports:
       - "127.0.0.1:8025:8025"
     restart: unless-stopped
+    logging: *logging
 
   app:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: ${DOCKERHUB_USERNAME:-local}/trainfyre:dev
+    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:dev
     ports:
       - "127.0.0.1:443:443"
 
     environment:
-      SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
       SPRING_DATASOURCE_USERNAME: trainfyre
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
-      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
-      SPRING_SQL_INIT_MODE: always
 
       TRAINFYRE_TLS_KEYSTORE: file:/run/trainfyre/trainfyre-local.p12
       TRAINFYRE_TLS_PASSWORD: ${TRAINFYRE_TLS_PASSWORD:?Define TRAINFYRE_TLS_PASSWORD}
@@ -114,6 +126,23 @@ services:
         condition: service_started
       mailpit:
         condition: service_started
+    mem_limit: ${APP_MEMORY:-768m}
+    logging: *logging
+
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+
+      rpc_bind_addr = "[::]:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+
+      [s3_api]
+      api_bind_addr = "[::]:3900"
+      s3_region = "garage"
 
 volumes:
   trainfyre-db-data:

@@ -51,7 +51,7 @@ public class NotifyIncidenceService implements NotifyIncidenceUseCase {
         if (concerned.isEmpty()) return 0;
 
         Set<UUID> userIds = concerned.stream().map(User::getId).collect(Collectors.toSet());
-        alertLogPort.record(input.incidenceId(), input.version(), userIds);
+        alertLogPort.note(input.incidenceId(), input.version(), userIds);
         alertMailPort.sendIncidenceAlert(concerned.stream().map(User::getEmail).collect(Collectors.toSet()),
                 alertOf(input, map.orElseThrow(), affected));
         return concerned.size();

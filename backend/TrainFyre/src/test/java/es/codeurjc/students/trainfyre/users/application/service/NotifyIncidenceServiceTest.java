@@ -80,7 +80,7 @@ class NotifyIncidenceServiceTest {
         assertThat(service.execute(COMMAND)).isEqualTo(2);
 
         InOrder order = inOrder(alertLogPort, alertMailPort);
-        order.verify(alertLogPort).record(INCIDENCE, 3L, Set.of(ana.getId(), luis.getId()));
+        order.verify(alertLogPort).note(INCIDENCE, 3L, Set.of(ana.getId(), luis.getId()));
         order.verify(alertMailPort).sendIncidenceAlert(Set.of(ana.getEmail(), luis.getEmail()), ALERT);
     }
 
@@ -98,7 +98,7 @@ class NotifyIncidenceServiceTest {
         assertThat(service.execute(COMMAND)).isEqualTo(1);
 
         verify(alertMailPort).sendIncidenceAlert(Set.of(pending.getEmail()), ALERT);
-        verify(alertLogPort).record(INCIDENCE, 3L, Set.of(pending.getId()));
+        verify(alertLogPort).note(INCIDENCE, 3L, Set.of(pending.getId()));
     }
 
     @Test
@@ -108,7 +108,7 @@ class NotifyIncidenceServiceTest {
         assertThat(service.execute(COMMAND)).isZero();
 
         verifyNoInteractions(alertMailPort);
-        verify(alertLogPort, never()).record(any(), anyLong(), anyCollection());
+        verify(alertLogPort, never()).note(any(), anyLong(), anyCollection());
     }
 
     @Test

@@ -23,6 +23,8 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
 
     public static final Duration CONFIRMATION_PERIOD = Duration.ofHours(24);
 
+    private static final String NOW_REQUIRED = "now should not be null";
+
     public EmailVerification {
         Objects.requireNonNull(registeredAt, "registeredAt should not be null");
         if (!confirmed && pending == null) {
@@ -46,14 +48,14 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
      * @throws InvalidEmailConfirmationException if nothing waits, the token is another or it has expired
      */
     public EmailVerification confirm(String tokenHash, Instant now) {
-        Objects.requireNonNull(now, "now should not be null");
+        Objects.requireNonNull(now, NOW_REQUIRED);
         if (pending == null || !pending.isConfirmedBy(tokenHash, now)) throw new InvalidEmailConfirmationException();
         return confirmedSince(registeredAt);
     }
 
     /** The verification waiting for {@code email} to be confirmed with {@code tokenHash}, replacing what waited. */
     public EmailVerification requestChange(EmailAddress email, String tokenHash, Instant now) {
-        Objects.requireNonNull(now, "now should not be null");
+        Objects.requireNonNull(now, NOW_REQUIRED);
         Instant expiresAt = confirmed ? now.plus(CONFIRMATION_PERIOD) : pending.expiresAt();
         return new EmailVerification(registeredAt, confirmed, new EmailConfirmation(email, tokenHash, expiresAt));
     }
@@ -64,7 +66,7 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
      * @throws InvalidEmailConfirmationException if nothing waits or it has expired
      */
     public EmailVerification renew(String tokenHash, Instant now) {
-        Objects.requireNonNull(now, "now should not be null");
+        Objects.requireNonNull(now, NOW_REQUIRED);
         if (pending == null || pending.isExpiredAt(now)) throw new InvalidEmailConfirmationException();
         return new EmailVerification(registeredAt, confirmed, pending.withTokenHash(tokenHash));
     }

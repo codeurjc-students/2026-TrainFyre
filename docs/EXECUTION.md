@@ -66,7 +66,7 @@ In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.co
 ### From the repository
 
 ```bash
-git clone https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 docker compose -f docker/docker-compose.yml up -d
 ```
@@ -242,7 +242,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_TLS_PASSWORD` | development | Required. Password of the keystore |
 | `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
 | `TRAINFYRE_DATA` | published | `dev` to create the sample accounts in the first start (`master`, without them). Never on a server |
-| `IMAGE_TAG` | published | Version of the image (`0.2.0`), or `latest` |
+| `IMAGE_TAG` | published | Version of the image, or `latest`. By default, the version of the Compose file. The `main` branch has the next version, which is not published yet |
 | `DOMAIN` | published | Domain of the certificate (`localhost`) |
 | `HTTP_PORT`, `HTTPS_PORT` | published | Ports of the host (`80` and `443`). Let's Encrypt needs those two |
 | `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |

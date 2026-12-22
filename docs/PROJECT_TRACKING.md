@@ -22,7 +22,7 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-Phase 4 (version 0.2 - intermediate functionality and deployment) is being completed. The work of this phase includes:
+Phase 4 (version 0.2 - intermediate functionality and deployment) is being completed: the release `0.2.0` was published on 2026-12-22 and its deployment on a server is pending. The work of this phase includes:
 
 - maps and lines, with their geographic path and their administration (issues #60 and #75),
 - import of real maps and incidences (#11),

@@ -87,5 +87,7 @@ The AI tools used in the phases completed or in progress are summarized here.
 | 2. Repository, testing and CI | GitHub Copilot | Audit of the repository against the phase requirements and alignment of the documentation with the code |
 | 3. Version 0.1 | JetBrains Junie, GitHub Copilot and a local Qwen 3.6 model | TDD pair programming from JetBrains Air: the agent writes the failing test, the student implements the code and both refactor |
 | 3. Version 0.1 | Claude | Refactoring of the frontend (chat) and creation and update of the documentation |
+| 4. Version 0.2 | Claude Code | TDD pair programming of the backend; repetitive code, deployment, optimizations and most of the frontend, under the decisions and the review of the student; and documentation |
+| 4. Version 0.2 | GitHub Copilot CLI | Drafts of the documentation |
 
 The file [docs/AI_USAGE.md](docs/AI_USAGE.md) has detailed information about each use.

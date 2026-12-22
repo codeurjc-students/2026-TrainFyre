@@ -226,4 +226,4 @@ The errors of the operations are returned as `application/problem+json`. The req
 
 ## CORS
 
-The published version is served from the same origin as the API and accepts no other one unless `TRAINFYRE_CORS_ALLOWED_ORIGINS` is set. The development version accepts `http://localhost:5173`, the Vite development server. The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, and the headers `Authorization` and `Content-Type`.
+The published version is served from the same origin as the API and accepts no other one. The application reads others from `TRAINFYRE_CORS_ALLOWED_ORIGINS`, a variable that the published Compose file does not pass to it. The development version accepts `http://localhost:5173`, the Vite development server. The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, and the headers `Authorization` and `Content-Type`.

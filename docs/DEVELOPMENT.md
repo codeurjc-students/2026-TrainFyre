@@ -75,7 +75,7 @@ The client does not use a UI component library or an HTTP library: styles are wr
 | --- | --- |
 | [IntelliJ IDEA](https://www.jetbrains.com/idea/) | IDE for the server (Java) |
 | [WebStorm](https://www.jetbrains.com/webstorm/) | IDE for the client (TypeScript and React) |
-| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents in the IDEs (see the [AI usage log](AI_USAGE.md)) |
+| [JetBrains Air](https://www.jetbrains.com/) | Environment to work with the AI agents, such as Claude Code, in the IDEs (see the [AI usage log](AI_USAGE.md)) |
 | [Git](https://git-scm.com/) and [GitHub](https://github.com/) | Version control and repository hosting |
 | [GitHub Issues and Projects](https://docs.github.com/en/issues) | Task management with a Kanban board |
 | [GitHub Actions](https://docs.github.com/en/actions) | Continuous integration and delivery |
@@ -164,7 +164,7 @@ Every functionality or fix is a GitHub issue, tracked in the [GitHub Project](ht
 
 The repository follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow): `main` is the stable branch, work is done in short-lived branches (named after the task, for example `43-add-spring-security`, `feature/frontend` or `fix/sonarqube-coverage-calculation`) and they are merged into `main` through pull requests. Commit messages follow the Conventional Commits style (`feat`, `fix`, `test`, `refactor`, `docs`) with the affected layer as scope, and tests are normally committed before the code that makes them pass.
 
-Metrics of the repository measured on 2026-12-22: more than 1,250 commits and 24 merged pull requests.
+Metrics of the repository measured on 2026-12-22: more than 1,250 commits and 25 merged pull requests.
 
 ### Continuous integration and delivery
 
@@ -194,7 +194,7 @@ cd 2026-TrainFyre
 ├── backend/TrainFyre/        Spring Boot project (pom.xml, mvnw, src/main, src/test)
 ├── frontend/                 React project (package.json, src, tests, e2e)
 ├── docker/                   Dockerfile, Compose files, .env.example
-├── scripts/                  Generation of the base map and comparison of storages
+├── scripts/                  Installation on a server, download of the base map and comparison of storages
 ├── docs/                     Documentation and OpenAPI files (docs/api)
 ├── .github/                  GitHub Actions workflows and their scripts
 ├── README.md

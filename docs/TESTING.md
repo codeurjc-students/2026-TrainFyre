@@ -201,8 +201,8 @@ Measured on 2026-12-22 (physical lines, including comments and blank lines):
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |
-| Server (`src/main/java`) | Java | 439 | 16,380 |
-| Server tests (`src/test/java`) | Java | 301 | 33,739 |
-| Client (`src`) | TypeScript / TSX | 137 | 12,877 |
-| Client styles (`src`) | CSS | 47 | 2,794 |
-| Client tests (`tests`, `e2e`) | TypeScript / TSX | 72 | 14,866 |
+| Server (`src/main/java`) | Java | 440 | 16,434 |
+| Server tests (`src/test/java`) | Java | 303 | 34,011 |
+| Client (`src`) | TypeScript / TSX | 137 | 12,910 |
+| Client styles (`src`) | CSS | 47 | 2,799 |
+| Client tests (`tests`, `e2e`) | TypeScript / TSX | 72 | 14,893 |

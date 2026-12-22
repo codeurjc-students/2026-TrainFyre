@@ -14,6 +14,7 @@ flowchart LR
     db[("db<br/>PostgreSQL 18")]
     garage[("garage<br/>S3-compatible storage")]
     keys["jwt-keys<br/>RSA key setup"]
+    basemap["basemap<br/>Streets of the map"]
     scylla[("scylla<br/>incidences, optional")]
 
     browser -- "HTTP / HTTPS" --> proxy
@@ -21,6 +22,7 @@ flowchart LR
     app -- "JDBC" --> db
     app -- "S3 API" --> garage
     keys -- "shared read-only volume" --> app
+    basemap -- "shared read-only volume" --> app
     app -. "optional, CQL" .-> scylla
 ```
 
@@ -34,7 +36,7 @@ flowchart LR
 | `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
 | `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 
-Compose keeps persistent data in named volumes for the proxy, JWT keys, PostgreSQL, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` has completed.
+Compose keeps persistent data in named volumes for the proxy, JWT keys, base map, PostgreSQL, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` has completed.
 
 ## REST API
 
@@ -190,6 +192,67 @@ flowchart TB
 | Domain (`domain`) | Holds module rules and domain objects. The architecture test limits its dependencies to JDK, jMolecules, Lombok, Modulith named interfaces, or other domain packages. |
 | Outbound adapters (`infrastructure/adapter/out`) | Connect output ports to SQL or ScyllaDB persistence, S3 storage, SMTP, or Spring application events. |
 
+The classes of every module follow those layers. This diagram shows them in `statistics`, with some of its use cases:
+
+```mermaid
+classDiagram
+    direction TB
+
+    namespace InboundAdapters {
+        class IncidenceController
+        class StatisticController
+    }
+    namespace InputPorts {
+        class CreateIncidenceUseCase
+        class GetAllIncidencesPaginatedUseCase
+        class GetStatisticUseCase
+    }
+    namespace Services {
+        class CreateIncidenceService
+        class GetAllIncidencesPaginatedService
+        class GetStatisticService
+    }
+    namespace DomainModel {
+        class Incidence
+        class Statistic
+    }
+    namespace OutputPorts {
+        class IncidenceChangePublisherPort
+        class IncidencePort
+        class StatisticPort
+    }
+    namespace OutboundAdapters {
+        class SpringIncidenceChangePublisher
+        class IncidenceJPARepository
+        class ScyllaIncidenceAdapter
+        class StatisticJPARepository
+    }
+
+    <<interface>> CreateIncidenceUseCase
+    <<interface>> GetAllIncidencesPaginatedUseCase
+    <<interface>> GetStatisticUseCase
+    <<interface>> IncidenceChangePublisherPort
+    <<interface>> IncidencePort
+    <<interface>> StatisticPort
+
+    IncidenceController --> CreateIncidenceUseCase
+    IncidenceController --> GetAllIncidencesPaginatedUseCase
+    StatisticController --> GetStatisticUseCase
+    CreateIncidenceUseCase <|.. CreateIncidenceService
+    GetAllIncidencesPaginatedUseCase <|.. GetAllIncidencesPaginatedService
+    GetStatisticUseCase <|.. GetStatisticService
+    CreateIncidenceService --> IncidencePort
+    CreateIncidenceService --> IncidenceChangePublisherPort
+    CreateIncidenceService ..> Incidence
+    GetAllIncidencesPaginatedService --> IncidencePort
+    GetStatisticService --> StatisticPort
+    GetStatisticService ..> Statistic
+    IncidenceChangePublisherPort <|.. SpringIncidenceChangePublisher
+    IncidencePort <|.. IncidenceJPARepository
+    IncidencePort <|.. ScyllaIncidenceAdapter
+    StatisticPort <|.. StatisticJPARepository
+```
+
 Spring Modulith handles module events and tracks event publications. Modules communicate through Spring application events. Event types exposed across module boundaries are in named event interfaces. Selected listeners use `@ApplicationModuleListener` to process events after the publishing transaction commits.
 
 ```mermaid
@@ -268,6 +331,62 @@ flowchart TB
     hooks --> api
     api --> model
     api -- "fetch + JWT" --> backend
+```
+
+The main modules of each layer, for the home, incidence and statistics pages:
+
+```mermaid
+classDiagram
+    direction TB
+
+    namespace Pages {
+        class Home
+        class IncidenceList
+        class Statistics
+    }
+    namespace Components {
+        class NetworkStage
+        class LinePanel
+        class IncidencePanel
+        class Freshness
+        class StatisticsControls
+        class Evolution
+    }
+    namespace Hooks {
+        class useMapCatalog
+        class useIncidences
+        class useStatistics
+        class useResource
+    }
+    namespace Api {
+        class mapCache
+        class client
+        class statistics
+        class http
+        class session
+    }
+
+    Home --> NetworkStage
+    Home --> LinePanel
+    Home --> IncidencePanel
+    Home --> useMapCatalog
+    Home --> useResource
+    IncidenceList --> Freshness
+    IncidenceList --> useIncidences
+    IncidenceList --> useMapCatalog
+    Statistics --> StatisticsControls
+    Statistics --> Evolution
+    Statistics --> useStatistics
+    Statistics --> useMapCatalog
+    useMapCatalog --> useResource
+    useStatistics --> useResource
+    useMapCatalog --> mapCache
+    useIncidences --> client
+    useStatistics --> statistics
+    mapCache --> client
+    client --> http
+    statistics --> http
+    http --> session
 ```
 
 | Layer | Folder | Responsibility |

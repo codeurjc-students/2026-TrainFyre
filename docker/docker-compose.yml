@@ -29,7 +29,7 @@ services:
     logging: *logging
 
   app:
-    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.0}
+    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
       SPRING_DATASOURCE_USERNAME: trainfyre
@@ -86,7 +86,7 @@ services:
   # Downloads the streets of the map (about 130 MB) the first time and ends. The application does not wait for it, so
   # it starts even if the download fails, and the map has streets as soon as it finishes.
   basemap:
-    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.0}
+    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
     user: "0:0"
     entrypoint: ["/usr/local/bin/basemap.sh"]
     environment:

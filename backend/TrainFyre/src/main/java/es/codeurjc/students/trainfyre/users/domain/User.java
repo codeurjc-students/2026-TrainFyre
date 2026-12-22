@@ -1,10 +1,12 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -18,47 +20,55 @@ public class User {
     @Identity
     private final UUID id;
     private final Long version;
-    private String username;
+    private EmailAddress email;
     private String password;
     private final Set<Role> roles;
     private final List<AlertSubscription> alertSubscriptions;
+    private EmailVerification verification;
 
 
-    private User(UUID id, Long version, String username, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         this.id = id;
         this.version = version;
-        this.username = username;
+        this.email = email;
         this.password = password;
         this.roles = Set.copyOf(roles);
         this.alertSubscriptions = new ArrayList<>(alertSubscriptions);
+        this.verification = verification;
 
     }
 
-    public static User createUser(String username, String password){
+    /**
+     * A new account with the role {@code USER}, registered at {@code now}, waiting for {@code email} to be confirmed
+     * with the token of {@code tokenHash}.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public static User register(EmailAddress email, String password, String tokenHash, Instant now) {
+        Objects.requireNonNull(email, "email should not be null");
+        Objects.requireNonNull(password, "password should not be null");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+        Objects.requireNonNull(now, "now should not be null");
 
-        Objects.requireNonNull(username, "Username should not be null");
-        Objects.requireNonNull(password, "Password should not be null");
-
-        UUID id = UUID.randomUUID();
-
-        return new User(id, null, username, password, Set.of(Role.USER), new ArrayList<>());
-
+        return new User(UUID.randomUUID(), null, email, password, Set.of(Role.USER), new ArrayList<>(),
+                EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
-    public static User reconstitute(UUID id, Long version, String username, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions){
+    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         Objects.requireNonNull(id, "id should not be null");
-        Objects.requireNonNull(username, "Username should not be null");
+        Objects.requireNonNull(email, "email should not be null");
         Objects.requireNonNull(password, "Password should not be null");
         Objects.requireNonNull(roles, "roles should not be null");
         Objects.requireNonNull(alertSubscriptions, "alertSubscriptions should not be null");
+        Objects.requireNonNull(verification, "verification should not be null");
 
         if (roles.isEmpty()) {
             throw new IllegalArgumentException("A user must have at least one role");
         }
 
-        return new User(id, version, username, password, roles, alertSubscriptions);
+        return new User(id, version, email, password, roles, alertSubscriptions, verification);
     }
 
 
@@ -83,11 +93,6 @@ public class User {
         }
     }
 
-    public void changeUsername(String newUsername){
-        Objects.requireNonNull(newUsername, "username should not be null");
-        username = newUsername;
-    }
-
     public void changePassword(String newPassword){
         Objects.requireNonNull(newPassword, "password should not be null");
         password = newPassword;
@@ -98,5 +103,48 @@ public class User {
         return List.copyOf(alertSubscriptions);
     }
 
+
+
+    /**
+     * Confirms the address waiting with the token of {@code tokenHash}: it becomes the address of the account.
+     *
+     * @throws InvalidEmailConfirmationException if nothing waits, the token is another or it has expired
+     */
+    public void confirmEmail(String tokenHash, Instant now) {
+        EmailVerification confirmed = verification.confirm(tokenHash, now);
+        email = verification.pending().email();
+        verification = confirmed;
+    }
+
+    /**
+     * Waits for {@code newEmail} to be confirmed with the token of {@code tokenHash}. A confirmed account keeps its
+     * address until then; one that is not confirmed takes the new address at once, still without confirming it.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code newEmail} is already the address of the account
+     */
+    public void requestEmailChange(EmailAddress newEmail, String tokenHash, Instant now) {
+        Objects.requireNonNull(newEmail, "newEmail should not be null");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+        if (newEmail.equals(email)) throw new IllegalArgumentException("the account already has that address");
+
+        verification = verification.requestChange(newEmail, tokenHash, now);
+        if (!verification.confirmed()) email = newEmail;
+    }
+
+    /**
+     * Replaces the token of the address waiting, to send the link again, and tells where to send it.
+     *
+     * @throws InvalidEmailConfirmationException if nothing waits or it has expired
+     */
+    public EmailAddress renewEmailConfirmation(String tokenHash, Instant now) {
+        verification = verification.renew(tokenHash, now);
+        return verification.pending().email();
+    }
+
+    /** Only an account whose address has been confirmed receives alerts. */
+    public boolean canReceiveAlerts() {
+        return verification.confirmed();
+    }
 
 }

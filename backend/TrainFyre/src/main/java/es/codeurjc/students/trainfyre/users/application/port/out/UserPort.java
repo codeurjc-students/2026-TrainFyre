@@ -2,14 +2,33 @@ package es.codeurjc.students.trainfyre.users.application.port.out;
 
 import es.codeurjc.students.trainfyre.common.DeletePort;
 import es.codeurjc.students.trainfyre.common.EntityPort;
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @SecondaryPort
 public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
 
-    Optional<User> findByUsername(String username);
+    Optional<User> findByEmail(EmailAddress email);
+
+    boolean existsByEmail(EmailAddress email);
+
+    /** The account waiting for an address to be confirmed with the token of {@code tokenHash}, if any. */
+    Optional<User> findByPendingTokenHash(String tokenHash);
+
+    /**
+     * Deletes the accounts never confirmed that were registered at or before {@code instant}, with their alerts.
+     *
+     * @return how many accounts were deleted
+     */
+    int deleteUnconfirmedRegisteredUpTo(Instant instant);
+
+    /** The accounts with at least one alert subscription to any of {@code lineIds}, with all their alerts. */
+    List<User> findWithAlertsOnAnyLine(Set<Long> lineIds);
 }

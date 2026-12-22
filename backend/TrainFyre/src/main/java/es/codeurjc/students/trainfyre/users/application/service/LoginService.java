@@ -34,7 +34,7 @@ public class LoginService implements LoginUseCase {
     @Override
     public AccessToken execute(LoginCommand input) {
 
-        Optional<User> candidate = userPort.findByUsername(input.username());
+        Optional<User> candidate = userPort.findByEmail(input.email());
 
         String storedHash = candidate.map(User::getPassword).orElse(unknownUserPasswordHash);
         boolean passwordMatches = passwordEncoder.matches(input.password(), storedHash);

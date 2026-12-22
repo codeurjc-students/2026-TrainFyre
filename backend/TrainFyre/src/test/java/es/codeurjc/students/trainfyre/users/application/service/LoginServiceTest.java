@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AccessToken;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,6 +32,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class LoginServiceTest {
+
+    private static final EmailAddress ALICE = new EmailAddress("alice@trainfyre.test");
+    private static final EmailAddress GHOST = new EmailAddress("ghost@trainfyre.test");
 
     private static final String DUMMY_HASH = "dummy-hash";
 
@@ -53,24 +58,24 @@ class LoginServiceTest {
     @Test
     void issuesTokenForValidCredentials() {
         UUID id = UUID.randomUUID();
-        User user = User.reconstitute(id, 0L, "alice", "stored-hash", Set.of(Role.USER), List.of());
+        User user = User.reconstitute(id, 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of(), CONFIRMED);
         AccessToken token = new AccessToken("jwt", Duration.ofMinutes(15));
 
-        when(userPort.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("correct-password", "stored-hash")).thenReturn(true);
         when(accessTokenIssuer.issue(new AuthenticatedUser(id, Set.of(Role.USER)))).thenReturn(token);
 
-        assertThat(service.execute(new LoginCommand("alice", "correct-password"))).isEqualTo(token);
+        assertThat(service.execute(new LoginCommand(ALICE, "correct-password"))).isEqualTo(token);
     }
 
     @Test
     void rejectsWrongPassword() {
-        User user = User.reconstitute(UUID.randomUUID(), 0L, "alice", "stored-hash", Set.of(Role.USER), List.of());
+        User user = User.reconstitute(UUID.randomUUID(), 0L, ALICE, "stored-hash", Set.of(Role.USER), List.of(), CONFIRMED);
 
-        when(userPort.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "stored-hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> service.execute(new LoginCommand("alice", "wrong-password")))
+        assertThatThrownBy(() -> service.execute(new LoginCommand(ALICE, "wrong-password")))
                 .isInstanceOf(InvalidCredentialsException.class);
 
         verifyNoInteractions(accessTokenIssuer);
@@ -78,9 +83,9 @@ class LoginServiceTest {
 
     @Test
     void rejectsUnknownUserAfterHashingAgainstDummyHash() {
-        when(userPort.findByUsername("ghost")).thenReturn(Optional.empty());
+        when(userPort.findByEmail(GHOST)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(new LoginCommand("ghost", "any-password")))
+        assertThatThrownBy(() -> service.execute(new LoginCommand(GHOST, "any-password")))
                 .isInstanceOf(InvalidCredentialsException.class);
 
         verify(passwordEncoder).matches("any-password", DUMMY_HASH);

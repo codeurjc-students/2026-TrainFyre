@@ -167,8 +167,18 @@ export function defaultExpiration(now = new Date()): string {
     return new Date(now.getTime() + DEFAULT_EXPIRATION_MS).toISOString()
 }
 
+/** Una hora del día (`07:00` o `07:00:30`) siempre con segundos: `07:00:00`. */
 export function clock(value: string): string {
-    return /T(\d{2}:\d{2}:\d{2})/.exec(value)?.[1] ?? '00:00:00'
+    const match = /^(\d{2}:\d{2})(:\d{2})?/.exec(value)
+
+    return match ? `${match[1]}${match[2] ?? ':00'}` : '00:00:00'
+}
+
+/** Una hora del día para leerla: `07:00`, con segundos solo si los tiene (`07:00:30`). */
+export function clockLabel(value: string): string {
+    const time = clock(value)
+
+    return time.endsWith(':00') ? time.slice(0, 5) : time
 }
 
 export function normalizeClock(value: string): string {
@@ -186,17 +196,6 @@ export function normalizeClock(value: string): string {
     }
 
     return result
-}
-
-/** Desfase local actual con el formato `+01:00`. */
-export function localOffset(now = new Date()): string {
-    const offset = -now.getTimezoneOffset()
-    const absolute = Math.abs(offset)
-
-    return (
-        `${offset >= 0 ? '+' : '-'}` +
-        `${pad(Math.floor(absolute / MINUTES_PER_HOUR))}:${pad(absolute % MINUTES_PER_HOUR)}`
-    )
 }
 
 /** Identificador de la zona horaria del navegador, p. ej. `Europe/Madrid`. */

@@ -60,7 +60,7 @@ The following versions are expected to add the functionalities that are still pe
 
 ## Quick start
 
-To run the published version or the development version with sample data, follow [Execution](docs/EXECUTION.md). The development version includes the accounts `admin`, `dev_alice` and `dev_bob`, described there.
+To run the published version or the development version with sample data, follow [Execution](docs/EXECUTION.md). The development version includes the accounts `admin@trainfyre.test`, `alice@trainfyre.test` and `bob@trainfyre.test`, described there.
 
 ## Follow-up
 

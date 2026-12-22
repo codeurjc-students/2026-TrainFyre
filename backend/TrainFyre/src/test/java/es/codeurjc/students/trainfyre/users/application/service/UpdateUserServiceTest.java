@@ -1,32 +1,47 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
+import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import es.codeurjc.students.trainfyre.users.domain.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class UpdateUserServiceTest {
+
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
 
     private static final UUID USER_ID =
             UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -34,24 +49,29 @@ class UpdateUserServiceTest {
     private static final AuthenticatedUser REQUESTER =
             new AuthenticatedUser(USER_ID, Set.of(Role.USER));
 
-    private static final String ORIGINAL_USERNAME = "pablo";
-
     private static final String ORIGINAL_PASSWORD_HASH = "original-hash-for-test";
     private static final String NEW_PASSWORD_HASH = "new-hash-for-test";
     private static final String NEW_RAW_PASSWORD = "new-password";
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final AccountMailPort mailPort = mock(AccountMailPort.class);
 
     private final UpdateUserService service =
-            new UpdateUserService(userPort, passwordEncoder);
+            new UpdateUserService(userPort, passwordEncoder, tokenPort, mailPort, CLOCK);
 
-    @ParameterizedTest(name = "[{index}] username={0}")
+    @BeforeEach
+    void setUp() {
+        when(tokenPort.newToken()).thenReturn(TOKEN);
+    }
+
+    @ParameterizedTest(name = "[{index}] email={0}")
     @MethodSource("credentialUpdates")
     void shouldUpdateProvidedCredentialsAndPreserveOtherFields(
-            String username,
+            EmailAddress email,
             String password,
-            String expectedUsername,
+            EmailAddress expectedEmail,
             String expectedPasswordHash
     ) {
         // Given
@@ -66,7 +86,7 @@ class UpdateUserServiceTest {
         }
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, username, password, null, null
+                REQUESTER, USER_ID, email, password, null, null
         );
 
         // When
@@ -75,7 +95,7 @@ class UpdateUserServiceTest {
         // Then
         assertNull(result);
         assertSavedUser(
-                expectedUsername,
+                expectedEmail,
                 expectedPasswordHash,
                 List.of(existingSubscription)
         );
@@ -94,15 +114,15 @@ class UpdateUserServiceTest {
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, List.of(), List.of()
+                REQUESTER, USER_ID, NEW_EMAIL, null, List.of(), List.of()
         );
 
         // When
         service.execute(command);
 
-        // Then
+        // Then: a confirmed account keeps its address until the new one is confirmed
         assertSavedUser(
-                "new-username",
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(existingSubscription)
         );
@@ -131,7 +151,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(existingSubscription, firstToAdd, secondToAdd)
         );
@@ -164,7 +184,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 List.of(remainingSubscription)
         );
@@ -184,7 +204,7 @@ class UpdateUserServiceTest {
 
         UpdateUserCommand command = new UpdateUserCommand(
                 REQUESTER, USER_ID,
-                "new-username",
+                NEW_EMAIL,
                 NEW_RAW_PASSWORD,
                 List.of(toAdd),
                 List.of(toDelete)
@@ -195,7 +215,7 @@ class UpdateUserServiceTest {
 
         // Then
         assertSavedUser(
-                "new-username",
+                PABLO,
                 NEW_PASSWORD_HASH,
                 List.of(toKeep, toAdd)
         );
@@ -261,7 +281,7 @@ class UpdateUserServiceTest {
                 .thenThrow(retrievalFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
         );
 
         // When
@@ -290,7 +310,7 @@ class UpdateUserServiceTest {
                 .save(any(User.class));
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, "new-username", null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
         );
 
         // When
@@ -338,7 +358,7 @@ class UpdateUserServiceTest {
     }
 
     private void assertSavedUser(
-            String expectedUsername,
+            EmailAddress expectedEmail,
             String expectedPasswordHash,
             List<AlertSubscription> expectedSubscriptions
     ) {
@@ -351,7 +371,7 @@ class UpdateUserServiceTest {
 
         assertAll(
                 () -> assertEquals(USER_ID, savedUser.getId()),
-                () -> assertEquals(expectedUsername, savedUser.getUsername()),
+                () -> assertEquals(expectedEmail, savedUser.getEmail()),
                 () -> assertEquals(
                         expectedPasswordHash,
                         savedUser.getPassword()
@@ -370,43 +390,90 @@ class UpdateUserServiceTest {
         return User.reconstitute(
                 USER_ID,
                 0L,
-                ORIGINAL_USERNAME,
+                PABLO,
                 ORIGINAL_PASSWORD_HASH,
                 Set.of(Role.USER),
-                new ArrayList<>(List.of(subscriptions))
+                new ArrayList<>(List.of(subscriptions)),
+                CONFIRMED
         );
     }
 
     private static AlertSubscription subscription(long lineId) {
-        return new AlertSubscription(
-                Set.of(lineId),
-                ZonedDateTime.parse("2026-10-19T08:00:00Z"),
-                ZonedDateTime.parse("2026-10-19T10:00:00Z"),
-                EnumSet.of(DayOfWeek.MONDAY),
-                ZonedDateTime.parse("2026-12-31T23:59:59Z")
-        );
+        return anAlertSubscription().withLines(lineId).build();
     }
 
     private static Stream<Arguments> credentialUpdates() {
         return Stream.of(
                 Arguments.of(
-                        "new-username",
+                        NEW_EMAIL,
                         null,
-                        "new-username",
+                        PABLO,
                         ORIGINAL_PASSWORD_HASH
                 ),
                 Arguments.of(
                         null,
                         NEW_RAW_PASSWORD,
-                        ORIGINAL_USERNAME,
+                        PABLO,
                         NEW_PASSWORD_HASH
                 ),
                 Arguments.of(
-                        "new-username",
+                        NEW_EMAIL,
                         NEW_RAW_PASSWORD,
-                        "new-username",
+                        PABLO,
                         NEW_PASSWORD_HASH
                 )
         );
     }
+
+    @Test
+    void shouldWaitForTheNewAddressOfAConfirmedAccountAndEmailItTheLink() {
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null));
+
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userPort).save(saved.capture());
+        assertEquals(PABLO, saved.getValue().getEmail());
+        assertEquals(Optional.of(NEW_EMAIL), saved.getValue().getVerification().pendingChange(NOW));
+
+        InOrder order = inOrder(userPort, mailPort);
+        order.verify(userPort).save(any(User.class));
+        order.verify(mailPort).sendEmailConfirmation(NEW_EMAIL, TOKEN, ConfirmationPurpose.EMAIL_CHANGE);
+    }
+
+    @Test
+    void shouldGiveAnAccountNotConfirmedTheNewAddressAndEmailItTheLinkOfANewAccount() {
+        User unconfirmed = User.reconstitute(USER_ID, 0L, PABLO, ORIGINAL_PASSWORD_HASH, Set.of(Role.USER),
+                new ArrayList<>(), EmailVerification.forNewAccount(PABLO, "old-token-hash", NOW.minusSeconds(60)));
+        when(userPort.findById(USER_ID, User.class)).thenReturn(unconfirmed);
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null));
+
+        assertEquals(NEW_EMAIL, unconfirmed.getEmail());
+        assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().tokenHash());
+        verify(mailPort).sendEmailConfirmation(NEW_EMAIL, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);
+    }
+
+    @Test
+    void shouldRejectAnAddressAnotherAccountHasWithoutSavingOrSending() {
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+        when(userPort.existsByEmail(NEW_EMAIL)).thenReturn(true);
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null);
+
+        assertThrows(EmailAlreadyRegisteredException.class, () -> service.execute(command));
+
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void shouldNotSendAnyLinkWhenTheAddressDoesNotChange() {
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+        when(passwordEncoder.encode(NEW_RAW_PASSWORD)).thenReturn(NEW_PASSWORD_HASH);
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, null, null));
+
+        verifyNoInteractions(tokenPort, mailPort);
+    }
+
 }

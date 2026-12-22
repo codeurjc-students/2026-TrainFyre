@@ -1,52 +1,31 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import java.util.Set;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserTest {
 
-    @ParameterizedTest(name = "[{index}] {0}")
-    @MethodSource("nullCredentials")
-    void createUserShouldThrowNullPointerExceptionWhenCredentialsAreNull(
-            String scenario,
-            String username,
-            String password
-    ) {
-        assertThrows(NullPointerException.class, () -> User.createUser(username, password));
-    }
-
-    private static Stream<Arguments> nullCredentials() {
-        return Stream.of(
-                Arguments.of("username null", null, "valid-password"),
-                Arguments.of("password null", "pablo", null),
-                Arguments.of("ambos null", null, null)
-        );
-    }
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
 
     @Test
     void shouldAddAlertSubscription() {
-        var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
+        var subscription = anAlertSubscription().build();
 
         user.addAlertSubscription(subscription);
 
@@ -55,7 +34,7 @@ class UserTest {
 
     @Test
     void shouldRejectNullSubscription() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -66,27 +45,8 @@ class UserTest {
     }
 
     @Test
-    void changeUsernameShouldThrowNullPointerExceptionWhenUsernameIsNull() {
-        var user = User.createUser("pablo", "valid-password");
-
-        assertThrows(
-                NullPointerException.class,
-                () -> user.changeUsername(null)
-        );
-    }
-
-    @Test
-    void changeUsernameShouldUpdateUsername() {
-        var user = User.createUser("pablo", "valid-password");
-
-        user.changeUsername("nuevo-username");
-
-        assertEquals("nuevo-username", user.getUsername());
-    }
-
-    @Test
     void changePasswordShouldThrowNullPointerExceptionWhenPasswordIsNull() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -96,7 +56,7 @@ class UserTest {
 
     @Test
     void changePasswordShouldUpdatePassword() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         user.changePassword("new-password");
 
@@ -105,7 +65,7 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowNullPointerExceptionWhenSubscriptionIsNull() {
-        var user = User.createUser("pablo", "valid-password");
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
         assertThrows(
                 NullPointerException.class,
@@ -115,15 +75,8 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldRemoveSubscription() {
-        var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
+        var subscription = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
         user.deleteAlertSubscription(subscription);
@@ -133,15 +86,8 @@ class UserTest {
 
     @Test
     void deleteAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionDoesNotExist() {
-        var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
+        var subscription = anAlertSubscription().build();
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -149,25 +95,11 @@ class UserTest {
         );
     }
 
-
     @Test
     void addAlertSubscriptionShouldThrowIllegalArgumentExceptionWhenSubscriptionAlreadyExists() {
-        var user = User.createUser("pablo", "valid-password");
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
-        var duplicate = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
+        var subscription = anAlertSubscription().build();
+        var duplicate = anAlertSubscription().build();
         user.addAlertSubscription(subscription);
 
         assertThrows(
@@ -178,19 +110,18 @@ class UserTest {
         assertEquals(List.of(subscription), user.getAlertSubscriptions());
     }
 
-
     @ParameterizedTest(name = "[{index}] {0}")
     @MethodSource("nullReconstitutionArguments")
     void reconstituteShouldThrowNullPointerExceptionWhenArgumentIsNull(
             String scenario,
             UUID id,
-            String username,
+            EmailAddress email,
             String password,
             List<AlertSubscription> alertSubscriptions
     ) {
         assertThrows(
                 NullPointerException.class,
-                () -> User.reconstitute(id,0L, username, password, Set.of(Role.USER), alertSubscriptions)
+                () -> User.reconstitute(id,0L, email, password, Set.of(Role.USER), alertSubscriptions, CONFIRMED)
         );
     }
 
@@ -199,33 +130,26 @@ class UserTest {
         List<AlertSubscription> subscriptions = List.of();
 
         return Stream.of(
-                Arguments.of("id null", null, "pablo", "valid-password", subscriptions),
-                Arguments.of("username null", id, null, "valid-password", subscriptions),
-                Arguments.of("password null", id, "pablo", null, subscriptions),
-                Arguments.of("alertSubscriptions null", id, "pablo", "valid-password", null)
+                Arguments.of("id null", null, PABLO, "valid-password", subscriptions),
+                Arguments.of("email null", id, null, "valid-password", subscriptions),
+                Arguments.of("password null", id, PABLO, null, subscriptions),
+                Arguments.of("alertSubscriptions null", id, PABLO, "valid-password", null)
         );
     }
 
     @Test
     void reconstituteShouldRestoreUserState() {
         var id = UUID.fromString("00000000-0000-0000-0000-000000000001");
-        var username = "pablo";
+        var email = PABLO;
         var password = "valid-password";
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
         var subscriptions = List.of(subscription);
 
-        var user = User.reconstitute(id,0L, username, password, Set.of(Role.USER), subscriptions);
+        var user = User.reconstitute(id,0L, email, password, Set.of(Role.USER), subscriptions, CONFIRMED);
 
         assertNotNull(user);
         assertEquals(id, user.getId());
-        assertEquals(username, user.getUsername());
+        assertEquals(email, user.getEmail());
         assertEquals(password, user.getPassword());
         assertEquals(subscriptions, user.getAlertSubscriptions());
     }
@@ -237,14 +161,7 @@ class UserTest {
             "immutable input still allows aggregate operations"
     })
     void shouldProtectSubscriptionsFromExternalMutation(String scenario) {
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-        var subscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        var subscription = anAlertSubscription().build();
         List<AlertSubscription> subscriptions =
                 scenario.equals("immutable input still allows aggregate operations")
                         ? List.of(subscription)
@@ -253,10 +170,11 @@ class UserTest {
         var user = User.reconstitute(
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 0L,
-                "pablo",
+                PABLO,
                 "valid-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         switch (scenario) {
@@ -312,7 +230,139 @@ class UserTest {
         }
     }
 
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
+    private static final String TOKEN_HASH = EmailConfirmation.hashOf("first-token");
+    private static final String NEW_TOKEN_HASH = EmailConfirmation.hashOf("second-token");
+    private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
 
+    @Test
+    void registerShouldCreateAUserAccountWaitingForItsAddressToBeConfirmed() {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW);
 
+        assertAll(
+                () -> assertNotNull(user.getId()),
+                () -> assertNull(user.getVersion()),
+                () -> assertEquals(PABLO, user.getEmail()),
+                () -> assertEquals("password-hash", user.getPassword()),
+                () -> assertEquals(Set.of(Role.USER), user.getRoles()),
+                () -> assertTrue(user.getAlertSubscriptions().isEmpty()),
+                () -> assertEquals(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW), user.getVerification()),
+                () -> assertFalse(user.canReceiveAlerts())
+        );
+    }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("nullRegistrations")
+    void registerShouldRejectNullArguments(String scenario, EmailAddress email, String password, String tokenHash,
+                                           Instant now) {
+        assertThrows(NullPointerException.class, () -> User.register(email, password, tokenHash, now));
+    }
+
+    private static Stream<Arguments> nullRegistrations() {
+        return Stream.of(
+                Arguments.of("email null", null, "password-hash", TOKEN_HASH, NOW),
+                Arguments.of("password null", PABLO, null, TOKEN_HASH, NOW),
+                Arguments.of("token hash null", PABLO, "password-hash", null, NOW),
+                Arguments.of("now null", PABLO, "password-hash", TOKEN_HASH, null)
+        );
+    }
+
+    @Test
+    void reconstituteShouldRejectANullVerification() {
+        var id = UUID.randomUUID();
+        var roles = Set.of(Role.USER);
+        List<AlertSubscription> subscriptions = List.of();
+
+        assertThrows(NullPointerException.class,
+                () -> User.reconstitute(id, 0L, PABLO, "password-hash", roles, subscriptions, null));
+    }
+
+    @Test
+    void confirmEmailShouldLetANewAccountReceiveAlerts() {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW);
+
+        user.confirmEmail(TOKEN_HASH, NOW.plusSeconds(60));
+
+        assertEquals(PABLO, user.getEmail());
+        assertTrue(user.canReceiveAlerts());
+        assertEquals(EmailVerification.confirmedSince(NOW), user.getVerification());
+    }
+
+    @Test
+    void confirmEmailShouldRejectAnotherTokenAndKeepTheAccountAsItWas() {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW);
+        var before = user.getVerification();
+
+        assertThrows(InvalidEmailConfirmationException.class, () -> user.confirmEmail(NEW_TOKEN_HASH, NOW));
+        assertEquals(before, user.getVerification());
+        assertFalse(user.canReceiveAlerts());
+    }
+
+    @Test
+    void requestEmailChangeShouldKeepTheAddressOfAConfirmedAccountUntilTheNewOneIsConfirmed() {
+        var user = confirmedUser();
+
+        user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, NOW);
+
+        assertEquals(PABLO, user.getEmail());
+        assertTrue(user.canReceiveAlerts());
+        assertEquals(Optional.of(NEW_EMAIL), user.getVerification().pendingChange(NOW));
+
+        user.confirmEmail(NEW_TOKEN_HASH, NOW.plusSeconds(60));
+
+        assertEquals(NEW_EMAIL, user.getEmail());
+        assertTrue(user.canReceiveAlerts());
+        assertEquals(Optional.empty(), user.getVerification().pendingChange(NOW));
+    }
+
+    @Test
+    void requestEmailChangeShouldGiveAnAccountNotConfirmedTheNewAddressAtOnce() {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW);
+
+        user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, NOW.plusSeconds(60));
+
+        assertEquals(NEW_EMAIL, user.getEmail());
+        assertFalse(user.canReceiveAlerts());
+        assertThrows(InvalidEmailConfirmationException.class, () -> user.confirmEmail(TOKEN_HASH, NOW));
+    }
+
+    @Test
+    void requestEmailChangeShouldRejectTheAddressTheAccountAlreadyHas() {
+        var user = confirmedUser();
+
+        assertThrows(IllegalArgumentException.class, () -> user.requestEmailChange(PABLO, NEW_TOKEN_HASH, NOW));
+    }
+
+    @Test
+    void requestEmailChangeShouldRejectNullArguments() {
+        var user = confirmedUser();
+
+        assertThrows(NullPointerException.class, () -> user.requestEmailChange(null, NEW_TOKEN_HASH, NOW));
+        assertThrows(NullPointerException.class, () -> user.requestEmailChange(NEW_EMAIL, null, NOW));
+        assertThrows(NullPointerException.class, () -> user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, null));
+    }
+
+    @Test
+    void renewEmailConfirmationShouldReplaceTheTokenAndTellWhereToSendIt() {
+        var user = confirmedUser();
+        user.requestEmailChange(NEW_EMAIL, TOKEN_HASH, NOW);
+
+        assertEquals(NEW_EMAIL, user.renewEmailConfirmation(NEW_TOKEN_HASH, NOW.plusSeconds(60)));
+        assertThrows(InvalidEmailConfirmationException.class, () -> user.confirmEmail(TOKEN_HASH, NOW));
+
+        user.confirmEmail(NEW_TOKEN_HASH, NOW.plusSeconds(120));
+        assertEquals(NEW_EMAIL, user.getEmail());
+    }
+
+    @Test
+    void renewEmailConfirmationShouldRejectAnAccountWithNothingWaiting() {
+        var user = confirmedUser();
+
+        assertThrows(InvalidEmailConfirmationException.class, () -> user.renewEmailConfirmation(NEW_TOKEN_HASH, NOW));
+    }
+
+    private static User confirmedUser() {
+        return User.reconstitute(UUID.randomUUID(), 0L, PABLO, "password-hash", Set.of(Role.USER),
+                List.of(), EmailVerification.confirmedSince(NOW.minusSeconds(86_400)));
+    }
 }

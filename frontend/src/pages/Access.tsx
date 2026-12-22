@@ -21,7 +21,7 @@ interface AccessProps {
 
 async function signIn(data: FormData, justCreated: boolean, navigate: NavigateFunction) {
     try {
-        await login(text(data, 'username'), text(data, 'password'))
+        await login(text(data, 'email'), text(data, 'password'))
         navigate('/cuenta')
     } catch (error) {
         throw justCreated
@@ -34,23 +34,19 @@ async function signIn(data: FormData, justCreated: boolean, navigate: NavigateFu
 }
 
 interface AccessFieldsProps {
-    readonly register: boolean
     readonly creating: boolean
 }
 
-function AccessFields({ register, creating }: AccessFieldsProps) {
+function AccessFields({ creating }: AccessFieldsProps) {
     return (
         <>
-        <Field
-            label="Usuario"
-            hint={register ? 'Entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.' : undefined}
-        >
+        <Field label="Correo electrónico">
             <input
-                name="username"
+                name="email"
+                type="email"
                 required
-                minLength={creating ? 3 : 1}
-                maxLength={32}
-                autoComplete="username"
+                maxLength={254}
+                autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
                 enterKeyHint="next"
@@ -85,11 +81,11 @@ function AccessFields({ register, creating }: AccessFieldsProps) {
     )
 }
 
-function AlreadySignedIn({ username }: { readonly username: string }) {
+function AlreadySignedIn({ email }: { readonly email: string }) {
     return (
         <Card narrow>
             <h1>Ya has iniciado sesión</h1>
-            <p>Estás conectado como {username}.</p>
+            <p>Estás conectado como {email}.</p>
             <ButtonLink variant="primary" to="/cuenta">Ir a mi cuenta</ButtonLink>
         </Card>
     )
@@ -101,15 +97,15 @@ export function Access({ register = false }: AccessProps) {
     const creating = register && !created
     const navigate = useNavigate()
 
-    if (session) return <AlreadySignedIn username={session.user.username} />
+    if (session) return <AlreadySignedIn email={session.user.email} />
 
     async function submit(data: FormData) {
         let justCreated = false
 
         if (creating) {
-            const { username, password } = validateNewCredentials(data)
+            const { email, password } = validateNewCredentials(data)
 
-            await api.register(username, password)
+            await api.register(email, password)
             setCreated(true)
             justCreated = true
         }
@@ -121,7 +117,7 @@ export function Access({ register = false }: AccessProps) {
         <section className={styles.layout}>
             <div className={styles.intro}>
                 <h1>{register ? 'Tu próximo viaje empieza aquí.' : 'Qué bueno verte de nuevo.'}</h1>
-                <p>{register ? 'Crea una cuenta para elegir tus líneas y guardar tus alertas.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
+                <p>{register ? 'Crea una cuenta para elegir tus líneas y recibir avisos por correo cuando les afecte una incidencia.' : 'Gestiona tu cuenta y tus avisos de incidencias.'}</p>
             </div>
 
             <Card>
@@ -129,8 +125,8 @@ export function Access({ register = false }: AccessProps) {
 
                 {created && (
                     <Notice>
-                        Tu cuenta ya está creada. Puedes volver a intentar el inicio de sesión
-                        sin repetir el registro.
+                        Tu cuenta ya está creada y te hemos enviado un enlace para confirmar tu correo. Puedes
+                        volver a intentar el inicio de sesión sin repetir el registro.
                     </Notice>
                 )}
 
@@ -138,7 +134,7 @@ export function Access({ register = false }: AccessProps) {
                     label={creating ? 'Crear cuenta y entrar' : 'Iniciar sesión'}
                     onSubmit={submit}
                 >
-                    <AccessFields register={register} creating={creating} />
+                    <AccessFields creating={creating} />
                 </Form>
 
                 <p className={shared.muted}>

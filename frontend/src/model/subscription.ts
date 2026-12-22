@@ -2,9 +2,8 @@ import {
     clock,
     defaultExpiration,
     localInput,
-    localOffset,
-    localZone,
     localToIso,
+    localZone,
     normalizeClock,
     stripZone,
 } from './datetime'
@@ -13,31 +12,9 @@ import { parseIds, text } from './validation'
 
 import type { Day, Subscription, UpdateUser } from './types'
 
-const ZONE_OFFSET_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/
-const DATE_LENGTH = 10
-
-function recurringTime(value: string, original?: string): string {
-    const time = normalizeClock(value)
-
-    if (!original) {
-        const now = new Date()
-
-        // La hora lleva el desplazamiento y la zona de quien la crea: sigue a su zona horaria, también con el cambio de hora.
-        return `${localInput(now.toISOString()).slice(0, DATE_LENGTH)}T${time}${localOffset(now)}[${localZone()}]`
-    }
-
-    // Mantener el valor original evita perder precisión o información de zona.
-    if (clock(original) === time) return original
-
-    const withoutRegion = stripZone(original)
-    const offset = ZONE_OFFSET_SUFFIX.exec(withoutRegion)?.[1]
-    const region = original.slice(withoutRegion.length)
-
-    if (!offset) {
-        throw new Error('La suscripción original no contiene una zona horaria válida.')
-    }
-
-    return `${original.slice(0, DATE_LENGTH)}T${time}${offset}${region}`
+/** La hora tal como llegó si no ha cambiado (`07:00` y `07:00:00` son la misma hora), o la nueva. */
+function keepTime(time: string, original?: string): string {
+    return original && clock(original) === time ? original : time
 }
 
 function resolveExpiration(input: string, original?: Subscription): string {
@@ -65,9 +42,9 @@ export function makeSubscription(
     const start = normalizeClock(text(data, 'startTime'))
     const end = normalizeClock(text(data, 'endTime'))
 
-    if (end < start) {
+    if (end <= start) {
         throw new Error(
-            'El backend actual no admite franjas que crucen medianoche. Crea dos suscripciones.',
+            'La hora de fin tiene que ser posterior a la de inicio. Para cubrir la medianoche, crea dos alertas.',
         )
     }
 
@@ -80,8 +57,10 @@ export function makeSubscription(
 
     return {
         lines: parseIds(data.getAll('lines').map(String).join(',')),
-        startTime: recurringTime(start, original?.startTime),
-        endTime: recurringTime(end, original?.endTime),
+        startTime: keepTime(start, original?.startTime),
+        endTime: keepTime(end, original?.endTime),
+        // Una alerta nueva usa la zona horaria de quien la crea; al editarla conserva la suya.
+        zone: original?.zone ?? localZone(),
         daysOfTheWeek: days,
         expiration,
     }
@@ -91,6 +70,8 @@ function canonical(value: Subscription): Subscription {
     return {
         ...value,
         lines: [...value.lines].sort((x, y) => x - y),
+        startTime: clock(value.startTime),
+        endTime: clock(value.endTime),
         daysOfTheWeek: [...value.daysOfTheWeek].sort((x, y) => x.localeCompare(y)),
     }
 }

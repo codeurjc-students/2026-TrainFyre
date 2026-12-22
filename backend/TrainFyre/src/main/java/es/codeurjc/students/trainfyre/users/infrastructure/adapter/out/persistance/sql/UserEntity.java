@@ -1,6 +1,9 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -8,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,10 +22,11 @@ import java.util.stream.Collectors;
 @Entity
 @Table(
         name = "users",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_users_username",
-                columnNames = "username"
-        )
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
+                @UniqueConstraint(name = "uk_users_pending_token_hash", columnNames = "pending_token_hash")
+        },
+        indexes = @Index(name = "idx_users_unconfirmed_registered_at", columnList = "email_confirmed, registered_at")
 )
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -35,12 +40,27 @@ public class UserEntity {
     private Long version;
 
     @Setter
-    @Column(nullable = false)
-    private String username;
+    @Column(nullable = false, length = 254)
+    private String email;
 
     @Setter
     @Column(nullable = false)
     private String password;
+
+    @Column(name = "registered_at", nullable = false, updatable = false)
+    private Instant registeredAt;
+
+    @Column(name = "email_confirmed", nullable = false)
+    private boolean emailConfirmed;
+
+    @Column(name = "pending_email", length = 254)
+    private String pendingEmail;
+
+    @Column(name = "pending_token_hash", length = 64)
+    private String pendingTokenHash;
+
+    @Column(name = "pending_expires_at")
+    private Instant pendingExpiresAt;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(
@@ -68,9 +88,10 @@ public class UserEntity {
     public UserEntity(User user) {
         this.id = user.getId();
         this.version = user.getVersion();
-        this.username = user.getUsername();
+        this.email = user.getEmail().value();
         this.password = user.getPassword();
         this.roles = new HashSet<>(user.getRoles());
+        setVerification(user.getVerification());
 
         user.getAlertSubscriptions().forEach(subscription ->
                 alertSubscriptions.add(
@@ -87,10 +108,27 @@ public class UserEntity {
         return User.reconstitute(
                 id,
                 version,
-                username,
+                new EmailAddress(email),
                 password,
                 roles,
-                subscriptions
+                subscriptions,
+                verification()
         );
+    }
+
+    private void setVerification(EmailVerification verification) {
+        this.registeredAt = verification.registeredAt();
+        this.emailConfirmed = verification.confirmed();
+        EmailConfirmation pending = verification.pending();
+        this.pendingEmail = pending == null ? null : pending.email().value();
+        this.pendingTokenHash = pending == null ? null : pending.tokenHash();
+        this.pendingExpiresAt = pending == null ? null : pending.expiresAt();
+    }
+
+    private EmailVerification verification() {
+        EmailConfirmation pending = pendingEmail == null
+                ? null
+                : new EmailConfirmation(new EmailAddress(pendingEmail), pendingTokenHash, pendingExpiresAt);
+        return new EmailVerification(registeredAt, emailConfirmed, pending);
     }
 }

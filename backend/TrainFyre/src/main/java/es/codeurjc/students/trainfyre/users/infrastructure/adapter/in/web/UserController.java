@@ -1,12 +1,16 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
+import es.codeurjc.students.trainfyre.users.application.port.in.ConfirmEmailUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.CreateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.DeleteUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.GetUserByIdUseCase;
+import es.codeurjc.students.trainfyre.users.application.port.in.ResendEmailConfirmationUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
+import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.ConfirmEmailRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.CreateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
@@ -30,6 +34,8 @@ public class UserController {
     private final GetUserByIdUseCase getUserByIdUseCase;
     private final UpdateUserUseCase updateUserUseCase;
     private final DeleteUserUseCase deleteUserUseCase;
+    private final ConfirmEmailUseCase confirmEmailUseCase;
+    private final ResendEmailConfirmationUseCase resendEmailConfirmationUseCase;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -66,6 +72,27 @@ public class UserController {
             @AuthenticationPrincipal AuthenticatedUser requester
     ) {
         return updateUserUseCase.execute(request.toCommand(requester, requester.id()));
+    }
+
+    /** Confirms the address waiting with the token of a confirmation link; it does not need a session. */
+    @PostMapping("/email-confirmation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public Void confirmEmail(@Valid @RequestBody ConfirmEmailRequest request) {
+        return confirmEmailUseCase.execute(request.toCommand());
+    }
+
+    /** Sends the confirmation link of the address waiting again. */
+    @PostMapping("/{id}/confirmation-email")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Void resendConfirmationEmail(@PathVariable("id") UUID id,
+                                        @AuthenticationPrincipal AuthenticatedUser requester) {
+        return resendEmailConfirmationUseCase.execute(new ResendEmailConfirmationCommand(requester, id));
+    }
+
+    @PostMapping("/me/confirmation-email")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Void resendConfirmationEmail(@AuthenticationPrincipal AuthenticatedUser requester) {
+        return resendEmailConfirmationUseCase.execute(new ResendEmailConfirmationCommand(requester, requester.id()));
     }
 
     @DeleteMapping("/{id}")

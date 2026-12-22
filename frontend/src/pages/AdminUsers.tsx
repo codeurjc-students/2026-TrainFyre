@@ -46,8 +46,8 @@ export function AdminUsers() {
                 <Card as="section">
                     <h2>Crear usuario</h2>
                     <Form label="Crear usuario" onSubmit={async data => {
-                        const { username, password } = validateNewCredentials(data)
-                        const id = await api.register(username, password)
+                        const { email, password } = validateNewCredentials(data)
+                        const id = await api.register(email, password)
 
                         const suffix = isUuid(id) ? `: ${id}` : ''
 
@@ -55,8 +55,8 @@ export function AdminUsers() {
 
                         if (isUuid(id)) navigate(`/admin/usuarios/${id}`)
                     }}>
-                        <Field label="Usuario">
-                            <input name="username" required minLength={3} maxLength={32} autoComplete="off" />
+                        <Field label="Correo electrónico">
+                            <input name="email" type="email" required maxLength={254} autoComplete="off" />
                         </Field>
                         <Field label="Contraseña">
                             <input name="password" required type="password" minLength={12} maxLength={128} autoComplete="new-password" />

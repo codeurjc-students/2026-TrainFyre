@@ -140,7 +140,7 @@ describe('estado de cada línea', () => {
 
 describe('líneas del usuario y rótulos', () => {
     it('reúne los identificadores de línea de todas las suscripciones', () => {
-        const base = { startTime: '', endTime: '', daysOfTheWeek: [], expiration: '' }
+        const base = { startTime: '', endTime: '', zone: '', daysOfTheWeek: [], expiration: '' }
 
         expect(subscribedLineIds([{ ...base, lines: [1, 2] }, { ...base, lines: [2, 9] }])).toEqual(new Set([1, 2, 9]))
         expect(subscribedLineIds([])).toEqual(new Set())

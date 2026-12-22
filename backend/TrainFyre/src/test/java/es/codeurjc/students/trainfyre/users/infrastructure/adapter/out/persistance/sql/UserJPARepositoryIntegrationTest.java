@@ -1,6 +1,9 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -22,13 +25,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
@@ -55,17 +61,8 @@ class UserJPARepositoryIntegrationTest {
 
     @Test
     void saveShouldPersistNewUserWithSubscription() {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-        var subscription = new AlertSubscription(
-                Set.of(1L, 2L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
-        var user = User.createUser("pablo", "encoded-password");
+        var subscription = anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
+        var user = confirmedUser(new EmailAddress("pablo@trainfyre.test"));
         user.addAlertSubscription(subscription);
 
         adapter.save(user);
@@ -82,8 +79,8 @@ class UserJPARepositoryIntegrationTest {
         assertAll(
                 () -> assertEquals(user.getId(), persistedUser.getId()),
                 () -> assertEquals(
-                        user.getUsername(),
-                        persistedUser.getUsername()
+                        user.getEmail(),
+                        persistedUser.getEmail()
                 ),
                 () -> assertEquals(
                         user.getPassword(),
@@ -113,24 +110,9 @@ class UserJPARepositoryIntegrationTest {
             "removed all subscriptions"
     })
     void saveShouldUpdateExistingUser(String scenario) {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-        var firstSubscription = new AlertSubscription(
-                Set.of(1L),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
-        var secondSubscription = new AlertSubscription(
-                Set.of(2L),
-                start.plusHours(3),
-                start.plusHours(5),
-                EnumSet.of(DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
-        var user = User.createUser("pablo", "encoded-password");
+        var firstSubscription = anAlertSubscription().build();
+        var secondSubscription = anAlertSubscription().withLines(2L).withDays(DayOfWeek.WEDNESDAY).build();
+        var user = confirmedUser(new EmailAddress("pablo@trainfyre.test"));
         user.addAlertSubscription(firstSubscription);
         user.addAlertSubscription(secondSubscription);
 
@@ -151,17 +133,12 @@ class UserJPARepositoryIntegrationTest {
             case "unchanged user" -> {
             }
             case "updated credentials" -> {
-                existingUser.changeUsername("updated-username");
+                existingUser.requestEmailChange(new EmailAddress("updated@trainfyre.test"),
+                        EmailConfirmation.hashOf("token"), REGISTERED_AT);
                 existingUser.changePassword("updated-encoded-password");
             }
             case "added subscription" -> existingUser.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(3L),
-                            start.plusHours(6),
-                            start.plusHours(8),
-                            EnumSet.of(DayOfWeek.FRIDAY),
-                            start.plusMonths(1)
-                    )
+                    anAlertSubscription().withLines(3L).withDays(DayOfWeek.FRIDAY).build()
             );
             case "removed subscription" ->
                     existingUser.deleteAlertSubscription(firstSubscription);
@@ -175,7 +152,7 @@ class UserJPARepositoryIntegrationTest {
         }
 
         var expectedId = existingUser.getId();
-        var expectedUsername = existingUser.getUsername();
+        var expectedEmail = existingUser.getEmail();
         var expectedPassword = existingUser.getPassword();
         var expectedSubscriptions = existingUser.getAlertSubscriptions();
 
@@ -193,8 +170,8 @@ class UserJPARepositoryIntegrationTest {
         assertAll(
                 () -> assertEquals(expectedId, persistedUser.getId()),
                 () -> assertEquals(
-                        expectedUsername,
-                        persistedUser.getUsername()
+                        expectedEmail,
+                        persistedUser.getEmail()
                 ),
                 () -> assertEquals(
                         expectedPassword,
@@ -270,8 +247,8 @@ class UserJPARepositoryIntegrationTest {
                             "Saving an existing aggregate must advance its version"
                     ),
                     () -> assertEquals(
-                            user.getUsername(),
-                            persistedUser.getUsername()
+                            user.getEmail(),
+                            persistedUser.getEmail()
                     ),
                     () -> assertEquals(
                             user.getPassword(),
@@ -432,8 +409,8 @@ class UserJPARepositoryIntegrationTest {
                             persistedUser.getAlertSubscriptions()
                     ),
                     () -> assertEquals(
-                            initialUser.getUsername(),
-                            persistedUser.getUsername()
+                            initialUser.getEmail(),
+                            persistedUser.getEmail()
                     ),
                     () -> assertEquals(
                             initialUser.getPassword(),
@@ -513,34 +490,15 @@ class UserJPARepositoryIntegrationTest {
         var user = newTestUser();
 
         if (scenario.equals("existing user with ordered subscriptions")) {
-            var start = ZonedDateTime.parse(
-                    "2026-10-19T08:00:00+02:00[Europe/Madrid]"
+
+            user.addAlertSubscription(
+                    anAlertSubscription().withLines(3L, 4L).withDays(DayOfWeek.WEDNESDAY,
+                                    DayOfWeek.FRIDAY).build()
             );
 
             user.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(3L, 4L),
-                            start.plusHours(3),
-                            start.plusHours(5),
-                            EnumSet.of(
-                                    DayOfWeek.WEDNESDAY,
-                                    DayOfWeek.FRIDAY
-                            ),
-                            start.plusMonths(2)
-                    )
-            );
-
-            user.addAlertSubscription(
-                    new AlertSubscription(
-                            Set.of(1L, 2L),
-                            start,
-                            start.plusHours(2),
-                            EnumSet.of(
-                                    DayOfWeek.MONDAY,
-                                    DayOfWeek.THURSDAY
-                            ),
-                            start.plusMonths(1)
-                    )
+                    anAlertSubscription().withLines(1L, 2L).withDays(DayOfWeek.MONDAY,
+                                    DayOfWeek.THURSDAY).build()
             );
         }
 
@@ -571,8 +529,8 @@ class UserJPARepositoryIntegrationTest {
                             foundUser.getVersion()
                     ),
                     () -> assertEquals(
-                            user.getUsername(),
-                            foundUser.getUsername()
+                            user.getEmail(),
+                            foundUser.getEmail()
                     ),
                     () -> assertEquals(
                             user.getPassword(),
@@ -609,25 +567,115 @@ class UserJPARepositoryIntegrationTest {
         );
     }
 
+    private static final Instant REGISTERED_AT = Instant.parse("2026-12-21T10:00:00Z");
+
+    @Test
+    void saveShouldKeepTheAddressWaitingForConfirmationOfANewAccount() {
+        var user = User.register(new EmailAddress("new@trainfyre.test"), "encoded-password",
+                EmailConfirmation.hashOf("token"), REGISTERED_AT);
+
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(user.getVerification(), adapter.findById(user.getId(), User.class).getVerification());
+    }
+
+    @Test
+    void saveShouldKeepTheChangeAConfirmedAccountWaitsFor() {
+        var user = newTestUser();
+        user.requestEmailChange(new EmailAddress("other@trainfyre.test"), EmailConfirmation.hashOf("token"),
+                REGISTERED_AT);
+
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        var persisted = adapter.findById(user.getId(), User.class);
+        assertEquals(user.getEmail(), persisted.getEmail());
+        assertEquals(user.getVerification(), persisted.getVerification());
+    }
+
+    @Test
+    void existsByEmailShouldTellWhetherAnAccountHasTheAddress() {
+        var user = newTestUser();
+        adapter.save(user);
+
+        assertTrue(adapter.existsByEmail(user.getEmail()));
+        assertFalse(adapter.existsByEmail(new EmailAddress("nobody@trainfyre.test")));
+    }
+
+    @Test
+    void findByPendingTokenHashShouldFindOnlyTheAccountWaitingWithThatToken() {
+        String tokenHash = EmailConfirmation.hashOf("token-" + UUID.randomUUID());
+        var user = User.register(new EmailAddress("waiting-" + UUID.randomUUID() + "@trainfyre.test"),
+                "encoded-password", tokenHash, REGISTERED_AT);
+        adapter.save(user);
+
+        assertEquals(Optional.of(user.getId()), adapter.findByPendingTokenHash(tokenHash).map(User::getId));
+        assertEquals(Optional.empty(), adapter.findByPendingTokenHash(EmailConfirmation.hashOf("unknown")));
+    }
+
+    @Test
+    void deleteUnconfirmedRegisteredUpToShouldDeleteOnlyOldAccountsNeverConfirmedWithTheirAlerts() {
+        var expired = unconfirmedUser(REGISTERED_AT.minusSeconds(1));
+        expired.addAlertSubscription(subscription(1L));
+        var atTheLimit = unconfirmedUser(REGISTERED_AT);
+        var recent = unconfirmedUser(REGISTERED_AT.plusSeconds(1));
+        var confirmed = newTestUser();
+        List.of(expired, atTheLimit, recent, confirmed).forEach(adapter::save);
+        entityManager.flush();
+        entityManager.clear();
+
+        int deleted = adapter.deleteUnconfirmedRegisteredUpTo(REGISTERED_AT);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(2, deleted);
+        assertFalse(repository.existsById(expired.getId()));
+        assertFalse(repository.existsById(atTheLimit.getId()));
+        assertTrue(repository.existsById(recent.getId()));
+        assertTrue(repository.existsById(confirmed.getId()));
+    }
+
+    @Test
+    void findWithAlertsOnAnyLineShouldFindOnlyTheAccountsWithAnAlertOnThoseLinesOnce() {
+        long first = 9_001L;
+        long second = 9_002L;
+        var both = newTestUser();
+        both.addAlertSubscription(subscription(first));
+        both.addAlertSubscription(anAlertSubscription().withLines(first, second).withDays(DayOfWeek.FRIDAY).build());
+        var other = newTestUser();
+        other.addAlertSubscription(subscription(9_003L));
+        var none = newTestUser();
+        List.of(both, other, none).forEach(adapter::save);
+        entityManager.flush();
+        entityManager.clear();
+
+        var found = adapter.findWithAlertsOnAnyLine(Set.of(first, second));
+
+        assertEquals(List.of(both.getId()), found.stream().map(User::getId).toList());
+        assertEquals(2, found.getFirst().getAlertSubscriptions().size());
+        assertTrue(adapter.findWithAlertsOnAnyLine(Set.of()).isEmpty());
+    }
+
+    private static User unconfirmedUser(Instant registeredAt) {
+        return User.register(new EmailAddress("unconfirmed-" + UUID.randomUUID() + "@trainfyre.test"),
+                "encoded-password", EmailConfirmation.hashOf(UUID.randomUUID().toString()), registeredAt);
+    }
+
     private User newTestUser() {
-        return User.createUser(
-                "test-" + UUID.randomUUID(),
-                "encoded-password"
-        );
+        return confirmedUser(new EmailAddress("test-" + UUID.randomUUID() + "@trainfyre.test"));
+    }
+
+    private static User confirmedUser(EmailAddress email) {
+        return User.reconstitute(UUID.randomUUID(), null, email, "encoded-password", Set.of(Role.USER),
+                new ArrayList<>(), CONFIRMED);
     }
 
     private AlertSubscription subscription(long lineId) {
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
 
-        return new AlertSubscription(
-                Set.of(lineId),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY),
-                start.plusMonths(1)
-        );
+        return anAlertSubscription().withLines(lineId).build();
     }
 
     private void deleteTestUser(UUID id) {
@@ -764,8 +812,8 @@ class UserJPARepositoryIntegrationTest {
                             otherUserAfterDelete.getVersion()
                     ),
                     () -> assertEquals(
-                            otherUserBeforeDelete.getUsername(),
-                            otherUserAfterDelete.getUsername()
+                            otherUserBeforeDelete.getEmail(),
+                            otherUserAfterDelete.getEmail()
                     ),
                     () -> assertEquals(
                             otherUserBeforeDelete.getPassword(),

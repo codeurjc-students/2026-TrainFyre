@@ -44,7 +44,7 @@ class TransportMapChangeListenerTest {
     @Test
     void shouldSynchronizeTheTrackedMapWithTheMapAndTheLinesOfTheEvent() {
         listener.onTransportMapSynchronized(new TransportMapSynchronized(
-                MAP_ID, "renfe", "madrid", ZONE, List.of(new SynchronizedLine(1L, "C1"), new SynchronizedLine(2L, "C2"))));
+                MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "C2"))));
 
         verify(synchronizeTrackedMapUseCase).execute(new SynchronizeTrackedMapCommand(TrackedMap.of(
                 MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")))));
@@ -52,7 +52,7 @@ class TransportMapChangeListenerTest {
 
     @Test
     void shouldSynchronizeAMapWithoutLines() {
-        listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", ZONE, List.of()));
+        listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of()));
 
         verify(synchronizeTrackedMapUseCase).execute(new SynchronizeTrackedMapCommand(
                 TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of())));
@@ -71,7 +71,7 @@ class TransportMapChangeListenerTest {
         doThrow(failure).when(synchronizeTrackedMapUseCase).execute(any(SynchronizeTrackedMapCommand.class));
         doThrow(failure).when(removeTrackedMapUseCase).execute(any(RemoveTrackedMapCommand.class));
 
-        assertThatThrownBy(() -> listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", ZONE, List.of())))
+        assertThatThrownBy(() -> listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of())))
                 .isSameAs(failure);
         assertThatThrownBy(() -> listener.onTransportMapRemoved(new TransportMapRemoved(MAP_ID))).isSameAs(failure);
     }

@@ -189,4 +189,24 @@ class IncidencePersistenceIntegrationTest {
         assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", null, before));
         assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", "map-1", null));
     }
+
+    @Test
+    void shouldStoreTheVersionEachIncidenceExpectsOnceSaved() {
+        Incidence created = anIncidence().build();
+        adapter.save(created);
+        entityManager.flush();
+        entityManager.clear();
+
+        Incidence stored = adapter.findById(created.getId(), Incidence.class);
+        assertEquals(created.versionOnceSaved(), stored.getVersion());
+
+        stored.changeDescription(new Description("Otro nombre", "Otro resumen"));
+        long expected = stored.versionOnceSaved();
+        adapter.save(stored);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(expected, adapter.findById(created.getId(), Incidence.class).getVersion());
+    }
+
 }

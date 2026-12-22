@@ -128,6 +128,14 @@ public class Incidence {
         this.classification = newClassification;
     }
 
+    /**
+     * The version this incidence has once its creation or its last change is saved: the persistence starts at 0 and
+     * adds one with each saved change.
+     */
+    public long versionOnceSaved() {
+        return version == null ? 0L : version + 1;
+    }
+
     public IncidenceDetails getIncidenceDetails(){
         return new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId);
     }

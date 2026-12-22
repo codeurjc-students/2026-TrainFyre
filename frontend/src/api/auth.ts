@@ -7,7 +7,7 @@ import type { TokenResponse, UserDetails } from '../model'
 export function validateUser(user: UserDetails): UserDetails {
     if (
         !user ||
-        typeof user.username !== 'string' ||
+        typeof user.email !== 'string' ||
         !Array.isArray(user.alertSubscriptions)
     ) {
         throw new Error('El backend devolvió un perfil no válido.')
@@ -20,13 +20,13 @@ export function validateUser(user: UserDetails): UserDetails {
     return user
 }
 
-export async function login(username: string, password: string): Promise<void> {
+export async function login(email: string, password: string): Promise<void> {
     const attempt = beginLogin()
 
     const response = await request<TokenResponse>('/auth/login', {
         method: 'POST',
         public: true,
-        body: { username, password },
+        body: { email, password },
     })
 
     const identity = readIdentity(response.accessToken)

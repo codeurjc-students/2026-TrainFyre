@@ -2,9 +2,11 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
+import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,4 +39,52 @@ class UserExceptionHandlerTest {
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
         assertThat(problem.getDetail()).isEqualTo("Resource not found");
     }
+
+    @Test
+    void shouldAnswerBadRequestWithTheReasonWhenAValueBreaksADomainRule() {
+        ProblemDetail problem = handler.handleInvalidValue(
+                new IllegalArgumentException("the window should end after it starts, on the same day"));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("the window should end after it starts, on the same day");
+    }
+
+    @Test
+    void shouldAnswerConflictWhenTheEmailBelongsToAnotherAccount() {
+        ProblemDetail problem = handler.handleEmailAlreadyRegistered();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getDetail()).isEqualTo("Email already registered");
+    }
+
+    @Test
+    void shouldAnswerConflictWhenTheDatabaseStopsASecondAccountWithTheSameEmail() {
+        var violation = new DataIntegrityViolationException("insert failed",
+                new SQLException("duplicate key value violates unique constraint \"uk_users_email\""));
+
+        ProblemDetail problem = handler.handleDataIntegrityViolation(violation);
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(problem.getDetail()).isEqualTo("Email already registered");
+    }
+
+    @Test
+    void shouldAnswerAServerErrorWhenAnotherConstraintIsBroken() {
+        var violation = new DataIntegrityViolationException("insert failed",
+                new SQLException("value too long for type character varying(255)"));
+
+        ProblemDetail problem = handler.handleDataIntegrityViolation(violation);
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
+        assertThat(problem.getDetail()).isEqualTo("Unexpected error");
+    }
+
+    @Test
+    void shouldAnswerBadRequestWithoutTellingWhyWhenAConfirmationLinkIsNotValid() {
+        ProblemDetail problem = handler.handleInvalidEmailConfirmation();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("The confirmation link is not valid or has expired");
+    }
+
 }

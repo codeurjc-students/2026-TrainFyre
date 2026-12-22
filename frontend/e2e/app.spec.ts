@@ -121,7 +121,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
             }
         } else if (path === `${API_PATH}/users/me`) {
             body = {
-                username: 'pablo',
+                email: 'pablo@trainfyre.test',
                 roles: ['USER'],
                 alertSubscriptions: [],
             }
@@ -142,7 +142,7 @@ test('el registro inicia sesión y conserva la sesión al recargar', async ({ pa
 
     // Seleccionamos por name para que los textos de ayuda
     // incluidos en los labels no alteren los selectores.
-    await page.locator('input[name="username"]').fill('pablo')
+    await page.locator('input[name="email"]').fill('pablo@trainfyre.test')
 
     await page.locator('input[name="password"]').fill(
         'contraseña-segura',
@@ -227,7 +227,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
         if (path === `${API_PATH}/auth/login`) {
             body = { accessToken: jwt, tokenType: 'Bearer', expiresIn: 900 }
         } else if (path === `${API_PATH}/users/me`) {
-            body = { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] }
+            body = { email: 'admin@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] }
         } else if (path === `${API_PATH}/incidences` && request.method() === 'POST') {
             body = { id: INCIDENCE_ID }
             status = 201
@@ -252,7 +252,7 @@ test('un administrador consulta su cuenta y publica una incidencia', async ({ pa
     })
 
     await page.goto('/acceso')
-    await page.locator('input[name="username"]').fill('admin')
+    await page.locator('input[name="email"]').fill('admin@trainfyre.test')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
 
@@ -625,7 +625,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
         calls.push(`${method} ${path}`)
 
         if (path === '/auth/login') return route.fulfill(reply(200, { accessToken: jwt, tokenType: 'Bearer', expiresIn: 900 }))
-        if (path === '/users/me') return route.fulfill(reply(200, { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] }))
+        if (path === '/users/me') return route.fulfill(reply(200, { email: 'admin@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] }))
         if (path === '/incidences') return route.fulfill(reply(200, { content: [], page: 0, size: 100, totalElements: 0 }))
 
         if (path === '/maps' && method === 'POST') {
@@ -673,7 +673,7 @@ test('un administrador crea, edita y borra un mapa con sus líneas', async ({ pa
     })
 
     await page.goto('/acceso')
-    await page.locator('input[name="username"]').fill('admin')
+    await page.locator('input[name="email"]').fill('admin@trainfyre.test')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
     await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible()

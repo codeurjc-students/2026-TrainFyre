@@ -1,5 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import org.mockito.InOrder;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.service.UpdateIncidenceService;
@@ -25,8 +28,10 @@ import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anI
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,12 +39,14 @@ class UpdateIncidenceServiceTest {
 
     @Mock
     private IncidencePort incidencePort;
+    @Mock
+    private IncidenceChangePublisherPort changePublisher;
     private UpdateIncidenceService updateIncidenceService;
     private Incidence reference;
 
     @BeforeEach
     void setUp() {
-        updateIncidenceService = new UpdateIncidenceService(incidencePort);
+        updateIncidenceService = new UpdateIncidenceService(incidencePort, changePublisher);
         reference = anIncidence().build();
     }
 
@@ -161,4 +168,29 @@ class UpdateIncidenceServiceTest {
 
         verify(incidencePort, never()).save(any(Incidence.class));
     }
+
+    @Test
+    void shouldPublishARealChangeWithTheNextVersionOnceSaved() {
+        Incidence stored = anIncidence().withVersion(2L).build();
+        when(incidencePort.findById(stored.getId(), Incidence.class)).thenReturn(stored);
+
+        updateIncidenceService.execute(new UpdateIncidenceCommand(stored.getId(), null, null,
+                new Description("Otra avería", "Otro resumen"), null));
+
+        InOrder order = inOrder(incidencePort, changePublisher);
+        order.verify(incidencePort).save(stored);
+        order.verify(changePublisher).publish(IncidenceChanged.of(stored, 3L));
+    }
+
+    @Test
+    void shouldNotPublishAnythingWhenTheUpdateChangesNothing() {
+        Incidence stored = anIncidence().withVersion(2L).build();
+        when(incidencePort.findById(stored.getId(), Incidence.class)).thenReturn(stored);
+
+        updateIncidenceService.execute(new UpdateIncidenceCommand(stored.getId(), null, null,
+                stored.getDescription(), null));
+
+        verifyNoInteractions(changePublisher);
+    }
+
 }

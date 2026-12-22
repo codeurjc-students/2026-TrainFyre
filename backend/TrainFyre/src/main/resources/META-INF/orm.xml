@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Spring Modulith stores every published event, serialized, in its event publication registry. Its entities do not
+    give the column a size, so a generated schema makes it VARCHAR(255) and an event with a real email body does not
+    fit: the publishing transaction fails. The column is widened to text here.
+-->
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence/orm https://jakarta.ee/xml/ns/persistence/orm/orm_3_1.xsd"
+                 version="3.1">
+
+    <entity class="org.springframework.modulith.events.jpa.updating.DefaultJpaEventPublication">
+        <attribute-override name="serializedEvent">
+            <column name="serialized_event" column-definition="text"/>
+        </attribute-override>
+    </entity>
+
+    <entity class="org.springframework.modulith.events.jpa.archiving.ArchivedJpaEventPublication">
+        <attribute-override name="serializedEvent">
+            <column name="serialized_event" column-definition="text"/>
+        </attribute-override>
+    </entity>
+</entity-mappings>

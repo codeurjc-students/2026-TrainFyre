@@ -27,7 +27,7 @@ class SpringMapChangePublisherTest {
 
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final TransportMapSynchronized SYNCHRONIZED = new TransportMapSynchronized(
-            MAP_ID, "renfe", "madrid", ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(1L, "C1")));
+            MAP_ID, "renfe", "madrid", "Madrid", ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(1L, "C1", "C1")));
     private static final TransportMapRemoved REMOVED = new TransportMapRemoved(MAP_ID);
 
     @Mock

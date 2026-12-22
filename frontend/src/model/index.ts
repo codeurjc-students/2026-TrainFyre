@@ -54,7 +54,7 @@ export {
     text,
     validateNewCredentials,
     validatePassword,
-    validateUsername,
+    validateEmail,
 } from './validation'
 export { fieldMessage } from './fieldMessage'
 export { pageTitle } from './pageTitle'
@@ -62,6 +62,7 @@ export type { ControlState } from './fieldMessage'
 export {
     ageLabel,
     clock,
+    clockLabel,
     dayPhrase,
     defaultExpiration,
     displayDate,

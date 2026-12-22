@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
@@ -9,17 +10,26 @@ import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfigur
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.AlertSubscriptionRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.application.service.ConfirmEmailService;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
+import es.codeurjc.students.trainfyre.users.application.service.ResendEmailConfirmationService;
+import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
 import es.codeurjc.students.trainfyre.users.application.service.UpdateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.DeleteUserService;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserDetails;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,20 +43,24 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
+import java.time.Instant;
 import java.util.*;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-
 @WebMvcTest(UserController.class)
 @Import({
         CreateUserService.class,
+        ConfirmEmailService.class,
+        ResendEmailConfirmationService.class,
         GetUserByIdService.class,
         UpdateUserService.class,
         DeleteUserService.class,
@@ -57,8 +71,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         AuthenticatedUserJwtConverter.class
 })
 
-
 class UserControllerIntegrationTest {
+
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+    private static final EmailAddress ORIGINAL_EMAIL = new EmailAddress("original@trainfyre.test");
 
     @Autowired
     private MockMvc mockMvc;
@@ -75,6 +91,17 @@ class UserControllerIntegrationTest {
     @MockitoBean
     private UserPort userPort;
 
+    @MockitoBean
+    private ConfirmationTokenPort tokenPort;
+
+    @MockitoBean
+    private AccountMailPort mailPort;
+
+    @BeforeEach
+    void setUp() {
+        when(tokenPort.newToken()).thenReturn("confirmation-token");
+    }
+
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
         return "Bearer " + accessTokenIssuer.issue(user).value();
@@ -87,7 +114,7 @@ class UserControllerIntegrationTest {
                         .accept(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "pablo",
+                                  "email": "pablo@trainfyre.test",
                                   "password": "test-password-123"
                                 }
                                 """))
@@ -109,7 +136,7 @@ class UserControllerIntegrationTest {
 
         assertThat(returnedId).isNotNull();
         assertThat(savedUser.getId()).isEqualTo(returnedId);
-        assertThat(savedUser.getUsername()).isEqualTo("pablo");
+        assertThat(savedUser.getEmail()).isEqualTo(PABLO);
         assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword())).isTrue();
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getVersion()).isNull();
@@ -121,29 +148,20 @@ class UserControllerIntegrationTest {
     void getByIdShouldReturnUserDetailsUsingRealService(int subscriptionCount) throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
 
-        var start = ZonedDateTime.parse(
-                "2026-10-19T08:00:00+02:00[Europe/Madrid]"
-        );
-
         var subscriptions = new ArrayList<AlertSubscription>();
 
         for (int i = 0; i < subscriptionCount; i++) {
-            subscriptions.add(new AlertSubscription(
-                    Set.of((long) i + 1, (long) i + 10),
-                    start.plusHours(i * 3L),
-                    start.plusHours(i * 3L + 2),
-                    EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                    start.plusMonths(i + 1L)
-            ));
+            subscriptions.add(anAlertSubscription().withLines((long) i + 1, (long) i + 10).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build());
         }
 
         var user = User.reconstitute(
                 id,
                 3L,
-                "pablo",
+                PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
@@ -155,7 +173,7 @@ class UserControllerIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.username").value("pablo"))
+                .andExpect(jsonPath("$.email").value("pablo@trainfyre.test"))
                 .andExpect(jsonPath("$.alertSubscriptions").isArray())
                 .andExpect(jsonPath("$.alertSubscriptions.length()")
                         .value(subscriptionCount))
@@ -166,11 +184,11 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails("pablo", subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER), true, null);
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(
-                        objectMapper.writeValueAsString(expectedDetails)
+                        objectMapper.writeValueAsString(UserResponse.from(expectedDetails))
                 ));
 
         verify(userPort).findById(id, User.class);
@@ -178,13 +196,13 @@ class UserControllerIntegrationTest {
 
     @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(strings = {
-            "updated username",
+            "updated email",
             "updated password",
             "added subscriptions",
             "removed subscription",
             "removed all subscriptions",
             "combined changes",
-            "updated username with empty subscription lists"
+            "updated email with empty subscription lists"
     })
     void updateShouldSaveExpectedChangesUsingRealService(
             String scenario
@@ -199,25 +217,25 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "original-username",
+                ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
-                List.of(first, second)
+                List.of(first, second),
+                CONFIRMED
         );
 
-        String username = null;
+        String email = null;
         String password = null;
         List<AlertSubscription> subscriptionsToAdd = null;
         List<AlertSubscription> subscriptionsToDelete = null;
 
-        String expectedUsername = "original-username";
+        String expectedEmail = "original@trainfyre.test";
         String expectedPassword = "original-password";
         List<AlertSubscription> expectedSubscriptions = List.of(first, second);
 
         switch (scenario) {
-            case "updated username" -> {
-                username = "updated-username";
-                expectedUsername = username;
+            case "updated email" -> {
+                email = "updated@trainfyre.test";
             }
             case "updated password" -> {
                 password = "updated-password-123";
@@ -236,21 +254,17 @@ class UserControllerIntegrationTest {
                 expectedSubscriptions = List.of();
             }
             case "combined changes" -> {
-                username = "updated-username";
+                email = "updated@trainfyre.test";
                 password = "updated-password-123";
                 subscriptionsToAdd = List.of(third, fourth);
                 subscriptionsToDelete = List.of(first);
-
-                expectedUsername = username;
                 expectedPassword = password;
                 expectedSubscriptions = List.of(second, third, fourth);
             }
-            case "updated username with empty subscription lists" -> {
-                username = "updated-username";
+            case "updated email with empty subscription lists" -> {
+                email = "updated@trainfyre.test";
                 subscriptionsToAdd = List.of();
                 subscriptionsToDelete = List.of();
-
-                expectedUsername = username;
             }
             default -> throw new AssertionError(
                     "Unexpected scenario: " + scenario
@@ -258,7 +272,7 @@ class UserControllerIntegrationTest {
         }
 
         var request = new UpdateUserRequest(
-                username,
+                email,
                 password,
                 toRequests(subscriptionsToAdd),
                 toRequests(subscriptionsToDelete)
@@ -282,7 +296,11 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
-        assertThat(savedUser.getUsername()).isEqualTo(expectedUsername);
+        // A confirmed account keeps its address until the new one is confirmed.
+        assertThat(savedUser.getEmail().value()).isEqualTo(expectedEmail);
+        if (email != null) {
+            assertThat(savedUser.getVerification().pending().email().value()).isEqualTo(email);
+        }
         if (password == null) {
             assertThat(savedUser.getPassword()).isEqualTo(expectedPassword);
         } else {
@@ -301,13 +319,21 @@ class UserControllerIntegrationTest {
                         subscription.lines(),
                         subscription.startTime(),
                         subscription.endTime(),
+                        subscription.zone(),
                         subscription.daysOfTheWeek(),
                         subscription.expiration()))
                 .toList();
     }
 
-    @Test
-    void updateWithInvalidSubscriptionIsABadRequest() throws Exception {
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "no lines                  | []  | 08:00 | 10:00 | Europe/Madrid",
+            "window crossing midnight  | [1] | 22:00 | 02:00 | Europe/Madrid",
+            "fixed offset as the zone  | [1] | 08:00 | 10:00 | +02:00",
+            "unknown zone              | [1] | 08:00 | 10:00 | Mars/Olympus"
+    })
+    void updateWithInvalidSubscriptionIsABadRequest(String scenario, String lines, String start, String end,
+                                                    String zone) throws Exception {
         UUID id = UUID.randomUUID();
 
         mockMvc.perform(put("/api/v2/users/{id}", id)
@@ -316,29 +342,22 @@ class UserControllerIntegrationTest {
                         .content("""
                                 {
                                   "alertSubscriptionListToAdd": [{
-                                    "lines": [],
-                                    "startTime": "2026-10-19T08:00:00Z",
-                                    "endTime": "2026-10-19T10:00:00Z",
+                                    "lines": %s,
+                                    "startTime": "%s",
+                                    "endTime": "%s",
+                                    "zone": "%s",
                                     "daysOfTheWeek": ["MONDAY"],
                                     "expiration": "2026-11-19T08:00:00Z"
                                   }]
                                 }
-                                """))
+                                """.formatted(lines, start, end, zone)))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(userPort);
     }
 
     private AlertSubscription updateSubscription(long lineId) {
-        var start = ZonedDateTime.parse("2026-10-19T08:00:00Z");
-
-        return new AlertSubscription(
-                Set.of(lineId),
-                start,
-                start.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                start.plusMonths(1)
-        );
+        return anAlertSubscription().withLines(lineId).withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
     }
 
     @Test
@@ -400,7 +419,7 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "hijacked-name"
+                                  "email": "hijacked@trainfyre.test"
                                 }
                                 """))
                 .andExpect(status().isForbidden());
@@ -439,7 +458,7 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "username": "pablo",
+                                  "email": "pablo@trainfyre.test",
                                   "password": "short"
                                 }
                                 """))
@@ -463,14 +482,15 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "original-username",
+                ORIGINAL_EMAIL,
                 "original-password",
                 Set.of(Role.USER),
-                List.of(subscription)
+                List.of(subscription),
+                CONFIRMED
         );
 
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -494,7 +514,8 @@ class UserControllerIntegrationTest {
 
         assertThat(savedUser.getId()).isEqualTo(id);
         assertThat(savedUser.getVersion()).isEqualTo(3L);
-        assertThat(savedUser.getUsername()).isEqualTo("updated-username");
+        assertThat(savedUser.getEmail()).isEqualTo(ORIGINAL_EMAIL);
+        assertThat(savedUser.getVerification().pending().email().value()).isEqualTo("updated@trainfyre.test");
         assertThat(savedUser.getPassword()).isEqualTo("original-password");
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())
@@ -504,7 +525,7 @@ class UserControllerIntegrationTest {
     @Test
     void updateMeWithoutTokenIsUnauthorized() throws Exception {
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -521,7 +542,7 @@ class UserControllerIntegrationTest {
     @Test
     void updateMeWithMalformedTokenIsUnauthorized() throws Exception {
         var request = new UpdateUserRequest(
-                "updated-username",
+                "updated@trainfyre.test",
                 null,
                 null,
                 null
@@ -549,7 +570,6 @@ class UserControllerIntegrationTest {
         verifyNoInteractions(userPort);
     }
 
-
     @ParameterizedTest(name = "[{index}] authenticatedUserId={0}")
     @ValueSource(strings = {
             "123e4567-e89b-12d3-a456-426614174000",
@@ -565,10 +585,11 @@ class UserControllerIntegrationTest {
         var user = User.reconstitute(
                 id,
                 3L,
-                "pablo",
+                PABLO,
                 "encoded-password",
                 Set.of(Role.USER),
-                subscriptions
+                subscriptions,
+                CONFIRMED
         );
 
         when(userPort.findById(id, User.class)).thenReturn(user);
@@ -580,7 +601,7 @@ class UserControllerIntegrationTest {
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.username").value("pablo"))
+                .andExpect(jsonPath("$.email").value("pablo@trainfyre.test"))
                 .andExpect(jsonPath("$.alertSubscriptions").isArray())
                 .andExpect(jsonPath("$.alertSubscriptions.length()").value(1))
                 .andExpect(jsonPath("$.password").doesNotExist())
@@ -591,11 +612,11 @@ class UserControllerIntegrationTest {
                 .getResponse()
                 .getContentAsString();
 
-        var expectedDetails = new UserDetails("pablo", subscriptions, Set.of(Role.USER));
+        var expectedDetails = new UserDetails(PABLO, subscriptions, Set.of(Role.USER), true, null);
 
         assertThat(objectMapper.readTree(response))
                 .isEqualTo(objectMapper.readTree(
-                        objectMapper.writeValueAsString(expectedDetails)
+                        objectMapper.writeValueAsString(UserResponse.from(expectedDetails))
                 ));
 
         verify(userPort).findById(id, User.class);
@@ -620,5 +641,85 @@ class UserControllerIntegrationTest {
         verifyNoInteractions(userPort);
     }
 
+
+    @Test
+    void confirmEmailWithoutSessionLetsTheAccountReceiveAlerts() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("link-token"),
+                Instant.now().minusSeconds(60));
+        when(userPort.findByPendingTokenHash(EmailConfirmation.hashOf("link-token"))).thenReturn(Optional.of(user));
+
+        mockMvc.perform(post("/api/v2/users/email-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "link-token"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        verify(userPort).save(user);
+        assertThat(user.canReceiveAlerts()).isTrue();
+    }
+
+    @Test
+    void confirmEmailWithAnUnknownTokenIsABadRequest() throws Exception {
+        when(userPort.findByPendingTokenHash(any())).thenReturn(Optional.empty());
+
+        mockMvc.perform(post("/api/v2/users/email-confirmation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "unknown-token"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The confirmation link is not valid or has expired"));
+    }
+
+    @Test
+    void createWithAnEmailAnotherAccountHasIsAConflict() throws Exception {
+        when(userPort.existsByEmail(PABLO)).thenReturn(true);
+
+        mockMvc.perform(post("/api/v2/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "pablo@trainfyre.test",
+                                  "password": "test-password-123"
+                                }
+                                """))
+                .andExpect(status().isConflict());
+
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void resendConfirmationEmailForMeSendsANewLink() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("old-token"),
+                Instant.now().minusSeconds(60));
+        when(userPort.findById(user.getId(), User.class)).thenReturn(user);
+
+        mockMvc.perform(post("/api/v2/users/me/confirmation-email")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))
+                .andExpect(status().isAccepted());
+
+        verify(mailPort).sendEmailConfirmation(PABLO, "confirmation-token", ConfirmationPurpose.NEW_ACCOUNT);
+    }
+
+    @Test
+    void resendConfirmationEmailOfAnotherUserIsForbidden() throws Exception {
+        mockMvc.perform(post("/api/v2/users/{id}/confirmation-email", UUID.randomUUID())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void getShowsWhetherTheEmailIsConfirmed() throws Exception {
+        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("token"), Instant.now());
+        when(userPort.findById(user.getId(), User.class)).thenReturn(user);
+
+        mockMvc.perform(get("/api/v2/users/me").header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emailConfirmed").value(false))
+                .andExpect(jsonPath("$.pendingEmail").isEmpty());
+    }
 
 }

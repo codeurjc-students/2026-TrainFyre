@@ -23,7 +23,7 @@ function signIn() {
         id,
         token: 'token',
         deadline: Date.now() + 60_000,
-        user: { username: 'pablo', roles: ['USER'], alertSubscriptions: [] },
+        user: { email: 'pablo@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
     })
 }
 

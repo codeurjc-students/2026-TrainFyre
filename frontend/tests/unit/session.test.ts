@@ -11,7 +11,7 @@ import type { UserDetails } from '../../src/model'
 
 const ID = '00000000-0000-4000-8000-000000000001'
 
-const current: UserDetails = { username: 'pablo', roles: ['ADMIN'], alertSubscriptions: [] }
+const current: UserDetails = { email: 'pablo@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] }
 
 afterEach(() => {
     logout('')
@@ -25,10 +25,10 @@ describe('updateCurrentUser', () => {
     it('reemplaza los datos del usuario de la sesión actual', () => {
         login()
 
-        updateCurrentUser(ID, { username: 'nuevo', roles: ['USER'], alertSubscriptions: [] })
+        updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', roles: ['USER'], alertSubscriptions: [] })
 
         expect(getAuthState().session?.user).toEqual({
-            username: 'nuevo',
+            email: 'nuevo@trainfyre.test',
             roles: ['USER'],
             alertSubscriptions: [],
         })
@@ -37,7 +37,7 @@ describe('updateCurrentUser', () => {
     it('conserva los roles de la sesión si la respuesta no los incluye', () => {
         login()
 
-        updateCurrentUser(ID, { username: 'nuevo', alertSubscriptions: [] })
+        updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
 
         expect(getAuthState().session?.user.roles).toEqual(['ADMIN'])
     })
@@ -45,13 +45,13 @@ describe('updateCurrentUser', () => {
     it('ignora usuarios distintos al de la sesión', () => {
         login()
 
-        updateCurrentUser('otro', { username: 'nuevo', alertSubscriptions: [] })
+        updateCurrentUser('otro', { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
 
-        expect(getAuthState().session?.user.username).toBe('pablo')
+        expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
     it('ignora la actualización si no hay sesión', () => {
-        updateCurrentUser(ID, { username: 'nuevo', alertSubscriptions: [] })
+        updateCurrentUser(ID, { email: 'nuevo@trainfyre.test', alertSubscriptions: [] })
 
         expect(getAuthState().session).toBeNull()
     })

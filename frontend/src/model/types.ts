@@ -35,21 +35,28 @@ export interface Incidence extends IncidenceDetails {
 
 export interface Subscription {
     lines: number[]
+    /** Hora local del día, `07:00` o `07:00:00`, en la zona `zone`. */
     startTime: string
     endTime: string
+    /** Zona horaria de la franja, p. ej. `Europe/Madrid`. */
+    zone: string
     daysOfTheWeek: Day[]
     expiration: string
 }
 
 export interface UserDetails {
-    username: string
+    email: string
+    /** Solo las cuentas con el correo confirmado reciben avisos. Si no llega, la cuenta se da por confirmada. */
+    emailConfirmed?: boolean
+    /** El correo nuevo que espera confirmación, si lo hay. */
+    pendingEmail?: string | null
     alertSubscriptions: Subscription[]
     // Compatibilidad temporal con el backend actual.
     roles?: Role[]
 }
 
 export interface UpdateUser {
-    username?: string
+    email?: string
     password?: string
     alertSubscriptionListToAdd?: Subscription[]
     alertSubscriptionListToDelete?: Subscription[]

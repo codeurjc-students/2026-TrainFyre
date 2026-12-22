@@ -94,7 +94,7 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
             {signedIn ? (
                 <>
                     <h2 id={titleId}>Todavía no sigues ninguna línea</h2>
-                    <p>Crea una alerta y tus líneas saldrán aquí primero. El aviso por correo aún no está activo: la alerta queda guardada.</p>
+                    <p>Crea una alerta: tus líneas saldrán aquí primero y te escribiremos si una incidencia les afecta en tu horario.</p>
                     <div className={styles.inviteActions}>
                         <ButtonLink variant="primary" to="/cuenta">Crear una alerta</ButtonLink>
                     </div>
@@ -102,7 +102,7 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
             ) : (
                 <>
                     <h2 id={titleId}>Sigue tus líneas</h2>
-                    <p>Con una cuenta eliges tus líneas, días y horas, y las ves aquí primero.</p>
+                    <p>Con una cuenta eliges tus líneas, días y horas: las ves aquí primero y te avisamos por correo si les afecta una incidencia.</p>
                     <div className={styles.inviteActions}>
                         <ButtonLink variant="primary" to="/registro">Crear cuenta</ButtonLink>
                         <ButtonLink to="/acceso">Ya tengo cuenta</ButtonLink>

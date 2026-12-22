@@ -53,7 +53,7 @@ public class SecurityConfiguration {
                         ).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v2/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v2/users").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v2/users", "/api/v2/users/email-confirmation").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v2/incidences").permitAll()
                         .requestMatchers("/api/v2/incidences/**").hasRole(Role.ADMIN.name())
                         .requestMatchers(HttpMethod.GET, "/api/v2/maps/**").permitAll()

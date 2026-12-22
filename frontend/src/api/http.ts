@@ -10,7 +10,7 @@ const HTTP_MESSAGES = new Map<number, string>([
     [401, 'Las credenciales son incorrectas o la sesión ya no es válida.'],
     [403, 'Tu cuenta no tiene permiso para hacer esto.'],
     [404, 'No se ha encontrado el recurso.'],
-    [409, 'Hay un conflicto: el usuario o la suscripción podrían existir ya.'],
+    [409, 'Eso ya existe. Revisa los datos e inténtalo de nuevo.'],
     [413, 'El archivo es demasiado grande.'],
     [415, 'Ese formato de archivo no se admite.'],
     [429, 'Demasiadas solicitudes. Espera antes de volver a intentarlo.'],

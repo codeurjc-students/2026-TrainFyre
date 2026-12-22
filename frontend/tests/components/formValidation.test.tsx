@@ -374,7 +374,7 @@ describe('error de carga con y sin conexión', () => {
 })
 
 describe('cambio de contraseña en la cuenta', () => {
-    const user = { id: '1', username: 'ana', roles: ['USER'], alertSubscriptions: [] } as never
+    const user = { id: '1', email: 'ana@trainfyre.test', roles: ['USER'], alertSubscriptions: [] } as never
 
     it('la barra aparece cuando se empieza a escribir la nueva contraseña, porque dejarla vacía es conservarla', async () => {
         const typing = userEvent.setup()

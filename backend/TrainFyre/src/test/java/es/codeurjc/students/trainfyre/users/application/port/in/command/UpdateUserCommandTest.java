@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.port.in.command;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
@@ -18,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class UpdateUserCommandTest {
 
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
+
     private static final UUID USER_ID =
             UUID.fromString("00000000-0000-0000-0000-000000000001");
 
@@ -31,7 +34,7 @@ class UpdateUserCommandTest {
                 () -> new UpdateUserCommand(
                         REQUESTER,
                         null,
-                        "new-username",
+                        NEW_EMAIL,
                         null,
                         List.of(),
                         List.of()
@@ -68,7 +71,7 @@ class UpdateUserCommandTest {
                 () -> new UpdateUserCommand(
                         REQUESTER,
                         USER_ID,
-                        "new-username",
+                        NEW_EMAIL,
                         null,
                         subscriptionsToAdd,
                         subscriptionsToDelete

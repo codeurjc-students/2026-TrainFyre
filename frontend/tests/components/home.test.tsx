@@ -73,8 +73,9 @@ const notice = incidence('00000000-0000-4000-8000-000000000a02', ['103'], 'INFOR
 
 const subscription: Subscription = {
     lines: [6],
-    startTime: '2099-11-03T07:00:00+01:00',
-    endTime: '2099-11-03T09:00:00+01:00',
+    startTime: '07:00',
+    endTime: '09:00',
+    zone: 'Europe/Madrid',
     daysOfTheWeek: ['MONDAY'],
     expiration: '2099-12-03T10:00:00Z',
 }
@@ -115,7 +116,7 @@ function signIn(subscriptions: Subscription[]) {
         id: '00000000-0000-4000-8000-000000000001',
         token: 'token',
         deadline: Date.now() + 60_000,
-        user: { username: 'pablo', roles: ['USER'], alertSubscriptions: subscriptions },
+        user: { email: 'pablo@trainfyre.test', roles: ['USER'], alertSubscriptions: subscriptions },
     })
 }
 
@@ -201,7 +202,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByText('Ninguna incidencia vigente en tus líneas.')).toBeInTheDocument()
     })
 
-    it('invita a un usuario sin suscripciones a crear una alerta y no promete el correo', () => {
+    it('invita a un usuario sin suscripciones a crear una alerta y le dice que le avisaremos por correo', () => {
         signIn([])
         loaded([metro], [])
 
@@ -211,7 +212,7 @@ describe('pantalla de estado de la red', () => {
         expect(screen.getByRole('heading', { name: 'Estado de la red', level: 1 })).toBeInTheDocument()
         expect(screen.getByRole('heading', { name: 'Todavía no sigues ninguna línea' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Crear una alerta' })).toHaveAttribute('href', '/cuenta')
-        expect(screen.getByText(/aún no está activo/)).toBeInTheDocument()
+        expect(screen.getByText(/te escribiremos si una incidencia les afecta en tu horario/)).toBeInTheDocument()
     })
 
     it('abre el primer mapa, permite buscar otro y recuerda la elección', async () => {
@@ -709,7 +710,7 @@ describe('detalle para administración', () => {
             id: '00000000-0000-4000-8000-000000000001',
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'admin', roles: ['ADMIN'], alertSubscriptions: [] },
+            user: { email: 'admin@trainfyre.test', roles: ['ADMIN'], alertSubscriptions: [] },
         })
         resource.mockImplementation(((key: string) => ({
             data: key.startsWith('network') ? [metro] : delay,

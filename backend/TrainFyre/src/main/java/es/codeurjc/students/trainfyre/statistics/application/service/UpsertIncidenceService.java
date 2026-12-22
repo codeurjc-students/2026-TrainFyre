@@ -3,9 +3,11 @@ package es.codeurjc.students.trainfyre.statistics.application.service;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
 import lombok.AllArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 public class UpsertIncidenceService implements UpsertIncidenceUseCase {
 
     private final IncidencePort incidencePort;
+    private final IncidenceChangePublisherPort changePublisher;
 
     @CommandHandler
     @Override
@@ -36,7 +39,7 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     }
 
     private UpsertResult create(UpsertIncidenceCommand command) {
-        incidencePort.save(Incidence.createIncidence(
+        saveAndPublish(Incidence.createIncidence(
                 command.externalId(), command.affectedNetwork(), command.occurrence(), command.description(), command.classification()));
 
         return UpsertResult.CREATED;
@@ -51,8 +54,13 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
         }
 
         stored.changeDetails(command.affectedNetwork(), command.occurrence(), command.description(), command.classification());
-        incidencePort.save(stored);
+        saveAndPublish(stored);
 
         return UpsertResult.UPDATED;
+    }
+
+    private void saveAndPublish(Incidence incidence) {
+        incidencePort.save(incidence);
+        changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
     }
 }

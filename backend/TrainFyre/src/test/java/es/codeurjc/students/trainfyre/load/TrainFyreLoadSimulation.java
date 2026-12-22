@@ -48,7 +48,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String DEFAULT_BASE_URL = "https://localhost:443";
-    private static final String DEFAULT_ADMIN_USERNAME = "admin";
+    private static final String DEFAULT_ADMIN_USERNAME = "admin@trainfyre.test";
     private static final String DEFAULT_ADMIN_PASSWORD = "admin123456789";
     private static final String DEFAULT_NEW_USER_PASSWORD = "LoadTestUser1234!";
 
@@ -728,21 +728,21 @@ public final class TrainFyreLoadSimulation extends Simulation {
     }
 
     private static String uniqueUsername() {
-        return "lt-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24);
+        return "lt-" + UUID.randomUUID().toString().replace("-", "").substring(0, 24) + "@trainfyre.test";
     }
 
     private static String createUserBody(String username, String password) {
-        return "{\"username\":\"" + jsonEscape(username) + "\",\"password\":\""
+        return "{\"email\":\"" + jsonEscape(username) + "\",\"password\":\""
                 + jsonEscape(password) + "\"}";
     }
 
     private static String loginBody(String username, String password) {
-        return "{\"username\":\"" + jsonEscape(username) + "\",\"password\":\""
+        return "{\"email\":\"" + jsonEscape(username) + "\",\"password\":\""
                 + jsonEscape(password) + "\"}";
     }
 
     private static String updateUserBody(String username) {
-        return "{\"username\":\"" + jsonEscape(username + "u") + "\"}";
+        return "{\"email\":\"" + jsonEscape("u" + username) + "\"}";
     }
 
     private static String createIncidenceBody(String name) {

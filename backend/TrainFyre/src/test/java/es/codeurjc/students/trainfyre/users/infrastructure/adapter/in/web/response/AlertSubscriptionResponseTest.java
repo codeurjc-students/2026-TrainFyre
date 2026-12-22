@@ -1,27 +1,27 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response;
 
-import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
-import java.time.ZonedDateTime;
-import java.util.EnumSet;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Set;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AlertSubscriptionResponseTest {
 
-    private static final ZonedDateTime START = ZonedDateTime.parse("2026-10-19T08:00:00+02:00[Europe/Madrid]");
-
     @Test
     void shouldExposeTheSubscriptionDataWithPlainValues() {
-        AlertSubscription subscription = new AlertSubscription(Set.of(1L, 10L), START, START.plusHours(2),
-                EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), START.plusMonths(1));
+        var subscription = anAlertSubscription().withLines(1L, 10L)
+                .withDays(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY).build();
 
         AlertSubscriptionResponse response = AlertSubscriptionResponse.from(subscription);
 
-        assertThat(response).isEqualTo(new AlertSubscriptionResponse(Set.of(1L, 10L), START, START.plusHours(2),
-                Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), START.plusMonths(1)));
+        assertThat(response).isEqualTo(new AlertSubscriptionResponse(Set.of(1L, 10L), LocalTime.of(8, 0),
+                LocalTime.of(10, 0), ZoneId.of("Europe/Madrid"), Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                Instant.parse("2026-12-31T23:59:59Z")));
     }
 }

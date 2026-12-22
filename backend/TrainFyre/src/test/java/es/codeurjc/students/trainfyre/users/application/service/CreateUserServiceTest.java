@@ -1,101 +1,112 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.CreateUserCommand;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
+import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import es.codeurjc.students.trainfyre.users.domain.User;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Set;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 class CreateUserServiceTest {
 
+    private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final String PASSWORD_HASH = "encoded-password-for-test";
+    private static final CreateUserCommand COMMAND = new CreateUserCommand(PABLO, "valid-password");
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final AccountMailPort mailPort = mock(AccountMailPort.class);
 
     private final CreateUserService service =
-            new CreateUserService(userPort, passwordEncoder);
+            new CreateUserService(userPort, passwordEncoder, tokenPort, mailPort, CLOCK);
 
-    @Test
-    void shouldSaveUserWithEncodedPasswordAndReturnItsId() {
-        // Given
-        CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
-
-        when(passwordEncoder.encode(command.password()))
-                .thenReturn(PASSWORD_HASH);
-
-        // When
-        UUID result = service.execute(command);
-
-        // Then
-        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userPort).save(userCaptor.capture());
-
-        User savedUser = userCaptor.getValue();
-
-        assertAll(
-                () -> assertNotNull(savedUser.getId()),
-                () -> assertEquals(savedUser.getId(), result),
-                () -> assertEquals(command.username(), savedUser.getUsername()),
-                () -> assertEquals(PASSWORD_HASH, savedUser.getPassword()),
-                () -> assertTrue(savedUser.getAlertSubscriptions().isEmpty())
-        );
+    @BeforeEach
+    void setUp() {
+        when(passwordEncoder.encode(COMMAND.password())).thenReturn(PASSWORD_HASH);
+        when(tokenPort.newToken()).thenReturn(TOKEN);
     }
 
     @Test
-    void shouldPropagateExceptionWhenSavingFails() {
-        // Given
-        CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
+    void shouldSaveAnAccountWaitingForItsAddressWithTheEncodedPasswordAndReturnItsId() {
+        UUID result = service.execute(COMMAND);
 
-        when(passwordEncoder.encode(command.password()))
-                .thenReturn(PASSWORD_HASH);
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userPort).save(saved.capture());
+        User user = saved.getValue();
 
-        RuntimeException persistenceFailure =
-                new RuntimeException("Could not save user");
-
-        doThrow(persistenceFailure)
-                .when(userPort)
-                .save(any(User.class));
-
-        // When
-        RuntimeException thrown = assertThrows(
-                RuntimeException.class,
-                () -> service.execute(command)
-        );
-
-        // Then
-        assertSame(persistenceFailure, thrown);
+        assertThat(user.getId()).isEqualTo(result);
+        assertThat(user.getEmail()).isEqualTo(PABLO);
+        assertThat(user.getPassword()).isEqualTo(PASSWORD_HASH);
+        assertThat(user.getRoles()).isEqualTo(Set.of(Role.USER));
+        assertThat(user.getAlertSubscriptions()).isEmpty();
+        assertThat(user.getVerification()).isEqualTo(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW));
     }
 
     @Test
-    void shouldPropagateEncodingFailureWithoutSaving() {
-        // Given
-        CreateUserCommand command =
-                new CreateUserCommand("pablo", "valid-password");
+    void shouldEmailTheConfirmationLinkOnceTheAccountIsSaved() {
+        service.execute(COMMAND);
 
-        RuntimeException encodingFailure =
-                new RuntimeException("Could not encode password");
+        InOrder order = inOrder(userPort, mailPort);
+        order.verify(userPort).save(any(User.class));
+        order.verify(mailPort).sendEmailConfirmation(PABLO, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);
+    }
 
-        when(passwordEncoder.encode(command.password()))
-                .thenThrow(encodingFailure);
+    @Test
+    void shouldRejectAnAddressAnotherAccountHasWithoutSavingOrSending() {
+        when(userPort.existsByEmail(PABLO)).thenReturn(true);
 
-        // When
-        RuntimeException thrown = assertThrows(
-                RuntimeException.class,
-                () -> service.execute(command)
-        );
+        assertThatThrownBy(() -> service.execute(COMMAND)).isInstanceOf(EmailAlreadyRegisteredException.class);
 
-        // Then
-        assertSame(encodingFailure, thrown);
         verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void shouldNotSendTheLinkWhenSavingFails() {
+        RuntimeException failure = new RuntimeException("Could not save user");
+        doThrow(failure).when(userPort).save(any(User.class));
+
+        assertThatThrownBy(() -> service.execute(COMMAND)).isSameAs(failure);
+
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void shouldPropagateAnEncodingFailureWithoutSaving() {
+        RuntimeException failure = new RuntimeException("Could not encode password");
+        when(passwordEncoder.encode(COMMAND.password())).thenThrow(failure);
+
+        assertThatThrownBy(() -> service.execute(COMMAND)).isSameAs(failure);
+
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
     }
 }

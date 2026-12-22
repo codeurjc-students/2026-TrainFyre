@@ -171,12 +171,13 @@ describe('etiquetas de líneas en las pantallas', () => {
         vi.mocked(loadMap).mockResolvedValue(full('a', [line(7, '107')]))
 
         const user: UserDetails = {
-            username: 'pablo',
+            email: 'pablo@trainfyre.test',
             roles: ['USER'],
             alertSubscriptions: [{
                 lines: [7],
-                startTime: '2099-11-03T07:00:00+01:00',
-                endTime: '2099-11-03T09:00:00+01:00',
+                startTime: '07:00',
+                endTime: '09:00',
+                zone: 'Europe/Madrid',
                 daysOfTheWeek: ['MONDAY'],
                 expiration: '2099-12-03T10:00:00Z',
             }],

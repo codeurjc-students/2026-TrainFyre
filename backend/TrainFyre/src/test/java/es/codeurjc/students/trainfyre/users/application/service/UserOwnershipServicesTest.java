@@ -1,10 +1,13 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import org.junit.jupiter.api.Test;
@@ -17,10 +20,14 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class UserOwnershipServicesTest {
+
+    private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
 
     private final UUID targetId = UUID.randomUUID();
     private final AuthenticatedUser anotherUser = new AuthenticatedUser(UUID.randomUUID(), Set.of(Role.USER));
@@ -33,7 +40,7 @@ class UserOwnershipServicesTest {
 
     @Test
     void getByIdIsDeniedForAnotherUser() {
-        var service = new GetUserByIdService(userPort);
+        var service = new GetUserByIdService(userPort, CLOCK);
 
         assertThatThrownBy(() -> service.execute(new GetUserByIdQuery(anotherUser, targetId)))
                 .isInstanceOf(UserAccessDeniedException.class);
@@ -43,8 +50,9 @@ class UserOwnershipServicesTest {
 
     @Test
     void updateIsDeniedForAnotherUser() {
-        var service = new UpdateUserService(userPort, passwordEncoder);
-        var command = new UpdateUserCommand(anotherUser, targetId, "new-name", null, null, null);
+        var service = new UpdateUserService(userPort, passwordEncoder, mock(ConfirmationTokenPort.class),
+                mock(AccountMailPort.class), CLOCK);
+        var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, null, null);
 
         assertThatThrownBy(() -> service.execute(command))
                 .isInstanceOf(UserAccessDeniedException.class);

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAuthState, publishSession, logout } from '../../src/api/session'
+import { LOCAL_ZONE } from '../../src/lib/browser'
 import { api } from '../../src/api'
 import { AdminUsers } from '../../src/pages/AdminUsers'
 import { AccountForm } from '../../src/pages/account/AccountForm'
@@ -36,14 +37,16 @@ const id = '00000000-0000-4000-8000-000000000001'
 
 const subscription: Subscription = {
     lines: [1, 2],
-    startTime: '2099-11-03T07:00:00+01:00',
-    endTime: '2099-11-03T09:00:00+01:00',
+    startTime: '07:00',
+    endTime: '09:00',
+    // La zona de quien mira: así el test no depende de la zona horaria de la máquina que lo ejecuta.
+    zone: LOCAL_ZONE,
     daysOfTheWeek: ['MONDAY'],
     expiration: '2099-12-03T10:00:00Z',
 }
 
 const user: UserDetails = {
-    username: 'pablo',
+    email: 'pablo@trainfyre.test',
     roles: ['ADMIN'],
     alertSubscriptions: [subscription],
 }
@@ -111,7 +114,7 @@ describe('páginas de cuenta y administración', () => {
             </>,
         )
 
-        expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo')
+        expect(screen.getAllByRole('textbox')[0]).toHaveValue('pablo@trainfyre.test')
         expect(screen.getByRole('button', { name: 'Guardar alerta' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
         expect(screen.getByText('Línea 1')).toBeInTheDocument()
@@ -126,12 +129,12 @@ describe('páginas de cuenta y administración', () => {
         render(<AdminUsers />)
 
         const fields = screen.getAllByRole('textbox')
-        await user.type(fields[1], 'nuevo')
+        await user.type(fields[1], 'nuevo@trainfyre.test')
         await user.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await user.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
         await user.click(screen.getByRole('button', { name: 'Crear usuario' }))
 
-        await waitFor(() => expect(register).toHaveBeenCalledWith('nuevo', 'contraseña-segura'))
+        await waitFor(() => expect(register).toHaveBeenCalledWith('nuevo@trainfyre.test', 'contraseña-segura'))
     })
 
     it('actualiza la cuenta, muestra el perfil y ejecuta eliminación', async () => {
@@ -149,14 +152,15 @@ describe('páginas de cuenta y administración', () => {
         render(<UserPage />)
 
         expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Alertas en fase de prueba' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Avisos por correo' })).toBeInTheDocument()
+        expect(screen.getByText(/te escribimos a pablo@trainfyre.test: al publicarse y cada vez que cambie/)).toBeInTheDocument()
         expect(screen.getByText('Tipo de cuenta: Administrador')).toBeInTheDocument()
         expect(screen.queryByText(/Identificador:/)).not.toBeInTheDocument()
         expect(screen.queryByText(/backend|API|UUID/)).not.toBeInTheDocument()
         expect(screen.queryByText(/aún no incluye el mapa/)).not.toBeInTheDocument()
-        const username = screen.getAllByRole('textbox')[0]
-        await userEventApi.clear(username)
-        await userEventApi.type(username, 'pablo-nuevo')
+        const email = screen.getByRole('textbox', { name: 'Correo electrónico' })
+        await userEventApi.clear(email)
+        await userEventApi.type(email, 'nuevo@trainfyre.test')
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
@@ -178,6 +182,22 @@ describe('páginas de cuenta y administración', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(/cambios/)
         await userEventApi.click(screen.getByRole('button', { name: 'Eliminar esta cuenta' }))
         expect(remove).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        ['confirmado', true, 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.'],
+        ['sin confirmar', false, 'Alerta guardada. Confirma tu correo para recibir sus avisos.'],
+    ])('al guardar una alerta con el correo %s dice qué pasará con sus avisos', async (_case, emailConfirmed, notice) => {
+        const userEventApi = userEvent.setup()
+        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        const owner = { ...user, alertSubscriptions: [], emailConfirmed }
+        loaded(owner)
+        render(<SubscriptionsSection id={id} user={owner} onChanged={() => {}} />)
+
+        await userEventApi.type(screen.getByRole('textbox', { name: /IDs de líneas/ }), '3')
+        await userEventApi.click(screen.getByRole('button', { name: 'Añadir alerta' }))
+
+        await waitFor(() => expect(getAuthState().notice).toBe(notice))
     })
 
     it('edita, elimina y rechaza suscripciones duplicadas', async () => {
@@ -207,7 +227,7 @@ describe('páginas de cuenta y administración', () => {
         ['propia indicada por UUID', id, true],
     ])('el cargador de una cuenta %s %s la sesión', async (_name, userId, updatesSession) => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
-        const renamed = { ...user, username: 'renombrado' }
+        const renamed = { ...user, email: 'renombrado@trainfyre.test' }
         vi.spyOn(api, 'user').mockResolvedValue(renamed)
         loaded(renamed)
 
@@ -215,12 +235,12 @@ describe('páginas de cuenta y administración', () => {
 
         const load = resource.mock.calls[0][1]
         await expect(load(new AbortController().signal)).resolves.toBe(renamed)
-        expect(getAuthState().session?.user.username).toBe(updatesSession ? 'renombrado' : 'pablo')
+        expect(getAuthState().session?.user.email).toBe(updatesSession ? 'renombrado@trainfyre.test' : 'pablo@trainfyre.test')
     })
 
     it('no actualiza la sesión si la carga se canceló', async () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
-        vi.spyOn(api, 'user').mockResolvedValue({ ...user, username: 'renombrado' })
+        vi.spyOn(api, 'user').mockResolvedValue({ ...user, email: 'renombrado@trainfyre.test' })
         loaded(user)
 
         render(<UserPage />)
@@ -229,11 +249,11 @@ describe('páginas de cuenta y administración', () => {
         const pending = resource.mock.calls[0][1](controller.signal)
         controller.abort()
         await pending
-        expect(getAuthState().session?.user.username).toBe('pablo')
+        expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
     it('muestra perfiles ajenos sin roles proporcionados', () => {
-        const other = { ...user, username: 'otro', roles: undefined }
+        const other = { ...user, email: 'otro@trainfyre.test', roles: undefined }
         publishSession({
             id,
             token: 'token',
@@ -244,7 +264,7 @@ describe('páginas de cuenta y administración', () => {
 
         render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
 
-        expect(screen.getByRole('heading', { name: 'Cuenta de otro' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Cuenta de otro@trainfyre.test' })).toBeInTheDocument()
         expect(screen.getByText('Tipo de cuenta: Sin datos')).toBeInTheDocument()
         expect(screen.getByText('Identificador: 00000000-0000-4000-8000-000000000002')).toBeInTheDocument()
     })
@@ -264,7 +284,7 @@ describe('páginas de cuenta y administración', () => {
     it.each([
         ['una alerta nueva', undefined, '07:00', '09:00', null],
         ['una alerta guardada en minutos', subscription, '07:00', '09:00', null],
-        ['una alerta guardada con segundos', { ...subscription, startTime: '2099-11-03T07:00:30+01:00' }, '07:00:30', '09:00', '1'],
+        ['una alerta guardada con segundos', { ...subscription, startTime: '07:00:30' }, '07:00:30', '09:00', '1'],
     ])('las horas de %s se muestran sin segundos salvo que los tenga', (_case, initial, start, end, step) => {
         loaded(user)
         render(<SubscriptionEditor initial={initial} onSave={async () => {}} />)
@@ -272,6 +292,20 @@ describe('páginas de cuenta y administración', () => {
         expect(screen.getByLabelText('Desde las')).toHaveValue(start)
         expect(screen.getByLabelText('Desde las').getAttribute('step')).toBe(step)
         expect(screen.getByLabelText('Hasta las')).toHaveValue(end)
+    })
+
+    it('una alerta de otra zona horaria dice de qué zona son sus horas, en la lista y al editarla', () => {
+        const elsewhere: Subscription = { ...subscription, zone: 'Pacific/Chatham' }
+        const owner = { ...user, alertSubscriptions: [elsewhere] }
+
+        loaded(owner)
+        render(<SubscriptionsSection id={id} user={owner} onChanged={() => {}} />)
+        expect(screen.getByText('07:00 – 09:00 (hora de Pacific/Chatham)')).toBeInTheDocument()
+
+        cleanup()
+        render(<SubscriptionEditor initial={elsewhere} onSave={async () => {}} />)
+        expect(screen.getByRole('group', { name: 'Franja horaria' }))
+            .toHaveAccessibleDescription(/zona horaria de esta alerta \(Pacific\/Chatham\)/)
     })
 
     it('desde y hasta forman la franja horaria, con la zona horaria como explicación del grupo', () => {
@@ -449,9 +483,9 @@ describe('acceso y componentes de filtros', () => {
 
         expect(screen.getByRole('heading', { name: 'Tu próximo viaje empieza aquí.' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Inicia sesión' })).toHaveAttribute('href', '/acceso')
-        // No promete avisos que todavía no se envían, ni repite el mínimo que ya dice la barra.
-        expect(screen.getByText('Crea una cuenta para elegir tus líneas y guardar tus alertas.')).toBeInTheDocument()
-        expect(screen.queryByText(/recibir avisos|Entre 12/)).not.toBeInTheDocument()
+        // Dice que los avisos llegan por correo, y no repite el mínimo que ya dice la barra.
+        expect(screen.getByText('Crea una cuenta para elegir tus líneas y recibir avisos por correo cuando les afecte una incidencia.')).toBeInTheDocument()
+        expect(screen.queryByText(/Entre 12/)).not.toBeInTheDocument()
         expect(screen.getByText('Como máximo 128 caracteres.')).toBeInTheDocument()
     })
 
@@ -484,7 +518,7 @@ describe('acceso y componentes de filtros', () => {
         vi.stubGlobal('fetch', fetchMock)
 
         render(<Access register />)
-        await userEventApi.type(screen.getByRole('textbox', { name: /Usuario/ }), 'nuevo')
+        await userEventApi.type(screen.getByRole('textbox', { name: /Correo electrónico/ }), 'nuevo@trainfyre.test')
         await userEventApi.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await userEventApi.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
         await userEventApi.click(screen.getByRole('button', { name: 'Crear cuenta y entrar' }))
@@ -499,7 +533,7 @@ describe('acceso y componentes de filtros', () => {
             id,
             token: 'token',
             deadline: Date.now() + 60_000,
-            user: { username: 'user', roles: ['USER'], alertSubscriptions: [] },
+            user: { email: 'user@trainfyre.test', roles: ['USER'], alertSubscriptions: [] },
         })
 
         render(<Access />)

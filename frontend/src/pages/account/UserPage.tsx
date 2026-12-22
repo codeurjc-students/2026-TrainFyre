@@ -2,7 +2,6 @@ import { api, updateCurrentUser } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
 import { AccountSkeleton, Loading } from '../../components/ui/Skeleton'
-import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { useAuth } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
@@ -10,6 +9,7 @@ import { roleLabels } from '../../model'
 import { AccountForm } from './AccountForm'
 import { AvatarSection } from './AvatarSection'
 import { DeleteAccount } from './DeleteAccount'
+import { EmailStatus } from './EmailStatus'
 import { SubscriptionsSection } from './SubscriptionsSection'
 
 import shared from '../../styles/shared.module.css'
@@ -27,6 +27,21 @@ function accountType(user: UserDetails, own: boolean, ownRoles?: readonly Role[]
     const roles = user.roles?.length ? user.roles : fallback
 
     return roles?.length ? roles.map(role => roleLabels[role]).join(', ') : 'Sin datos'
+}
+
+/** Cómo llegan los avisos: por correo, a la dirección de la cuenta, cuando una incidencia toca una alerta en su horario. */
+function EmailAlertsNote({ own, email }: { readonly own: boolean, readonly email: string }) {
+    return (
+        <Card as="aside">
+            <h2>Avisos por correo</h2>
+            <p>
+                {own
+                    ? `Cuando una incidencia afecte a una de tus alertas en su horario, te escribimos a ${email}: al publicarse y cada vez que cambie.`
+                    : `Cuando una incidencia afecte a una de sus alertas en su horario, se avisa a ${email}: al publicarse y cada vez que cambie.`}
+            </p>
+            <p className={`${shared.muted} ${shared.small}`}>El tipo de cuenta no se puede cambiar desde aquí.</p>
+        </Card>
+    )
 }
 
 export function UserPage({ id = 'me' }: UserPageProps) {
@@ -63,7 +78,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
 
     return (
         <div className={shared.stack}>
-            <Heading title={own ? 'Mi cuenta' : `Cuenta de ${user.username}`}>
+            <Heading title={own ? 'Mi cuenta' : `Cuenta de ${user.email}`}>
                 Gestiona los datos de acceso y las suscripciones.
             </Heading>
 
@@ -76,19 +91,12 @@ export function UserPage({ id = 'me' }: UserPageProps) {
                         Tipo de cuenta: {accountType(user, own, session?.user.roles)}
                     </p>
 
+                    <EmailStatus id={id} own={own} user={user} />
+
                     <AccountForm id={id} own={own} user={user} onSaved={resource.reload} />
                 </Card>
 
-                <Card as="aside">
-                    <Badge>En pruebas</Badge>
-                    <h2>Alertas en fase de prueba</h2>
-                    <p>Tus alertas se guardan en tu cuenta.</p>
-                    <p>
-                        Todavía no enviamos correos ni avisos al móvil: guardar una alerta no significa que vayas a
-                        recibir notificaciones.
-                    </p>
-                    <p className={`${shared.muted} ${shared.small}`}>El tipo de cuenta no se puede cambiar desde aquí.</p>
-                </Card>
+                <EmailAlertsNote own={own} email={user.email} />
             </div>
 
             <AvatarSection id={id} />

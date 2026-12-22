@@ -37,7 +37,7 @@ class DevStatisticsSeederTest {
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), ZoneOffset.UTC);
     private static final TransportMapSynchronized EVENT = new TransportMapSynchronized(
-            MAP_ID, "emt-madrid", "madrid", ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(1L, "027"), new SynchronizedLine(2L, "044")));
+            MAP_ID, "emt-madrid", "madrid", "Madrid", ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(1L, "027", "027"), new SynchronizedLine(2L, "044", "044")));
     private static final StatisticKey NEWEST_MAP_MONTH = new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2026, 11, 1));
 
     @Mock

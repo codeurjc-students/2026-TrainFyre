@@ -43,6 +43,7 @@ Changes included in version 0.2.0 (Phase 4: intermediate functionality and deplo
 - The published Compose file and the development one no longer need a Garage configuration file next to them, so they work when they are run from DockerHub.
 - The Compose artifact of DockerHub has the type that Docker Compose requires; the one of version 0.1.0 is rejected with *is not a compose project OCI artifact*.
 - Manual builds publish an image and a Compose file that match each other.
+- Creating a user or an incidence answers with its URL in the `Location` header, as maps and lines did.
 - CORS allows `PATCH`, which the line editor uses from the development server.
 - A wave of sign-ins could exhaust the memory of the server: at most one password per core is hashed at once.
 - Accessing the avatar of another user answers `403`, and an incidence that does not exist `404`.

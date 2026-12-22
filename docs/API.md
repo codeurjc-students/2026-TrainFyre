@@ -25,6 +25,8 @@ The token is signed with RS256 and expires after 15 minutes. Roles are `USER` an
 
 ## Endpoints
 
+Every operation that creates something answers `201 Created` with its URL in the `Location` header.
+
 *Owner* means that the identifier in the URL must be the one of the authenticated user. The `me` variants use the identifier of the token.
 
 ### Users and authentication
@@ -98,7 +100,7 @@ Content-Type: application/json
 { "email": "new.user@example.com", "password": "a-long-password-123" }
 ```
 
-The password has between 12 and 128 characters. The response is `201 Created` with `{"id": "<uuid>"}`. New users have the `USER` role and can sign in at once, but they receive no alerts until they confirm their address, and the account is deleted if they do not do it in 24 hours.
+The password has between 12 and 128 characters. The response is `201 Created` with `{"id": "<uuid>"}`, and the URL of the user in the `Location` header. New users have the `USER` role and can sign in at once, but they receive no alerts until they confirm their address, and the account is deleted if they do not do it in 24 hours.
 
 **Sign in**
 

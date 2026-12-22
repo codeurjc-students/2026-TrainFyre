@@ -19,7 +19,7 @@ This document describes the automated tests and the static analysis applied to T
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |
 
-`./mvnw verify` ran 3,054 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
+`./mvnw verify` ran 3,055 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
 
 ### Client (`frontend/tests`, `frontend/e2e`)
 

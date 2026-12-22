@@ -9,9 +9,9 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -50,21 +50,91 @@ public class MapResponseCache {
      * @param reader builds the response, or gives {@code null} if it must not be kept
      */
     Optional<CachedResponse> get(String address, Supplier<CachedResponse> reader) {
-        throw new UnsupportedOperationException();
+        return Optional.ofNullable(responses.get(address, missing -> {
+            long changesBefore = changes.get();
+            CachedResponse response = reader.get();
+            return changes.get() == changesBefore ? response : null;
+        }));
     }
 
     /** Forgets what a write to {@code path} may have changed. */
     void forgetWrittenAt(String path) {
-        throw new UnsupportedOperationException();
+        forget(mapAddressOf(path));
     }
 
     @EventListener
     public void onMapSynchronized(TransportMapSynchronized event) {
-        // Red phase: not implemented yet.
+        String byId = addressOf(event.mapId());
+        String bySource = SOURCES_PATH + event.provider() + "/" + event.externalId();
+
+        afterCommit(() -> {
+            String previousSource = otherAddresses.put(byId, bySource);
+            if (previousSource != null && !previousSource.equals(bySource)) {
+                otherAddresses.remove(previousSource);
+                forget(previousSource);
+            }
+            otherAddresses.put(bySource, byId);
+            forget(byId);
+        });
     }
 
     @EventListener
     public void onMapRemoved(TransportMapRemoved event) {
-        // Red phase: not implemented yet.
+        String byId = addressOf(event.mapId());
+
+        afterCommit(() -> {
+            forget(byId);
+            String bySource = otherAddresses.remove(byId);
+            if (bySource != null) otherAddresses.remove(bySource);
+        });
+    }
+
+    /** Before the commit another request could read the old map and keep it again. */
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
+    }
+
+    private void forget(String mapAddress) {
+        String otherAddress = otherAddresses.get(mapAddress);
+
+        changes.incrementAndGet();
+        responses.asMap().keySet().removeIf(address ->
+                isInside(address, mapAddress) || isCatalogue(address) || otherAddress != null && isInside(address, otherAddress));
+    }
+
+    private static boolean isInside(String address, String mapAddress) {
+        return !isCatalogue(mapAddress)
+                && address.startsWith(mapAddress)
+                && (address.length() == mapAddress.length() || "/?".indexOf(address.charAt(mapAddress.length())) >= 0);
+    }
+
+    private static boolean isCatalogue(String address) {
+        return address.equals(MAPS_PATH) || address.startsWith(MAPS_PATH + "?");
+    }
+
+    private static String addressOf(UUID mapId) {
+        return MAPS_PATH + "/" + mapId;
+    }
+
+    /** The address of the map a path belongs to: one segment after the maps, or three if it is a source. */
+    private static String mapAddressOf(String path) {
+        int segments = path.startsWith(SOURCES_PATH) ? 3 : 1;
+        int end = MAPS_PATH.length();
+        for (int segment = 0; segment < segments && end >= 0 && end < path.length(); segment++) {
+            int next = path.indexOf('/', end + 1);
+            end = next < 0 ? path.length() : next;
+        }
+
+        return path.substring(0, end);
     }
 }

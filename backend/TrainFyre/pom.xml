@@ -39,6 +39,7 @@
         <jmolecules-bom.version>2025.0.2</jmolecules-bom.version>
         <jackson-2-bom.version>2.21.8</jackson-2-bom.version>
         <logback.version>1.6.6</logback.version>
+        <scylla-driver.version>4.19.4.1</scylla-driver.version>
         <aws.sdk.version>2.57.13</aws.sdk.version>
     </properties>
 
@@ -107,6 +108,13 @@
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- Driver of ScyllaDB, the optional storage of the incidences -->
+        <dependency>
+            <groupId>com.scylladb</groupId>
+            <artifactId>java-driver-core</artifactId>
+            <version>${scylla-driver.version}</version>
         </dependency>
 
         <!-- Spring Modulith -->
@@ -218,6 +226,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-mariadb</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-scylladb</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

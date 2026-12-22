@@ -1,0 +1,234 @@
+package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
+
+import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.Row;
+import es.codeurjc.students.trainfyre.common.Pageable;
+import es.codeurjc.students.trainfyre.common.PagedResponse;
+import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
+import es.codeurjc.students.trainfyre.statistics.domain.Description;
+import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.scylladb.ScyllaDBContainer;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
+
+@Testcontainers
+class ScyllaIncidenceAdapterIntegrationTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
+    private static final ZonedDateTime START = ZonedDateTime.parse("2026-12-22T09:30:00.123456+01:00[Europe/Madrid]");
+    private static final Duration TWO_HOURS = Duration.ofHours(2);
+    private static final String PROVIDER = "renfe";
+
+    @Container
+    private static final ScyllaDBContainer SCYLLA = new ScyllaDBContainer("scylladb/scylla:2026.4.2")
+            .withCommand("--smp 1 --memory 512M --overprovisioned 1 --developer-mode 1");
+
+    private static CqlSession session;
+
+    private ScyllaIncidenceAdapter adapter;
+
+    @BeforeAll
+    static void connect() {
+        session = CqlSession.builder()
+                .addContactPoint(SCYLLA.getContactPoint())
+                .withLocalDatacenter("datacenter1")
+                .build();
+    }
+
+    @AfterAll
+    static void disconnect() {
+        session.close();
+    }
+
+    @BeforeEach
+    void setUp() {
+        adapter = adapterAt(NOW);
+        session.execute("TRUNCATE trainfyre.incidences");
+        session.execute("TRUNCATE trainfyre.incidence_ids");
+    }
+
+    private static ScyllaIncidenceAdapter adapterAt(Instant now) {
+        return new ScyllaIncidenceAdapter(session, Clock.fixed(now, ZoneOffset.UTC));
+    }
+
+    private static Incidence reported(String externalId, Occurrence occurrence) {
+        return anIncidence().withExternalId(externalId).withOccurrence(occurrence).build();
+    }
+
+    private static Incidence reported(String externalId) {
+        return reported(externalId, new Occurrence(START, TWO_HOURS));
+    }
+
+    @Test
+    void shouldReturnEveryDetailOfASavedIncidenceExactlyAsItWas() {
+        Incidence incidence = reported("ext-1");
+
+        adapter.save(incidence);
+        Incidence found = adapter.findById(incidence.getId(), Incidence.class);
+
+        assertThat(found.getId()).isEqualTo(incidence.getId());
+        assertThat(found.getIncidenceDetails()).isEqualTo(incidence.getIncidenceDetails());
+        assertThat(found.getVersion()).isZero();
+    }
+
+    @Test
+    void shouldFailWhenNoIncidenceHasTheId() {
+        assertThatThrownBy(() -> adapter.findById(UUID.randomUUID(), Incidence.class)).isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    void shouldFindAnIncidenceOnlyByTheExternalIdOfItsProvider() {
+        Incidence incidence = reported("ext-1");
+        adapter.save(incidence);
+
+        assertThat(adapter.findByExternalId(PROVIDER, "ext-1")).map(Incidence::getId).contains(incidence.getId());
+        assertThat(adapter.findByExternalId("adif", "ext-1")).isEmpty();
+        assertThat(adapter.findByExternalId(PROVIDER, "ext-2")).isEmpty();
+    }
+
+    @Test
+    void shouldIncreaseTheVersionWithEachUpdateAndRejectTheOneThatReadAnOlderVersion() {
+        Incidence incidence = reported("ext-1");
+        adapter.save(incidence);
+        Incidence first = adapter.findById(incidence.getId(), Incidence.class);
+        Incidence second = adapter.findById(incidence.getId(), Incidence.class);
+        first.changeDescription(new Description("First", "First summary"));
+        second.changeDescription(new Description("Second", "Second summary"));
+
+        adapter.save(first);
+
+        assertThatThrownBy(() -> adapter.save(second)).isInstanceOf(ConcurrentIncidenceUpdateException.class);
+        Incidence stored = adapter.findById(incidence.getId(), Incidence.class);
+        assertThat(stored.getVersion()).isEqualTo(1L);
+        assertThat(stored.getDescription().name()).isEqualTo("First");
+    }
+
+    @Test
+    void shouldRejectTheSameExternalIdOfTheSameProviderButAcceptSeveralIncidencesWithoutOne() {
+        adapter.save(reported("ext-1"));
+
+        assertThatThrownBy(() -> adapter.save(reported("ext-1"))).isInstanceOf(IncidenceAlreadyExistsException.class);
+        assertThatCode(() -> {
+            adapter.save(reported(null));
+            adapter.save(reported(null));
+        }).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldAcceptAnExternalIdLeftBehindByAnIncidenceThatWasNeverStored() {
+        session.execute("INSERT INTO trainfyre.incidence_ids (provider, external_id, id) VALUES ('renfe', 'ext-1', uuid())");
+        Incidence incidence = reported("ext-1");
+
+        assertThat(adapter.findByExternalId(PROVIDER, "ext-1")).isEmpty();
+        adapter.save(incidence);
+
+        assertThat(adapter.findByExternalId(PROVIDER, "ext-1")).map(Incidence::getId).contains(incidence.getId());
+    }
+
+    @Test
+    void shouldGiveEveryIncidenceOnceAcrossThePagesWithTheTotal() {
+        Set<UUID> saved = IntStream.range(0, 7).mapToObj(number -> reported("ext-" + number))
+                .peek(adapter::save).map(Incidence::getId).collect(Collectors.toSet());
+
+        List<PagedResponse<Incidence>> pages = IntStream.range(0, 4).mapToObj(page -> adapter.findAll(new Pageable(page, 3))).toList();
+
+        assertThat(pages).extracting(page -> page.content().size()).containsExactly(3, 3, 1, 0);
+        assertThat(pages).allSatisfy(page -> assertThat(page.totalElements()).isEqualTo(7));
+        assertThat(pages.stream().flatMap(page -> page.content().stream()).map(Incidence::getId)).containsExactlyInAnyOrderElementsOf(saved);
+    }
+
+    @Test
+    void shouldFindTheIncidencesOfAMapThatStartBeforeAnInstant() {
+        Incidence before = reported("before", new Occurrence(START.minusDays(1), TWO_HOURS));
+        adapter.save(before);
+        adapter.save(reported("at-the-instant"));
+        adapter.save(anIncidence().withExternalId("other-map").withOccurrence(new Occurrence(START.minusDays(1), TWO_HOURS))
+                .withAffectedNetwork(new AffectedNetwork(PROVIDER, "another", List.of("line-1"))).build());
+        String map = before.getAffectedNetwork().mapExternalId();
+
+        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START)).extracting(Incidence::getId).containsExactly(before.getId());
+    }
+
+    @Test
+    void shouldDeleteAnIncidenceAndFreeItsExternalId() {
+        Incidence incidence = reported("ext-1");
+        adapter.save(incidence);
+
+        adapter.delete(incidence.getId());
+        adapter.delete(incidence.getId());
+
+        assertThat(adapter.findByExternalId(PROVIDER, "ext-1")).isEmpty();
+        assertThat(adapter.findAll(new Pageable(0, 10)).totalElements()).isZero();
+        assertThatCode(() -> adapter.save(reported("ext-1"))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldExpireByItselfThirtyOneDaysAfterTheEndSoTheStatisticsCanBeRecoveredBefore() {
+        Incidence running = reported("running", new Occurrence(NOW.atZone(ZoneOffset.UTC), Duration.ofDays(10)));
+        Incidence ended = reported("ended", new Occurrence(NOW.atZone(ZoneOffset.UTC).minusDays(300), Duration.ZERO));
+
+        adapter.save(running);
+        adapter.save(ended);
+
+        assertThat(timeToLiveOf(running)).isCloseTo(Duration.ofDays(41).toSeconds(), within(60L));
+        assertThat(timeToLiveOf(ended)).isCloseTo(Duration.ofDays(31).toSeconds(), within(60L));
+    }
+
+    @Test
+    void shouldLastLongerWithoutChangingTheVersionWhenItsProviderStillReportsIt() {
+        Incidence incidence = reported("ext-1");
+        adapter.save(incidence);
+        Instant muchLater = NOW.plus(Duration.ofDays(20));
+
+        adapter.noteReported(incidence.getId(), muchLater);
+
+        assertThat(adapter.deleteEndedAndNotReportedSince(muchLater, muchLater)).isZero();
+        assertThat(adapter.findById(incidence.getId(), Incidence.class).getVersion()).isZero();
+        assertThatCode(() -> adapter.noteReported(UUID.randomUUID(), NOW)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldDeleteOnlyTheIncidencesThatEndedAndAreNoLongerReported() {
+        Incidence ended = reported("ended", new Occurrence(START.minusDays(30), TWO_HOURS));
+        Incidence running = reported("running", new Occurrence(START.minusDays(30), Duration.ofDays(90)));
+        adapter.save(ended);
+        adapter.save(running);
+        Instant aWeekAgo = NOW.minus(Duration.ofDays(7));
+
+        assertThat(adapter.deleteEndedAndNotReportedSince(aWeekAgo, NOW)).isZero();
+        assertThat(adapter.deleteEndedAndNotReportedSince(aWeekAgo, NOW.plusSeconds(1))).isEqualTo(1);
+
+        assertThat(adapter.findByExternalId(PROVIDER, "ended")).isEmpty();
+        assertThat(adapter.findByExternalId(PROVIDER, "running")).isPresent();
+    }
+
+    private static long timeToLiveOf(Incidence incidence) {
+        Row row = session.execute("SELECT TTL(name) FROM trainfyre.incidences WHERE id = " + incidence.getId()).one();
+        return row.getInt(0);
+    }
+}

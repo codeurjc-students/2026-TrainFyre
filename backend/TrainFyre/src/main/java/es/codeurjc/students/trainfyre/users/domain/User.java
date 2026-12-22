@@ -55,6 +55,16 @@ public class User {
                 EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
+    /**
+     * A new administrator, created at {@code now} by whoever runs the system, so its address needs no confirmation.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public static User createAdministrator(EmailAddress email, String password, Instant now) {
+        return reconstitute(UUID.randomUUID(), null, email, password, Set.of(Role.ADMIN), List.of(),
+                EmailVerification.confirmedSince(now));
+    }
+
     public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         Objects.requireNonNull(id, "id should not be null");

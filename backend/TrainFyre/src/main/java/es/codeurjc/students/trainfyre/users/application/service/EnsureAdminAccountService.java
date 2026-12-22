@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.application.service;
 import es.codeurjc.students.trainfyre.users.application.port.in.EnsureAdminAccountUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.EnsureAdminAccountCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.domain.User;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,6 +22,10 @@ public class EnsureAdminAccountService implements EnsureAdminAccountUseCase {
     @CommandHandler
     @Override
     public Boolean execute(EnsureAdminAccountCommand input) {
-        throw new UnsupportedOperationException();
+        if (userPort.existsByEmail(input.email())) return false;
+
+        userPort.save(User.createAdministrator(input.email(), passwordEncoder.encode(input.password()), clock.instant()));
+
+        return true;
     }
 }

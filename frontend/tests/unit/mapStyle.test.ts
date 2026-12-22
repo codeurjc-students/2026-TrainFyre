@@ -42,6 +42,28 @@ describe('estilo del mapa', () => {
         expect(madrid.some(layer => layer.maxzoom === 8)).toBe(false)
     })
 
+    it('solo rellena polígonos: un río es una línea y, rellenado, sale como una mancha azul', () => {
+        const fills = style.layers.filter(layer => layer.type === 'fill')
+
+        expect(fills.length).toBeGreaterThan(0)
+        for (const layer of fills) {
+            expect(JSON.stringify((layer as { filter?: unknown }).filter)).toContain(JSON.stringify(['==', ['geometry-type'], 'Polygon']))
+        }
+    })
+
+    it('dibuja los ríos como líneas del color del agua, debajo de las calles', () => {
+        const ids = style.layers.map(layer => layer.id)
+        const rivers = style.layers.find(layer => layer.id === `${MADRID_SOURCE}-waterways`)
+
+        expect(rivers).toMatchObject({ type: 'line', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#b7cde0' } })
+        expect(ids.indexOf(`${MADRID_SOURCE}-waterways`)).toBeLessThan(ids.indexOf(`${MADRID_SOURCE}-minor_road-casing`))
+    })
+
+    it('dibuja las vías del tren, que ayudan a situarse en una aplicación de transporte', () => {
+        expect(style.layers.find(layer => layer.id === `${MADRID_SOURCE}-rail`))
+            .toMatchObject({ type: 'line', 'source-layer': 'roads', filter: ['==', ['get', 'kind'], 'rail'] })
+    })
+
     it('lleva la atribución a OpenStreetMap y Protomaps, que el control del mapa muestra con cualquier zoom', () => {
         expect(ATTRIBUTION).toContain('OpenStreetMap')
         expect(ATTRIBUTION).toContain('Protomaps')

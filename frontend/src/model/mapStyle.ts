@@ -34,6 +34,7 @@ interface Palette {
     readonly building: string
     readonly road: string
     readonly roadCasing: string
+    readonly rail: string
     readonly boundary: string
     /** El contorno de las líneas: tinta sobre el mapa claro, tinta clara sobre el oscuro. */
     readonly outline: string
@@ -43,27 +44,35 @@ interface Palette {
 const PALETTES: Readonly<Record<'light' | 'dark', Palette>> = {
     light: {
         land: '#eef1f4',
-        water: '#cfdbe6',
-        green: '#e2e9e3',
+        water: '#b7cde0',
+        green: '#d8e6d9',
         building: '#e3e8ed',
         road: '#ffffff',
         roadCasing: '#d5dce4',
+        rail: '#b9c4cf',
         boundary: '#b3bfcb',
         outline: '#12263a',
     },
     dark: {
         land: '#0f1c27',
-        water: '#0a2a40',
-        green: '#122820',
+        water: '#0d3a59',
+        green: '#143024',
         building: '#16293a',
         road: '#21394e',
         roadCasing: '#0a141d',
+        rail: '#35495c',
         boundary: '#3b566e',
         outline: '#e8eef4',
     },
 }
 
-const GREEN_KINDS = ['park', 'nature_reserve', 'forest', 'wood', 'grassland', 'grass', 'garden', 'golf_course']
+const GREEN_KINDS = [
+    'park', 'nature_reserve', 'forest', 'wood', 'grassland', 'grass', 'garden', 'golf_course', 'scrub', 'meadow', 'cemetery',
+    'recreation_ground', 'village_green',
+]
+/** Las capas de Protomaps mezclan geometrías: un río es una línea y, si se rellena, se cierra y sale una mancha. */
+const POLYGONS: FilterSpecification = ['==', ['geometry-type'], 'Polygon']
+const LINES: FilterSpecification = ['==', ['geometry-type'], 'LineString']
 const ROAD_KINDS = ['minor_road', 'medium_road', 'major_road', 'highway'] as const
 
 function zoomWidth(...stops: [number, unknown][]): ExpressionSpecification {
@@ -94,15 +103,23 @@ function basemapLayers(source: string, colors: Palette, maxzoom?: number): Layer
     })
 
     return [
-        layerOf(source, 'earth', { 'source-layer': 'earth', type: 'fill', paint: { 'fill-color': colors.land }, ...limit }),
+        layerOf(source, 'earth', { 'source-layer': 'earth', type: 'fill', filter: POLYGONS, paint: { 'fill-color': colors.land }, ...limit }),
         layerOf(source, 'green', {
-            'source-layer': 'landuse', type: 'fill', filter: ['in', ['get', 'kind'], ['literal', GREEN_KINDS]],
+            'source-layer': 'landuse', type: 'fill', filter: ['all', POLYGONS, ['in', ['get', 'kind'], ['literal', GREEN_KINDS]]],
             paint: { 'fill-color': colors.green }, ...limit,
         }),
-        layerOf(source, 'water', { 'source-layer': 'water', type: 'fill', paint: { 'fill-color': colors.water }, ...limit }),
+        layerOf(source, 'water', { 'source-layer': 'water', type: 'fill', filter: POLYGONS, paint: { 'fill-color': colors.water }, ...limit }),
+        layerOf(source, 'waterways', {
+            'source-layer': 'water', type: 'line', filter: LINES, layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': colors.water, 'line-width': zoomWidth([8, 1], [14, 3], [18, 10]) }, ...limit,
+        }),
+        layerOf(source, 'rail', {
+            'source-layer': 'roads', type: 'line', minzoom: 10, filter: ['==', ['get', 'kind'], 'rail'],
+            paint: { 'line-color': colors.rail, 'line-width': zoomWidth([10, 0.6], [14, 1.2], [18, 3]) }, ...limit,
+        }),
         ...roads,
         layerOf(source, 'buildings', {
-            'source-layer': 'buildings', type: 'fill', minzoom: 14, paint: { 'fill-color': colors.building }, ...limit,
+            'source-layer': 'buildings', type: 'fill', minzoom: 14, filter: POLYGONS, paint: { 'fill-color': colors.building }, ...limit,
         }),
         layerOf(source, 'boundaries', {
             'source-layer': 'boundaries', type: 'line', maxzoom: 12,

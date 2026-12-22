@@ -1,39 +1,39 @@
 # Architecture
 
-TrainFyre is a web application with a **SPA architecture**: a single-page application written in React that runs in the browser and communicates with a REST API served by a Spring Boot backend, which stores its data in PostgreSQL and the avatars in an S3-compatible object storage service.
+TrainFyre is a web application with a React single-page application (SPA). Spring Boot serves the compiled client and a REST API. The backend persists application records in PostgreSQL and stores user avatars in S3-compatible object storage.
 
 ## Deployment architecture
 
-In the Docker image the React application is compiled and served as static resources by the Spring Boot backend, so the browser talks to a single HTTPS endpoint.
+The Docker Compose deployment publishes HTTP and HTTPS through an HTTPS proxy. The proxy sends requests to the Spring Boot app on the internal Compose network.
 
 ```mermaid
 flowchart LR
     browser["Browser<br/>React SPA"]
+    proxy["proxy<br/>AutoHTTPS"]
+    app["app<br/>Spring Boot :8080<br/>SPA + REST API"]
+    db[("db<br/>PostgreSQL 18")]
+    garage[("garage<br/>S3-compatible storage")]
+    keys["jwt-keys<br/>RSA key setup"]
+    scylla[("scylla<br/>incidences, optional")]
 
-    subgraph app["Container: trainfyre (Spring Boot, port 443)"]
-        static["Static resources<br/>(compiled SPA)"]
-        api["REST API<br/>/api/v1"]
-    end
-
-    db[("PostgreSQL<br/>container")]
-    s3[("S3-compatible storage<br/>Garage in development")]
-
-    browser -- "HTTPS 443<br/>GET /, /assets" --> static
-    browser -- "HTTPS 443<br/>JSON + JWT bearer token" --> api
-    api -- "JDBC" --> db
-    api -- "S3 API (AWS SDK)" --> s3
+    browser -- "HTTP / HTTPS" --> proxy
+    proxy -- ":8080" --> app
+    app -- "JDBC" --> db
+    app -- "S3 API" --> garage
+    keys -- "shared read-only volume" --> app
+    app -. "optional, CQL" .-> scylla
 ```
 
-| Process | Technology | Protocol |
-| --- | --- | --- |
-| Client | React SPA running in the browser | HTTPS towards the backend |
-| Server | Spring Boot (Java 27), also serves the compiled SPA | HTTPS on port 443 |
-| Database | PostgreSQL 18 | JDBC (PostgreSQL protocol), only reachable inside the Compose network |
-| Object storage | Garage (development) or any S3-compatible service | S3 API over HTTP(S) |
+| Service | Role |
+| --- | --- |
+| `proxy` | Publishes ports 80 and 443 (TCP and UDP) and forwards requests to `app:8080`. It obtains and renews a Let's Encrypt certificate for `DOMAIN` and uses a self-signed certificate for `localhost`. |
+| `app` | Runs the TrainFyre 0.2.0 image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
+| `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
+| `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
+| `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
+| `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 
-During frontend development the SPA is served by the Vite development server on `http://localhost:5173` and calls the backend on `https://localhost/api/v1`; the backend allows that origin through CORS.
-
-See [Execution](EXECUTION.md) and [CI/CD and releases](CI_CD.md) for how the pieces are started and published.
+Compose keeps persistent data in named volumes for the proxy, JWT keys, PostgreSQL, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` has completed.
 
 ## REST API
 
@@ -44,7 +44,7 @@ The API is documented with OpenAPI. The specification is stored in [`docs/api/ap
 
 ## Domain model
 
-The persistent entities and value objects of the application are shown below. Maps and lines do not exist as entities: an incidence only references them by numeric identifier.
+The 0.2.0 database changelog defines the persistent model. Map and line identifiers in incidences are provider and external IDs; the incidence schema does not define a foreign key to the network tables.
 
 ```mermaid
 classDiagram
@@ -52,146 +52,201 @@ classDiagram
 
     class User {
         UUID id
-        Long version
-        String username
-        String password
-        Set~Role~ roles
+        email
+        password
+        registered_at
+        email_confirmed
+        pending_email
+    }
+    class UserRole {
+        UUID user_id
+        role_name
     }
     class AlertSubscription {
-        Set~Long~ lines
-        ZonedDateTime startTime
-        ZonedDateTime endTime
-        Set~DayOfWeek~ daysOfTheWeek
-        ZonedDateTime expiration
+        UUID id
+        start_time
+        end_time
+        zone_id
+        expiration
     }
-    class Role {
-        <<enumeration>>
-        USER
-        ADMIN
+    class AlertMap {
+        UUID map_id
+        provider
+        external_id
+        name
+        timezone
+    }
+    class AlertLog {
+        UUID incidence_id
+        UUID user_id
+        incidence_version
     }
     class Incidence {
         UUID id
+        map_provider
+        map_external_id
+        line_external_ids
+        timestamp
+        duration
+        name
+        summary
+        severity
+        cause
+        ends_at
+        last_reported_at
     }
-    class AffectedNetwork {
-        Long mapId
-        List~Long~ lineIds
+    class Statistic {
+        period_start
+        map_id
+        line_id
+        granularity
+        target_type
+        incidence_count
+        duration_metrics
+        breakdowns
     }
-    class Occurrence {
-        ZonedDateTime timestamp
-        Duration duration
+    class TrackedMap {
+        UUID id
+        provider
+        external_id
+        timezone
+        active
+        lines
     }
-    class Description {
-        String name
-        String summary
+    class TransportMap {
+        UUID id
+        provider
+        external_id
+        name
+        timezone
+        bounds
     }
-    class Classification {
-        Severity severity
-        Cause cause
-    }
-    class Severity {
-        <<enumeration>>
-        CRITICAL
-        HIGH
-        MODERATE
-        LOW
-        INFORMATIONAL
-    }
-    class Cause {
-        <<enumeration>>
-        WEATHER
-        MAINTENANCE
-        STRIKE
-        TECHNICAL_PROBLEM
-        MEDICAL_EMERGENCY
-        POLICE_ACTION
-        HOLIDAY
-        OTHER
+    class Line {
+        Long id
+        map_id
+        external_id
+        names
+        type
+        colors
+        geometry
     }
     class Avatar {
+        <<S3 object>>
         UUID userId
-        InputStream content
-        long contentLength
-        String contentType
     }
 
-    User "1" *-- "0..*" AlertSubscription : owns
-    User --> "1..*" Role
-    User "1" .. "0..1" Avatar : identified by user id
-    Incidence *-- AffectedNetwork
-    Incidence *-- Occurrence
-    Incidence *-- Description
-    Incidence *-- Classification
-    Classification --> Severity
-    Classification --> Cause
+    User "1" *-- "0..*" UserRole
+    User "1" *-- "0..*" AlertSubscription
+    TransportMap "1" *-- "0..*" Line
+    User .. Avatar
 ```
 
 | Element | Stored in | Notes |
 | --- | --- | --- |
-| `User` | Tables `users` and `user_roles` | Aggregate root. The username is unique. The password is stored as an Argon2id hash. |
-| `AlertSubscription` | Tables `user_alert_subscriptions`, `user_alert_subscription_lines` and `user_alert_subscription_days` | Value object owned by the user. |
-| `Incidence` | Table `incidence` | Aggregate root. The lines are stored as a PostgreSQL array of `bigint`. An `INFORMATIONAL` incidence must have a zero duration. |
-| `Avatar` (`Image` in the code) | Object storage, one object per user whose key is the user UUID | It is not stored in the database. |
+| Users and roles | `users`, `user_roles` | User email is unique. |
+| Alert subscriptions | `user_alert_subscriptions`, `user_alert_subscription_days`, `user_alert_subscription_lines` | Store the time window, time zone, expiry, selected days, and line IDs. |
+| Alert map data | `user_alert_maps`, `user_alert_map_lines` | Stores map and line identifiers and labels used by alerts. |
+| Alert log | `user_incidence_alerts` | Keyed by incidence ID, user ID, and incidence version. |
+| Incidences | `incidence` | Stores source map and line identifiers and the incidence's time, description, severity, and cause. |
+| Statistics | `statistic` | Stores aggregate counts and duration metrics with severity, cause, hour, and weekday breakdowns. |
+| Tracked maps | `tracked_map` | Stores source IDs, time zone, active state, and line data. |
+| Network maps and lines | `transport_map`, `line` | Lines belong to maps; their geometry is stored as JSONB. |
+| Avatars | S3-compatible object storage | Not stored in PostgreSQL; an avatar object is keyed by the user's UUID. |
+| Event publications | `event_publication`, `event_publication_archive` | Spring Modulith's event publication registry. |
 
 ## Server architecture
 
-The backend is a modular monolith organized with **hexagonal architecture** (ports and adapters) and domain-driven design, using jMolecules annotations and Spring Modulith to verify the module boundaries. Each functional module has the same layers.
+The backend is a modular monolith organized with hexagonal architecture (ports and adapters). Business modules use domain, application and infrastructure packages. The `HexagonalArchitectureTest` checks the layer dependencies, keeps domain code free of infrastructure, and checks that modules have no dependency cycles.
 
 ```mermaid
 flowchart TB
     subgraph infraIn["infrastructure / adapter / in"]
-        controllers["Controllers<br/>Request and response objects<br/>Exception handlers"]
+        controllers["Web controllers<br/>Event listeners<br/>Pollers"]
     end
     subgraph application["application"]
-        inPorts["port / in<br/>Use cases, commands and queries"]
+        inPorts["port / in<br/>Use cases, commands, queries"]
         services["service<br/>Use case implementations"]
-        outPorts["port / out<br/>Persistence and storage ports"]
+        outPorts["port / out<br/>Persistence, storage, event ports"]
     end
     domain["domain<br/>Aggregates, value objects, rules"]
     subgraph infraOut["infrastructure / adapter / out"]
-        jpa["persistance / sql<br/>JPA entities and repositories"]
-        s3["s3<br/>S3 storage adapter"]
+        adapters["SQL, ScyllaDB, S3, SMTP<br/>and Spring event adapters"]
     end
 
     controllers --> inPorts
     inPorts -.implemented by.-> services
     services --> outPorts
     services --> domain
-    outPorts -.implemented by.-> jpa
-    outPorts -.implemented by.-> s3
+    outPorts -.implemented by.-> adapters
 ```
 
 | Layer | Responsibility |
 | --- | --- |
-| Controllers (`adapter/in/web`) | Receive HTTP requests, validate the input of the user endpoints (Bean Validation), translate it to commands and queries, call a use case and build the response. They never access repositories directly. |
-| Use cases (`application/port/in`) | Interfaces that define what the application can do, together with the command and query objects. Some commands carry the ownership check of the operation (for example the avatar commands). |
-| Services (`application/service`) | Implement the use cases and orchestrate domain objects and output ports. The user services apply `UserAccessPolicy` before changing an account. |
-| Output ports (`application/port/out`) | Interfaces required by the application: `UserPort`, `IncidencePort` and `ImagePort`. |
-| Domain (`domain`) | Aggregates and value objects with their invariants. It does not depend on Spring or on the persistence framework; it only uses jMolecules annotations and Lombok. |
-| Output adapters (`adapter/out`) | Implement the ports: JPA repositories for PostgreSQL (`UserJPARepository`, `IncidenceJPARepository`) and `S3StorageAdapter` for the object storage. |
+| Inbound adapters (`infrastructure/adapter/in`) | Web controllers receive API requests. Event listeners handle module events, and ingest pollers read data sources. |
+| Input ports (`application/port/in`) | Define use cases and their commands and queries. |
+| Services (`application/service`) | Implement use cases and use domain objects and output ports. |
+| Output ports (`application/port/out`) | Define persistence, storage, mail, and event-publishing operations required by application services. |
+| Domain (`domain`) | Holds module rules and domain objects. The architecture test limits its dependencies to JDK, jMolecules, Lombok, Modulith named interfaces, or other domain packages. |
+| Outbound adapters (`infrastructure/adapter/out`) | Connect output ports to SQL or ScyllaDB persistence, S3 storage, SMTP, or Spring application events. |
 
-The code is divided into the following modules:
+Spring Modulith handles module events and tracks event publications. Modules communicate through Spring application events. Event types exposed across module boundaries are in named event interfaces. Selected listeners use `@ApplicationModuleListener` to process events after the publishing transaction commits.
+
+```mermaid
+flowchart LR
+    ingest -- "IncidenceReported" --> statistics
+    ingest -- "NetworkMapReported" --> network
+    network -- "TransportMapSynchronized<br/>TransportMapRemoved" --> statistics
+    network -- "TransportMapSynchronized<br/>TransportMapRemoved" --> users
+    statistics -- "IncidenceChanged" --> users
+    users -- "NotificationRequested" --> notifications
+```
 
 | Module | Contents |
 | --- | --- |
-| `users` | Registration, login, user management and alert subscriptions. REST controllers `UserController` and `AuthController`. |
-| `statistics` | Incidences: create, list, get, update and delete. REST controller `IncidenceController`. The list is read with a slice query and the total number of elements comes from `IncidenceCountCache`. |
-| `images` | User avatars: upload, find and delete. REST controller `ImageController` and S3 adapter. |
-| `security` | Spring Security configuration: stateless JWT resource server, issuance of RS256 tokens, Argon2 password encoder, CORS and the roles `USER` and `ADMIN`. It exposes its domain types to other modules through a named interface. |
-| `common` | Shared types (`Pageable`, `PagedResponse`, port interfaces) and the `SpaController`, which forwards non-API routes to `index.html`. |
+| `users` | Accounts, email confirmation, user administration, alert subscriptions, and alerts for affected users. |
+| `statistics` | Incidences, aggregate statistics, and the tracked map data used to calculate them. |
+| `network` | Transport maps and lines, including map bounds and line geometry. |
+| `images` | User avatar upload, retrieval, and deletion through the S3 storage port. |
+| `ingest` | Polls incidence and network-map data sources, including GTFS feeds, and publishes reports to other modules. |
+| `notifications` | Sends requested email messages through SMTP. |
+| `security` | Stateless JWT authentication, role checks, CORS, JWT signing and verification, and Argon2 password encoding. |
+| `common` | Shared value and pagination types, plus web configuration for client assets and SPA routes. |
 
-`ArchitectureTest` runs `ApplicationModules.verify()` from Spring Modulith, so a dependency that breaks the module boundaries makes the build fail.
+### Storage of the incidences
+
+Incidences are needed only until their statistics are generated, so they are not kept for ever:
+
+1. `StatisticsCycleScheduler` runs every hour. `RunStatisticsCycleService` generates the last 7 days of every active map, plus the older days (up to 31) that are missing because the application was stopped, and then compacts weeks, months and years.
+2. Only if every map succeeded, it deletes the incidences that ended more than 8 days ago and that their provider has not reported in the last 2 days. Some providers keep publishing notices that ended long ago; deleting those would only create them again with another identifier.
+
+The statistics are always in PostgreSQL. The incidences are reached through `IncidencePort`, which has two adapters, and `IncidenceStoreConfiguration` chooses one when the application starts with `trainfyre.incidences.store` (`INCIDENCE_STORE`):
+
+| Adapter | Uniqueness and versions | Expiry |
+| --- | --- | --- |
+| `IncidenceJPARepository` (PostgreSQL, default) | Unique constraint and JPA `@Version` | The deletion of the cycle |
+| `ScyllaIncidenceAdapter` (ScyllaDB) | Conditional writes (`IF version = ?`) and a table that reserves the external ids | The deletion of the cycle and, as a safeguard, a TTL of 31 days after the end, the same time the cycle can go back |
+
+PostgreSQL is the default because it was faster with the real workload of the application: see the [load tests](TESTING.md#load-tests).
+
+### Cache of the maps
+
+There are few maps, they change rarely and every visitor reads them, but the geometry of the lines makes them heavy. `MapResponseCacheFilter` answers the public reads of `/api/v2/maps/**` from `MapResponseCache`, which keeps the responses already serialized and compressed (at most 32 MB and 10 minutes). A write through the API, or the event that announces a change of a map, makes that map and the catalogue be forgotten. The responses carry an `ETag` and `Cache-Control: no-cache`, so a browser that already has a map receives an empty `304 Not Modified`.
+
+### Database schema
+
+Liquibase creates and updates the schema from `src/main/resources/db/changelog` and Hibernate only validates it. A change set that was released is never edited: every change is a new one in the folder of its version. `DatabaseMigrationIntegrationTest` checks that the change sets and the entities match.
 
 ### Security
 
-- Authentication is stateless: `POST /api/v1/auth/login` returns a JWT signed with RS256 that expires after 15 minutes and carries the user identifier and roles. The client sends it in the `Authorization: Bearer` header.
-- Passwords are hashed with Argon2id.
-- Route rules (`SecurityConfiguration`): static resources, `POST /api/v1/auth/login`, `POST /api/v1/users` and `GET /api/v1/incidence` are public; the other `/api/v1/incidence/**` operations require the `ADMIN` role; every other `/api/**` route requires authentication.
-- Ownership rules are applied in the application layer: a user account can be managed only by its owner, and an avatar by its owner or by an administrator.
-- The application is served by HTTPS with a PKCS12 keystore.
+- Authentication is stateless. The login endpoint issues RS256 JWTs; the security configuration validates requests as a JWT resource server.
+- Passwords use Spring Security's Argon2 password encoder. `ConcurrencyLimitedPasswordEncoder` hashes at most one password per core at once, because each one needs 16 MB.
+- Nobody can register as an administrator: the first one is created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
+- Under `/api/v2`, login, registration, email confirmation, incidence listing, map reads, and the statistics endpoints listed in `SecurityConfiguration` are public. Incidence operations require the `ADMIN` role. Map writes require `ADMIN`; other API routes require authentication.
+- The SPA's `Require` component can hide pages based on the session and role, while API access is enforced by the backend.
 
 ## Client architecture
 
-The frontend is a React 19 application written in TypeScript. It does not use a routing or HTTP library: routes are resolved from the URL hash (`#/incidencias`) and requests are made with `fetch`.
+The frontend is a React application written in TypeScript. `BrowserRouter` and `Routes.tsx` resolve URL paths. The API layer uses `fetch` and sends the JWT in the `Authorization` header.
 
 ```mermaid
 flowchart TB
@@ -214,10 +269,9 @@ flowchart TB
 
 | Layer | Folder | Responsibility |
 | --- | --- | --- |
-| Pages | `src/pages` | One component per screen (`Home`, `Access`, `AdminUsers`, incidence list, detail and editor, account). `Routes.tsx` maps each hash route to a page. |
-| Components | `src/components` | Reusable pieces: forms, fields, actions, notices, `Avatar`, `SiteHeader`, `SiteFooter`, `ErrorBoundary` and `Require`, which hides screens that need a session or the administrator role (the backend always enforces the real authorization). |
-| Hooks | `src/hooks` | `useAuth`, `useResource` (asynchronous loading with cancellation), `useGuardedTask` (prevents duplicate submissions), `useAvatar` and `useHashPath`. |
-| API services | `src/api` | `http.ts` sends requests, attaches the token and maps errors; `client.ts` exposes one function per operation of the REST API and downloads all the pages of incidences; `session.ts` keeps the session in `sessionStorage`; `auth.ts` signs in and validates the profile. |
-| Model | `src/model` | Types, labels, validation, date and duration helpers, and the rules to filter incidences and build subscription and incidence payloads. |
-
-All the pages that list incidences load every page from the API and apply the filters and the pagination of 10 rows in the browser.
+| Pages | `src/pages` | Screens for the home page, access, statistics, incidences, accounts, and administration. `Routes.tsx` maps URL paths to pages. |
+| Components | `src/components` | Shared interface elements, including forms, notices, navigation, access guards, and network and statistics views. |
+| Hooks | `src/hooks` | Session state, resource loading, avatar and map data, incidences, statistics, and interface state. `useResource` cancels a pending load when its key changes or its component unmounts. |
+| API | `src/api` | `http.ts` makes HTTP requests, applies authentication, and maps failures; `client.ts` provides account, avatar, incidence, and map operations; `statistics.ts` provides statistics requests; `session.ts` stores the session in `sessionStorage`. |
+| Model | `src/model` | Types, validation, labels, and helpers for dates, incidences, maps, statistics, and subscriptions. |
+| Styles and browser helpers | `src/styles`, `src/lib` | Shared CSS and browser-specific helpers. |

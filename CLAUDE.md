@@ -18,16 +18,20 @@ Frontend (`cd frontend`, Node 24): `npm ci`, `npm run dev` (Vite on :5173), `npm
 
 Full stack with sample data: `docker compose --env-file docker/.env -f docker/docker-compose-dev.yml up -d --build` (needs `docker/.env` from `.env.example`, certificate and JWT keys; see `docs/EXECUTION.md`). Serves https://localhost; rebuild the image after backend changes. Open it once in the browser to accept the self-signed certificate before using the Vite client.
 
+Published version (`docker/docker-compose.yml`, profile `prod`, HTTPS in the AutoHttps proxy): build it with `docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .`, start it with `IMAGE_TAG=ci` and check it with `.github/scripts/smoke-test.sh`. Spring AOT fixes profiles and `@Conditional` beans when the image is built, so whatever must be chosen at run time needs a plain bean that reads a property (see `IncidenceStoreConfiguration`).
+
 ## Backend architecture
 
-Package root `es.codeurjc.students.trainfyre`. Modules: `users`, `statistics` (incidences), `network` (maps and lines), `images` (avatars), `security`, `common`. Each module is hexagonal: `domain` → `application/{port/in, port/out, service}` → `infrastructure/adapter/{in/web, out/...}`.
+Package root `es.codeurjc.students.trainfyre`. Modules: `users`, `statistics` (incidences), `network` (maps and lines), `ingest` (GTFS sources), `notifications` (email), `images` (avatars), `security`, `common`. Each module is hexagonal: `domain` → `application/{port/in, port/out, service}` → `infrastructure/adapter/{in/web, out/...}`.
 
 - Controllers call input ports (use cases with command/query objects, CQRS style) and never touch repositories. Services implement use cases and depend on output ports (`UserPort`, `IncidencePort`, `ImagePort`, the network ports). Domain must not depend on Spring/JPA (only jMolecules and Lombok).
 - Spring Modulith's `ArchitectureTest` (`ApplicationModules.verify()`) fails the build on cross-module violations. Types shared across modules must be exposed deliberately (e.g. `security` uses a named interface).
 - Authorization: route rules in `SecurityConfiguration`; ownership rules (user owns account, avatar owner or ADMIN) live in the application layer (`UserAccessPolicy`, ownership checks in commands), not in controllers.
-- Stateless JWT (RS256, 15 min), Argon2id passwords, HTTPS with PKCS12 keystore. API under `/api/v2` (request/response records per module); the OpenAPI spec and Postman collection in `docs/api/` must match the controllers. Map and line reads are public; writes are ADMIN.
+- The schema belongs to Liquibase (`src/main/resources/db/changelog`, one folder per version; Hibernate only validates). An entity change needs a new change set, and `DatabaseMigrationIntegrationTest` checks both. Never edit a released change set.
+- Incidences are deleted by the statistics cycle once their statistics exist. `IncidencePort` has a PostgreSQL adapter (default) and a ScyllaDB one (`INCIDENCE_STORE=scylla`), with the same contract. `MapResponseCacheFilter` caches the public map reads.
+- Stateless JWT (RS256, 15 min), Argon2id passwords, HTTPS in the proxy (`prod`) or with a PKCS12 keystore (`dev`). API under `/api/v2` (request/response records per module); the OpenAPI spec and Postman collection in `docs/api/` must match the controllers. Map and line reads are public; writes are ADMIN.
 - Maps and lines are entities (`TransportMap` aggregate with `Line`, fixed UUID for maps, generated numeric id for lines). An `Incidence` references them by external ids (`provider`, `mapExternalId`, `lineExternalIds`); alert subscriptions reference lines by numeric id. An `INFORMATIONAL` incidence must have zero duration.
-- Dev seed (`application-dev.yaml`, `seed/*.sql`): 3 fictional maps, 26 lines, 300 past incidences, 6 live incidences computed from `now()`, and 3 accounts. `ddl-auto=create-drop`; the seed needs an empty schema.
+- Dev seed (`db/changelog/db.changelog-dev.yaml`, `seed/*.sql`): 3 accounts; the fictional maps and incidences are commented out because the real ones are ingested. The schema is dropped and rebuilt on every start.
 
 ## Frontend architecture
 

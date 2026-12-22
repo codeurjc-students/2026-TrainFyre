@@ -1,21 +1,21 @@
 # REST API
 
-TrainFyre exposes a REST API under the `/api/v1` prefix. Every URL of the API starts with that prefix.
+TrainFyre exposes a REST API under the `/api/v2` prefix. Every URL of the API starts with that prefix.
 
 ## Documentation and tools
 
 | Resource | Description |
 | --- | --- |
-| [OpenAPI specification](api/api-docs.yaml) | Specification of the API (`docs/api/api-docs.yaml`) |
+| [OpenAPI specification](api/api-docs.yaml) | Specification of the API (`docs/api/api-docs.yaml`), generated from the running application |
 | [OpenAPI documentation in HTML](https://raw.githack.com/codeurjc-students/2026-TrainFyre/main/docs/api/api-docs.html) | The same specification rendered with Swagger UI (`docs/api/api-docs.html`) |
-| [Postman collection](api/TrainFyre.postman_collection.json) | One example request for every operation, with sample data |
-| Swagger UI | `https://localhost/swagger-ui.html`, served by the running application |
+| [Postman collection](api/TrainFyre.postman_collection.json) | One example request for every operation |
+| Swagger UI | `https://localhost/swagger-ui.html`, only in the development version |
 
-To use the Postman collection, import `docs/api/TrainFyre.postman_collection.json`, disable the verification of SSL certificates (the local certificate is self-signed) and run one of the *Log in* requests first: they store the access token in the `token` variable, which the other requests use as a bearer token. The collection variables contain the credentials of the sample accounts of the development version (see [Execution](EXECUTION.md)).
+To use the Postman collection, import it, disable the verification of SSL certificates (the local certificate is self-signed) and run the sign-in request first: it stores the access token in the `accessToken` variable, which the other requests use. The credentials are the ones of the sample administrator of the development version (see [Execution](EXECUTION.md#sample-data)).
 
 ## Authentication
 
-`POST /api/v1/auth/login` returns a JWT access token that has to be sent in the following requests:
+`POST /api/v2/auth/login` returns a JWT access token that has to be sent in the following requests:
 
 ```http
 Authorization: Bearer <accessToken>
@@ -25,211 +25,203 @@ The token is signed with RS256 and expires after 15 minutes. Roles are `USER` an
 
 ## Endpoints
 
-| Method | URL | Access | Success | Description |
-| --- | --- | --- | --- | --- |
-| POST | `/api/v1/auth/login` | Public | 200 | Sign in and get an access token |
-| POST | `/api/v1/users` | Public | 201 | Register a user. Returns the UUID of the new user |
-| GET | `/api/v1/users/me` | Authenticated | 200 | Details of the authenticated user |
-| GET | `/api/v1/users/{id}` | Owner | 200 | Details of a user |
-| PUT | `/api/v1/users/me` | Authenticated | 204 | Update the authenticated user |
-| PUT | `/api/v1/users/{id}` | Owner | 204 | Update a user |
-| DELETE | `/api/v1/users/{id}` | Owner | 204 | Delete a user |
-| GET | `/api/v1/incidence` | Public | 200 | Paginated list of incidences |
-| GET | `/api/v1/incidence/{id}` | `ADMIN` | 200 | Details of an incidence |
-| POST | `/api/v1/incidence` | `ADMIN` | 201 | Create an incidence. Returns its UUID |
-| PUT | `/api/v1/incidence` | `ADMIN` | 204 | Update an incidence |
-| DELETE | `/api/v1/incidence` | `ADMIN` | 204 | Delete an incidence |
-| GET | `/api/v1/avatars/me` | Authenticated | 200 | Avatar of the authenticated user |
-| GET | `/api/v1/avatars/{id}` | Owner or `ADMIN` | 200 | Avatar of a user |
-| PUT | `/api/v1/avatars/me` | Authenticated | 204 | Upload the avatar of the authenticated user |
-| PUT | `/api/v1/avatars/{id}` | Owner or `ADMIN` | 204 | Upload the avatar of a user |
-| DELETE | `/api/v1/avatars/me` | Authenticated | 204 | Delete the avatar of the authenticated user |
-| DELETE | `/api/v1/avatars/{id}` | Owner or `ADMIN` | 204 | Delete the avatar of a user |
-
 *Owner* means that the identifier in the URL must be the one of the authenticated user. The `me` variants use the identifier of the token.
 
-## Users and authentication
+### Users and authentication
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| POST | `/api/v2/auth/login` | Public | 200 | Sign in and get an access token |
+| POST | `/api/v2/users` | Public | 201 | Register a user and send the confirmation email |
+| POST | `/api/v2/users/email-confirmation` | Public | 204 | Confirm an address with the token of the link |
+| POST | `/api/v2/users/me/confirmation-email`, `/api/v2/users/{id}/confirmation-email` | Owner | 202 | Send the confirmation link again |
+| GET | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 200 | Details of the user |
+| PUT | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 204 | Change the email, the password or the alert subscriptions |
+| DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account |
+
+### Avatars
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 200 | Download the avatar |
+| PUT | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 204 | Upload the avatar |
+| DELETE | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 204 | Delete the avatar |
+
+### Incidences
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/incidences` | Public | 200 | Paginated list of incidences |
+| POST | `/api/v2/incidences` | `ADMIN` | 201 | Create an incidence |
+| GET | `/api/v2/incidences/{id}` | `ADMIN` | 200 | Details of an incidence |
+| PUT | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Update an incidence |
+| DELETE | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Delete an incidence |
+
+### Maps and lines
+
+A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyre, and `/api/v2/maps/sources/{provider}/{externalId}`, with the ones of its provider. A line also has two: `/lines/{lineId}` and `/lines/external/{lineExternalId}`. Every operation of the table works with any combination; `{map}` and `{line}` stand for them.
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/maps` | Public | 200 | Slice of maps, without their lines |
+| POST | `/api/v2/maps` | `ADMIN` | 201 | Create a map, with or without lines |
+| GET | `{map}` | Public | 200 | A map with its lines |
+| PUT | `{map}` | `ADMIN` | 204 | Replace the data of the map |
+| DELETE | `{map}` | `ADMIN` | 204 | Delete the map and its lines |
+| PUT, DELETE | `{map}/bounds` | `ADMIN` | 204 | Set or remove the geographic bounds |
+| GET | `{map}/geometry` | Public | 200 | The path of every line as a GeoJSON `FeatureCollection` |
+| GET | `{map}/lines` | Public | 200 | The lines of the map |
+| POST | `{map}/lines` | `ADMIN` | 201 | Add a line |
+| GET | `{map}{line}` | Public | 200 | A line |
+| PATCH | `{map}{line}` | `ADMIN` | 204 | Change the name, the type or the colors of a line |
+| DELETE | `{map}{line}` | `ADMIN` | 204 | Delete a line |
+| GET | `{map}{line}/geometry` | Public | 200 | The path of the line as a GeoJSON `Feature` |
+| PUT, DELETE | `{map}{line}/geometry` | `ADMIN` | 204 | Set (`MultiLineString`) or remove the path of a line |
+
+### Statistics
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/statistics` | Public | 200 | The statistic of a map, or of one line with `lineId` |
+| GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
+
+Outside `/api`, `GET /actuator/health` tells whether the application is working.
+
+## Examples
 
 **Register**
 
 ```http
-POST /api/v1/users
+POST /api/v2/users
 Content-Type: application/json
 
-{
-  "username": "new.user",
-  "password": "a-long-password-123"
-}
+{ "email": "new.user@example.com", "password": "a-long-password-123" }
 ```
 
-The username has between 3 and 32 characters (letters, digits, dot, hyphen and underscore) and the password between 12 and 128. The response is `201 Created` with the UUID of the user as the body. New users receive the `USER` role.
+The password has between 12 and 128 characters. The response is `201 Created` with `{"id": "<uuid>"}`. New users have the `USER` role and can sign in at once, but they receive no alerts until they confirm their address, and the account is deleted if they do not do it in 24 hours.
 
 **Sign in**
 
 ```http
-POST /api/v1/auth/login
+POST /api/v2/auth/login
 Content-Type: application/json
 
-{
-  "username": "dev_alice",
-  "password": "TrainFyre-dev-Alice-2026!"
-}
+{ "email": "alice@trainfyre.test", "password": "TrainFyre-dev-Alice-2026!" }
 ```
 
 ```json
-{
-  "accessToken": "eyJhbGciOiJSUzI1NiIs...",
-  "tokenType": "Bearer",
-  "expiresIn": 900
-}
+{ "accessToken": "eyJhbGciOiJSUzI1NiIs...", "tokenType": "Bearer", "expiresIn": 900 }
 ```
 
-**Get the authenticated user**
+**Add an alert subscription.** At least one field must be sent. To remove a subscription, send exactly the same object in `alertSubscriptionListToDelete`:
 
 ```http
-GET /api/v1/users/me
-Authorization: Bearer <accessToken>
-```
-
-```json
-{
-  "username": "dev_alice",
-  "alertSubscriptions": [],
-  "roles": ["USER"]
-}
-```
-
-**Update a user.** At least one of the fields must be sent. Alert subscriptions are added or removed in the same request:
-
-```http
-PUT /api/v1/users/me
+PUT /api/v2/users/me
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 
 {
-  "username": "renamed.user",
   "alertSubscriptionListToAdd": [
     {
-      "lines": [101, 103],
-      "startTime": "2026-11-16T07:00:00+01:00",
-      "endTime": "2026-11-16T09:30:00+01:00",
+      "lines": [256, 259],
+      "startTime": "07:00",
+      "endTime": "09:30",
+      "zone": "Europe/Madrid",
       "daysOfTheWeek": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"],
-      "expiration": "2027-06-30T23:59:59+02:00"
+      "expiration": "2027-06-30T22:00:00Z"
     }
   ]
 }
 ```
 
-To remove a subscription, send exactly the same object in `alertSubscriptionListToDelete`.
-
-## Incidences
-
-**List incidences** (public). The list is paginated with the `page` (default `0`) and `size` (default `300`) query parameters:
+**List incidences.** The list is paginated with `page` (default `0`) and `size` (default `300`):
 
 ```http
-GET /api/v1/incidence?page=0&size=20
+GET /api/v2/incidences?page=0&size=1
 ```
 
 ```json
 {
   "content": [
     {
-      "id": "5d679c84-e9b1-5d32-8255-3dafdbe7b296",
-      "affectedNetwork": { "mapId": 3, "lineIds": [306] },
-      "occurrence": { "timestamp": "2026-09-03T05:10:00Z", "duration": "PT20M", "instantaneous": false },
-      "description": { "name": "Technical failure on commuter rail", "summary": "Delays caused by a technical problem." },
-      "classification": { "severity": "HIGH", "cause": "TECHNICAL_PROBLEM" }
+      "id": "0002e04d-664e-412b-9efe-4ed76025f986",
+      "affectedNetwork": { "provider": "emt-madrid", "mapExternalId": "madrid", "lineExternalIds": ["709"] },
+      "occurrence": { "timestamp": "2026-12-24T19:30:00Z", "duration": "PT12H15M" },
+      "description": { "name": "Modificación de horarios en Nochebuena y Navidad.", "summary": "..." },
+      "classification": { "severity": "MODERATE", "cause": "OTHER" },
+      "externalId": "5FDDB4BE-389F-463C-AA0E-F45D9676B74F-SE709"
     }
   ],
   "page": 0,
-  "size": 20,
-  "totalElements": 300
+  "size": 1,
+  "totalElements": 263
 }
 ```
 
-Each element also contains an `incidenceDetails` property that repeats the same affected network, occurrence, description and classification.
+Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. Durations use the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence must have a zero duration.
 
-Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. The duration uses the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence must have a zero duration.
-
-**Create an incidence** (`ADMIN`):
+**Create an incidence** (`ADMIN`). To update one, send to its URL only the groups that change:
 
 ```http
-POST /api/v1/incidence
+POST /api/v2/incidences
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 
 {
-  "affectedNetwork": { "mapId": 1, "lineIds": [101, 103] },
-  "occurrence": { "timestamp": "2026-11-16T08:15:00Z", "duration": "PT45M" },
-  "description": { "name": "Technical failure on the metro", "summary": "Delays caused by a signalling problem." },
+  "affectedNetwork": { "provider": "renfe", "mapExternalId": "10", "lineExternalIds": ["C1", "C2"] },
+  "occurrence": { "timestamp": "2026-12-23T08:15:00Z", "duration": "PT45M" },
+  "description": { "name": "Technical failure", "summary": "Delays caused by a signalling problem." },
   "classification": { "severity": "MODERATE", "cause": "TECHNICAL_PROBLEM" }
 }
 ```
 
-The response is `201 Created` with the UUID of the incidence as the body.
-
-**Update an incidence** (`ADMIN`). Only the `change*` fields that are sent are modified:
+**Create a map** (`ADMIN`). The response is `201 Created` with its identifier in the body and its URL in `Location`:
 
 ```http
-PUT /api/v1/incidence
+POST /api/v2/maps
 Authorization: Bearer <accessToken>
 Content-Type: application/json
 
 {
-  "uuid": "5d679c84-e9b1-5d32-8255-3dafdbe7b296",
-  "changeDescription": { "name": "Technical failure on the metro", "summary": "Service restored." },
-  "changeClassification": { "severity": "LOW", "cause": "TECHNICAL_PROBLEM" }
+  "metadata": { "provider": "example", "externalId": "demo", "name": "Demo", "timezone": "Europe/Madrid", "country": "ES" },
+  "lines": [
+    { "externalId": "L1", "name": { "shortName": "L1", "longName": "North - South" }, "type": "METRO" }
+  ]
 }
 ```
 
-**Delete an incidence** (`ADMIN`):
+Line types are `TRAM`, `METRO`, `RAIL`, `BUS`, `FERRY` and `OTHER`.
+
+**Read a statistic.** `granularity` is `DAY`, `WEEK`, `MONTH` or `YEAR`, and `date` is any day of the period:
 
 ```http
-DELETE /api/v1/incidence
-Authorization: Bearer <accessToken>
-Content-Type: application/json
-
-{ "id": "5d679c84-e9b1-5d32-8255-3dafdbe7b296" }
+GET /api/v2/statistics?mapId=d645debd-3a5e-4a53-8f12-0efc22da5529&granularity=DAY&date=2026-12-21
 ```
 
-## Avatars
+The answer has the number of incidences, by severity, cause, start hour and weekday, and their total, longest and affected time. Only periods that are over have statistics; the others answer `404`.
 
-Avatars are stored in an S3-compatible service, using the UUID of the user as the object key.
+**Upload an avatar.** Multipart form with a `file` part. The web client limits it to PNG, JPEG and WebP images of up to 2 MB:
 
-**Upload.** Multipart form with a `file` part:
-
-```http
-PUT /api/v1/avatars/me
-Authorization: Bearer <accessToken>
-Content-Type: multipart/form-data; boundary=...
-
---...
-Content-Disposition: form-data; name="file"; filename="avatar.png"
-Content-Type: image/png
-
-<binary content>
---...--
+```bash
+curl -k -X PUT https://localhost/api/v2/avatars/me -H "Authorization: Bearer <accessToken>" -F "file=@avatar.png"
 ```
 
-**Download.** `GET /api/v1/avatars/me` returns the binary content with the content type used when it was uploaded. The response is `404 Not Found` if the user has no avatar.
+## Caching
 
-**Delete.** `DELETE /api/v1/avatars/me` returns `204 No Content`.
-
-The backend stores the content type declared by the client and rejects a missing or empty file with `400 Bad Request`. The web client additionally limits avatars to PNG, JPEG and WebP images of up to 2 MB.
+The responses of the map endpoints have an `ETag` and `Cache-Control: no-cache`: a client can keep them, but must ask each time with `If-None-Match` whether they are current, and receives an empty `304 Not Modified` if they are.
 
 ## Errors
 
+The errors of the operations are returned as `application/problem+json`. The requests that the security rules reject (`401` without a valid token and `403` without the role) have no body.
+
 | Status | When |
 | --- | --- |
-| 400 | The request body is invalid (for example a username or password that does not meet the constraints, or an update without modifications) or the avatar file is missing or empty |
-| 401 | The access token is missing, invalid or expired, or the login credentials are wrong |
-| 403 | The authenticated user does not have the required role |
-| 404 | The requested user or avatar does not exist |
-
-Errors raised by the user and authentication endpoints are returned as `application/problem+json` (`401` invalid credentials, `403` access denied to another user's account, `404` resource not found).
-
-The avatar endpoints only translate the missing file (`400`) and the missing avatar (`404`). When a user tries to read, upload or delete the avatar of another user without being an administrator, the application layer rejects the operation with `FindAvatarDeniedException` or `ChangeAvatarDeniedException`, but no handler maps these exceptions to an HTTP status yet, so the response is the default server error and not a `403`. Likewise, a request for an incidence that does not exist is not mapped to `404` by the incidence endpoints.
+| 400 | The request is not valid, the confirmation link is wrong or has expired, or the avatar file is missing or empty |
+| 401 | The access token is missing, invalid or expired, or the sign-in credentials are wrong |
+| 403 | The role is not enough, or the account or avatar belongs to another user |
+| 404 | The user, avatar, map, line, geometry, incidence or statistic does not exist |
+| 409 | The email, map, line or incidence already exists, or someone else changed the map or the incidence at the same time |
 
 ## CORS
 
-The backend accepts requests from the origins listed in the `TRAINFYRE_CORS_ALLOWED_ORIGINS` environment variable (default `http://localhost:5173`, the Vite development server) with the methods `GET`, `POST`, `PUT`, `DELETE` and `OPTIONS` and the headers `Authorization` and `Content-Type`. The compiled application is served from the same origin as the API.
+The published version is served from the same origin as the API and accepts no other one unless `TRAINFYRE_CORS_ALLOWED_ORIGINS` is set. The development version accepts `http://localhost:5173`, the Vite development server. The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, and the headers `Authorization` and `Content-Type`.

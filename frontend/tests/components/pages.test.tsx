@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAuthState, publishSession, logout } from '../../src/api/session'
+import { LOCAL_ZONE } from '../../src/lib/browser'
 import { api } from '../../src/api'
 import { AdminUsers } from '../../src/pages/AdminUsers'
 import { AccountForm } from '../../src/pages/account/AccountForm'
@@ -38,7 +39,8 @@ const subscription: Subscription = {
     lines: [1, 2],
     startTime: '07:00',
     endTime: '09:00',
-    zone: 'Europe/Madrid',
+    // La zona de quien mira: así el test no depende de la zona horaria de la máquina que lo ejecuta.
+    zone: LOCAL_ZONE,
     daysOfTheWeek: ['MONDAY'],
     expiration: '2099-12-03T10:00:00Z',
 }

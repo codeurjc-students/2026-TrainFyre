@@ -33,10 +33,18 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Resource not found");
     }
 
-    /** Also when two requests race for the same address and the database unique constraint stops the second. */
-    @ExceptionHandler({EmailAlreadyRegisteredException.class, DataIntegrityViolationException.class})
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
     public ProblemDetail handleEmailAlreadyRegistered() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Email already registered");
+    }
+
+    /**
+     * Two requests that race for the same address are stopped by the unique constraint of the email: that is a
+     * conflict. Any other broken constraint is a fault of the server, not of the request.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException exception) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     @ExceptionHandler(InvalidEmailConfirmationException.class)

@@ -146,7 +146,7 @@ The published Compose file is sized for a small server: together, its containers
 - The Java heap takes at most half of the memory of its container (`APP_MEMORY`, 768 MB by default). When the application is idle, G1 collects every 20 seconds and returns the memory it does not need within a minute or two.
 - If the memory is exhausted, the process ends and Docker starts it again.
 - The logs of each container are limited to three files of 10 MB.
-- Responses are compressed, the files of the client are cached by the browser for a year (their names change with their content) and the maps are answered from memory. See [Load tests](TESTING.md#load-tests) for the measurements.
+- Responses are compressed, the files of the client are cached by the browser for a year (their names change with their content) and the maps are answered from memory. See [Optimizations](OPTIMIZATIONS.md) for the reasons and the measurements.
 
 ### Deployment on a server
 

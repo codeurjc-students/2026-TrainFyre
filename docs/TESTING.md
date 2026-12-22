@@ -123,7 +123,7 @@ Result of the server run (`./mvnw verify`) on 2026-12-22, measured with JaCoCo:
 
 ## Load tests
 
-`TrainFyreLoadSimulation` (Gatling) simulates visitors that browse the maps and incidences, users that sign in and administrators that write. Its options are in `backend/TrainFyre/src/test/java/es/codeurjc/students/trainfyre/load/README.md`. It was run before and after the optimizations of version 0.2, on the same computer and with the real maps of EMT, Metro and Renfe.
+`TrainFyreLoadSimulation` (Gatling) simulates visitors that browse the maps and incidences, users that sign in and administrators that write. Its options are in `backend/TrainFyre/src/test/java/es/codeurjc/students/trainfyre/load/README.md`. It was run before and after the optimizations of version 0.2, on the same computer and with the real maps of EMT, Metro and Renfe. The reasons for each change are in [Optimizations](OPTIMIZATIONS.md).
 
 | | Before | After |
 | --- | --- | --- |

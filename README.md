@@ -42,6 +42,7 @@ Version 1.0 will add the advanced functionality, which is still to be defined, a
   - [Architecture](docs/ARCHITECTURE.md): deployment, domain model, server and client
   - [REST API](docs/API.md) ([OpenAPI in HTML](https://raw.githack.com/codeurjc-students/2026-TrainFyre/main/docs/api/api-docs.html), [Postman collection](docs/api/TrainFyre.postman_collection.json))
   - [Quality control](docs/TESTING.md): tests, coverage and static analysis
+  - [Optimizations](docs/OPTIMIZATIONS.md): what was optimized in version 0.2, why, and the measurements that prove it
   - [CI/CD and releases](docs/CI_CD.md)
 - [Changelog](CHANGELOG.md)
 - [AI usage log](docs/AI_USAGE.md)

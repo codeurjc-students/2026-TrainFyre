@@ -47,5 +47,5 @@ secrets/
 /basemap/
 scripts/*.zip
 
-# Gatling reports kept locally (the figures are in docs/TESTING.md)
+# Gatling reports of scripts/compare-incidence-stores.sh (the figures are in docs/TESTING.md)
 /load-reports/

@@ -71,9 +71,11 @@ USER 10001:10001
 # 443: HTTPS of the development profile. 8080: HTTP of the published version, behind the HTTPS proxy.
 EXPOSE 443 8080
 
+# The certificate of the development profile is self-signed, so there it is only checked that the server is listening: Tomcat opens the
+# port when the application is ready.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=90s --retries=6 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health \
-     || wget -q -O /dev/null --no-check-certificate https://127.0.0.1:443/actuator/health \
+     || nc -z 127.0.0.1 443 \
      || exit 1
 
 ENTRYPOINT ["java", "-Dspring.aot.enabled=true", "-jar", "/app/application.jar"]

@@ -31,6 +31,7 @@ import java.util.UUID;
 @Repository
 public class IncidenceJPARepository implements IncidencePort {
 
+    private static final String ID_NOT_NULL = "id should not be null";
     private static final Duration TIME_BETWEEN_NOTES = Duration.ofHours(12);
 
     private final SpringDataIncidenceRepository repository;
@@ -41,7 +42,7 @@ public class IncidenceJPARepository implements IncidencePort {
      */
     @Override
     public Void delete(UUID id) {
-        Objects.requireNonNull(id, "id should not be null");
+        Objects.requireNonNull(id, ID_NOT_NULL);
         repository.deleteById(id);
         countCache.invalidate();
         return null;
@@ -80,7 +81,7 @@ public class IncidenceJPARepository implements IncidencePort {
      */
     @Override
     public Incidence findById(UUID id, Class<Incidence> incidenceClass) {
-        Objects.requireNonNull(id, "id should not be null");
+        Objects.requireNonNull(id, ID_NOT_NULL);
 
         return repository.findById(id)
                 .map(IncidenceEntity::toDomain)
@@ -118,7 +119,7 @@ public class IncidenceJPARepository implements IncidencePort {
     @Override
     @Transactional
     public void noteReported(UUID id, Instant now) {
-        Objects.requireNonNull(id, "id should not be null");
+        Objects.requireNonNull(id, ID_NOT_NULL);
         Objects.requireNonNull(now, "now should not be null");
 
         repository.noteReported(id, now, now.minus(TIME_BETWEEN_NOTES));

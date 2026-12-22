@@ -26,6 +26,8 @@ import java.util.function.Supplier;
  */
 public class MapResponseCache {
 
+    /** The route of the controllers, which is part of the API and not a setting. */
+    @SuppressWarnings("java:S1075")
     static final String MAPS_PATH = "/api/v2/maps";
 
     private static final String SOURCES_PATH = MAPS_PATH + "/sources/";

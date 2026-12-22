@@ -24,7 +24,7 @@ HOST=trainfyre.localhost
 mkdir -p "$WORK"
 
 # Paths for programs that are not part of the shell (only Windows needs the translation).
-native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
+native() { local path="$1"; if command -v cygpath > /dev/null; then cygpath -m "$path"; else echo "$path"; fi; }
 
 # Java does not send the name of "localhost" in the TLS handshake and the proxy needs it.
 echo "127.0.0.1 $HOST localhost" > "$WORK/hosts"

@@ -16,8 +16,8 @@ PROJECT=trainfyre
 fail() { echo "ERROR: $1" >&2; exit 1; }
 compose() { docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f docker/docker-compose.yml "$@"; }
 # random <bytes>: twice as many hexadecimal characters
-random() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
-value_of() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
+random() { bytes="$1"; od -An -tx1 -N"$bytes" /dev/urandom | tr -d ' \n'; }
+value_of() { key="$1"; sed -n "s/^$key=//p" "$ENV_FILE" | tail -n 1; }
 
 command -v docker >/dev/null 2>&1 || fail "Docker is not installed: https://docs.docker.com/engine/install/"
 docker info >/dev/null 2>&1 || fail "Docker is not running, or this user cannot use it (try with sudo)"
@@ -25,7 +25,7 @@ docker compose version >/dev/null 2>&1 || fail "the Docker Compose plugin is not
 
 if [ ! -f "$ENV_FILE" ]; then
     [ $# -ge 2 ] || fail "usage the first time: scripts/deploy.sh <domain> <administrator email>"
-    case "$1" in *://* | */* | *' '*) fail "write only the name of the domain, without https:// or slashes" ;; esac
+    case "$1" in *://* | */* | *' '*) fail "write only the name of the domain, without https:// or slashes" ;; *) ;; esac
     case "$2" in ?*@?*) ;; *) fail "'$2' is not an email address" ;; esac
 
     umask 077

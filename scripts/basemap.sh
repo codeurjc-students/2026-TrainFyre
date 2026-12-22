@@ -25,7 +25,8 @@ fail() {
 }
 
 exists() {
-    if command -v curl >/dev/null 2>&1; then curl -fsI "$1" >/dev/null 2>&1; else wget -q --spider "$1" 2>/dev/null; fi
+    address="$1"
+    if command -v curl >/dev/null 2>&1; then curl -fsI "$address" >/dev/null 2>&1; else wget -q --spider "$address" 2>/dev/null; fi
 }
 
 # The day some days ago, for the date commands of GNU, BusyBox (seconds with @) and macOS (-r).

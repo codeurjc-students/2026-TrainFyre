@@ -13,8 +13,11 @@ import org.springframework.data.domain.Slice;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +30,8 @@ import java.util.UUID;
 @SecondaryAdapter
 @Repository
 public class IncidenceJPARepository implements IncidencePort {
+
+    private static final Duration TIME_BETWEEN_NOTES = Duration.ofHours(12);
 
     private final SpringDataIncidenceRepository repository;
     private final IncidenceCountCache countCache;
@@ -107,14 +112,27 @@ public class IncidenceJPARepository implements IncidencePort {
                 .toList();
     }
 
+    /**
+     * Writes it at most every {@link #TIME_BETWEEN_NOTES}, because the providers repeat their reports every minute.
+     */
     @Override
+    @Transactional
     public void noteReported(UUID id, Instant now) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(id, "id should not be null");
+        Objects.requireNonNull(now, "now should not be null");
+
+        repository.noteReported(id, now, now.minus(TIME_BETWEEN_NOTES));
     }
 
     @Override
+    @Transactional
     public int deleteEndedAndNotReportedSince(Instant end, Instant reported) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(end, "end should not be null");
+        Objects.requireNonNull(reported, "reported should not be null");
+
+        int deleted = repository.deleteEndedAndNotReportedSince(end.atZone(ZoneOffset.UTC), reported);
+        if (deleted > 0) countCache.invalidate();
+        return deleted;
     }
 
     /**

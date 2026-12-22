@@ -21,16 +21,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.stream.IntStream;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Generates what is due for every active map, in the time zone of each one. It reviews the last days, which are the
  * ones whose incidences are still stored, and compacts the last week, month and year that are over, so it recovers
- * whatever a previous run missed and can run as often as wanted. A map that fails is logged and does not stop the
- * others.
+ * whatever a previous run missed and can run as often as wanted. After a longer stop it also generates the older days
+ * that are missing since the last ones stored. A map that fails is logged and does not stop the others.
+ * <p>
+ * Once everything is generated, the incidences that ended before the days it reviews are not needed any more, so they
+ * are deleted if their provider does not report them either. If a map fails nothing is deleted until a later run.
  */
 @Slf4j
 @Service
@@ -38,6 +46,10 @@ import java.util.stream.IntStream;
 public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
 
     private static final int DAYS_TO_REVIEW = 7;
+    private static final int DAYS_TO_RECOVER = 31;
+    /** The day in progress and the reviewed ones, in the zone of any map. */
+    private static final Duration KEPT_AFTER_THE_END = Duration.ofDays(DAYS_TO_REVIEW + 1L);
+    private static final Duration KEPT_AFTER_THE_LAST_REPORT = Duration.ofDays(2);
     private static final List<Granularity> COMPACTED = List.of(Granularity.WEEK, Granularity.MONTH, Granularity.YEAR);
 
     private final TrackedMapPort trackedMapPort;
@@ -50,21 +62,31 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
     @Override
     public Integer execute(RunStatisticsCycleCommand input) {
         int stored = 0;
+        List<TrackedMap> maps = trackedMapPort.findAllActive();
+        boolean everythingGenerated = !maps.isEmpty();
 
-        for (TrackedMap map : trackedMapPort.findAllActive()) {
+        for (TrackedMap map : maps) {
             try {
                 stored += run(map, input.now().atZone(map.timezone()).toLocalDate());
             } catch (RuntimeException failure) {
+                everythingGenerated = false;
                 log.error("The statistics of the map {}/{} could not be generated", map.provider(), map.externalId(), failure);
             }
         }
 
+        if (everythingGenerated) deleteOldIncidences(input.now());
+
         return stored;
     }
 
+    private void deleteOldIncidences(Instant now) {
+        int deleted = incidencePort.deleteEndedAndNotReportedSince(now.minus(KEPT_AFTER_THE_END), now.minus(KEPT_AFTER_THE_LAST_REPORT));
+        if (deleted > 0) log.info("Deleted {} incidences that ended and already have their statistics", deleted);
+    }
+
     private int run(TrackedMap map, LocalDate today) {
-        int stored = IntStream.rangeClosed(1, DAYS_TO_REVIEW)
-                .map(daysBack -> generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(map.mapId(), today.minusDays(daysBack))))
+        int stored = Stream.concat(daysMissing(map, today), daysToReview(today))
+                .mapToInt(day -> generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(map.mapId(), day)))
                 .sum();
 
         for (Granularity granularity : COMPACTED) {
@@ -75,6 +97,24 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
         }
 
         return stored;
+    }
+
+    private static Stream<LocalDate> daysToReview(LocalDate today) {
+        return today.minusDays(DAYS_TO_REVIEW).datesUntil(today);
+    }
+
+    /** The days before the reviewed ones that have no statistic although an earlier day has one. */
+    private Stream<LocalDate> daysMissing(TrackedMap map, LocalDate today) {
+        LocalDate firstReviewed = today.minusDays(DAYS_TO_REVIEW);
+        Set<LocalDate> stored = statisticPort.findAllByTargetAndGranularityBetween(
+                        new MapTarget(map.mapId()), Granularity.DAY, today.minusDays(DAYS_TO_RECOVER), firstReviewed.minusDays(1))
+                .stream()
+                .map(statistic -> statistic.key().periodStart())
+                .collect(Collectors.toSet());
+        if (stored.isEmpty()) return Stream.empty();
+
+        return Stream.iterate(Collections.min(stored), day -> day.isBefore(firstReviewed), day -> day.plusDays(1))
+                .filter(day -> !stored.contains(day));
     }
 
     private int compact(StatisticKey key) {

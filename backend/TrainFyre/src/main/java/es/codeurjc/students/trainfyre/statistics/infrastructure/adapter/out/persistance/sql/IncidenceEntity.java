@@ -7,9 +7,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -57,6 +59,16 @@ public class IncidenceEntity {
     @Enumerated(EnumType.STRING)
     private Cause cause;
 
+    /** When it ends, to find the old ones. The rows inserted without it are never deleted by age. */
+    @Column(name = "ends_at")
+    private ZonedDateTime endsAt;
+
+    /** When it was last saved, or reported again without changes. */
+    @UpdateTimestamp
+    @Column(name = "last_reported_at", nullable = false)
+    @ColumnDefault("CURRENT_TIMESTAMP")
+    private Instant lastReportedAt;
+
     /** Optimistic locking token. Rows that already exist when the column is added, and the seed, start at 0. */
     @Version
     @Column(nullable = false)
@@ -81,6 +93,8 @@ public class IncidenceEntity {
                 description.summary(),
                 classification.severity(),
                 classification.cause(),
+                occurrence.endsAt(),
+                null,
                 incidence.getVersion()
         );
     }

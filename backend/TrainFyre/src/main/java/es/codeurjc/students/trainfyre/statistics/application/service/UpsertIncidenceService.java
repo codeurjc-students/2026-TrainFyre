@@ -53,6 +53,7 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
                 command.affectedNetwork(), command.occurrence(), command.description(), command.classification(), command.externalId());
 
         if (stored.getIncidenceDetails().equals(reported)) {
+            incidencePort.noteReported(stored.getId(), clock.instant());
             return UpsertResult.UNCHANGED;
         }
 

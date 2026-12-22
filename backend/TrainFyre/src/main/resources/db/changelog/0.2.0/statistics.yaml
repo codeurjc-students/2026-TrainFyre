@@ -19,6 +19,8 @@ databaseChangeLog:
               - column: { name: summary, type: "varchar(255)" }
               - column: { name: severity, type: "varchar(255)" }
               - column: { name: cause, type: "varchar(255)" }
+              - column: { name: ends_at, type: "timestamp(6) with time zone" }
+              - column: { name: last_reported_at, type: "timestamp(6) with time zone", defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
         - addUniqueConstraint: { constraintName: uk_incidence_external_id, tableName: incidence, columnNames: "map_provider, external_id" }
         - createIndex:
             indexName: idx_incidence_map_start
@@ -27,6 +29,11 @@ databaseChangeLog:
               - column: { name: map_provider }
               - column: { name: map_external_id }
               - column: { name: timestamp }
+        - createIndex:
+            indexName: idx_incidence_ends_at
+            tableName: incidence
+            columns:
+              - column: { name: ends_at }
   - changeSet:
       id: 0.2.0-statistic
       author: psainz

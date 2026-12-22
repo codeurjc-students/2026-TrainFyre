@@ -9,7 +9,7 @@ related_targets: []
 
 Scope: whole SPA (shell, home "Mi red", incidences, account, subscriptions, admin). Visitor mode: Operate.
 
-Audience and job: ordinary riders (mostly subscribed, on a phone, standing, in a hurry) who must know in five seconds whether their lines are fine; admins who publish incidences. Real data: /api/v2 and the dev seed (3 maps, 26 lines). Nothing invented: no email delivery, no statistics, no per-stretch incidences exist yet. Constraints: WCAG 2.2 AA, mobile first, Spanish copy kept apart for future translation, React Router, CSS Modules with CSS-variable tokens, hand-built SVG, no map or UI library.
+Audience and job: ordinary riders (mostly subscribed, on a phone, standing, in a hurry) who must know in five seconds whether their lines are fine; admins who publish incidences. Real data: /api/v2 and the dev seed (3 maps, 26 lines). Nothing invented: no per-stretch incidences exist yet (alerts are emailed and statistics exist since this brief was written). Constraints: WCAG 2.2 AA, mobile first, Spanish copy kept apart for future translation, React Router, CSS Modules with CSS-variable tokens, hand-built SVG, no map or UI library.
 
 Chosen direction: "Diagrama con carril de paneles" (Beck/Vignelli schematic diagram + Kinneir/Calvert sign panels), user-picked, round-2 sketch `.impeccable/mocks/decision/combo-rail.html`. Memorable moment: the network drawn as a diagram where your lines are thick and the rest recedes, next to a rail of sign panels that state each line's verdict. Open decisions: exact palette and type tokens (proposed Overpass + Atkinson Hyperlegible Next), the diagram layout algorithm, per-stretch highlighting (needs backend data).
 

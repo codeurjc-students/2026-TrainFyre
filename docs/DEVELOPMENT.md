@@ -22,11 +22,11 @@ TrainFyre is a web application with a **SPA (single-page application) architectu
 | | |
 | --- | --- |
 | **Type** | SPA with a REST API. Modular monolith on the server |
-| **Technologies** | Java 27, Spring Boot 4.1, React 19, TypeScript, PostgreSQL 18, S3 storage (Garage), ScyllaDB (optional) |
+| **Technologies** | Java 27, Spring Boot 4.1, React 19, TypeScript, PostgreSQL 18, S3 storage (Garage), SMTP, GTFS and GTFS-Realtime sources, ScyllaDB (optional) |
 | **Tools** | IntelliJ IDEA, WebStorm, Git and GitHub, Maven, npm and Vite, Docker and Docker Compose, Figma, Postman |
 | **Quality control** | JUnit, Mockito, Testcontainers, Rest Assured, Vitest, Playwright, JaCoCo, SonarQube Cloud, Spring Modulith architecture tests |
 | **Deployment** | One Docker image with the client and the server, published in DockerHub, plus a Docker Compose file that adds the HTTPS proxy with a Let's Encrypt certificate, PostgreSQL and the avatar storage |
-| **Development process** | Iterative and incremental, GitHub Flow, continuous integration and delivery with GitHub Actions |
+| **Development process** | Iterative and incremental, GitHub Flow, continuous integration, delivery and deployment with GitHub Actions |
 
 ## Technologies
 
@@ -124,7 +124,7 @@ Docker Compose coordinates the containers:
 
 | File | Containers | Use |
 | --- | --- | --- |
-| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, two one-time containers that create the JWT keys and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
+| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, three one-time containers that create the JWT keys, copy the database before an update and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
 | `docker/docker-compose-dev.yml` | application (built from the sources), PostgreSQL, Garage, Mailpit | Run the development version with sample data |
 
 The configuration is passed with environment variables defined in `docker/.env` (template in `docker/.env.example`). The containers have health checks: the application starts when the database is ready, and the proxy when the application is.
@@ -141,7 +141,7 @@ The two versions differ in more than the data, because Spring AOT decides when t
 
 ### Use of resources
 
-The published Compose file is sized for a small server: together, its containers without ScyllaDB are limited to about 1.4 GB of memory.
+The published Compose file is sized for a small server: together, the containers that keep running, without ScyllaDB, are limited to about 1.4 GB of memory.
 
 - The Java heap takes at most half of the memory of its container (`APP_MEMORY`, 768 MB by default). When the application is idle, G1 collects every 20 seconds and returns the memory it does not need within a minute or two.
 - If the memory is exhausted, the process ends and Docker starts it again.
@@ -162,9 +162,9 @@ Every functionality or fix is a GitHub issue, tracked in the [GitHub Project](ht
 
 ### Git
 
-The repository follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow): `main` is the stable branch, work is done in short-lived branches (named after the task, for example `43-add-spring-security`, `feature/frontend` or `fix/sonarqube-coverage-calculation`) and they are merged into `main` through pull requests. Commit messages follow the Conventional Commits style (`feat`, `fix`, `test`, `refactor`, `docs`) with the affected layer as scope, and tests are normally committed before the code that makes them pass.
+The repository follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow): `main` is the stable branch, work is done in short-lived branches (named after the task, for example `43-add-spring-security`, `feature/frontend` or `fix/sonarqube-coverage-calculation`) and they are merged into `main` through pull requests. Commit messages follow the Conventional Commits style (`feat`, `fix`, `test`, `refactor`, `docs`, `ci`) with the affected layer as scope, and tests are normally committed before the code that makes them pass.
 
-Metrics of the repository measured on 2026-12-22: more than 1,250 commits and 25 merged pull requests.
+Metrics of the repository measured on 2026-12-24: 1,333 commits in `main`, 39 of them merges, 36 merged pull requests and 65 issues.
 
 ### Continuous integration and delivery
 
@@ -245,7 +245,7 @@ cd backend/TrainFyre
 ./mvnw verify        # compile and run every test (on Windows: mvnw.cmd)
 ```
 
-`ArchitectureTest` writes the Spring Modulith documentation of the modules to `target/spring-modulith-docs`.
+`ArchitectureTest` writes the Spring Modulith documentation of the modules to `target/spring-modulith-docs`. The one of `main` is published in the [architecture site](https://codeurjc-students.github.io/2026-TrainFyre/).
 
 ### Call the REST API
 

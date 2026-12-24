@@ -226,6 +226,9 @@ jobs:
       IMAGE_TAG: ci
       TRAINFYRE_ADMIN_EMAIL: admin@trainfyre.test
       TRAINFYRE_ADMIN_PASSWORD: ci-only-password
+      # Some GitHub runners listen on 127.0.0.2:443, so the port cannot be opened on every address:
+      # https://github.com/actions/runner-images/issues/15496
+      HTTPS_PORT: 127.0.0.1:443
 
     steps:
       - name: Checkout

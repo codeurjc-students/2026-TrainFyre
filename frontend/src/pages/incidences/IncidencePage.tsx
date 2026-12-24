@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { api, loadIncidence, notifySuccess } from '../../api'
@@ -6,7 +7,7 @@ import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
-import { ButtonLink } from '../../components/ui/Button'
+import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { IncidenceDetailSkeleton, InlineSkeleton, Loading } from '../../components/ui/Skeleton'
 import { useIsAdmin } from '../../hooks/useAuth'
@@ -26,7 +27,7 @@ import { classNames } from '../../styles/classNames'
 import styles from './Incidences.module.css'
 
 import type { ReactNode } from 'react'
-import type { Incidence, NetworkLine, TransportMap } from '../../model'
+import type { Incidence, NetworkDescription, NetworkLine, TransportMap } from '../../model'
 
 interface IncidencePageProps {
     readonly id: string
@@ -60,11 +61,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     </h1>
                     {!instant && <p className={styles.until}>{timingLabel(item)}</p>}
                 </div>
-                <div className={styles.lines}>
-                    {network.lines.map(({ externalId, label, line }) => (
-                        <AffectedLine key={externalId} label={label} line={line} loading={namesLoading} />
-                    ))}
-                </div>
+                <AffectedLines lines={network.lines} loading={namesLoading} />
                 {actions && <div className={styles.actions}>{actions}</div>}
             </section>
 
@@ -79,6 +76,36 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
                 </dl>
             </Card>
+        </div>
+    )
+}
+
+/** The most plates that are shown at first: about four rows on a phone. */
+const FIRST_PLATES = 24
+
+interface AffectedLinesProps {
+    readonly lines: NetworkDescription['lines']
+    readonly loading: boolean
+}
+
+/** The plates of the affected lines. When a whole network is affected, the first ones and a button for the rest. */
+function AffectedLines({ lines, loading }: AffectedLinesProps) {
+    const [open, setOpen] = useState(false)
+    const listId = useId()
+
+    return (
+        <div className={styles.lines}>
+            <ul id={listId} className={styles.plates} aria-label="Líneas afectadas">
+                {(open ? lines : lines.slice(0, FIRST_PLATES)).map(({ externalId, label, line }) => (
+                    <li key={externalId}><AffectedLine label={label} line={line} loading={loading} /></li>
+                ))}
+            </ul>
+
+            {lines.length > FIRST_PLATES && (
+                <Button aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+                    {open ? 'Ver menos líneas' : `Ver las ${lines.length} líneas`}
+                </Button>
+            )}
         </div>
     )
 }

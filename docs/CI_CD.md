@@ -23,8 +23,8 @@ Runs when a pull request to `main` is opened or updated (draft pull requests are
 
 1. **Backend**: `mvn verify`, which runs every server test (unit, controller, integration with Testcontainers and system tests with Rest Assured) and generates the JaCoCo report. It also renders the architecture documentation that the tests generate.
 2. **Frontend**: builds the client, runs the unit, component and integration tests with coverage, generates ephemeral TLS and JWT credentials, starts the backend, the database and Garage with `docker/docker-compose-dev.yml` (with fixed throwaway values for the `DB_PASSWORD`, `TRAINFYRE_TLS_PASSWORD` and `GARAGE_*` variables), waits until the REST API answers (up to 60 attempts), runs the client - API integration tests and the Playwright tests, and stops the containers.
-3. **Production Compose smoke test**: builds the image with the `prod` profile, installs it with `scripts/deploy.sh`, as on a server, and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, and that the data and the sessions survive a restart. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
-4. **SonarQube Cloud analysis**: runs after the backend and frontend jobs and sends a single analysis with the server and client coverage.
+3. **Production Compose smoke test**: builds the image with the `prod` profile, installs it with `scripts/deploy.sh`, as on a server, and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, and that the data and the sessions survive a restart. Then `.github/scripts/upgrade-test.sh` installs the last release, updates it to the new image and goes back, writing incidences with both, so a change of the schema that the previous version cannot use is found before it is released. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
+4. **SonarQube Cloud analysis**: runs after the backend and frontend jobs and sends a single analysis with the server and client coverage. It fails if the quality gate does.
 5. **Architecture documentation**: only on a push to `main`, publishes the documentation of the first job in GitHub Pages.
 
 To prevent merging when a quality control fails, the jobs of this workflow have to be marked as *required status checks* in the branch protection rules of `main` (Settings > Branches). The workflow cannot enforce this by itself.
@@ -56,29 +56,36 @@ On a release, the workflow verifies before publishing that the version of the ta
 
 ## Continuous deployment
 
-Publishing a release updates the production server. The server runs [Portainer](https://www.portainer.io/), whose stack follows the Git tag `production` of this repository, and the job `deploy` of `publish.yml` moves that tag to the release:
+Publishing a release updates the production server. The server runs [Portainer](https://www.portainer.io/), whose stack follows the Git tag `production` of this repository, and the job `deploy` of `publish.yml` moves that tag to each release:
 
-1. The job `publish` builds and publishes the image. If it fails, the tag does not move and the server stays as it was.
-2. The job `deploy` moves the tag. It is the only one with `contents: write`, and it uses the GitHub environment `production`, which keeps the history of the deployments and can ask for an approval.
-3. Portainer looks at the tag every few minutes. When it moves, it reads `docker/docker-compose.yml` from it, whose default image is the one of the release, saves a copy of the database and starts the new version. The page does not answer for about half a minute.
-4. The job waits up to 20 minutes until `<PRODUCTION_URL>/actuator/info` answers the new version, and fails if it does not. `PRODUCTION_URL` is a variable of the environment `production`; without it, the tag is moved but nothing is checked.
+1. The job `quality` checks that the complete quality control passed on the released commit, and waits for it if it is still running. Otherwise, nothing is published. If it was cancelled because another change reached `main`, run it again and then this job.
+2. The job `publish` builds and publishes the image. If it fails, the tag does not move and the server stays as it was.
+3. The job `deploy` runs `.github/scripts/deploy-production.sh`, which moves the tag to a new commit that only has the folder `docker/` of the release. It is the only one with `contents: write`, and it uses the GitHub environment `production`, which keeps the history of the deployments.
+4. Portainer looks at the tag every few minutes. When it moves, it reads `docker/docker-compose.yml` from it, whose default image is the one of the release, saves a copy of the database and starts the new version. The volumes are kept. The page does not answer for about half a minute.
+5. The job waits until `<PRODUCTION_URL>/actuator/info` answers the new version. If the page is down for more than five minutes, or it still has another version after 20, **the previous version is deployed again** and the job ends in red.
+
+`PRODUCTION_URL` is a variable of the environment `production`. Without it, the tag is moved but nothing is checked and nothing goes back. The first deployment is not checked either, because there is no previous version.
+
+Going back changes the application and not the database: the changes of the schema stay, and the previous version works with them because the upgrade test checks it. A copy is never restored automatically, because that would delete what the users saved after it.
 
 It is the server that asks, so GitHub has no credentials of the server and Portainer does not have to be open to the Internet. A webhook would deploy a few minutes earlier, but it needs that open port. A tag of its own is used, and not `main` or the last release, because the image must exist before the server looks for it, and because going back is only moving the tag.
 
 How to connect the server is explained in [Execution](EXECUTION.md#deployment-with-portainer).
 
-### Go back to another version
+### Go back to another version by hand
 
-Move the tag to the previous release, from a clone of the repository:
+For a fault that is found later, when the workflow has already ended. In **Actions**, open the run of the previous release and run again its job *Deploy to production*, which deploys and checks that version. GitHub allows it for 30 days. After that, move the tag from a clone of the repository and press **Pull and redeploy** in the stack of Portainer:
 
 ```bash
 git fetch origin --tags --force
 git push --force origin "$(git rev-parse '<version>^{commit}'):refs/tags/production"
 ```
 
-If the update had failed, press also **Pull and redeploy** in the stack. It works with version 0.2.1 or newer. Liquibase does not undo the changes of the schema, so if the older version does not start with the database of the newer one, [restore the copy](EXECUTION.md#copies-of-the-database) that was saved before the update.
+It works with version 0.2.1 or newer. If the data was damaged, [restore the copy](EXECUTION.md#copies-of-the-database) that was saved before the update.
 
-The tag moves, and Git does not update by itself a tag that it already has. To see where it is, `git fetch origin tag production --force`.
+The tag moves, and Git does not update by itself a tag that it already has. To see where it is, `git fetch origin tag production --force`. Then `git log production` lists the deployments, with their versions.
+
+The tag does not have the whole repository because the token of a workflow cannot move a tag to a commit whose workflows are different from the current ones, and those of an older version usually are. It is always a new commit because Portainer ignores a tag that goes back to the last one that it deployed well.
 
 ## Versioning and releases
 

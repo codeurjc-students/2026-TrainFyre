@@ -15,6 +15,7 @@ This document describes the automated tests and the static analysis applied to T
 | Integration between modules | `@SpringBootTest`, GreenMail | The events between modules and the emails they end in | `IncidenceAlertDeliveryIntegrationTest`, `NetworkMapReportedListenerIntegrationTest`, `StatisticsCycleIntegrationTest` |
 | System (E2E) | Rest Assured, `@SpringBootTest` on a random port, Testcontainers (PostgreSQL and MariaDB) and GreenMail | The REST API from the HTTP request to the database and the mail server | `IntermediateFeaturesE2ETest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
 | Production | Bash and Docker Compose, in CI | The published Compose file: HTTPS, administrator, and data kept after a restart | `.github/scripts/smoke-test.sh` |
+| Update and way back | Bash and Docker Compose, in CI | The last release is updated to the new image and works again after going back | `.github/scripts/upgrade-test.sh` |
 | Architecture | Spring Modulith, ArchUnit and jMolecules | The module boundaries and the hexagonal rules | `ArchitectureTest`, `HexagonalArchitectureTest`, `JMoleculesArchitectureTest` |
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |

@@ -41,6 +41,7 @@ login() {
 wait_until_ready
 expect 308 "HTTP redirects to HTTPS" "${BASE_URL/https:/http:}/"
 expect 200 "health" "$BASE_URL/actuator/health"
+expect 200 "version" "$BASE_URL/actuator/info"
 expect 200 "client" "$BASE_URL/"
 expect 200 "client route" "$BASE_URL/incidencias"
 expect 200 "maps" "$BASE_URL/api/v2/maps?page=0&size=10"
@@ -58,6 +59,12 @@ location="$(request -D - -o /dev/null -X POST "$BASE_URL/api/v2/maps" -H "Author
   | tr -d '\r' | sed -n 's/^[Ll]ocation: //p')"
 [[ "$location" == "$BASE_URL/api/v2/maps/"* ]] || { echo "FAIL wrong Location of a new map: '$location'"; exit 1; }
 echo "ok   Location keeps the public address"
+
+if ! docker compose exec -T db sh -c 'pg_restore --list /backups/*.dump > /dev/null'; then
+  echo "FAIL there is no valid copy of the database from before the installation"
+  exit 1
+fi
+echo "ok   the database was copied before the application started"
 
 docker compose restart app > /dev/null
 wait_until_ready

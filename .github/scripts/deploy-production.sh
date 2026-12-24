@@ -5,6 +5,7 @@
 #     .github/scripts/deploy-production.sh
 set -euo pipefail
 
+: "${GITHUB_REPOSITORY:?}" "${COMMIT:?}" "${VERSION:?}"
 TAG="${TAG:-production}"
 PRODUCTION_URL="${PRODUCTION_URL:-}"
 # The server looks at the tag every few minutes, and then it copies the database and starts the new version.
@@ -18,22 +19,23 @@ INTERVAL="${INTERVAL:-10}"
 # different from the current ones, and those of an older version usually are. And always a new commit, because Portainer
 # ignores a tag that goes back to the last one that it deployed well. Its parent is the previous deployment.
 deploy() {
-  local repository="repos/$GITHUB_REPOSITORY/git" tree new
+  local source="$1" message="$2" repository="repos/$GITHUB_REPOSITORY/git" tree new
   tree="$(gh api --method POST "$repository/trees" --jq .sha \
-    -f "tree[][path]=docker" -f "tree[][mode]=040000" -f "tree[][type]=tree" -f "tree[][sha]=$(git rev-parse "$1:docker")")"
-  new="$(gh api --method POST "$repository/commits" --jq .sha -f message="$2" -f tree="$tree" ${current:+-f "parents[]=$current"})"
+    -f "tree[][path]=docker" -f "tree[][mode]=040000" -f "tree[][type]=tree" -f "tree[][sha]=$(git rev-parse "$source:docker")")"
+  new="$(gh api --method POST "$repository/commits" --jq .sha -f message="$message" -f tree="$tree" ${current:+-f "parents[]=$current"})"
   if [[ -n "$current" ]]; then
     gh api --silent --method PATCH "$repository/refs/tags/$TAG" -f sha="$new" -F force=true
   else
     gh api --silent --method POST "$repository/refs" -f ref="refs/tags/$TAG" -f sha="$new"
   fi
   current="$new"
-  echo "The tag $TAG is at $new: $2"
+  echo "The tag $TAG is at $new: $message"
 }
 
 # version_of <commit>: the one that its Compose file starts
 version_of() {
-  git show "$1:docker/docker-compose.yml" | sed -n 's/.*IMAGE_TAG:-\([^}]*\)}.*/\1/p' | head -n 1
+  local commit="$1"
+  git show "$commit:docker/docker-compose.yml" | sed -n 's/.*IMAGE_TAG:-\([^}]*\)}.*/\1/p' | head -n 1
 }
 
 is_up() { curl -fsS --max-time 10 -o /dev/null "$PRODUCTION_URL/actuator/health" 2> /dev/null; }
@@ -44,21 +46,21 @@ running_version() {
 
 # wait_for <version> <seconds that the page can be down>
 wait_for() {
-  local start=$SECONDS last_up=$SECONDS
+  local version="$1" down_timeout="$2" start=$SECONDS last_up=$SECONDS
   while ((SECONDS - start < CHANGE_TIMEOUT)); do
     if is_up; then
       last_up=$SECONDS
-      if [[ "$(running_version)" == "$1" ]]; then
-        echo "$PRODUCTION_URL has version $1"
+      if [[ "$(running_version)" == "$version" ]]; then
+        echo "$PRODUCTION_URL has version $version"
         return 0
       fi
-    elif ((SECONDS - last_up >= $2)); then
-      echo "$PRODUCTION_URL has not answered for $2 seconds"
+    elif ((SECONDS - last_up >= down_timeout)); then
+      echo "$PRODUCTION_URL has not answered for $down_timeout seconds"
       return 1
     fi
     sleep "$INTERVAL"
   done
-  echo "$PRODUCTION_URL does not have version $1 after $CHANGE_TIMEOUT seconds"
+  echo "$PRODUCTION_URL does not have version $version after $CHANGE_TIMEOUT seconds"
   return 1
 }
 

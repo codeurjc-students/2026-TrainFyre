@@ -5,7 +5,7 @@
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-https://localhost}"
-NEW_IMAGE_TAG="$IMAGE_TAG"
+NEW_IMAGE_TAG="${IMAGE_TAG:?}"
 PREVIOUS="${PREVIOUS:-$(git tag --list '[0-9]*' --sort=-v:refname | head -n 1)}"
 NEW_FILE=docker/docker-compose.yml
 PREVIOUS_FILE=docker/docker-compose-previous.yml
@@ -17,35 +17,36 @@ request() { curl -ksSf --max-time 20 "$@"; }
 
 # start <image tag> <Compose file>: "up" ends when the application is healthy, because the proxy waits for it
 start() {
-  echo "== Version $1"
-  IMAGE_TAG="$1" docker compose -p trainfyre -f "$2" up -d --quiet-pull --scale basemap=0
+  local image_tag="$1" compose_file="$2"
+  echo "== Version $image_tag"
+  IMAGE_TAG="$image_tag" docker compose -p trainfyre -f "$compose_file" up -d --quiet-pull --scale basemap=0
   for _ in $(seq 1 20); do
     if request -o /dev/null "$BASE_URL/actuator/health" 2> /dev/null; then return; fi
     sleep 3
   done
-  echo "FAIL version $1 does not answer"
+  echo "FAIL version $image_tag does not answer"
   exit 1
 }
 
 create_incidence() {
-  local token
+  local name="$1" token
   token="$(request "$BASE_URL/api/v2/auth/login" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$TRAINFYRE_ADMIN_EMAIL\",\"password\":\"$TRAINFYRE_ADMIN_PASSWORD\"}" | jq -r .accessToken)"
   request -o /dev/null "$BASE_URL/api/v2/incidences" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "{
-    \"affectedNetwork\": { \"provider\": \"smoke\", \"mapExternalId\": \"1\", \"lineExternalIds\": [\"$1\"] },
+    \"affectedNetwork\": { \"provider\": \"smoke\", \"mapExternalId\": \"1\", \"lineExternalIds\": [\"$name\"] },
     \"occurrence\": { \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"duration\": \"PT45M\" },
-    \"description\": { \"name\": \"$1\", \"summary\": \"Upgrade test\" },
+    \"description\": { \"name\": \"$name\", \"summary\": \"Upgrade test\" },
     \"classification\": { \"severity\": \"MODERATE\", \"cause\": \"TECHNICAL_PROBLEM\" } }"
-  echo "ok   created $1"
+  echo "ok   created $name"
 }
 
 expect_incidences() {
-  local names
-  names="$(docker compose -p trainfyre -f "$NEW_FILE" exec -T db \
+  local expected="$1" actual
+  actual="$(docker compose -p trainfyre -f "$NEW_FILE" exec -T db \
     psql -U trainfyre -d trainfyre -Atc "select count(*) from incidence where map_provider = 'smoke'")"
   request -o /dev/null "$BASE_URL/api/v2/incidences?page=0&size=100"
-  [[ "$names" == "$1" ]] || { echo "FAIL expected $1 incidences, got $names"; exit 1; }
-  echo "ok   the $1 incidences are kept"
+  [[ "$actual" == "$expected" ]] || { echo "FAIL expected $expected incidences, got $actual"; exit 1; }
+  echo "ok   the $expected incidences are kept"
 }
 
 start "$PREVIOUS" "$PREVIOUS_FILE"

@@ -29,7 +29,7 @@ services:
     logging: *logging
 
   app:
-    image: &app-image ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.1}
+    image: &app-image ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
       SPRING_DATASOURCE_USERNAME: trainfyre

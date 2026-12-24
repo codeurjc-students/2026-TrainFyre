@@ -14,12 +14,17 @@ import java.util.Objects;
  * @throws IllegalArgumentException if the timestamp is {@code null} or the duration is negative
  */
 @ValueObject
-public record Occurrence(ZonedDateTime timestamp, Duration duration) {
+public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean openEnded) {
 
     public Occurrence{
         if(timestamp == null) throw new IllegalArgumentException("timestamp should not be null");
         if(duration == null) duration = Duration.ZERO;
         if(duration.isNegative()) throw new IllegalArgumentException("duration should not be negative");
+    }
+
+    /** An occurrence whose end is known. */
+    public Occurrence(ZonedDateTime timestamp, Duration duration) {
+        this(timestamp, duration, false);
     }
 
     public boolean isInstantaneous() {

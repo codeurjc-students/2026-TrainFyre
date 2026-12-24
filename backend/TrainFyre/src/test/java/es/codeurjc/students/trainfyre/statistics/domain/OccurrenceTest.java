@@ -69,13 +69,20 @@ class OccurrenceTest {
                 Arguments.of("another instant", new Occurrence(IN_MADRID.plusSeconds(1), ONE_HOUR)),
                 Arguments.of("the same local time of another zone", new Occurrence(IN_MADRID.withZoneSameLocal(ZoneOffset.UTC), ONE_HOUR)),
                 Arguments.of("another duration", new Occurrence(IN_MADRID, ONE_HOUR.plusMinutes(1))),
+                Arguments.of("an end that is not known", new Occurrence(IN_MADRID, ONE_HOUR, true)),
                 Arguments.of("nothing", null)
         );
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("differentOccurrences")
-    void shouldNotBeEqualWhenTheInstantOrTheDurationDiffer(String scenario, Occurrence other) {
+    void shouldNotBeEqualWhenTheInstantTheDurationOrKnowingTheEndDiffer(String scenario, Occurrence other) {
         assertThat(new Occurrence(IN_MADRID, ONE_HOUR)).isNotEqualTo(other);
+    }
+
+    @Test
+    void shouldHaveAKnownEndUnlessItSaysOtherwise() {
+        assertThat(new Occurrence(IN_MADRID, ONE_HOUR).openEnded()).isFalse();
+        assertThat(new Occurrence(IN_MADRID, ONE_HOUR, true).openEnded()).isTrue();
     }
 }

@@ -22,6 +22,7 @@ public class Incidence {
     private final UUID id;
     /** The optimistic locking token of the persistence: {@code null} until the incidence has been saved. */
     private final Long version;
+    private long revision;
     private AffectedNetwork affectedNetwork;
     private Occurrence occurrence;
     private Description description;
@@ -68,7 +69,7 @@ public class Incidence {
      * @throws NullPointerException if any argument is {@code null}
      * @throws IllegalArgumentException if the external id of the details is blank or an informational incidence has a duration
      */
-    public static Incidence reconstitute(UUID id, Long version, IncidenceDetails details) {
+    public static Incidence reconstitute(UUID id, Long version, long revision, IncidenceDetails details) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(details, "details should not be null");

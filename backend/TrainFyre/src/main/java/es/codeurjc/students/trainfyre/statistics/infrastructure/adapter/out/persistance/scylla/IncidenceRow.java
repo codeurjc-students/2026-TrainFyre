@@ -51,6 +51,7 @@ final class IncidenceRow {
         return Incidence.reconstitute(
                 row.getUuid("id"),
                 row.getLong("version"),
+                0L,
                 new IncidenceDetails(
                         new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
                                 row.getList("line_external_ids", String.class)),

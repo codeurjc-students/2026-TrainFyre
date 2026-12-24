@@ -26,6 +26,8 @@ public class IncidenceTestBuilder {
 
     private Long version;
 
+    private long revision;
+
     private Classification classification =
             new Classification(
                     Severity.MODERATE,
@@ -71,9 +73,15 @@ public class IncidenceTestBuilder {
         return this;
     }
 
+    /** The revision of an incidence loaded from the database: it needs a version too. */
+    public IncidenceTestBuilder withRevision(long revision) {
+        this.revision = revision;
+        return this;
+    }
+
     public Incidence build() {
         if (version != null) {
-            return Incidence.reconstitute(java.util.UUID.randomUUID(), version,
+            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision,
                     new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
         }
 

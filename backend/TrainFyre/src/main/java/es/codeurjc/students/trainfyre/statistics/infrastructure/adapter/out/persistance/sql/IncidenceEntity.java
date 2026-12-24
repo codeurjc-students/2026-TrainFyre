@@ -103,6 +103,7 @@ public class IncidenceEntity {
         return Incidence.reconstitute(
                 id,
                 version,
+                0L,
                 new IncidenceDetails(
                         new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
                         new Occurrence(timestamp, duration),

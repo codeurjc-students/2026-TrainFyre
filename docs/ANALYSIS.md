@@ -1,64 +1,121 @@
 # Analysis
 
-This document summarizes the current analysis and design decisions for TrainFyre.
+This document has the analysis of TrainFyre: its screens, entities, permissions, images, charts, complementary technology and advanced algorithms. It started in Phase 1 and is updated with what version 0.2 implements.
 
 ## Screen design and navigation
 
-The initial prototype was created in Figma and defines the main navigation structure of the app.
+The initial prototype was created in Figma, before the implementation. It has the first design of the main screens: home, status of the lines, incidence list, filters, and profile with its subscriptions.
 
 - [Prototype](https://www.figma.com/design/4TL76NTkyb7FL6PTQH29iN/Trainfyre-maquetaci%C3%B3n?node-id=305-5749&t=TcFFmUE4bhh7lFds-1)
 
-The prototype currently covers the early screens needed for the basic and intermediate functionality, such as:
+The visual design changed during the development. These are the screens of version 0.2, and their screenshots are in [Features of version 0.2](FEATURES.md):
 
-- Home screen
-- Line status dashboard
-- Incidences list view
-- Filter and search view
-- User profile and subscription management
+| Screen | Address | Access | Content | Leads to |
+| --- | --- | --- | --- | --- |
+| Home | `/` | Everyone | Status of the lines of a map, with the geographic map and the current incidences | Incidence detail, registration, sign in, account |
+| Incidence list | `/incidencias` | Everyone | Current incidences or history, with filters | Incidence detail, new incidence (administrator) |
+| Incidence detail | `/incidencias/<id>` | Everyone | Severity, description, cause, date, duration and affected lines | Incidence list, edition (administrator) |
+| Statistics | `/estadisticas` | Everyone | Statistics of a map or a line in a period | The statistics of a line, from the ranking |
+| Registration | `/registro` | Everyone | Email address and password | Account, sign in |
+| Sign in | `/acceso` | Everyone | Email address and password | Account, registration |
+| Email confirmation | `/confirmar-correo` | Everyone, with the link of the email | Result of the confirmation | Account, sign in, registration |
+| Account | `/cuenta` | Registered users | Access data, profile picture, alert subscriptions and deletion of the account | Home, after deleting it |
+| New incidence and edition | `/incidencias/nueva`, `/incidencias/<id>/editar` | Administrators | Form of an incidence | Incidence detail |
+| Users | `/admin/usuarios` | Administrators | Search by identifier and creation of accounts | Account of a user, maps |
+| Maps | `/admin/mapas` | Administrators | List of maps | New map, map detail, users |
+| New map | `/admin/mapas/nuevo` | Administrators | Form of a map | Map detail |
+| Map detail | `/admin/mapas/<id>` | Administrators | Data of a map and its lines, with their edition and deletion | Maps, after deleting it |
+| Not found | Any other | Everyone | Notice that the address does not exist | Home, incidence list, statistics |
+
+Every screen also has the navigation bar, with the home page, the incidences and the statistics, plus the account or the sign in, and the administration for administrators.
+
+```mermaid
+flowchart LR
+    home["Home"]
+    list["Incidence list"]
+    detail["Incidence detail"]
+    editor["New incidence<br/>and edition"]
+    statistics["Statistics"]
+    access["Sign in"]
+    register["Registration"]
+    confirm["Email confirmation"]
+    account["Account"]
+    users["Users"]
+    maps["Maps"]
+    map["New map<br/>and map detail"]
+
+    home --> detail
+    home --> register
+    home --> access
+    home --> account
+    list <--> detail
+    list -- "administrator" --> editor
+    detail -- "administrator" --> editor
+    editor --> detail
+    access <--> register
+    access --> account
+    register --> account
+    confirm --> account
+    confirm --> access
+    confirm --> register
+    users <--> maps
+    maps <--> map
+    home ~~~ statistics
+```
 
 ## Main entities
 
-The domain model currently focuses on the transport domain and includes the following concepts:
+| Entity | Main attributes | Relations |
+| --- | --- | --- |
+| `User` | Email address, password, roles, confirmation of the address | Has alert subscriptions and, optionally, an avatar |
+| `AlertSubscription` | Time window, time zone, days of the week, expiration date | Belongs to a user and refers to one or more lines |
+| `TransportMap` | Provider, external identifier, name, time zone, country, website, geographic bounds | Has lines |
+| `Line` | External identifier, short and long name, type, colors, geographic path | Belongs to a map |
+| `Incidence` | Start, duration, name, summary, severity, cause | Affects one or more lines of a map |
+| `Statistic` | Period, number of incidences, their durations, and their distribution by severity, cause, start hour and weekday | Refers to a map or to one of its lines |
 
-- `User`: registered user of the platform
-- `Map`: transport map or network representation
-- `Line`: transport line managed and displayed by the system
-- `Incidence`: event or alert affecting one or more lines
-
-In version 0.1 the backend implements `User` (module `users`) and `Incidence` (module `statistics`) as domain aggregates with value objects and persistence adapters. `Map` and `Line` are not entities yet: an incidence references them through numeric identifiers. See [Architecture](ARCHITECTURE.md) for the implemented domain model.
+An incidence refers to its map and lines by the identifiers of their provider, because not every map is imported: Renfe publishes the incidences of all its *Cercanías* networks. The complete model and its tables are in [Architecture](ARCHITECTURE.md#domain-model).
 
 ## Permissions and roles
 
-The system defines three user roles:
+| Role | Permissions |
+| --- | --- |
+| Anonymous | Consult maps, lines, incidences and statistics; register, sign in and confirm an email address |
+| Registered (`USER`) | The same, and manage the own account, profile picture and alert subscriptions |
+| Administrator (`ADMIN`) | The same, and create, edit and delete incidences, maps and lines, and manage any profile picture |
 
-- Anonymous: public consultation and registration
-- Registered: authenticated access, subscriptions, and personal data management
-- Administrator: management access for domain entities and analytics
-
-The authorization model is expected to follow the principle of least privilege and restrict access to only the operations each role is allowed to perform.
+Each role can only do what it needs. A user account belongs to its owner: not even an administrator can read, change or delete the account of another person. The backend checks every permission, and the web client only hides what a role cannot use. The operations are detailed in [Permissions implemented in the backend](FUNCTIONALITIES.md#permissions-implemented-in-the-backend).
 
 ## Images
 
-The application supports image uploads. The use case implemented in version 0.1 is the user profile image (avatar), stored in an S3-compatible object storage.
+The users can upload one image, their profile picture (avatar), in PNG, JPEG or WebP format and of up to 2 MB. It is stored in an S3-compatible object storage and not in the database.
 
 ## Charts and statistical visualization
 
-The system plans to render statistic charts (not implemented in version 0.1) related to:
+The statistics page has these charts, for a map or one of its lines and for a day, week, month or year:
 
-- number of incidents per transport line
-- distribution of incidents by time window
-- aggregate information about alerts affecting a map or line
+| Chart | Information |
+| --- | --- |
+| Columns | Incidences by the hour and by the weekday they start |
+| Horizontal bars | Incidences by severity and by cause |
+| Columns, with the average as a line | Evolution of the number of incidences, or of the affected time, over the last periods |
+| Horizontal bars | Ranking of the lines with the most affected time or the most incidences |
+
+Every chart also shows its values as text. The home page represents the status of the lines on a geographic map.
 
 ## Complementary technology
 
-The first complementary technology selected is email notification integration for registered users. Users can subscribe to specific lines and receive alerts associated with them. In version 0.1 the subscriptions are stored, but no e-mail is sent yet.
+- **Email**: confirmation of the address of an account, and alerts to the users subscribed to the lines that an incidence affects. It is sent through SMTP.
+- **External data sources**: the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid (GTFS) are read every 12 hours, and the incidences of EMT Madrid and Renfe (GTFS-Realtime), every minute.
+- **Geographic map**: MapLibre draws the paths of the lines over a map of OpenStreetMap that the application serves itself.
 
 ## Advanced algorithm or query
 
-The application will include advanced processing beyond CRUD operations, especially for incident analysis. Examples include:
+The application processes its data beyond creating, reading, updating and deleting them:
 
-- incidence aggregation by line and time period
-- filtering of incidents by map or affected network
-- advanced identification of impacted users or subscribers for a given alert
+- **Statistics of the incidences.** `IncidenceMetricsCalculator` cuts each incidence to the part that falls inside a day of the time zone of its map, which lasts 23 or 25 hours when the clocks change. It counts the time of several incidences at once only once. The days are then compacted into weeks, months and years, so the statistics remain when the [incidences are deleted](ARCHITECTURE.md#storage-of-the-incidences).
+- **Users affected by an incidence.** `AlertSubscription` decides if the part of the incidence that has not finished overlaps a time window of the subscribed days, in the time zone of the subscription and before it expires. Each user is told [once about each real change](ARCHITECTURE.md#changes-of-the-incidences-and-their-alerts).
+- **Normalization of the notices.** Each provider publishes them in its own way. A notice that EMT Madrid repeats for many lines becomes one incidence with all of them, and Renfe only gives a text, from which the severity, the cause and the dates are deduced. Each time window that it announces is an incidence, created when it is the current or the next one.
+- **Simplification of the paths.** `GeometrySimplifier` applies the Douglas-Peucker algorithm to the paths of the lines, so they need fewer points to be drawn.
 
-This logic is still being refined with the final domain model and is not implemented in version 0.1.
+An impact value, a reliability score, the punctuality of the trains and the probability of an incidence are [planned for version 1.0](FUNCTIONALITIES.md#advanced-functionality).

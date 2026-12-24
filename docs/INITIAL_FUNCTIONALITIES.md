@@ -1,6 +1,6 @@
 # Initial functionalities
 
-This document keeps the functionalities as they were defined in Phase 1 (definition of functionalities and screens), classified by priority and user role. The current state of each one is tracked in [Detailed functionalities](FUNCTIONALITIES.md).
+This document keeps the functionalities as they were defined in Phase 1 (definition of functionalities and screens), classified by priority and user role. It is not updated: the current state of each one, and the advanced functionality, which was defined later, at the end of Phase 4, are in [Detailed functionalities](FUNCTIONALITIES.md).
 
 ## Basic functionality
 

@@ -8,6 +8,8 @@ import liquibase.exception.LiquibaseException;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.junit.jupiter.Container;
@@ -46,6 +48,8 @@ class UpgradeFromVersion020IntegrationTest {
 
             insertIncidence("finished-renfe", "renfe", 5, "now() - interval '2 days'");
             insertIncidence("finished-emt", "emt-madrid", 1314, "now() - interval '2 days'");
+            insertIncidence("active-renfe", "renfe", 7, "now() + interval '2 days'");
+            insertIncidence(null, "renfe", 0, "now() + interval '2 days'");
             insertIncidence("active-emt", "emt-madrid", 9, "now() + interval '2 days'");
             insertIncidence(null, "emt-madrid", 0, "now() + interval '2 days'");
             insertIncidence("active-metro", "metro-madrid", 3, "now() + interval '2 days'");
@@ -81,11 +85,12 @@ class UpgradeFromVersion020IntegrationTest {
         assertThat(incidence("active-metro")).containsEntry("revision", 3L).containsEntry("open_ended", false);
     }
 
-    /** The feed gives them again in the next poll, now as one incidence for each notice. */
-    @Test
-    void shouldForgetTheActiveIncidencesOfEachLineOfEmtButNotTheFinishedOnesNorTheOnesCreatedByHand() {
-        assertThat(jdbcTemplate.queryForList("select external_id from incidence where map_provider = 'emt-madrid'", String.class))
-                .containsExactlyInAnyOrder("finished-emt", null);
+    /** The feeds give them again in the next poll: one for each notice of EMT and for each window of Renfe. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"emt-madrid, finished-emt", "renfe, finished-renfe"})
+    void shouldForgetTheActiveIncidencesOfTheFeedsButNotTheFinishedOnesNorTheOnesCreatedByHand(String provider, String finished) {
+        assertThat(jdbcTemplate.queryForList("select external_id from incidence where map_provider = ?", String.class, provider))
+                .containsExactlyInAnyOrder(finished, null);
     }
 
     @Test

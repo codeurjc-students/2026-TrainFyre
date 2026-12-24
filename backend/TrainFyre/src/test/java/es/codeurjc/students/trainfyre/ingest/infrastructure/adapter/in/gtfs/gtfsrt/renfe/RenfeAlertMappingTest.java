@@ -298,6 +298,46 @@ class RenfeAlertMappingTest {
         assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-08T07:00:00Z"));
     }
 
+    static Stream<Arguments> momentsAndTheIdOfTheirWindow() {
+        return Stream.of(
+                Arguments.of("before the first window", "2026-12-04T11:25:00Z", "AVISO_1/2026-12-05"),
+                Arguments.of("during a window", "2026-12-06T05:30:00Z", "AVISO_1/2026-12-06"),
+                Arguments.of("when a window has just ended", "2026-12-06T07:00:00Z", "AVISO_1/2026-12-07"),
+                Arguments.of("when all of them have ended", "2026-12-20T09:00:00Z", "AVISO_1/2026-12-08"));
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("momentsAndTheIdOfTheirWindow")
+    void shouldGiveEachWindowItsOwnIdSoItDoesNotMoveThePreviousOne(String scenario, String now, String externalId) {
+        assertThat(c3At(now).externalId()).isEqualTo(externalId);
+    }
+
+    @Test
+    void shouldAddTheNucleusAndTheDayToTheIdOfAWindowThatAffectsSeveralNuclei() {
+        List<IncidenceReported> reports = translateAt(NOW, C3_TEXT, C3_PUBLISHED, "10T0007C3", "30T0036C3");
+
+        assertThat(reports).extracting(IncidenceReported::externalId)
+                .containsExactly("AVISO_1/10/2026-12-05", "AVISO_1/30/2026-12-05");
+    }
+
+    static Stream<Arguments> textsAndTheirId() {
+        return Stream.of(
+                Arguments.of("without dates, which starts when it is published", WORKS_TEXT, "AVISO_1"),
+                Arguments.of("that only says until when, which also starts when it is published",
+                        "Hasta el 14 de diciembre los trenes no prestarán servicio entre Atocha y Sol.", "AVISO_1"),
+                Arguments.of("that says when it starts",
+                        "Por obras, a partir del 3 de diciembre los trenes no prestarán servicio entre Atocha y Sol.", "AVISO_1/2026-12-03"),
+                Arguments.of("of a notice on a day",
+                        "Entran en vigor nuevos horarios a partir del 30 de noviembre.", "AVISO_1/2026-11-30"));
+    }
+
+    @ParameterizedTest(name = "a text {0}: {2}")
+    @MethodSource("textsAndTheirId")
+    void shouldAddTheDayToTheIdOnlyWhenTheTextSaysIt(String scenario, String text, String externalId) {
+        assertThat(translateAt(NOW, text, C3_PUBLISHED, "10T0017C5")).extracting(IncidenceReported::externalId)
+                .containsExactly(externalId);
+    }
+
     @Test
     void shouldLastAllTheDaysWhenTheTextLimitsNoHours() {
         String text = "#MadC5 Por obras, los días 5, 6, 7 y 8 de diciembre, los trenes no prestarán servicio entre las estaciones de Villaverde Alto y Atocha.";

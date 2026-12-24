@@ -32,3 +32,11 @@ databaseChangeLog:
         - delete:
             tableName: incidence
             where: map_provider = 'emt-madrid' and external_id is not null and ends_at > current_timestamp
+  # The external id of Renfe has now the day of its window. As with EMT, the next poll creates the active ones again.
+  - changeSet:
+      id: 0.2.1-renfe-incidences-by-window
+      author: psainz
+      changes:
+        - delete:
+            tableName: incidence
+            where: map_provider = 'renfe' and external_id is not null and ends_at > current_timestamp

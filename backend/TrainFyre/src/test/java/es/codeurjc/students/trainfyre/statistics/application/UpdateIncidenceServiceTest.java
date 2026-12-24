@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
 import org.mockito.InOrder;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
@@ -170,8 +171,8 @@ class UpdateIncidenceServiceTest {
     }
 
     @Test
-    void shouldPublishARealChangeWithTheNextVersionOnceSaved() {
-        Incidence stored = anIncidence().withVersion(2L).build();
+    void shouldPublishARealChangeWithTheNextRevision() {
+        Incidence stored = anIncidence().withVersion(9L).withRevision(2L).build();
         when(incidencePort.findById(stored.getId(), Incidence.class)).thenReturn(stored);
 
         updateIncidenceService.execute(new UpdateIncidenceCommand(stored.getId(), null, null,
@@ -179,7 +180,8 @@ class UpdateIncidenceServiceTest {
 
         InOrder order = inOrder(incidencePort, changePublisher);
         order.verify(incidencePort).save(stored);
-        order.verify(changePublisher).publish(IncidenceChanged.of(stored, 3L));
+        order.verify(changePublisher).publish(IncidenceChanged.of(stored));
+        assertThat(IncidenceChanged.of(stored).revision()).isEqualTo(3L);
     }
 
     @Test

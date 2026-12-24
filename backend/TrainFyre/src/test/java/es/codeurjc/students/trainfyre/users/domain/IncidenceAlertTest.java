@@ -32,11 +32,11 @@ class IncidenceAlertTest {
 
     private static Stream<Arguments> nullValues() {
         return Stream.of(
-                Arguments.of("incidence id", (Executable) () -> new IncidenceAlert(null, 0L, LINES, START, START, SUMMARY)),
-                Arguments.of("lines", (Executable) () -> new IncidenceAlert(ID, 0L, null, START, START, SUMMARY)),
-                Arguments.of("start", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, null, START, SUMMARY)),
-                Arguments.of("end", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, START, null, SUMMARY)),
-                Arguments.of("summary", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, START, START, null)),
+                Arguments.of("incidence id", (Executable) () -> new IncidenceAlert(null, 0L, LINES, START, START, false, SUMMARY)),
+                Arguments.of("lines", (Executable) () -> new IncidenceAlert(ID, 0L, null, START, START, false, SUMMARY)),
+                Arguments.of("start", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, null, START, false, SUMMARY)),
+                Arguments.of("end", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, START, null, false, SUMMARY)),
+                Arguments.of("summary", (Executable) () -> new IncidenceAlert(ID, 0L, LINES, START, START, false, null)),
                 Arguments.of("map name", (Executable) () -> new AlertedLines(null, MADRID, List.of("C1"))),
                 Arguments.of("timezone", (Executable) () -> new AlertedLines("Madrid", null, List.of("C1"))),
                 Arguments.of("codes", (Executable) () -> new AlertedLines("Madrid", MADRID, null)),
@@ -49,9 +49,9 @@ class IncidenceAlertTest {
 
     @Test
     void shouldRejectANegativeVersionAnEndBeforeTheStartAndNoLines() {
-        assertThatThrownBy(() -> new IncidenceAlert(ID, -1L, LINES, START, START, SUMMARY))
+        assertThatThrownBy(() -> new IncidenceAlert(ID, -1L, LINES, START, START, false, SUMMARY))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new IncidenceAlert(ID, 0L, LINES, START, START.minusSeconds(1), SUMMARY))
+        assertThatThrownBy(() -> new IncidenceAlert(ID, 0L, LINES, START, START.minusSeconds(1), false, SUMMARY))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new AlertedLines("Madrid", MADRID, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -59,8 +59,8 @@ class IncidenceAlertTest {
 
     @Test
     void shouldBeNewOnlyForTheFirstVersion() {
-        assertThat(new IncidenceAlert(ID, 0L, LINES, START, START, SUMMARY).isNew()).isTrue();
-        assertThat(new IncidenceAlert(ID, 1L, LINES, START, START, SUMMARY).isNew()).isFalse();
+        assertThat(new IncidenceAlert(ID, 0L, LINES, START, START, false, SUMMARY).isNew()).isTrue();
+        assertThat(new IncidenceAlert(ID, 1L, LINES, START, START, false, SUMMARY).isNew()).isFalse();
     }
 
     @Test

@@ -1,10 +1,10 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;

@@ -65,6 +65,6 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
 
     private void saveAndPublish(Incidence incidence) {
         incidencePort.save(incidence);
-        changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
+        changePublisher.publish(IncidenceChanged.of(incidence));
     }
 }

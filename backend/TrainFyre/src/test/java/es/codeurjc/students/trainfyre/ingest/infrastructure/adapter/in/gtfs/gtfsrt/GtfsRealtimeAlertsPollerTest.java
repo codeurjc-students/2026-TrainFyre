@@ -2,13 +2,13 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Cause;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
-import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;

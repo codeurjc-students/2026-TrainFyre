@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.E2E;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;

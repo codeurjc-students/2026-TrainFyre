@@ -26,7 +26,7 @@ public class CreateIncidenceService implements CreateIncidenceUseCase{
         Incidence incidence = Incidence.createIncidence(input.externalId(), input.affectedNetwork(), input.occurrence(), input.description(), input.classification());
 
         incidencePort.save(incidence);
-        changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
+        changePublisher.publish(IncidenceChanged.of(incidence));
 
         return incidence.getId();
 

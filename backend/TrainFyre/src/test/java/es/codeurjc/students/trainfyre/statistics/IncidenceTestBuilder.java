@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 
 import java.time.Duration;
@@ -25,6 +26,8 @@ public class IncidenceTestBuilder {
     private String externalId;
 
     private Long version;
+
+    private long revision;
 
     private Classification classification =
             new Classification(
@@ -71,9 +74,15 @@ public class IncidenceTestBuilder {
         return this;
     }
 
+    /** The revision of an incidence loaded from the database: it needs a version too. */
+    public IncidenceTestBuilder withRevision(long revision) {
+        this.revision = revision;
+        return this;
+    }
+
     public Incidence build() {
         if (version != null) {
-            return Incidence.reconstitute(java.util.UUID.randomUUID(), version,
+            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision,
                     new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
         }
 

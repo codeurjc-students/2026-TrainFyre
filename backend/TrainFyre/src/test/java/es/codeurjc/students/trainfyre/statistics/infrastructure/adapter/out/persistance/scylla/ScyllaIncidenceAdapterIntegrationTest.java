@@ -4,12 +4,12 @@ import com.datastax.oss.driver.api.core.CqlSession;
 import com.datastax.oss.driver.api.core.cql.Row;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,6 +94,42 @@ class ScyllaIncidenceAdapterIntegrationTest {
         assertThat(found.getId()).isEqualTo(incidence.getId());
         assertThat(found.getIncidenceDetails()).isEqualTo(incidence.getIncidenceDetails());
         assertThat(found.getVersion()).isZero();
+    }
+
+    @Test
+    void shouldKeepTheZoneTheRevisionAndThatTheEndIsNotKnown() {
+        Occurrence openEnded = new Occurrence(START, TWO_HOURS, true);
+        Incidence incidence = reported("ext-1");
+        incidence.changeOccurrence(openEnded);
+
+        adapter.save(incidence);
+        Incidence found = adapter.findById(incidence.getId(), Incidence.class);
+
+        assertThat(found.getRevision()).isEqualTo(1L);
+        assertThat(found.getOccurrence()).isEqualTo(openEnded);
+        assertThat(found.getOccurrence().timestamp().getZone()).isEqualTo(START.getZone());
+    }
+
+    @Test
+    void shouldReadTheIncidencesOfATableCreatedByVersion020() {
+        UUID id = UUID.randomUUID();
+        session.execute("DROP TABLE trainfyre.incidences");
+        session.execute("""
+                CREATE TABLE trainfyre.incidences (
+                    id uuid PRIMARY KEY, version bigint, provider text, external_id text, map_external_id text,
+                    line_external_ids frozen<list<text>>, started_at text, duration_nanos bigint, ends_at timestamp,
+                    name text, summary text, severity text, cause text, last_reported_at timestamp)
+                """);
+        session.execute("""
+                INSERT INTO trainfyre.incidences (id, version, provider, map_external_id, line_external_ids, started_at,
+                                                  duration_nanos, name, summary, severity, cause)
+                VALUES (%s, 6, 'renfe', 'map-1', ['C1'], '%s', 0, 'Name', 'Summary', 'LOW', 'OTHER')
+                """.formatted(id, START));
+
+        Incidence found = adapterAt(NOW).findById(id, Incidence.class);
+
+        assertThat(found.getRevision()).isEqualTo(6L);
+        assertThat(found.getOccurrence()).isEqualTo(new Occurrence(START, Duration.ZERO));
     }
 
     @Test

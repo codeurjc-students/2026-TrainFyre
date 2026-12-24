@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -12,6 +13,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -49,7 +51,17 @@ public class IncidenceEntity {
     private List<String> lineExternalIds;
 
     private ZonedDateTime timestamp;
+
+    /** The zone of the start, because the timestamps of the database only keep the instant. */
+    @Column(name = "zone_id", nullable = false, length = 64)
+    @ColumnDefault("'UTC'")
+    private String zoneId;
     private Duration duration;
+
+    /** Nobody has said when it ends, so the duration is a calculation. */
+    @Column(name = "open_ended", nullable = false)
+    @ColumnDefault("false")
+    private boolean openEnded;
     private String name;
     private String summary;
 
@@ -68,6 +80,11 @@ public class IncidenceEntity {
     @Column(name = "last_reported_at", nullable = false)
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant lastReportedAt;
+
+    /** The number of real changes, which the alerts already sent are matched with. */
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long revision;
 
     /** Optimistic locking token. Rows that already exist when the column is added, and the seed, start at 0. */
     @Version
@@ -88,13 +105,16 @@ public class IncidenceEntity {
                 affectedNetwork.mapExternalId(),
                 List.copyOf(affectedNetwork.lineExternalIds()),
                 occurrence.timestamp(),
+                occurrence.timestamp().getZone().getId(),
                 occurrence.duration(),
+                occurrence.openEnded(),
                 description.name(),
                 description.summary(),
                 classification.severity(),
                 classification.cause(),
                 occurrence.endsAt(),
                 null,
+                incidence.getRevision(),
                 incidence.getVersion()
         );
     }
@@ -103,9 +123,10 @@ public class IncidenceEntity {
         return Incidence.reconstitute(
                 id,
                 version,
+                revision,
                 new IncidenceDetails(
                         new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
-                        new Occurrence(timestamp, duration),
+                        new Occurrence(timestamp.withZoneSameInstant(ZoneId.of(zoneId)), duration, openEnded),
                         new Description(name, summary),
                         new Classification(severity, cause),
                         externalId

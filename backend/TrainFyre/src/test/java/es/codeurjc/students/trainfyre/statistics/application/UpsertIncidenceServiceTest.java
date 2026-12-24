@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
@@ -15,7 +16,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -214,6 +215,20 @@ class UpsertIncidenceServiceTest {
     }
 
     @Test
+    void shouldReturnUnchangedWhenTheOnlyDifferenceIsTheZoneOfTheSameInstant() {
+        whenTheStoreHas(storedWithTheDefaultData());
+        Occurrence inMadrid = new Occurrence(
+                OCCURRENCE.timestamp().withZoneSameInstant(ZoneId.of("Europe/Madrid")), OCCURRENCE.duration());
+
+        UpsertResult result = upsertIncidenceUseCase.execute(
+                new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, inMadrid, DESCRIPTION, CLASSIFICATION));
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, never()).save(any(Incidence.class));
+        verifyNoInteractions(changePublisher);
+    }
+
+    @Test
     void shouldContinueWithTheStoredIncidenceWhenAnotherReportCreatedItFirstAndTheDataIsTheSame() {
         when(incidencePort.findByExternalId(PROVIDER, EXTERNAL_ID))
                 .thenReturn(Optional.empty(), Optional.of(storedWithTheDefaultData()));
@@ -295,24 +310,49 @@ class UpsertIncidenceServiceTest {
     }
 
     @Test
-    void shouldPublishTheCreatedIncidenceWithTheFirstVersion() {
+    void shouldPublishTheCreatedIncidenceWithTheFirstRevision() {
         whenTheStoreHas(null);
 
         upsertIncidenceUseCase.execute(commandWithTheDefaultData());
 
         ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
         verify(incidencePort).save(captor.capture());
-        verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
+        verify(changePublisher).publish(IncidenceChanged.of(captor.getValue()));
+        assertThat(publishedChange().revision()).isZero();
     }
 
     @Test
-    void shouldPublishTheUpdatedIncidenceWithItsNextVersion() {
-        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(4L).build();
+    void shouldPublishTheUpdatedIncidenceWithItsNextRevision() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(9L).withRevision(4L).build();
         whenTheStoreHas(stored);
 
         upsertIncidenceUseCase.execute(new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION));
 
-        verify(changePublisher).publish(IncidenceChanged.of(stored, 5L));
+        assertThat(publishedChange().revision()).isEqualTo(5L);
+    }
+
+    @Test
+    void shouldSaveAndPublishTheMovedEndOfAnOpenEndedIncidenceWithTheSameRevision() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(9L).withRevision(4L)
+                .withOccurrence(new Occurrence(OCCURRENCE.timestamp(), Duration.ofHours(2), true)).build();
+        whenTheStoreHas(stored);
+        Occurrence oneHourLater = new Occurrence(OCCURRENCE.timestamp(), Duration.ofHours(3), true);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(
+                new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, oneHourLater, DESCRIPTION, CLASSIFICATION));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(incidencePort).save(stored);
+        IncidenceChanged published = publishedChange();
+        assertThat(published.revision()).isEqualTo(4L);
+        assertThat(published.openEnded()).isTrue();
+        assertThat(published.end()).isEqualTo(oneHourLater.endsAt().toInstant());
+    }
+
+    private IncidenceChanged publishedChange() {
+        ArgumentCaptor<IncidenceChanged> captor = ArgumentCaptor.forClass(IncidenceChanged.class);
+        verify(changePublisher).publish(captor.capture());
+        return captor.getValue();
     }
 
     @Test

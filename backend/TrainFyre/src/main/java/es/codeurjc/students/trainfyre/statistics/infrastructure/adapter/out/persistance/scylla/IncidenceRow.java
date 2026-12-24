@@ -1,13 +1,13 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
 import com.datastax.oss.driver.api.core.cql.Row;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 
 import java.time.Duration;
@@ -38,23 +38,27 @@ final class IncidenceRow {
                 List.copyOf(network.lineExternalIds()),
                 occurrence.timestamp().toString(),
                 occurrence.duration().toNanos(),
+                occurrence.openEnded(),
                 occurrence.endsAt().toInstant(),
                 incidence.getDescription().name(),
                 incidence.getDescription().summary(),
                 incidence.getClassification().severity().name(),
                 incidence.getClassification().cause().name(),
+                incidence.getRevision(),
                 savedAt
         };
     }
 
+    /** The rows of version 0.2.0 have no revision and continue from their version, which is what the alerts sent have. */
     static Incidence toDomain(Row row) {
         return Incidence.reconstitute(
                 row.getUuid("id"),
                 row.getLong("version"),
+                row.getLong(row.isNull("revision") ? "version" : "revision"),
                 new IncidenceDetails(
                         new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
                                 row.getList("line_external_ids", String.class)),
-                        new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos"))),
+                        new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos")), row.getBoolean("open_ended")),
                         new Description(row.getString("name"), row.getString("summary")),
                         new Classification(Severity.valueOf(row.getString("severity")), Cause.valueOf(row.getString("cause"))),
                         row.getString("external_id")));

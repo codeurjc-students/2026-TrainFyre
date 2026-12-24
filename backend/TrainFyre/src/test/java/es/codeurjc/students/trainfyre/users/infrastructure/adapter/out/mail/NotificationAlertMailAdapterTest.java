@@ -38,7 +38,7 @@ class NotificationAlertMailAdapterTest {
 
     @Test
     void shouldTellEveryRiderAboutANewIncidenceWithItsDetailsInSpanishAndTheTimesOfTheMap() {
-        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, END, SUMMARY));
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, END, false, SUMMARY));
 
         assertThat(sent.recipients()).isEqualTo(TO);
         assertThat(sent.message().subject()).isEqualTo("Nueva incidencia en C1, C2: Avería en Atocha");
@@ -55,15 +55,24 @@ class NotificationAlertMailAdapterTest {
 
     @Test
     void shouldSayWhenAnIncidenceIsAnUpdate() {
-        NotificationRequested sent = send(new IncidenceAlert(ID, 2L, LINES, START, END, SUMMARY));
+        NotificationRequested sent = send(new IncidenceAlert(ID, 2L, LINES, START, END, false, SUMMARY));
 
         assertThat(sent.message().subject()).isEqualTo("Incidencia actualizada en C1, C2: Avería en Atocha");
         assertThat(sent.message().body()).contains("Se ha actualizado una incidencia en Cercanías Madrid");
     }
 
     @Test
+    void shouldNotGiveTheCalculatedEndOfAnIncidenceWithoutAKnownOne() {
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, END, true, SUMMARY));
+
+        assertThat(sent.message().body())
+                .contains("Desde: 21 de diciembre de 2026, 08:00\nHasta: sin fecha de fin prevista")
+                .doesNotContain("08:30");
+    }
+
+    @Test
     void shouldGiveASingleTimeForAnInstantaneousIncidence() {
-        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, START,
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, START, false,
                 new IncidenceSummary("Aviso", "Cambio de andén", "INFORMATIONAL", "OTHER")));
 
         assertThat(sent.message().body())
@@ -75,7 +84,7 @@ class NotificationAlertMailAdapterTest {
 
     @Test
     void shouldKeepTheSubjectOnOneLineAndUnknownConstantsAsTheyCome() {
-        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, END,
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, LINES, START, END, false,
                 new IncidenceSummary("Avería\nen Atocha", "Resumen", "EXTREME", "ALIENS")));
 
         assertThat(sent.message().subject()).isEqualTo("Nueva incidencia en C1, C2: Avería en Atocha");

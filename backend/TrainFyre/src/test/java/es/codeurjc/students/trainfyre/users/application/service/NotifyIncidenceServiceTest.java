@@ -54,9 +54,9 @@ class NotifyIncidenceServiceTest {
     private static final Instant START = Instant.parse("2026-12-28T07:30:00Z");
     private static final Instant END = Instant.parse("2026-12-28T08:00:00Z");
     private static final NotifyIncidenceCommand COMMAND = new NotifyIncidenceCommand(INCIDENCE, 3L,
-            new IncidenceLines("renfe", "madrid", List.of("C2", "C1")), START, END, SUMMARY);
+            new IncidenceLines("renfe", "madrid", List.of("C2", "C1")), START, END, true, SUMMARY);
     private static final IncidenceAlert ALERT = new IncidenceAlert(INCIDENCE, 3L,
-            new AlertedLines("Cercanías Madrid", MADRID, List.of("Ramal", "C1")), START, END, SUMMARY);
+            new AlertedLines("Cercanías Madrid", MADRID, List.of("Ramal", "C1")), START, END, true, SUMMARY);
 
     private final AlertMapPort alertMapPort = mock(AlertMapPort.class);
     private final UserPort userPort = mock(UserPort.class);
@@ -118,7 +118,7 @@ class NotifyIncidenceServiceTest {
 
         when(alertMapPort.findBySource("renfe", "madrid")).thenReturn(Optional.of(MAP));
         NotifyIncidenceCommand unknownLines = new NotifyIncidenceCommand(INCIDENCE, 3L,
-                new IncidenceLines("renfe", "madrid", List.of("C9")), START, END, SUMMARY);
+                new IncidenceLines("renfe", "madrid", List.of("C9")), START, END, true, SUMMARY);
         assertThat(service.execute(unknownLines)).isZero();
 
         verifyNoInteractions(userPort, alertMailPort);
@@ -127,5 +127,18 @@ class NotifyIncidenceServiceTest {
     private static User user(String name, EmailVerification verification, AlertSubscription subscription) {
         return User.reconstitute(UUID.randomUUID(), 0L, new EmailAddress(name + "@trainfyre.test"), "password-hash",
                 Set.of(Role.USER), List.of(subscription), verification);
+    }
+
+    @Test
+    void shouldTellEveryRiderAgainWhenTheIncidenceHasANewRevision() {
+        User ana = user("ana", CONFIRMED, anAlertSubscription().build());
+        when(userPort.findWithAlertsOnAnyLine(Set.of(1L, 2L))).thenReturn(List.of(ana));
+        when(alertLogPort.alreadyAlerted(INCIDENCE, 3L, Set.of(ana.getId()))).thenReturn(Set.of(ana.getId()));
+        NotifyIncidenceCommand nextRevision = new NotifyIncidenceCommand(INCIDENCE, 4L, COMMAND.lines(), START, END, false, SUMMARY);
+
+        assertThat(service.execute(COMMAND)).isZero();
+        assertThat(service.execute(nextRevision)).isEqualTo(1);
+
+        verify(alertLogPort).note(INCIDENCE, 4L, Set.of(ana.getId()));
     }
 }

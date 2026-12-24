@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
 import org.mockito.InOrder;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder;
@@ -82,7 +83,7 @@ class CreateIncidenceServiceTest {
         ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
         InOrder order = inOrder(incidencePort, changePublisher);
         order.verify(incidencePort).save(captor.capture());
-        order.verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
+        order.verify(changePublisher).publish(IncidenceChanged.of(captor.getValue()));
     }
 
 }

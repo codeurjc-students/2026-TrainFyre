@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response;
 
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 
 import java.time.Duration;
 import java.time.ZonedDateTime;

@@ -10,14 +10,14 @@ import java.util.UUID;
 
 /**
  * Tells the riders concerned about {@code version} of an incidence on some lines of a map, identified by the ids of
- * their data provider, from {@code start} to {@code end}.
+ * their data provider, from {@code start} to {@code end}, which is only a calculation when it is {@code openEnded}.
  *
  * @throws NullPointerException if any value is {@code null}
  * @throws IllegalArgumentException if {@code version} is negative or {@code end} is before {@code start}
  */
 @Command
 public record NotifyIncidenceCommand(UUID incidenceId, long version, IncidenceLines lines, Instant start, Instant end,
-                                     IncidenceSummary summary) {
+                                     boolean openEnded, IncidenceSummary summary) {
 
     public NotifyIncidenceCommand {
         Objects.requireNonNull(incidenceId, "incidence id should not be null");

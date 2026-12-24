@@ -1,9 +1,15 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
+
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 
 /**
  * What the providers that publish their alerts at a fixed address have in common: who they are, where the feed is,
@@ -15,7 +21,7 @@ public abstract class FeedGtfsAlertMapping implements GtfsAlertMapping {
     protected static final String SPANISH = "es";
     protected static final int NAME_MAX_LENGTH = 100;
     protected static final int SUMMARY_MAX_LENGTH = 255;
-    protected static final Duration ACTIVE_UNTIL_AFTER_THE_HOUR = Duration.ofHours(2);
+    private static final Duration ACTIVE_UNTIL_AFTER_THE_HOUR = Duration.ofHours(2);
 
     protected final Clock clock;
     private final String provider;
@@ -35,5 +41,17 @@ public abstract class FeedGtfsAlertMapping implements GtfsAlertMapping {
     @Override
     public URI feedUri() {
         return feedUri;
+    }
+
+    /**
+     * The occurrence of an alert without a known end: it lasts until two hours after the current hour, so it stays
+     * active while the alert is in the feed, without changing on every poll.
+     */
+    protected Occurrence openEndedFrom(ZonedDateTime start) {
+        Instant now = clock.instant();
+        Instant reference = now.isAfter(start.toInstant()) ? now : start.toInstant();
+        Instant calculatedEnd = reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);
+
+        return new Occurrence(start, Duration.between(start.toInstant(), calculatedEnd), true);
     }
 }

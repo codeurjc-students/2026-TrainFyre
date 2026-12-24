@@ -101,7 +101,8 @@ public class NotificationAlertMailAdapter implements AlertMailPort {
 
     private static String period(IncidenceAlert alert) {
         if (alert.start().equals(alert.end())) return "Cuándo: " + when(alert, alert.start());
-        return "Desde: " + when(alert, alert.start()) + "\nHasta: " + when(alert, alert.end());
+        String end = alert.openEnded() ? "sin fecha de fin prevista" : when(alert, alert.end());
+        return "Desde: " + when(alert, alert.start()) + "\nHasta: " + end;
     }
 
     private static String when(IncidenceAlert alert, Instant instant) {

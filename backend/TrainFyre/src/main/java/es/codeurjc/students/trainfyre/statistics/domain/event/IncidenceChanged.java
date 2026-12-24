@@ -1,10 +1,10 @@
 package es.codeurjc.students.trainfyre.statistics.domain.event;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import org.jmolecules.event.annotation.DomainEvent;
 
 import java.time.Instant;
@@ -13,18 +13,19 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * An incidence was created or really changed, by a data provider or by an administrator, and was saved with
- * {@code version}; the pair {@code incidenceId} and {@code version} names that state, so whoever listens can tell a
- * new change from one it has already handled. It says which lines it affects, from {@code start} to {@code end}
- * ({@code end} equals {@code start} for an instantaneous one), and what it is about, with the severity and the cause
- * as the names of their constants.
+ * An incidence was created or changed, by a data provider or by an administrator, and was saved. The pair
+ * {@code incidenceId} and {@code revision} names what a rider would be told about it, so whoever listens can tell a new
+ * change from one it has already handled. It says which lines it affects, from {@code start} to {@code end} ({@code end}
+ * equals {@code start} for an instantaneous one), and what it is about, with the severity and the cause as the names of
+ * their constants. When it is {@code openEnded} nobody has said when it ends: {@code end} is a calculation that moves
+ * while the incidence goes on, and each move is published with the same {@code revision}.
  *
  * @throws NullPointerException if any value is {@code null}
- * @throws IllegalArgumentException if {@code version} is negative or {@code end} is before {@code start}
+ * @throws IllegalArgumentException if {@code revision} is negative or {@code end} is before {@code start}
  */
 @DomainEvent
-public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Instant start, Instant end,
-                               Details details) {
+public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Instant start, Instant end,
+                               boolean openEnded, Details details) {
 
     public IncidenceChanged {
         Objects.requireNonNull(incidenceId, "incidenceId should not be null");
@@ -32,7 +33,7 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
         Objects.requireNonNull(start, "start should not be null");
         Objects.requireNonNull(end, "end should not be null");
         Objects.requireNonNull(details, "details should not be null");
-        if (version < 0) throw new IllegalArgumentException("version should not be negative");
+        if (revision < 0) throw new IllegalArgumentException("revision should not be negative");
         if (end.isBefore(start)) throw new IllegalArgumentException("end should not be before start");
     }
 
@@ -58,11 +59,11 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
     }
 
     /**
-     * The event of {@code incidence} once saved with {@code version}.
+     * The event of {@code incidence} once saved.
      *
      * @throws NullPointerException if {@code incidence} is {@code null}
      */
-    public static IncidenceChanged of(Incidence incidence, long version) {
+    public static IncidenceChanged of(Incidence incidence) {
         Objects.requireNonNull(incidence, "incidence should not be null");
         AffectedNetwork network = incidence.getAffectedNetwork();
         Occurrence occurrence = incidence.getOccurrence();
@@ -71,10 +72,11 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
 
         return new IncidenceChanged(
                 incidence.getId(),
-                version,
+                incidence.getRevision(),
                 new Lines(network.provider(), network.mapExternalId(), network.lineExternalIds()),
                 occurrence.timestamp().toInstant(),
                 occurrence.endsAt().toInstant(),
+                occurrence.openEnded(),
                 new Details(description.name(), description.summary(), classification.severity().name(),
                         classification.cause().name())
         );

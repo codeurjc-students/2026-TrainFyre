@@ -3,11 +3,11 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.EntitySelector;
 import com.google.transit.realtime.GtfsRealtime.TranslatedString;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
-import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.FeedGtfsAlertMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.renfe.RenfeRouteId;
@@ -21,7 +21,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -108,9 +107,9 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
         ZonedDateTime start = window == null ? publishedAt : window.start();
         if (severity == Severity.INFORMATIONAL) return new Occurrence(start, Duration.ZERO);
 
-        ZonedDateTime end = window != null && window.end() != null ? window.end() : openEndFrom(start.toInstant()).atZone(ZONE);
+        if (window == null || window.end() == null) return openEndedFrom(start);
 
-        return new Occurrence(start, Duration.between(start, end));
+        return new Occurrence(start, Duration.between(start, window.end()));
     }
 
     /** The window that is happening or the next one; the last one if they have all ended; none if there are none. */
@@ -121,12 +120,6 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
                 .filter(window -> window.end() == null || window.end().toInstant().isAfter(now))
                 .findFirst()
                 .orElse(windows.isEmpty() ? null : windows.getLast());
-    }
-
-    private Instant openEndFrom(Instant start) {
-        Instant reference = clock.instant().isAfter(start) ? clock.instant() : start;
-
-        return reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);
     }
 
     private static Map<String, Set<String>> linesByNucleus(Alert alert) {

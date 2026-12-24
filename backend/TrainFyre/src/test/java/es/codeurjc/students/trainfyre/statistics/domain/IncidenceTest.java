@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -68,14 +70,15 @@ class IncidenceTest {
     }
 
     @Test
-    void shouldReconstituteWithItsIdVersionAndDetails() {
+    void shouldReconstituteWithItsIdVersionRevisionAndDetails() {
         Incidence original = anIncidence().withExternalId("ext-7").build();
         IncidenceDetails details = original.getIncidenceDetails();
 
-        Incidence reconstituted = Incidence.reconstitute(original.getId(), 3L, details);
+        Incidence reconstituted = Incidence.reconstitute(original.getId(), 3L, 2L, details);
 
         assertThat(reconstituted.getId()).isEqualTo(original.getId());
         assertThat(reconstituted.getVersion()).isEqualTo(3L);
+        assertThat(reconstituted.getRevision()).isEqualTo(2L);
         assertThat(reconstituted.getIncidenceDetails()).isEqualTo(details);
     }
 
@@ -83,9 +86,9 @@ class IncidenceTest {
         IncidenceDetails details = anIncidence().build().getIncidenceDetails();
 
         return Stream.of(
-                () -> Incidence.reconstitute(null, 1L, details),
-                () -> Incidence.reconstitute(UUID.randomUUID(), null, details),
-                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, null)
+                () -> Incidence.reconstitute(null, 1L, 0L, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), null, 0L, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, null)
         );
     }
 
@@ -100,7 +103,7 @@ class IncidenceTest {
         IncidenceDetails blank = new IncidenceDetails(generateDefaultAffectedNetwork(), generateDefaultOccurrence(),
                 generateDefaultDescription(), generateDefaultClassification(), " ");
 
-        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, blank));
+        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, blank));
     }
 
     @Test
@@ -110,7 +113,7 @@ class IncidenceTest {
                 new Classification(Severity.INFORMATIONAL, Cause.OTHER), null);
 
         assertThrows(IllegalArgumentException.class,
-                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, informationalWithDuration));
+                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, informationalWithDuration));
     }
 
     @Test
@@ -334,4 +337,83 @@ class IncidenceTest {
         assertEquals(5L, anIncidence().withVersion(4L).build().versionOnceSaved());
     }
 
+    private static final ZonedDateTime START = generateDefaultOccurrence().timestamp();
+    private static final Occurrence UNTIL_NOON = new Occurrence(START, Duration.ofHours(2));
+    private static final Occurrence STILL_OPEN = new Occurrence(START, Duration.ofHours(2), true);
+    private static final Occurrence OPEN_ONE_HOUR_LATER = new Occurrence(START, Duration.ofHours(3), true);
+
+    private static Incidence stored(Occurrence occurrence) {
+        return anIncidence().withVersion(7L).withRevision(4L).withOccurrence(occurrence).build();
+    }
+
+    private static void report(Incidence incidence, Occurrence occurrence, Description description) {
+        incidence.changeDetails(incidence.getAffectedNetwork(), occurrence, description, incidence.getClassification());
+    }
+
+    @Test
+    void shouldStartAtRevisionZero() {
+        assertThat(anIncidence().build().getRevision()).isZero();
+    }
+
+    static Stream<Arguments> changesOfTheForecast() {
+        return Stream.of(
+                Arguments.of("a known end is delayed", UNTIL_NOON, new Occurrence(START, Duration.ofHours(3))),
+                Arguments.of("a known end is brought forward", UNTIL_NOON, new Occurrence(START, Duration.ofHours(1))),
+                Arguments.of("the start moves", UNTIL_NOON, new Occurrence(START.plusHours(1), Duration.ofHours(2))),
+                Arguments.of("the start of an open-ended one moves", STILL_OPEN, new Occurrence(START.plusHours(1), Duration.ofHours(2), true)),
+                Arguments.of("the unknown end is announced", STILL_OPEN, UNTIL_NOON),
+                Arguments.of("the known end is withdrawn", UNTIL_NOON, STILL_OPEN)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("changesOfTheForecast")
+    void shouldBeANewRevisionWhenTheForecastChanges(String scenario, Occurrence before, Occurrence after) {
+        Incidence incidence = stored(before);
+
+        report(incidence, after, incidence.getDescription());
+
+        assertThat(incidence.getRevision()).isEqualTo(5L);
+        assertThat(incidence.getOccurrence()).isEqualTo(after);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("validIncidenceChanges")
+    void shouldBeANewRevisionWhenAnyPartChanges(
+            String part, Consumer<Incidence> change, Function<Incidence, Object> getter, Object expected) {
+        Incidence incidence = stored(UNTIL_NOON);
+
+        change.accept(incidence);
+
+        assertThat(incidence.getRevision()).isEqualTo(5L);
+    }
+
+    @Test
+    void shouldKeepTheRevisionWhenOnlyTheCalculatedEndOfAnOpenEndedIncidenceMoves() {
+        Incidence incidence = stored(STILL_OPEN);
+
+        report(incidence, OPEN_ONE_HOUR_LATER, incidence.getDescription());
+
+        assertThat(incidence.getRevision()).isEqualTo(4L);
+        assertThat(incidence.getOccurrence()).isEqualTo(OPEN_ONE_HOUR_LATER);
+    }
+
+    @Test
+    void shouldBeASingleNewRevisionWhenTheCalculatedEndAndTheTextChangeTogether() {
+        Incidence incidence = stored(STILL_OPEN);
+
+        report(incidence, OPEN_ONE_HOUR_LATER, new Description("New name", "New summary"));
+
+        assertThat(incidence.getRevision()).isEqualTo(5L);
+    }
+
+    @Test
+    void shouldKeepTheRevisionWhenNothingChanges() {
+        Incidence incidence = stored(UNTIL_NOON);
+
+        report(incidence, new Occurrence(START.withZoneSameInstant(java.time.ZoneId.of("Europe/Madrid")), Duration.ofHours(2)),
+                incidence.getDescription());
+
+        assertThat(incidence.getRevision()).isEqualTo(4L);
+    }
 }

@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request;
 
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

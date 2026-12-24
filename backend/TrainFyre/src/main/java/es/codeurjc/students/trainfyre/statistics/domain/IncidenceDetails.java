@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.util.Objects;

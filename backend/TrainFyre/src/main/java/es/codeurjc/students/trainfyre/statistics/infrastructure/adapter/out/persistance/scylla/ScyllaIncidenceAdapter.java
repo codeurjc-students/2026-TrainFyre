@@ -19,7 +19,10 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
 
@@ -59,6 +62,9 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
             """
     };
 
+    /** The columns that version 0.2.0 did not have, because creating a table that exists does not add them. */
+    private static final Map<String, String> ADDED_COLUMNS = Map.of("open_ended", "boolean", "revision", "bigint");
+
     private final CqlSession session;
     private final Clock clock;
     private final PreparedStatement write;
@@ -72,17 +78,18 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     private final PreparedStatement writeClaim;
     private final PreparedStatement deleteClaim;
 
-    /** Creates the keyspace and the tables if they do not exist. */
+    /** Creates the keyspace, the tables and the columns that do not exist. */
     public ScyllaIncidenceAdapter(CqlSession session, Clock clock) {
         this.session = session;
         this.clock = clock;
         for (String statement : SCHEMA) session.execute(statement);
+        addMissingColumns();
 
         write = session.prepare("""
                 UPDATE trainfyre.incidences USING TTL ?
                 SET provider = ?, external_id = ?, map_external_id = ?, line_external_ids = ?, started_at = ?,
-                    duration_nanos = ?, ends_at = ?, name = ?, summary = ?, severity = ?, cause = ?, last_reported_at = ?,
-                    version = ?
+                    duration_nanos = ?, open_ended = ?, ends_at = ?, name = ?, summary = ?, severity = ?, cause = ?, revision = ?,
+                    last_reported_at = ?, version = ?
                 WHERE id = ? IF version = ?
                 """);
         selectById = session.prepare("SELECT * FROM trainfyre.incidences WHERE id = ?");
@@ -97,6 +104,20 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         writeClaim = session.prepare(
                 "UPDATE trainfyre.incidence_ids USING TTL ? SET id = ? WHERE provider = ? AND external_id = ? IF id = ?");
         deleteClaim = session.prepare("DELETE FROM trainfyre.incidence_ids WHERE provider = ? AND external_id = ? IF id = ?");
+    }
+
+    private void addMissingColumns() {
+        Set<String> existing = session.execute("""
+                        SELECT column_name FROM system_schema.columns
+                        WHERE keyspace_name = 'trainfyre' AND table_name = 'incidences'
+                        """).all().stream()
+                .map(row -> row.getString("column_name"))
+                .collect(Collectors.toSet());
+        ADDED_COLUMNS.forEach((name, type) -> {
+            if (!existing.contains(name)) {
+                session.execute("ALTER TABLE trainfyre.incidences ADD " + name + " " + type);
+            }
+        });
     }
 
     /**

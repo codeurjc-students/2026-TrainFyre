@@ -10,6 +10,8 @@
 
 TrainFyre is a web application to consult and manage transport incidents. In version 0.2, anyone can see on a geographic map the current status of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, browse and filter the incidences (which are imported from EMT Madrid and Renfe) and consult statistics by map and line; registered users can manage their account and receive an email when an incidence affects the lines they follow, at the times and days they choose; and administrators can manage incidences, maps and lines. The application is a SPA built with React, a Spring Boot REST API, PostgreSQL and an S3-compatible storage for the avatars, and it runs with Docker.
 
+**Published application**: <https://trainfyre.live>
+
 > [!IMPORTANT]
 > Version 0.2 contains the basic and intermediate functionality. The development of the application continues to improve and extend it.
 

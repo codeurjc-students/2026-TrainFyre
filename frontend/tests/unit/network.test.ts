@@ -14,6 +14,7 @@ import {
     timingLabel,
     isActive,
     describeNetwork,
+    linesLabel,
     displayName,
     withoutFinalStop,
     layoutLanes,
@@ -223,6 +224,19 @@ describe('name of the route', () => {
         ['Cercanías C4:   Alcobendas - Parla', 'Alcobendas - Parla'],
     ])('removes the prefix with the code of "%s"', (name, expected) => {
         expect(routeName(name)).toBe(expected)
+    })
+})
+
+describe('summary of the lines', () => {
+    const codes = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1))
+
+    it.each([
+        ['a single one', codes(1), 'Líneas 1'],
+        ['eight, the most that are named', codes(8), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8'],
+        ['nine', codes(9), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8 y 1 más'],
+        ['the whole network', codes(217), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8 y 209 más'],
+    ])('names %s', (_name, labels, expected) => {
+        expect(linesLabel(labels)).toBe(expected)
     })
 })
 

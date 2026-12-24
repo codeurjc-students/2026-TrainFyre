@@ -21,11 +21,13 @@ import java.util.Set;
 /**
  * Writes the incidence alerts in Spanish, with the times in the zone of the map, and hands them to the notifications
  * module as a {@code NotificationRequested} event. The links point at the incidence and at the account under
- * {@code trainfyre.public-url}. The severity and the cause use the same words as the web app.
+ * {@code trainfyre.public-url}. With more than five lines, the subject counts them and the body lists them apart. The severity and the cause use the same words as the web app.
  */
 @SecondaryAdapter
 @Component
 public class NotificationAlertMailAdapter implements AlertMailPort {
+
+    private static final int MAX_NAMED_LINES = 5;
 
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy, HH:mm", Locale.forLanguageTag("es-ES"));
@@ -57,7 +59,7 @@ public class NotificationAlertMailAdapter implements AlertMailPort {
 
             Gravedad: %s
             Causa: %s
-            %s
+            %s%s
 
             Más detalles: %s/incidencias/%s
 
@@ -83,16 +85,36 @@ public class NotificationAlertMailAdapter implements AlertMailPort {
         String kind = alert.isNew() ? "Nueva incidencia" : "Incidencia actualizada";
         // The subject of an email is one line: a line break there could even add mail headers.
         String name = alert.summary().name().replaceAll("\\R+", " ").strip();
-        return "%s en %s: %s".formatted(kind, codes(alert), name);
+        return "%s en %s: %s".formatted(kind, subjectLines(alert), name);
     }
 
     private String body(IncidenceAlert alert) {
         IncidenceSummary summary = alert.summary();
         String opening = alert.isNew() ? "Hay una nueva incidencia" : "Se ha actualizado una incidencia";
-        return BODY.formatted(opening, alert.lines().mapName(), codes(alert), summary.name(), summary.summary(),
+        return BODY.formatted(opening, alert.lines().mapName(), bodyLines(alert), summary.name(), summary.summary(),
                 SEVERITIES.getOrDefault(summary.severity(), summary.severity()),
                 CAUSES.getOrDefault(summary.cause(), summary.cause()),
-                period(alert), publicUrl, alert.incidenceId(), publicUrl);
+                period(alert), lineList(alert), publicUrl, alert.incidenceId(), publicUrl);
+    }
+
+    private static boolean hasTooManyLines(IncidenceAlert alert) {
+        return alert.lines().codes().size() > MAX_NAMED_LINES;
+    }
+
+    private static String subjectLines(IncidenceAlert alert) {
+        return hasTooManyLines(alert) ? countedLines(alert) + " de " + alert.lines().mapName() : codes(alert);
+    }
+
+    private static String bodyLines(IncidenceAlert alert) {
+        return hasTooManyLines(alert) ? countedLines(alert) : codes(alert);
+    }
+
+    private static String lineList(IncidenceAlert alert) {
+        return hasTooManyLines(alert) ? "\nLíneas: " + codes(alert) : "";
+    }
+
+    private static String countedLines(IncidenceAlert alert) {
+        return alert.lines().codes().size() + " líneas";
     }
 
     private static String codes(IncidenceAlert alert) {

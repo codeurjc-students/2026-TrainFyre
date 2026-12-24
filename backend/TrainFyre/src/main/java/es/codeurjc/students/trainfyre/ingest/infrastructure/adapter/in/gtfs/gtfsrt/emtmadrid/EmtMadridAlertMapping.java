@@ -26,12 +26,15 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The EMT Madrid strategy for GTFS-Realtime alerts. EMT follows the standard closely: every alert has a header, a
- * cause, an effect, a description and an active period with an end, and informs about one bus line (a work that
- * affects several lines is repeated as one alert for each). So the only thing to deduce is the severity, which
- * EMT does not give, and it comes from the effect. All the lines belong to the single map of EMT Madrid, and each
+ * cause, an effect, a description and an active period with an end, and informs about one bus line. A notice that
+ * affects several lines is repeated for each one with the id {@code <UUID of the notice>-<line>}, so the external id is
+ * only the UUID and the poller joins the lines. That suffix is the code of the line for the public ({@code M1}), not
+ * its id ({@code 601}). The only thing to deduce is the severity, which EMT does not give, and it comes from the effect. All the lines belong to the single map of EMT Madrid, and each
  * route id is the external id of its line.
  * <p>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without a
@@ -45,6 +48,9 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
     public static final String PROVIDER_ID = "emt-madrid";
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL = "https://openapi.emtmadrid.es/v1/bus/servicealerts/proto";
+
+    private static final Pattern NOTICE_AND_LINE =
+            Pattern.compile("(\\p{XDigit}{8}(?:-\\p{XDigit}{4}){3}-\\p{XDigit}{12})-.+");
 
     public EmtMadridAlertMapping(Clock clock, @Value("${trainfyre.ingest.emt-madrid.alerts-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
         super(PROVIDER_ID, clock, feedUrl);
@@ -64,13 +70,19 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 
         return List.of(new IncidenceReported(
                 PROVIDER_ID,
-                alertId,
+                noticeOf(alertId),
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
                 occurrenceOf(currentOrNext(periods), classification.severity()),
                 new Description(
                         shorten(header.isBlank() ? description : header, NAME_MAX_LENGTH),
                         shorten(description.isBlank() ? header : description, SUMMARY_MAX_LENGTH)),
                 classification));
+    }
+
+    private static String noticeOf(String alertId) {
+        Matcher matcher = NOTICE_AND_LINE.matcher(alertId);
+
+        return matcher.matches() ? matcher.group(1) : alertId;
     }
 
     private static List<String> linesOf(Alert alert) {

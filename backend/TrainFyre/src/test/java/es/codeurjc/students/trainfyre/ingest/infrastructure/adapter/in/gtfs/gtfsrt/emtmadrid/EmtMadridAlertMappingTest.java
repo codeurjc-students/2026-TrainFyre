@@ -22,6 +22,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.translated;
@@ -85,6 +86,23 @@ class EmtMadridAlertMappingTest {
         assertThat(report.externalId()).isEqualTo("ALERT-6");
         assertThat(report.affectedNetwork().mapExternalId()).isEqualTo("madrid");
         assertThat(report.affectedNetwork().lineExternalIds()).containsExactly("006");
+    }
+
+    static Stream<Arguments> alertIdsAndTheirNotice() {
+        String notice = "0b6f1d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+
+        return Stream.of(
+                Arguments.of("a line with a letter, whose code is not the route id", notice + "-M1", notice),
+                Arguments.of("a line without its leading zeros", notice + "-65", notice),
+                Arguments.of("an id in upper case", notice.toUpperCase(Locale.ROOT) + "-N16", notice.toUpperCase(Locale.ROOT)),
+                Arguments.of("a notice without a line", notice, notice),
+                Arguments.of("an id with another format", "ALERT-6", "ALERT-6"));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("alertIdsAndTheirNotice")
+    void shouldIdentifyTheIncidenceWithTheNoticeAndNotWithTheLineItIsRepeatedFor(String scenario, String alertId, String notice) {
+        assertThat(mapping.toReports(alertId, alert("601").build())).extracting(IncidenceReported::externalId).containsExactly(notice);
     }
 
     static Stream<Arguments> routesAndTheirLines() {

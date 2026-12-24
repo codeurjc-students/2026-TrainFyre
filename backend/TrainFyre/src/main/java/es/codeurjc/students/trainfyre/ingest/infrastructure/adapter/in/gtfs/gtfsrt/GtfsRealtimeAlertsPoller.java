@@ -13,16 +13,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Reports the alerts of every GTFS-Realtime provider that has a {@link GtfsAlertMapping}. Each poll reads the
  * feed of each provider in turn, so a provider that fails does not stop the others; if a feed cannot be read or
  * is not a valid feed, it is logged and the poll of that provider ends, and the next poll tries again. Some feeds
- * repeat an alert id with different content; only the first is reported, so two reports do not overwrite each
- * other on every poll.
+ * repeat an alert id, once for each line; {@link RepeatedAlerts} joins them.
  */
 @Slf4j
 @Component
@@ -58,12 +55,11 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
             return;
         }
 
-        Set<String> reported = new HashSet<>();
-        feed.getEntityList().stream()
+        List<IncidenceReported> reports = feed.getEntityList().stream()
                 .filter(FeedEntity::hasAlert)
                 .flatMap(entity -> reportsOf(mapping, entity).stream())
-                .filter(report -> reported.add(report.externalId()))
-                .forEach(report -> report(mapping, report));
+                .toList();
+        RepeatedAlerts.join(reports).forEach(report -> report(mapping, report));
     }
 
     private static List<IncidenceReported> reportsOf(GtfsAlertMapping mapping, FeedEntity entity) {

@@ -588,6 +588,56 @@ describe('incidence detail with catalogue', () => {
     })
 })
 
+describe('incidence that affects many lines', () => {
+    const externalIds = Array.from({ length: 30 }, (_, index) => String(index + 1))
+    const network = map('22222222-2222-4222-8222-222222222203', 'EMT Madrid', '3', externalIds.map(id => line(Number(id), id, id, `Línea ${id}`)))
+
+    async function detailOf(count: number) {
+        const { IncidencePage } = await import('../../src/pages/incidences/IncidencePage')
+        const item = incidence('00000000-0000-4000-8000-000000000a09', externalIds.slice(0, count), 'MODERATE', 'PT2H', '3')
+        resource.mockImplementation(((key: string) => ({
+            data: key.startsWith('network') ? [network] : item,
+            error: '',
+            loading: false,
+            reload,
+        })) as typeof useResource)
+
+        render(<IncidencePage id={item.id} />)
+        return screen.getByRole('list', { name: 'Líneas afectadas' })
+    }
+
+    it('shows the first ones in the detail and the rest on request', async () => {
+        const user = userEvent.setup()
+        const lines = await detailOf(30)
+
+        expect(within(lines).getAllByRole('listitem')).toHaveLength(24)
+
+        const toggle = screen.getByRole('button', { name: 'Ver las 30 líneas' })
+        expect(toggle).toHaveAttribute('aria-expanded', 'false')
+        await user.click(toggle)
+        expect(within(lines).getAllByRole('listitem')).toHaveLength(30)
+
+        await user.click(screen.getByRole('button', { name: 'Ver menos líneas' }))
+        expect(within(lines).getAllByRole('listitem')).toHaveLength(24)
+    })
+
+    it('shows them all, without a button, when they fit', async () => {
+        const lines = await detailOf(24)
+
+        expect(within(lines).getAllByRole('listitem')).toHaveLength(24)
+        expect(screen.queryByRole('button', { name: /líneas/ })).not.toBeInTheDocument()
+    })
+
+    it('summarises them in the table', async () => {
+        const { IncidenceTable } = await import('../../src/pages/incidences/IncidenceTable')
+        const item = incidence('00000000-0000-4000-8000-000000000a09', externalIds, 'MODERATE', 'PT2H', '3')
+
+        render(<IncidenceTable title="Listado" rows={[item]} total={1} filteredCount={1} page={0} lastPage={0} onPageChange={() => {}} maps={[network]} />)
+
+        expect(screen.getByText('Líneas 1, 2, 3, 4, 5, 6, 7, 8 y 22 más')).toBeInTheDocument()
+    })
+})
+
 describe('list of current incidences', () => {
     const active = incidence('00000000-0000-4000-8000-000000000b01', ['106'], 'HIGH')
     const old: Incidence = {

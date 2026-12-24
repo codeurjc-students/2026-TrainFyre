@@ -46,7 +46,9 @@ class UpgradeFromVersion020IntegrationTest {
 
             insertIncidence("finished-renfe", "renfe", 5, "now() - interval '2 days'");
             insertIncidence("finished-emt", "emt-madrid", 1314, "now() - interval '2 days'");
-            insertIncidence(null, "metro-madrid", 3, "now() + interval '2 days'");
+            insertIncidence("active-emt", "emt-madrid", 9, "now() + interval '2 days'");
+            insertIncidence(null, "emt-madrid", 0, "now() + interval '2 days'");
+            insertIncidence("active-metro", "metro-madrid", 3, "now() + interval '2 days'");
 
             liquibase.update(new Contexts(), new LabelExpression());
         }
@@ -60,30 +62,37 @@ class UpgradeFromVersion020IntegrationTest {
                 """.formatted(endsAt), version, externalId, provider);
     }
 
-    private static Map<String, Object> incidenceOf(String provider) {
-        return jdbcTemplate.queryForMap("select * from incidence where map_provider = ?", provider);
+    private static Map<String, Object> incidence(String externalId) {
+        return jdbcTemplate.queryForMap("select * from incidence where external_id = ?", externalId);
     }
 
     @Test
     void shouldGiveTheMadridZoneToTheIncidencesOfTheProvidersOfMadridAndUtcToTheRest() {
-        assertThat(incidenceOf("renfe")).containsEntry("zone_id", "Europe/Madrid");
-        assertThat(incidenceOf("emt-madrid")).containsEntry("zone_id", "Europe/Madrid");
-        assertThat(incidenceOf("metro-madrid")).containsEntry("zone_id", "UTC");
+        assertThat(incidence("finished-renfe")).containsEntry("zone_id", "Europe/Madrid");
+        assertThat(incidence("finished-emt")).containsEntry("zone_id", "Europe/Madrid");
+        assertThat(incidence("active-metro")).containsEntry("zone_id", "UTC");
     }
 
     /** The log of alerts sent has the versions, so starting again at 0 would find the next changes already told. */
     @Test
     void shouldContinueTheRevisionsWhereTheVersionsWereSoNoLaterChangeLooksAlreadyTold() {
-        assertThat(incidenceOf("renfe")).containsEntry("revision", 5L);
-        assertThat(incidenceOf("emt-madrid")).containsEntry("revision", 1314L);
-        assertThat(incidenceOf("metro-madrid")).containsEntry("revision", 3L).containsEntry("open_ended", false);
+        assertThat(incidence("finished-renfe")).containsEntry("revision", 5L);
+        assertThat(incidence("finished-emt")).containsEntry("revision", 1314L);
+        assertThat(incidence("active-metro")).containsEntry("revision", 3L).containsEntry("open_ended", false);
+    }
+
+    /** The feed gives them again in the next poll, now as one incidence for each notice. */
+    @Test
+    void shouldForgetTheActiveIncidencesOfEachLineOfEmtButNotTheFinishedOnesNorTheOnesCreatedByHand() {
+        assertThat(jdbcTemplate.queryForList("select external_id from incidence where map_provider = 'emt-madrid'", String.class))
+                .containsExactlyInAnyOrder("finished-emt", null);
     }
 
     @Test
     void shouldStillAcceptWhatVersion020WritesSoItCanBeInstalledAgain() {
         insertIncidence("written-by-0.2.0", "adif", 0, "now()");
 
-        assertThat(incidenceOf("adif"))
+        assertThat(incidence("written-by-0.2.0"))
                 .containsEntry("zone_id", "UTC").containsEntry("open_ended", false).containsEntry("revision", 0L);
     }
 }

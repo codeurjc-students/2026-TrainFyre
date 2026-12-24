@@ -131,6 +131,16 @@ export function describeNetwork(network: IncidenceDetails['affectedNetwork'], ma
     }
 }
 
+/** The most lines that a summary names. */
+const NAMED_LINES = 8
+
+/** The lines in one sentence: a notice can affect a whole network of buses, so only the first ones are named. */
+export function linesLabel(labels: readonly string[]): string {
+    const named = `Líneas ${labels.slice(0, NAMED_LINES).join(', ')}`
+
+    return labels.length > NAMED_LINES ? `${named} y ${labels.length - NAMED_LINES} más` : named
+}
+
 /** Name of the route without the prefix with the code ("Línea 1: Norte - Sur" → "Norte - Sur"). */
 export function routeName(longName: string): string {
     return longName.includes(':') ? longName.slice(longName.indexOf(':') + 1).trim() : longName

@@ -16,6 +16,8 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsRealtimeAlertsPoller;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Profile;
@@ -30,6 +32,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.alert;
@@ -37,6 +40,7 @@ import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gt
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.feed;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -103,6 +107,10 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
         return captor.getAllValues();
     }
 
+    private static List<String> linesOf(IncidenceReported report) {
+        return report.affectedNetwork().lineExternalIds();
+    }
+
     @Test
     void shouldReadTheFeedOfEachStrategyAndReportItsAlertsWithTheStrategyIncidences() {
         List<IncidenceReported> reports = reportedFrom(Map.of(FIRST_URI, TWO_ALERTS), FIRST);
@@ -138,10 +146,47 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
     }
 
     @Test
-    void shouldReportOnlyTheFirstOfTwoAlertsThatShareTheIdSoTheyDoNotOverwriteEachOtherOnEveryPoll() {
+    void shouldJoinTheLinesOfTheAlertsThatShareTheIdAndTheContent() {
+        byte[] feed = feed(
+                alert("A1", START, "Works", "route-2"),
+                alert("A2", START, "Another", "route-3"),
+                alert("A1", START, "Works", "route-1"),
+                alert("A1", START, "Works", "route-2"));
+
+        List<IncidenceReported> reports = reportedFrom(Map.of(FIRST_URI, feed), FIRST);
+
+        assertThat(reports).extracting(IncidenceReported::externalId, GtfsRealtimeAlertsPollerTest::linesOf)
+                .containsExactly(tuple("A1", List.of("route-1", "route-2")), tuple("A2", List.of("route-3")));
+    }
+
+    static Stream<Arguments> ordersOfTheFeed() {
+        FeedEntity detour = alert("A1", START, "Detour", "route-1");
+        FeedEntity sameDetour = alert("A1", START, "Detour", "route-4");
+        FeedEntity noService = alert("A1", START, "No service", "route-2");
+        FeedEntity delays = alert("A1", START, "Delays", "route-3");
+
+        return Stream.of(
+                Arguments.of("in order", feed(detour, sameDetour, noService, delays)),
+                Arguments.of("in another order", feed(delays, sameDetour, noService, detour)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("ordersOfTheFeed")
+    void shouldKeepApartTheAlertsThatShareTheIdWithAnotherContentAndGiveThemTheSameIdsOnEveryPoll(String scenario, byte[] feed) {
+        List<IncidenceReported> reports = reportedFrom(Map.of(FIRST_URI, feed), FIRST);
+
+        assertThat(reports).extracting(IncidenceReported::externalId, report -> report.description().summary(), GtfsRealtimeAlertsPollerTest::linesOf)
+                .containsExactly(
+                        tuple("A1", "Detour", List.of("route-1", "route-4")),
+                        tuple("A1/route-2", "No service", List.of("route-2")),
+                        tuple("A1/route-3", "Delays", List.of("route-3")));
+    }
+
+    @Test
+    void shouldReportOnlyTheFirstOfTwoAlertsThatShareTheIdAndTheLineSoTheyDoNotOverwriteEachOtherOnEveryPoll() {
         byte[] feed = feed(
                 alert("A1", START, "First", "route-1"),
-                alert("A1", START, "Repeated", "route-2"));
+                alert("A1", START, "Repeated", "route-1"));
 
         List<IncidenceReported> reports = reportedFrom(Map.of(FIRST_URI, feed), FIRST);
 

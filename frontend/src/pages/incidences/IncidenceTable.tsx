@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import shared from '../../styles/shared.module.css'
-import { causeLabels, describeNetwork, displayDate, durationLabel } from '../../model'
+import { causeLabels, describeNetwork, displayDate, durationLabel, linesLabel } from '../../model'
 import styles from './Incidences.module.css'
 
 import type { Incidence, TransportMap } from '../../model'
@@ -110,7 +110,7 @@ export function IncidenceTable({
                                         </td>
                                         <td data-label="Red afectada">
                                             {network.mapName}
-                                            <small>Líneas {network.lines.map(line => line.label).join(', ')}</small>
+                                            <small>{linesLabel(network.lines.map(line => line.label))}</small>
                                         </td>
                                         <td data-label="Gravedad">
                                             <SeverityBadge severity={row.classification.severity} />

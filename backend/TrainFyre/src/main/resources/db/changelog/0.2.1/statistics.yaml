@@ -22,3 +22,13 @@ databaseChangeLog:
             columns:
               - column: { name: zone_id, value: "Europe/Madrid" }
             where: map_provider in ('emt-madrid', 'renfe')
+  # The external id of EMT was the one of the notice and the line and now it is only the one of the notice. The active
+  # ones would stay next to the new ones; without them, the next poll creates them again with all their lines. The
+  # finished ones are kept for the statistics.
+  - changeSet:
+      id: 0.2.1-emt-incidences-by-notice
+      author: psainz
+      changes:
+        - delete:
+            tableName: incidence
+            where: map_provider = 'emt-madrid' and external_id is not null and ends_at > current_timestamp

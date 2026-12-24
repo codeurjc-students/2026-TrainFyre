@@ -15,6 +15,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -51,6 +52,29 @@ class NotificationAlertMailAdapterTest {
                 .contains("Hasta: 21 de diciembre de 2026, 08:30")
                 .contains("Más detalles: https://trainfyre.test/incidencias/" + ID)
                 .contains("Puedes cambiarlas en https://trainfyre.test/cuenta.");
+    }
+
+    private static AlertedLines emtLines(int count) {
+        return new AlertedLines("EMT Madrid", ZoneId.of("Europe/Madrid"),
+                IntStream.rangeClosed(1, count).mapToObj(String::valueOf).toList());
+    }
+
+    @Test
+    void shouldNameUpToFiveLines() {
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, emtLines(5), START, END, false, SUMMARY));
+
+        assertThat(sent.message().subject()).isEqualTo("Nueva incidencia en 1, 2, 3, 4, 5: Avería en Atocha");
+        assertThat(sent.message().body()).doesNotContain("Líneas:");
+    }
+
+    @Test
+    void shouldCountTheLinesWhenThereAreMoreAndListThemApart() {
+        NotificationRequested sent = send(new IncidenceAlert(ID, 0L, emtLines(6), START, END, false, SUMMARY));
+
+        assertThat(sent.message().subject()).isEqualTo("Nueva incidencia en 6 líneas de EMT Madrid: Avería en Atocha");
+        assertThat(sent.message().body())
+                .contains("Hay una nueva incidencia en EMT Madrid que afecta a 6 líneas en el horario de tus alertas.")
+                .contains("Hasta: 21 de diciembre de 2026, 08:30\nLíneas: 1, 2, 3, 4, 5, 6\n");
     }
 
     @Test

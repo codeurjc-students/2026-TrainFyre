@@ -3,6 +3,13 @@ package es.codeurjc.students.trainfyre.users;
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
+import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
+import es.codeurjc.students.trainfyre.ingest.domain.Cause;
+import es.codeurjc.students.trainfyre.ingest.domain.Classification;
+import es.codeurjc.students.trainfyre.ingest.domain.Description;
+import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
+import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.network.domain.event.SynchronizedLine;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapSynchronized;
 import es.codeurjc.students.trainfyre.security.domain.Role;
@@ -22,9 +29,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
@@ -39,7 +49,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 class IncidenceAlertDeliveryIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
-    private static final long LINE_ID = 424_242L;
 
     @RegisterExtension
     static final GreenMailExtension smtp = new GreenMailExtension(ServerSetupTest.SMTP);
@@ -54,16 +63,9 @@ class IncidenceAlertDeliveryIntegrationTest {
     private UserPort userPort;
 
     @Test
-    void shouldEmailTheRiderWithAnAlertOnTheLineOncePerVersion() throws Exception {
+    void shouldEmailTheRiderWithAnAlertOnTheLineOncePerRevision() throws Exception {
         String mapExternalId = "map-" + UUID.randomUUID();
-        events.publishEvent(new TransportMapSynchronized(UUID.randomUUID(), "renfe", mapExternalId, "Cercanías Madrid",
-                ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(LINE_ID, "C1", "C1"))));
-        EmailAddress rider = new EmailAddress("rider-" + UUID.randomUUID() + "@trainfyre.test");
-        userPort.save(User.reconstitute(UUID.randomUUID(), null, rider, "password-hash", Set.of(Role.USER),
-                List.of(anAlertSubscription().withLines(LINE_ID).withWindow(LocalTime.MIN, LocalTime.of(23, 59))
-                        .withDays(DayOfWeek.MONDAY, DayOfWeek.values()).withExpiration(Instant.now().plus(Duration.ofDays(30)))
-                        .build()),
-                CONFIRMED));
+        EmailAddress rider = givenARiderWithAnAlertOnTheLineOf(mapExternalId);
         IncidenceChanged change = change(mapExternalId);
 
         transaction.executeWithoutResult(status -> events.publishEvent(change));
@@ -74,6 +76,38 @@ class IncidenceAlertDeliveryIntegrationTest {
         MimeMessage email = smtp.getReceivedMessages()[0];
         assertThat(email.getAllRecipients()[0].toString()).isEqualTo(rider.value());
         assertThat(email.getSubject()).isEqualTo("Nueva incidencia en C1: Avería en Atocha");
+    }
+
+    @Test
+    void shouldEmailTheRiderOnlyOnceWhenTheFeedRepeatsTheIncidenceWithoutChanges() {
+        String mapExternalId = "map-" + UUID.randomUUID();
+        givenARiderWithAnAlertOnTheLineOf(mapExternalId);
+        ZonedDateTime start = ZonedDateTime.now(ZoneId.of("Europe/Madrid")).plusMinutes(10).truncatedTo(ChronoUnit.SECONDS);
+        IncidenceReported report = new IncidenceReported("renfe", "alert-" + UUID.randomUUID(),
+                new AffectedNetwork(mapExternalId, List.of("C1")),
+                new Occurrence(start, Duration.ofMinutes(5)),
+                new Description("Avería en Sol", "Tren averiado"),
+                new Classification(Severity.MODERATE, Cause.TECHNICAL_PROBLEM));
+
+        events.publishEvent(report);
+        events.publishEvent(report);
+
+        assertThat(smtp.waitForIncomingEmail(TIMEOUT_MILLIS, 1)).isTrue();
+        assertThat(smtp.waitForIncomingEmail(Duration.ofSeconds(2).toMillis(), 2)).isFalse();
+    }
+
+    private EmailAddress givenARiderWithAnAlertOnTheLineOf(String mapExternalId) {
+        // Another line for each test, so the riders of the others are not told.
+        long lineId = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
+        events.publishEvent(new TransportMapSynchronized(UUID.randomUUID(), "renfe", mapExternalId, "Cercanías Madrid",
+                ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(lineId, "C1", "C1"))));
+        EmailAddress rider = new EmailAddress("rider-" + UUID.randomUUID() + "@trainfyre.test");
+        userPort.save(User.reconstitute(UUID.randomUUID(), null, rider, "password-hash", Set.of(Role.USER),
+                List.of(anAlertSubscription().withLines(lineId).withWindow(LocalTime.MIN, LocalTime.of(23, 59))
+                        .withDays(DayOfWeek.MONDAY, DayOfWeek.values()).withExpiration(Instant.now().plus(Duration.ofDays(30)))
+                        .build()),
+                CONFIRMED));
+        return rider;
     }
 
     private static IncidenceChanged change(String mapExternalId) {

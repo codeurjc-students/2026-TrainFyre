@@ -97,6 +97,42 @@ class ScyllaIncidenceAdapterIntegrationTest {
     }
 
     @Test
+    void shouldKeepTheZoneTheRevisionAndThatTheEndIsNotKnown() {
+        Occurrence openEnded = new Occurrence(START, TWO_HOURS, true);
+        Incidence incidence = reported("ext-1");
+        incidence.changeOccurrence(openEnded);
+
+        adapter.save(incidence);
+        Incidence found = adapter.findById(incidence.getId(), Incidence.class);
+
+        assertThat(found.getRevision()).isEqualTo(1L);
+        assertThat(found.getOccurrence()).isEqualTo(openEnded);
+        assertThat(found.getOccurrence().timestamp().getZone()).isEqualTo(START.getZone());
+    }
+
+    @Test
+    void shouldReadTheIncidencesOfATableCreatedByVersion020() {
+        UUID id = UUID.randomUUID();
+        session.execute("DROP TABLE trainfyre.incidences");
+        session.execute("""
+                CREATE TABLE trainfyre.incidences (
+                    id uuid PRIMARY KEY, version bigint, provider text, external_id text, map_external_id text,
+                    line_external_ids frozen<list<text>>, started_at text, duration_nanos bigint, ends_at timestamp,
+                    name text, summary text, severity text, cause text, last_reported_at timestamp)
+                """);
+        session.execute("""
+                INSERT INTO trainfyre.incidences (id, version, provider, map_external_id, line_external_ids, started_at,
+                                                  duration_nanos, name, summary, severity, cause)
+                VALUES (%s, 6, 'renfe', 'map-1', ['C1'], '%s', 0, 'Name', 'Summary', 'LOW', 'OTHER')
+                """.formatted(id, START));
+
+        Incidence found = adapterAt(NOW).findById(id, Incidence.class);
+
+        assertThat(found.getRevision()).isEqualTo(6L);
+        assertThat(found.getOccurrence()).isEqualTo(new Occurrence(START, Duration.ZERO));
+    }
+
+    @Test
     void shouldFailWhenNoIncidenceHasTheId() {
         assertThatThrownBy(() -> adapter.findById(UUID.randomUUID(), Incidence.class)).isInstanceOf(NoSuchElementException.class);
     }

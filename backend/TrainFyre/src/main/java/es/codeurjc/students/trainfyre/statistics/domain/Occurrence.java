@@ -4,9 +4,12 @@ import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Objects;
 
 /**
  * When an incidence starts and how long it lasts. A {@code null} duration means zero, an instantaneous incidence.
+ * The zone of the start is kept but does not matter when comparing: 12:37 in Madrid and 11:37 in UTC are the same
+ * instant, and the storage or an administrator may write it in another zone.
  *
  * @throws IllegalArgumentException if the timestamp is {@code null} or the duration is negative
  */
@@ -25,5 +28,17 @@ public record Occurrence(ZonedDateTime timestamp, Duration duration) {
 
     public ZonedDateTime endsAt() {
         return timestamp.plus(duration);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Occurrence that
+                && timestamp.toInstant().equals(that.timestamp.toInstant())
+                && duration.equals(that.duration);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(timestamp.toInstant(), duration);
     }
 }

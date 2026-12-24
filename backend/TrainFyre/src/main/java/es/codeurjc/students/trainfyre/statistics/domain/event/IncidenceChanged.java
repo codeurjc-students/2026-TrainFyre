@@ -13,14 +13,15 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * An incidence was created or really changed, by a data provider or by an administrator, and was saved with
- * {@code version}; the pair {@code incidenceId} and {@code version} names that state, so whoever listens can tell a
- * new change from one it has already handled. It says which lines it affects, from {@code start} to {@code end}
- * ({@code end} equals {@code start} for an instantaneous one), and what it is about, with the severity and the cause
- * as the names of their constants.
+ * An incidence was created or changed, by a data provider or by an administrator, and was saved. The pair
+ * {@code incidenceId} and {@code revision} names what a rider would be told about it, so whoever listens can tell a new
+ * change from one it has already handled. It says which lines it affects, from {@code start} to {@code end} ({@code end}
+ * equals {@code start} for an instantaneous one), and what it is about, with the severity and the cause as the names of
+ * their constants. When it is {@code openEnded} nobody has said when it ends: {@code end} is a calculation that moves
+ * while the incidence goes on, and each move is published with the same {@code revision}.
  *
  * @throws NullPointerException if any value is {@code null}
- * @throws IllegalArgumentException if {@code version} is negative or {@code end} is before {@code start}
+ * @throws IllegalArgumentException if {@code revision} is negative or {@code end} is before {@code start}
  */
 @DomainEvent
 public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Instant start, Instant end,
@@ -58,7 +59,7 @@ public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Ins
     }
 
     /**
-     * The event of {@code incidence} once saved with {@code version}.
+     * The event of {@code incidence} once saved.
      *
      * @throws NullPointerException if {@code incidence} is {@code null}
      */
@@ -71,11 +72,11 @@ public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Ins
 
         return new IncidenceChanged(
                 incidence.getId(),
-                incidence.versionOnceSaved(),
+                incidence.getRevision(),
                 new Lines(network.provider(), network.mapExternalId(), network.lineExternalIds()),
                 occurrence.timestamp().toInstant(),
                 occurrence.endsAt().toInstant(),
-                false,
+                occurrence.openEnded(),
                 new Details(description.name(), description.summary(), classification.severity().name(),
                         classification.cause().name())
         );

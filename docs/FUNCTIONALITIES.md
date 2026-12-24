@@ -25,7 +25,7 @@ Status legend:
 | Sign in and sign out | Implemented | Users sign in with email and password. Access tokens expire after 15 minutes. |
 | Manage the account and profile picture | Implemented | Users can change their email address or password, delete their account, and upload or delete a profile picture. A new or changed email address must be confirmed. |
 | Create and update alert subscriptions | Implemented | A subscription stores lines, a daily time window, time zone, days of the week and an expiration date. Subscriptions can be added, edited and deleted. |
-| Receive email alerts for subscribed lines | Implemented | Confirmed accounts receive an email when a new or changed incidence affects a subscribed line during an active subscription window. |
+| Receive email alerts for subscribed lines | Implemented | Confirmed accounts receive an email when an incidence that is new, or that really changes, affects a subscribed line during an active subscription window. |
 
 ### For administrators
 
@@ -39,14 +39,14 @@ Status legend:
 
 | Functionality | Status | Current behaviour |
 | --- | --- | --- |
-| List incidents with status, timing, and affected lines | Implemented | The public list shows published incidences and can show either current incidences or the full history. |
+| List incidents with status, timing, and affected lines | Implemented | The public list shows the current incidences or the history. An incidence is deleted 8 days after it ends, once it is in the statistics and its provider no longer publishes it. |
 | Filter incidents by map, line, or time window | Implemented | Filters include map, line, severity, cause, date range and free text. |
 | Display charts related to incident statistics and usage trends | Partial | The public statistics page shows map or line incidence statistics by day, week, month or year, including causes, severity, trends and line rankings. It does not show usage statistics. |
-| View summaries of transport alerts in a user-friendly interface | Implemented | The incidence detail page shows its description, severity, cause, date, duration and affected network. The home page also groups current incidences by severity. |
+| View summaries of transport alerts in a user-friendly interface | Implemented | The incidence detail page shows its description, severity, cause, date, duration and affected network. The home page also groups current incidences by severity. The end that the application calculates when the operator gives none is shown as any other. |
 | Import network maps, lines and their geographic paths | Implemented | GTFS static feeds provide network data and available geographic paths for EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid. |
-| Import incidences from EMT Madrid | Implemented | The application reads EMT Madrid GTFS-Realtime alerts. |
+| Import incidences from EMT Madrid | Implemented | The application reads EMT Madrid GTFS-Realtime alerts every minute. A notice repeated for many lines is one incidence with all of them. |
 | Import incidences from Metro de Madrid | Pending | Metro de Madrid map and line data are imported from GTFS static data, but there is no Metro GTFS-Realtime incidence mapping. |
-| Import incidences from Renfe | Implemented | The application reads Renfe GTFS-Realtime alerts. |
+| Import incidences from Renfe | Implemented | The application reads Renfe GTFS-Realtime alerts every minute. Each time window that a notice announces is an incidence. |
 | Confirm account email addresses | Implemented | Registration and email changes send a confirmation link. Links expire after 24 hours; unconfirmed new accounts are deleted after that period. |
 | Send email alerts | Implemented | Alerts are sent to confirmed users whose active subscription matches an incidence's lines and time window. |
 | Administer maps and lines | Implemented | Administrators can create, edit and delete maps and lines through the administration pages. |

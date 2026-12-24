@@ -146,21 +146,21 @@ GET /api/v2/incidences?page=0&size=1
 {
   "content": [
     {
-      "id": "0002e04d-664e-412b-9efe-4ed76025f986",
-      "affectedNetwork": { "provider": "emt-madrid", "mapExternalId": "madrid", "lineExternalIds": ["709"] },
-      "occurrence": { "timestamp": "2026-12-24T19:30:00Z", "duration": "PT12H15M" },
-      "description": { "name": "Modificación de horarios en Nochebuena y Navidad.", "summary": "..." },
-      "classification": { "severity": "MODERATE", "cause": "OTHER" },
-      "externalId": "5FDDB4BE-389F-463C-AA0E-F45D9676B74F-SE709"
+      "id": "31c26b9f-a030-4c66-bfe9-97b8084fbb8c",
+      "affectedNetwork": { "provider": "emt-madrid", "mapExternalId": "madrid", "lineExternalIds": ["032", "530"] },
+      "occurrence": { "timestamp": "2026-12-18T06:00:00+01:00", "duration": "PT757H" },
+      "description": { "name": "Obras en plaza Conde de Casal. Afectadas 2 líneas de EMT.", "summary": "..." },
+      "classification": { "severity": "MODERATE", "cause": "MAINTENANCE" },
+      "externalId": "345B2153-1CB3-4052-A688-2DCC59FDAA9E"
     }
   ],
   "page": 0,
   "size": 1,
-  "totalElements": 263
+  "totalElements": 241
 }
 ```
 
-Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. Durations use the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence must have a zero duration.
+Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. Durations use the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence must have a zero duration. When the provider does not say when an incidence ends, its duration is the one that the application calculates, and the response does not tell them apart yet.
 
 **Create an incidence** (`ADMIN`). To update one, send to its URL only the groups that change:
 

@@ -18,7 +18,9 @@ The home page (`/`) shows the current status of a selected transport map. It dis
 
 ### Browsing incidences
 
-The incidence list (`/incidencias`) is public. It shows the incidences published for the network and can show either current incidences or the full history. The list includes the incidence name, affected map and lines, severity, duration or expected delay, and date.
+The incidence list (`/incidencias`) is public. It shows the current incidences and can also show the history, with the ones that have already ended. The imported incidences come from EMT Madrid and Renfe, and the administrators can publish others. The list includes the incidence name, affected map and lines, severity, duration or expected delay, and date. When an incidence affects many lines, it shows the first ones and how many are left.
+
+The history goes back about a week: an incidence is deleted 8 days after it ends, once it is in the statistics and its provider no longer publishes it.
 
 ![Incidence list](images/02-incidencias-lista.png)
 
@@ -35,7 +37,7 @@ The list can be filtered by:
 
 The table shows 10 incidences per page. It can be reloaded with the *Actualizar* button.
 
-Selecting an incidence opens its detail page (`/incidencias/<id>`), which shows its description, severity, cause, date, duration and affected map and lines.
+Selecting an incidence opens its detail page (`/incidencias/<id>`), which shows its description, severity, cause, date, duration and affected map and lines. With more than 24 lines, a button shows the rest.
 
 ![Incidence detail](images/04-incidencia-detalle.png)
 
@@ -74,7 +76,7 @@ Until a changed email address is confirmed, alerts continue to go to the current
 
 ### Profile picture
 
-From the account page the user can upload or delete a profile picture. The picture is displayed in the site header.
+From the account page the user can upload or delete a profile picture, in PNG, JPEG or WebP format and of up to 2 MB. The picture is displayed in the site header.
 
 ### Email alerts
 
@@ -85,7 +87,7 @@ From the account page the user can create, edit and delete alert subscriptions. 
 - the days of the week,
 - an expiration date.
 
-When a confirmed user's subscription matches the lines and time of a new or changed incidence, TrainFyre sends an email to the account address. The email includes the incidence details and links to the incidence and account pages.
+When a confirmed user's subscription matches the lines and time of a new or changed incidence, TrainFyre sends an email to the account address, once for each real change of the incidence. The email includes the incidence details, with the dates in the time zone of the map, and links to the incidence and account pages. If the operator has not said when the incidence ends, the email says that there is no planned end.
 
 ## Administrator
 
@@ -107,7 +109,7 @@ An administrator has the visitor and registered-user features and, in addition, 
 
 ![Administrator: a map and its lines](images/17-admin-mapa-lineas.png)
 
-- **Open the user administration page** (`/admin/usuarios`): search for an account by UUID or create a new user account. New accounts have the `USER` role. The page does not allow administrators to change or delete other users' accounts.
+- **Open the user administration page** (`/admin/usuarios`): create a new user account, which has the `USER` role, or search for an account by UUID. Only the owner of an account can read, change or delete it, so an administrator cannot open the accounts of others yet.
 - **Manage profile pictures** through the REST API; the backend allows the owner or an administrator to access an avatar.
 
 ![User administration](images/12-admin-usuarios.png)
@@ -125,5 +127,7 @@ The interface adapts to narrow screens.
 ![Incidence list on a mobile-width screen](images/14-movil.png)
 
 ## Features not available in this version
+
+When the operator has not said when an incidence ends, the web shows the end that the application calculates, about two hours ahead, without saying that it is an estimation. The emails do say it ([#97](https://github.com/codeurjc-students/2026-TrainFyre/issues/97)).
 
 Renfe publishes the incidences of every *Cercanías* network of Spain and all of them are listed, but only the map of Madrid is imported, so the others show the number of their network instead of its name. Metro de Madrid network maps and lines are imported from GTFS static data, but Metro de Madrid incidence ingestion is not implemented. Uploading a map diagram or logos for a map and its lines is also not available. See [Detailed functionalities](FUNCTIONALITIES.md) for the status of every functionality.

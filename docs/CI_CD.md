@@ -86,14 +86,14 @@ Versions follow `MAJOR.MINOR.PATCH`. A release is published as a GitHub release 
 
 | Moment | `backend/TrainFyre/pom.xml` | `frontend/package.json` | `docker/docker-compose.yml` and `docker/.env.example` |
 | --- | --- | --- | --- |
-| Just before the release | `0.2.0` | `0.2.0` | image tag `0.2.0` |
+| Just before the release | `0.2.1` | `0.2.1` | image tag `0.2.1` |
 | Just after the release | `1.0.0-SNAPSHOT` | `1.0.0` | image tag `1.0.0` |
 
 Steps to create a release:
 
 1. Merge the feature branches into `main` through pull requests with the complete quality control passing.
 2. In a commit on `main`, set the versions of the table (just before the release), including the `CHANGELOG.md` entry.
-3. Create a GitHub release with the tag of the version. The `publish.yml` workflow builds and publishes the image (`0.2.0` and `latest`) and the Compose artifact.
+3. Create a GitHub release with the tag of the version. The `publish.yml` workflow builds and publishes the image (`0.2.1` and `latest`) and the Compose artifact, and updates the production server.
 4. In a new commit on `main`, set the versions for the next development version (just after the release).
 5. Check in DockerHub that the tags exist.
 
@@ -101,6 +101,7 @@ Steps to create a release:
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.2.1 | 2026-12-24 | Fixes of the email alerts and of the incidences of EMT Madrid and Renfe, and continuous deployment with Portainer. See [`CHANGELOG.md`](../CHANGELOG.md) |
 | 0.2.0 | 2026-12-22 | Version 0.2: real maps and incidences, geographic map, statistics, email alerts, administration of maps and lines, and deployment on a server with HTTPS. See [`CHANGELOG.md`](../CHANGELOG.md) |
 | 0.1.0 | 2026-11-14 | Version 0.1: registration and sign in, user accounts, avatars, alert subscriptions and public and administrative management of incidences. See [`CHANGELOG.md`](../CHANGELOG.md) |
 

@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are ordered chronologically, with the newest version first.
 
+## [0.2.1] - 2026-12-24
+
+Fixes found after running version 0.2.0 on a server with the real incidences, and continuous deployment.
+
+### Added
+
+- Continuous deployment: publishing a release moves the Git tag `production`, which the Portainer of the server follows, and the workflow waits until the server has the new version.
+- Copy of the database before each update, made by the Compose file itself. The last five are kept, and the new version does not start if the copy fails.
+- `DB_SHARED_BUFFERS` and `DB_EFFECTIVE_CACHE_SIZE`, to give PostgreSQL more memory without editing the Compose file, and `TRAINFYRE_BACKUP_DIR`, to choose where the copies are saved.
+- `/actuator/info` answers the version of the application.
+
+### Changed
+
+- The notices of EMT Madrid that repeat the same text for many lines are one incidence with all its lines, instead of one for each line.
+- An incidence with many lines shows the first ones and how many are left, in the web client and in the emails.
+- An alert email of an incidence without an expected end says so, instead of giving the calculated one.
+- `scripts/deploy.sh` no longer saves its own copy in `backups/`. The ones that are already there are not deleted.
+
+### Fixed
+
+- Every incidence was updated every minute without any change, and each update could send the same alert again: the time zone, which the database lost, and the calculated end of the incidences without one counted as changes.
+- The dates of the alert emails were in UTC and not in the time zone of the map.
+- A Renfe notice for several days kept only one of its periods. Each one is now an incidence.
+- The smoke test of the published version failed on the machines that already use port 443 on another address.
+
+### Update from version 0.2.0
+
+The active incidences of EMT Madrid and Renfe are deleted once and imported again in the first minute, so the users subscribed to their lines get one more email about each one that affects them. The accounts, the subscriptions, the maps and the statistics do not change.
+
 ## [0.2.0] - 2026-12-22
 
 Second release of the project (Phase 4: intermediate functionality and deployment).

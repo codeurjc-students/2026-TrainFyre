@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: TrainFyre REST API
   description: REST API of TrainFyre. Every path already includes the /api/v2 prefix.
-  version: 0.2.0
+  version: 0.2.1
 servers:
 - url: https://localhost
   description: Local server (HTTPS on port 443)

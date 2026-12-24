@@ -117,7 +117,7 @@ Code conventions applied in the project: code and comments in English, with user
 
 TrainFyre is packaged in **one Docker image** that contains the compiled client and the server. The image is built with `docker/Dockerfile` and is published in DockerHub:
 
-- Image: `escipion48/trainfyre` (tags `dev`, a version such as `0.2.0`, and `latest`)
+- Image: `escipion48/trainfyre` (tags `dev`, a version such as `0.2.1`, and `latest`)
 - Compose files as OCI artifacts: `escipion48/trainfyre-compose`
 
 Docker Compose coordinates the containers:

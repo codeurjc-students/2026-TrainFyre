@@ -62,7 +62,7 @@ Version 1.0 will measure how reliable each line is: impact of the incidences, re
 ## Quick start
 
 ```bash
-docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
 ```
 
 Then open <https://localhost> and accept the local certificate. [Execution](docs/EXECUTION.md) explains how to create an administrator, how to deploy it on a server and how to run the development version with sample accounts.

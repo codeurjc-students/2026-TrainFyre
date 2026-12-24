@@ -47,7 +47,7 @@ The API is documented with OpenAPI. The specification is stored in [`docs/api/ap
 
 ## Domain model
 
-The 0.2.0 database changelog defines the persistent model. Map and line identifiers in incidences are provider and external IDs; the incidence schema does not define a foreign key to the network tables.
+The database changelog defines the persistent model. Map and line identifiers in incidences are provider and external IDs; the incidence schema does not define a foreign key to the network tables.
 
 ```mermaid
 classDiagram
@@ -90,13 +90,17 @@ classDiagram
         map_external_id
         line_external_ids
         timestamp
+        zone_id
         duration
+        open_ended
         name
         summary
         severity
         cause
         ends_at
         last_reported_at
+        revision
+        version
     }
     class Statistic {
         period_start
@@ -275,6 +279,17 @@ flowchart LR
 | `notifications` | Sends requested email messages through SMTP. |
 | `security` | Stateless JWT authentication, role checks, CORS, JWT signing and verification, and Argon2 password encoding. |
 | `common` | Shared value and pagination types, plus web configuration for client assets and SPA routes. |
+
+### Changes of the incidences and their alerts
+
+The feeds are read every minute, and most of the times nothing has changed. A rider should only hear about what changes for them, so an `Incidence` has two counters:
+
+| Counter | Grows | Used for |
+| --- | --- | --- |
+| `version` | With every write | Optimistic locking only |
+| `revision` | With every real change: the lines, the text, the severity, the cause, the start or the announced end | `IncidenceChanged` and `user_incidence_alerts` (as `incidence_version`), so each rider is told once about each revision |
+
+Two occurrences are the same when they have the same instant, duration and end, whatever the zone they are written in. When a provider does not say when an incidence ends, the application calculates an end about two hours ahead and moves it while the incidence is in the feed. That occurrence is `openEnded`: moving its end is saved and published, because it decides which alerts it concerns, but it is not a new revision, and the email says that there is no planned end.
 
 ### Storage of the incidences
 

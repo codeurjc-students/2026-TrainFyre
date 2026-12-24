@@ -50,5 +50,5 @@ scripts/*.zip
 # Gatling reports of scripts/compare-incidence-stores.sh (the figures are in docs/TESTING.md)
 /load-reports/
 
-# Database copies of scripts/deploy.sh
+# Database copies that scripts/deploy.sh of version 0.2.0 saved here
 /backups/

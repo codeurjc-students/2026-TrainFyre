@@ -29,7 +29,7 @@ services:
     logging: *logging
 
   app:
-    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
+    image: &app-image ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
       SPRING_DATASOURCE_USERNAME: trainfyre
@@ -69,6 +69,8 @@ services:
         condition: service_started
       jwt-keys:
         condition: service_completed_successfully
+      db-backup:
+        condition: service_completed_successfully
       scylla:
         condition: service_healthy
         required: false
@@ -86,7 +88,7 @@ services:
   # Downloads the streets of the map (about 130 MB) the first time and ends. The application does not wait for it, so
   # it starts even if the download fails, and the map has streets as soon as it finishes.
   basemap:
-    image: ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-1.0.0}
+    image: *app-image
     user: "0:0"
     entrypoint: ["/usr/local/bin/basemap.sh"]
     environment:
@@ -119,14 +121,21 @@ services:
     logging: *logging
 
   db:
-    image: postgres:18-alpine
-    command: ["postgres", "-c", "max_connections=30", "-c", "effective_cache_size=256MB", "-c", "random_page_cost=1.1"]
+    image: &db-image postgres:18-alpine
+    command:
+      - postgres
+      - -cmax_connections=30
+      - -crandom_page_cost=1.1
+      - -cshared_buffers=${DB_SHARED_BUFFERS:-128MB}
+      - -ceffective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-256MB}
     environment:
       POSTGRES_DB: trainfyre
       POSTGRES_USER: trainfyre
       POSTGRES_PASSWORD: ${DB_PASSWORD:-trainfyre}
     volumes:
       - db-data:/var/lib/postgresql
+      # To restore a copy from this container (docs/EXECUTION.md)
+      - ${TRAINFYRE_BACKUP_DIR:-db-backups}:/backups:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trainfyre -d trainfyre"]
       interval: 5s
@@ -135,6 +144,40 @@ services:
       start_period: 20s
     mem_limit: ${DB_MEMORY:-384m}
     restart: unless-stopped
+    logging: *logging
+
+  # Saves a copy of the database before each update and ends; if it fails, the new version does not start. A deployment that
+  # is tried again on the same day does not repeat it, so the tries of a faulty version do not push out the good copies.
+  db-backup:
+    image: *db-image
+    entrypoint: ["/bin/sh", "-euc"]
+    command:
+      - |
+        cd /backups
+        umask 077
+        version="$${APP_IMAGE##*:}"
+        if find . -name "*-before-$$version.dump" -mtime -1 | grep -q .; then
+          echo "There is already a copy of today from before $$version"
+          exit 0
+        fi
+        copy="$$(date -u +%Y%m%d-%H%M%S)-before-$$version.dump"
+        pg_dump --format=custom --file=unfinished
+        mv unfinished "$$copy"
+        ls -r -- *.dump | tail -n +6 | xargs -r rm --
+        echo "Database saved in $$copy"
+    environment:
+      APP_IMAGE: *app-image
+      PGHOST: db
+      PGDATABASE: trainfyre
+      PGUSER: trainfyre
+      PGPASSWORD: ${DB_PASSWORD:-trainfyre}
+    volumes:
+      - ${TRAINFYRE_BACKUP_DIR:-db-backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 128m
+    restart: "no"
     logging: *logging
 
   # Optional storage of the incidences, only started with the profile "scylla". It runs in developer mode, which skips the
@@ -194,6 +237,7 @@ volumes:
   jwt-keys:
   basemap:
   db-data:
+  db-backups:
   scylla-data:
   garage-metadata:
   garage-data:

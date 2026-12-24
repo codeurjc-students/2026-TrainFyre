@@ -5,8 +5,8 @@
 #   scripts/deploy.sh                                    later: applies the changes of docker/.env, such as IMAGE_TAG
 #
 # The first time it writes docker/.env with random passwords; afterwards that file is never changed. The domain can be ""
-# to use a free name made from the public IP. If the database is already running, a copy is saved in backups/ before
-# anything changes. Any other argument is passed to "docker compose up".
+# to use a free name made from the public IP. The service db-backup of the Compose file saves a copy of the database before
+# each update. Any other argument is passed to "docker compose up".
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -42,13 +42,6 @@ if [ ! -f "$ENV_FILE" ]; then
     echo "Created $ENV_FILE with random passwords"
 else
     case "${1:-}" in "" | -*) ;; *) fail "$ENV_FILE already exists: change the domain or the administrator there and run the script without them" ;; esac
-fi
-
-if [ -n "$(compose ps -q --status running db 2>/dev/null)" ]; then
-    mkdir -p backups
-    backup="backups/$(date +%Y%m%d-%H%M%S).sql"
-    (umask 077; compose exec -T db pg_dump -U trainfyre trainfyre > "$backup") || fail "the backup failed, nothing was changed"
-    echo "Database saved in $backup"
 fi
 
 compose pull --quiet || echo "Some image could not be downloaded; the ones on this machine will be used"

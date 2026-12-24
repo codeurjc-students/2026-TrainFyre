@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 import org.jmolecules.event.annotation.DomainEvent;
 
 import java.util.Objects;

@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
 import org.mockito.InOrder;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder;

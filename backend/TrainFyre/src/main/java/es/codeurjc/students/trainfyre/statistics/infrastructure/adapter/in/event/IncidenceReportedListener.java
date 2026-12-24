@@ -8,7 +8,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,14 +39,13 @@ public class IncidenceReportedListener {
 
     private static UpsertIncidenceCommand toCommand(IncidenceReported event) {
         var network = event.affectedNetwork();
-        var occurrence = event.occurrence();
         var description = event.description();
         var classification = event.classification();
 
         return new UpsertIncidenceCommand(
                 event.externalId(),
                 new AffectedNetwork(event.provider(), network.mapExternalId(), network.lineExternalIds()),
-                new Occurrence(occurrence.timestamp(), occurrence.duration(), occurrence.openEnded()),
+                event.occurrence(),
                 new Description(description.name(), description.summary()),
                 new Classification(
                         Severity.valueOf(classification.severity().name()),

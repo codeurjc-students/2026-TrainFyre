@@ -1,11 +1,11 @@
 package es.codeurjc.students.trainfyre.statistics.domain.event;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged.Details;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged.Lines;

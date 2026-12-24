@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.statistics.domain;
+package es.codeurjc.students.trainfyre.common.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

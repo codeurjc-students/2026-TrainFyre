@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;

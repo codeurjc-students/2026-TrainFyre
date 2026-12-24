@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
@@ -22,7 +23,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;

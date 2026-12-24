@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.GenerateDayStatisticsCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
@@ -13,7 +14,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetricsCalculator;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedLine;

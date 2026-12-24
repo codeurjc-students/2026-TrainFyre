@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 
 import java.time.Duration;

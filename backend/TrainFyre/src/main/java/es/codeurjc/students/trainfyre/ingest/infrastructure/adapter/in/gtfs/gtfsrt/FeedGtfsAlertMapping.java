@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
-import es.codeurjc.students.trainfyre.ingest.domain.Occurrence;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+
 
 import java.net.URI;
 import java.time.Clock;

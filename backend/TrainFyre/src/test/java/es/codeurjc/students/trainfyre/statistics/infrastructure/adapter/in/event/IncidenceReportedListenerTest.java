@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
@@ -9,7 +10,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
-import es.codeurjc.students.trainfyre.statistics.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class IncidenceReportedListenerTest {
                                 new Classification(Severity.CRITICAL, Cause.STRIKE))),
                 Arguments.of("report without a known end",
                         anIncidenceReported()
-                                .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, Duration.ofHours(2), true))
+                                .withOccurrence(new Occurrence(START, Duration.ofHours(2), true))
                                 .build(),
                         new UpsertIncidenceCommand("ext-1",
                                 new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2")),
@@ -86,7 +86,7 @@ class IncidenceReportedListenerTest {
                                 new Classification(Severity.MODERATE, Cause.MEDICAL_EMERGENCY))),
                 Arguments.of("informational report without duration",
                         anIncidenceReported()
-                                .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, Duration.ZERO))
+                                .withOccurrence(new Occurrence(START, Duration.ZERO))
                                 .withClassification(new es.codeurjc.students.trainfyre.ingest.domain.Classification(
                                         es.codeurjc.students.trainfyre.ingest.domain.Severity.INFORMATIONAL,
                                         es.codeurjc.students.trainfyre.ingest.domain.Cause.HOLIDAY))
@@ -113,7 +113,7 @@ class IncidenceReportedListenerTest {
         Duration duration = severity == es.codeurjc.students.trainfyre.ingest.domain.Severity.INFORMATIONAL
                 ? Duration.ZERO : Duration.ofMinutes(5);
         IncidenceReported report = anIncidenceReported()
-                .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, duration))
+                .withOccurrence(new Occurrence(START, duration))
                 .withClassification(new es.codeurjc.students.trainfyre.ingest.domain.Classification(
                         severity, es.codeurjc.students.trainfyre.ingest.domain.Cause.OTHER))
                 .build();

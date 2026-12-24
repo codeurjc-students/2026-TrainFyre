@@ -131,6 +131,10 @@ export function describeNetwork(network: IncidenceDetails['affectedNetwork'], ma
     }
 }
 
+export function linesLabel(labels: readonly string[]): string {
+    return `Líneas ${labels.join(', ')}`
+}
+
 /** Name of the route without the prefix with the code ("Línea 1: Norte - Sur" → "Norte - Sur"). */
 export function routeName(longName: string): string {
     return longName.includes(':') ? longName.slice(longName.indexOf(':') + 1).trim() : longName

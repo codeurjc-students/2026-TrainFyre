@@ -100,6 +100,7 @@ export {
     bySeverityThenRecent,
     byRecent,
     describeNetwork,
+    linesLabel,
     incidenceGroups,
     severitySections,
     incidenceEnd,

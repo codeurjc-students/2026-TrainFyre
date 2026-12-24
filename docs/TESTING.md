@@ -20,7 +20,7 @@ This document describes the automated tests and the static analysis applied to T
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |
 
-`./mvnw verify` ran 3,055 server tests on 2026-12-22: 0 failures, 0 errors and 4 skipped.
+On 2026-12-24 the 3,119 server tests were run in three parts (2,618 without containers, 483 of integration and 18 of the REST API): 0 failures, 0 errors and 4 skipped.
 
 ### Client (`frontend/tests`, `frontend/e2e`)
 
@@ -31,7 +31,7 @@ This document describes the automated tests and the static analysis applied to T
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
-The client has 1,212 unit, component and integration tests (62 files) and 31 end-to-end scenarios.
+The client has 1,219 unit, component and integration tests (62 files) and 31 end-to-end scenarios. All of them passed on 2026-12-24.
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
@@ -49,12 +49,21 @@ The functionalities added in version 0.2:
 
 The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences. The client screens that create an alert are covered by the component tests.
 
-The functionalities of version 0.1:
+What version 0.2.1 fixes and adds:
+
+| Change | Server: unit | Server: database or modules | Other |
+| --- | --- | --- | --- |
+| One incidence for each notice of EMT Madrid and each time window of Renfe | `GtfsRealtimeAlertsPollerTest`, `EmtMadridAlertMappingTest`, `RenfeAlertMappingTest` | `RenfeWindowsStatisticsIntegrationTest` | Client: `network.test.ts` and `home.test.tsx`, an incidence of many lines |
+| A single alert for each real change, and incidences without a known end | `OccurrenceTest`, `IncidenceTest`, `UpsertIncidenceServiceTest`, `NotificationAlertMailAdapterTest` | `IncidenceAlertDeliveryIntegrationTest`, `ScyllaIncidenceAdapterIntegrationTest` | - |
+| Update of a database of version 0.2.0 | - | `UpgradeFromVersion020IntegrationTest` | `.github/scripts/upgrade-test.sh` |
+| Version of the application and copy of the database | - | `IntermediateFeaturesE2ETest` (version) | `.github/scripts/smoke-test.sh` |
+
+The functionalities of version 0.1, whose accounts are identified by email since version 0.2:
 
 | Functionality | Server | Client |
 | --- | --- | --- |
 | Register and sign in | `CreateUserServiceTest`, `LoginServiceTest`, `UserControllerIntegrationTest`, `JwtRoundTripTest` | `tests/components/pages.test.tsx` (registration), `tests/integration/api.test.ts` (login, 401), E2E *signing up signs in and keeps the session on reload* |
-| Manage the account (username, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *an administrator checks their account...* |
+| Manage the account (email, password, delete) | `UpdateUserServiceTest`, `DeleteUserServiceTest`, `UserAccessPolicyTest`, `UserJPARepositoryIntegrationTest` | `tests/components/pages.test.tsx` (account), E2E *an administrator checks their account...* |
 | Alert subscriptions | `AlertSubscriptionTest`, `UserTest`, `UpdateUserServiceTest` | `tests/unit/model-extra.test.ts`, `tests/unit/payload.test.ts`, `tests/components/pages.test.tsx` |
 | Avatar | `UploadUserAvatarServiceTest`, `FindUserAvatarServiceTest`, `DeleteUserAvatarServiceTest`, `ImageControllerIntegrationTest`, `S3StorageAdapterTest` | `tests/unit/avatar.test.ts`, `tests/integration/avatar.test.ts`, `tests/components/avatar.test.tsx` |
 | List, filter and view incidences | `GetAllIncidencesPaginatedServiceTest`, `GetIncidenceByIdServiceTest`, `IncidenceControllerIntegrationTest`, `IncidencePostgreE2ETest` | `tests/integration/api-branches.test.ts` (pagination), `tests/components/pages.test.tsx` (filters and paging), E2E *a visitor browses incidences...* and *shows and recovers from an error loading incidences* |
@@ -99,28 +108,28 @@ npm run test:e2e           # Playwright (builds and serves the client)
 
 The coverage of both parts is sent to SonarQube Cloud in a single analysis (see below).
 
-Result of the client coverage run (`npm run test:coverage`) on 2026-12-22:
+Result of the client coverage run (`npm run test:coverage`) on 2026-12-24:
 
 | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- |
-| 98.57 % | 97.69 % | 98.75 % | 98.95 % |
+| 98.57 % | 97.70 % | 98.75 % | 98.95 % |
 
-Result of the server run (`./mvnw verify`) on 2026-12-22, measured with JaCoCo:
+Result of the server on 2026-12-24, measured with JaCoCo and adding up the three parts:
 
 | Methods | Lines | Branches |
 | --- | --- | --- |
-| 98.5 % (1028/1044) | 98.5 % (3752/3808) | 94.2 % (1273/1352) |
+| 98.5 % (1054/1070) | 98.6 % (3840/3896) | 94.5 % (1321/1398) |
 
 | Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
-| `common` | 93 % | 93 % | 92 % |
-| `images` | 97 % | 93 % | 65 % |
-| `ingest` | 99 % | 99 % | 94 % |
-| `network` | 100 % | 99 % | 97 % |
-| `notifications` | 100 % | 100 % | 100 % |
-| `security` | 89 % | 88 % | 59 % |
-| `statistics` | 100 % | 100 % | 98 % |
-| `users` | 98 % | 99 % | 95 % |
+| `common` | 95.2 % | 95.2 % | 95.7 % |
+| `images` | 97.3 % | 93.3 % | 65.2 % |
+| `ingest` | 99.5 % | 99.1 % | 94.5 % |
+| `network` | 99.6 % | 99.5 % | 96.7 % |
+| `notifications` | 100.0 % | 100.0 % | 100.0 % |
+| `security` | 88.9 % | 88.1 % | 59.1 % |
+| `statistics` | 99.6 % | 99.7 % | 98.1 % |
+| `users` | 97.8 % | 98.7 % | 95.5 % |
 
 ## Load tests
 
@@ -194,16 +203,18 @@ The project is analysed with SonarQube Cloud (organization `codeurjc-students`, 
 
 The client can also be linted with `oxlint` (`npm run lint`, run manually) and is type-checked with TypeScript (`npm run typecheck`, which is also part of `npm run build` and therefore of both workflows).
 
-![SonarQube Cloud dashboard](images/22-sonar.png)
+The analysis of `main` on 2026-12-24 passed the quality gate, with 98.0 % of coverage, 0.4 % of duplicated lines, no open bugs, vulnerabilities or code smells, and an A in every rating. This was the analysis of the pull request that prepared version 0.2.0:
+
+![SonarQube Cloud analysis of the pull request of version 0.2.0](images/22-sonar.png)
 
 ### Size of the code
 
-Measured on 2026-12-22 (physical lines, including comments and blank lines):
+Measured on 2026-12-24 (physical lines, including comments and blank lines):
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |
-| Server (`src/main/java`) | Java | 440 | 16,434 |
-| Server tests (`src/test/java`) | Java | 303 | 34,011 |
-| Client (`src`) | TypeScript / TSX | 137 | 12,910 |
-| Client styles (`src`) | CSS | 47 | 2,799 |
-| Client tests (`tests`, `e2e`) | TypeScript / TSX | 72 | 14,893 |
+| Server (`src/main/java`) | Java | 440 | 16,630 |
+| Server tests (`src/test/java`) | Java | 305 | 34,733 |
+| Client (`src`) | TypeScript / TSX | 137 | 12,948 |
+| Client styles (`src`) | CSS | 47 | 2,800 |
+| Client tests (`tests`, `e2e`) | TypeScript / TSX | 72 | 14,957 |

@@ -82,7 +82,7 @@ class CreateIncidenceServiceTest {
         ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
         InOrder order = inOrder(incidencePort, changePublisher);
         order.verify(incidencePort).save(captor.capture());
-        order.verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
+        order.verify(changePublisher).publish(IncidenceChanged.of(captor.getValue()));
     }
 
 }

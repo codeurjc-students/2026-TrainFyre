@@ -79,7 +79,7 @@ class IncidenceAlertDeliveryIntegrationTest {
     private static IncidenceChanged change(String mapExternalId) {
         Instant start = Instant.now().plus(Duration.ofMinutes(10));
         return new IncidenceChanged(UUID.randomUUID(), 0L,
-                new IncidenceChanged.Lines("renfe", mapExternalId, List.of("C1")), start, start.plus(Duration.ofMinutes(5)),
+                new IncidenceChanged.Lines("renfe", mapExternalId, List.of("C1")), start, start.plus(Duration.ofMinutes(5)), false,
                 new IncidenceChanged.Details("Avería en Atocha", "Tren averiado", "MODERATE", "TECHNICAL_PROBLEM"));
     }
 }

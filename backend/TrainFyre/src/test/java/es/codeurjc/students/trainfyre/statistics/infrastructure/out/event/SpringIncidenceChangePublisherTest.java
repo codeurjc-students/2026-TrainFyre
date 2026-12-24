@@ -19,7 +19,7 @@ class SpringIncidenceChangePublisherTest {
 
     @Test
     void shouldPublishTheChangeAsAnApplicationEvent() {
-        IncidenceChanged event = IncidenceChanged.of(anIncidence().build(), 0L);
+        IncidenceChanged event = IncidenceChanged.of(anIncidence().build());
 
         publisher.publish(event);
 

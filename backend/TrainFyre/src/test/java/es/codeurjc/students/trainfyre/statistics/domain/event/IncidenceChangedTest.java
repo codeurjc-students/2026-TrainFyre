@@ -35,18 +35,32 @@ class IncidenceChangedTest {
     private static final Details DETAILS = new Details("Avería", "Tren averiado en Atocha", "MODERATE", "TECHNICAL_PROBLEM");
 
     @Test
-    void shouldDescribeAnIncidenceSavedWithAVersion() {
+    void shouldDescribeAnIncidenceWithItsRevision() {
         Incidence incidence = anIncidence()
                 .withAffectedNetwork(new AffectedNetwork("renfe", "map-1", List.of("C1", "C2")))
                 .withOccurrence(new Occurrence(ZonedDateTime.parse("2026-12-21T08:00:00+01:00[Europe/Madrid]"),
                         Duration.ofMinutes(30)))
                 .withDescription(new Description("Avería", "Tren averiado en Atocha"))
                 .withClassification(new Classification(Severity.MODERATE, Cause.TECHNICAL_PROBLEM))
+                .withVersion(8L)
+                .withRevision(3L)
                 .build();
 
-        IncidenceChanged event = IncidenceChanged.of(incidence, 3L);
+        IncidenceChanged event = IncidenceChanged.of(incidence);
 
-        assertThat(event).isEqualTo(new IncidenceChanged(incidence.getId(), 3L, LINES, START, END, DETAILS));
+        assertThat(event).isEqualTo(new IncidenceChanged(incidence.getId(), 3L, LINES, START, END, false, DETAILS));
+    }
+
+    @Test
+    void shouldSayThatTheEndIsNotKnownWhenTheIncidenceIsOpenEnded() {
+        Incidence incidence = anIncidence()
+                .withOccurrence(new Occurrence(ZonedDateTime.parse("2026-12-21T07:00:00Z"), Duration.ofMinutes(30), true))
+                .build();
+
+        IncidenceChanged event = IncidenceChanged.of(incidence);
+
+        assertThat(event.openEnded()).isTrue();
+        assertThat(event.end()).isEqualTo(END);
     }
 
     @Test
@@ -56,20 +70,20 @@ class IncidenceChangedTest {
                 .withClassification(new Classification(Severity.INFORMATIONAL, Cause.OTHER))
                 .build();
 
-        IncidenceChanged event = IncidenceChanged.of(incidence, 0L);
+        IncidenceChanged event = IncidenceChanged.of(incidence);
 
         assertThat(event.end()).isEqualTo(event.start()).isEqualTo(START);
     }
 
     @Test
     void shouldRejectANullIncidence() {
-        assertThatThrownBy(() -> IncidenceChanged.of(null, 0L)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> IncidenceChanged.of(null)).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0} null")
     @MethodSource("nullValues")
     void shouldRejectNullValues(String value, UUID id, Lines lines, Instant start, Instant end, Details details) {
-        assertThatThrownBy(() -> new IncidenceChanged(id, 0L, lines, start, end, details))
+        assertThatThrownBy(() -> new IncidenceChanged(id, 0L, lines, start, end, false, details))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -84,10 +98,10 @@ class IncidenceChangedTest {
     }
 
     @Test
-    void shouldRejectANegativeVersionOrAnEndBeforeTheStart() {
-        assertThatThrownBy(() -> new IncidenceChanged(ID, -1L, LINES, START, END, DETAILS))
+    void shouldRejectANegativeRevisionOrAnEndBeforeTheStart() {
+        assertThatThrownBy(() -> new IncidenceChanged(ID, -1L, LINES, START, END, false, DETAILS))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new IncidenceChanged(ID, 0L, LINES, END, START, DETAILS))
+        assertThatThrownBy(() -> new IncidenceChanged(ID, 0L, LINES, END, START, false, DETAILS))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

@@ -310,24 +310,49 @@ class UpsertIncidenceServiceTest {
     }
 
     @Test
-    void shouldPublishTheCreatedIncidenceWithTheFirstVersion() {
+    void shouldPublishTheCreatedIncidenceWithTheFirstRevision() {
         whenTheStoreHas(null);
 
         upsertIncidenceUseCase.execute(commandWithTheDefaultData());
 
         ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
         verify(incidencePort).save(captor.capture());
-        verify(changePublisher).publish(IncidenceChanged.of(captor.getValue(), 0L));
+        verify(changePublisher).publish(IncidenceChanged.of(captor.getValue()));
+        assertThat(publishedChange().revision()).isZero();
     }
 
     @Test
-    void shouldPublishTheUpdatedIncidenceWithItsNextVersion() {
-        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(4L).build();
+    void shouldPublishTheUpdatedIncidenceWithItsNextRevision() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(9L).withRevision(4L).build();
         whenTheStoreHas(stored);
 
         upsertIncidenceUseCase.execute(new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, NEW_DESCRIPTION, CLASSIFICATION));
 
-        verify(changePublisher).publish(IncidenceChanged.of(stored, 5L));
+        assertThat(publishedChange().revision()).isEqualTo(5L);
+    }
+
+    @Test
+    void shouldSaveAndPublishTheMovedEndOfAnOpenEndedIncidenceWithTheSameRevision() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withVersion(9L).withRevision(4L)
+                .withOccurrence(new Occurrence(OCCURRENCE.timestamp(), Duration.ofHours(2), true)).build();
+        whenTheStoreHas(stored);
+        Occurrence oneHourLater = new Occurrence(OCCURRENCE.timestamp(), Duration.ofHours(3), true);
+
+        UpsertResult result = upsertIncidenceUseCase.execute(
+                new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, oneHourLater, DESCRIPTION, CLASSIFICATION));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(incidencePort).save(stored);
+        IncidenceChanged published = publishedChange();
+        assertThat(published.revision()).isEqualTo(4L);
+        assertThat(published.openEnded()).isTrue();
+        assertThat(published.end()).isEqualTo(oneHourLater.endsAt().toInstant());
+    }
+
+    private IncidenceChanged publishedChange() {
+        ArgumentCaptor<IncidenceChanged> captor = ArgumentCaptor.forClass(IncidenceChanged.class);
+        verify(changePublisher).publish(captor.capture());
+        return captor.getValue();
     }
 
     @Test

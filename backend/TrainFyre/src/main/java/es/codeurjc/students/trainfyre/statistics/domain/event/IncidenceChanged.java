@@ -23,8 +23,8 @@ import java.util.UUID;
  * @throws IllegalArgumentException if {@code version} is negative or {@code end} is before {@code start}
  */
 @DomainEvent
-public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Instant start, Instant end,
-                               Details details) {
+public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Instant start, Instant end,
+                               boolean openEnded, Details details) {
 
     public IncidenceChanged {
         Objects.requireNonNull(incidenceId, "incidenceId should not be null");
@@ -32,7 +32,7 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
         Objects.requireNonNull(start, "start should not be null");
         Objects.requireNonNull(end, "end should not be null");
         Objects.requireNonNull(details, "details should not be null");
-        if (version < 0) throw new IllegalArgumentException("version should not be negative");
+        if (revision < 0) throw new IllegalArgumentException("revision should not be negative");
         if (end.isBefore(start)) throw new IllegalArgumentException("end should not be before start");
     }
 
@@ -62,7 +62,7 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
      *
      * @throws NullPointerException if {@code incidence} is {@code null}
      */
-    public static IncidenceChanged of(Incidence incidence, long version) {
+    public static IncidenceChanged of(Incidence incidence) {
         Objects.requireNonNull(incidence, "incidence should not be null");
         AffectedNetwork network = incidence.getAffectedNetwork();
         Occurrence occurrence = incidence.getOccurrence();
@@ -71,10 +71,11 @@ public record IncidenceChanged(UUID incidenceId, long version, Lines lines, Inst
 
         return new IncidenceChanged(
                 incidence.getId(),
-                version,
+                incidence.versionOnceSaved(),
                 new Lines(network.provider(), network.mapExternalId(), network.lineExternalIds()),
                 occurrence.timestamp().toInstant(),
                 occurrence.endsAt().toInstant(),
+                false,
                 new Details(description.name(), description.summary(), classification.severity().name(),
                         classification.cause().name())
         );

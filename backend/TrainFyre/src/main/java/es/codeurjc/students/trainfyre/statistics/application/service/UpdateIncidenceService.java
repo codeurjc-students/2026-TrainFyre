@@ -38,7 +38,7 @@ public class UpdateIncidenceService implements UpdateIncidenceUseCase {
 
         // Only a real change is news for the other modules.
         if (!incidence.getIncidenceDetails().equals(before)) {
-            changePublisher.publish(IncidenceChanged.of(incidence, incidence.versionOnceSaved()));
+            changePublisher.publish(IncidenceChanged.of(incidence));
         }
         return null;
     }

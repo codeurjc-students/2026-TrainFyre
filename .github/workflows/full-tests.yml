@@ -233,6 +233,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the upgrade test needs the tags of the releases
 
       - name: Build the image with the prod profile
         run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
@@ -243,6 +245,11 @@ jobs:
 
       - name: Check HTTPS, the client, the API and the administrator, before and after a restart
         run: bash .github/scripts/smoke-test.sh
+
+      - name: Update the last release, and go back to it
+        run: |
+          docker compose down -v
+          bash .github/scripts/upgrade-test.sh
 
       - name: Show logs
         if: failure()
@@ -291,6 +298,8 @@ jobs:
 
       - name: SonarQube Cloud scan
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
+        with:
+          args: -Dsonar.qualitygate.wait=true   # the job fails if the quality gate does
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

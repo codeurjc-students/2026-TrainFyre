@@ -10,7 +10,7 @@ Fixes found after running version 0.2.0 on a server with the real incidences, an
 
 ### Added
 
-- Continuous deployment: publishing a release moves the Git tag `production`, which the Portainer of the server follows, and the workflow waits until the server has the new version.
+- Continuous deployment: publishing a release moves the Git tag `production`, which the Portainer of the server follows, and the workflow waits until the server has the new version. Nothing is published if the quality control of that commit did not pass, and if the new version does not work, the previous one is deployed again.
 - Copy of the database before each update, made by the Compose file itself. The last five are kept, and the new version does not start if the copy fails.
 - `DB_SHARED_BUFFERS` and `DB_EFFECTIVE_CACHE_SIZE`, to give PostgreSQL more memory without editing the Compose file, and `TRAINFYRE_BACKUP_DIR`, to choose where the copies are saved.
 - `/actuator/info` answers the version of the application.

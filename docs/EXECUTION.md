@@ -269,9 +269,9 @@ A stack written in the editor of Portainer, or started with `scripts/deploy.sh`,
 
 #### If an update fails
 
-The new container replaces the old one before the copy of the database ends, so if the copy or the new version fails, the page stays down until it is fixed. The reason is in the logs of `db-backup` or `app`. Portainer tries again each time it looks at the tag, so if the cause was in the server, such as a full disk, fixing it is enough.
+The new container replaces the old one before the copy of the database ends, so if the copy or the new version fails, the page is down until the workflow of the release goes back to the previous version, after five minutes plus the interval of the polling. The reason is in the logs of `db-backup` or `app`, in Portainer.
 
-To go back, [move the tag to the previous version](CI_CD.md#go-back-to-another-version) **and press Pull and redeploy in the stack**: Portainer still has the previous version as the last one deployed, so it does not see any change.
+To go back later to an older version, see [Go back to another version by hand](CI_CD.md#go-back-to-another-version-by-hand).
 
 ### Store the incidences in ScyllaDB (optional)
 

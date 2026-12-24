@@ -45,11 +45,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health, info
   health:
     # Without mail the riders can still use the application, so it must not be reported as down.
     mail:
       enabled: false
+  info:
+    env:
+      enabled: true
+
+# What /actuator/info answers: the version, so a deployment can check that it is the new one. Maven writes it.
+info:
+  version: "@project.version@"
 
 app:
   storage:

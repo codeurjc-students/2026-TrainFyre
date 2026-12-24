@@ -31,6 +31,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.notNullValue;
 
 /**
@@ -72,6 +73,14 @@ class IntermediateFeaturesE2ETest {
 
     @Autowired
     private RunStatisticsCycleUseCase runStatisticsCycleUseCase;
+
+    @Test
+    void shouldTellOnlyItsVersionSoADeploymentCanBeChecked() {
+        api().get("/actuator/info").then()
+                .statusCode(200)
+                .body("version", matchesPattern("\\d+\\.\\d+\\.\\d+(-SNAPSHOT)?"))
+                .body("size()", equalTo(1));
+    }
 
     @Test
     void shouldLetAnAdministratorManageAMapAndEveryoneSeeEachChangeAtOnce() {

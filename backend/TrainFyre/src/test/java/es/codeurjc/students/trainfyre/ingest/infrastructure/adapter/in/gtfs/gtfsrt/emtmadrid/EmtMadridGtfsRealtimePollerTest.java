@@ -32,10 +32,12 @@ import static org.mockito.Mockito.verify;
 class EmtMadridGtfsRealtimePollerTest extends IncidencePollerContractTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-04T11:25:00Z"), ZoneOffset.UTC);
+    private static final String WORKS = "0b6f1d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f";
+    private static final String CLOSED_STOP = "1c7a2e4f-5b6c-4d7e-9f80-ab1c2d3e4f50";
     private static final byte[] EMT_FEED = feed(
-            alert("UUID-1-6", "Obras en Jacinto Benavente.", "006"),
-            alert("UUID-1-26", "Obras en Jacinto Benavente.", "026"),
-            alert("UUID-2-N22", "Supresión de parada.", "N22"));
+            alert(WORKS + "-6", "Obras en Jacinto Benavente.", "006"),
+            alert(WORKS + "-26", "Obras en Jacinto Benavente.", "026"),
+            alert(CLOSED_STOP + "-N22", "Supresión de parada.", "522"));
 
     @Override
     protected IncidencePoller newPoller(ReportIncidenceUseCase reportIncidenceUseCase) {
@@ -68,7 +70,7 @@ class EmtMadridGtfsRealtimePollerTest extends IncidencePollerContractTest {
     }
 
     @Test
-    void shouldReportEveryAlertOfTheFeedOnTheMadridMapWithItsLine() {
+    void shouldReportEveryNoticeOfTheFeedOnceOnTheMadridMapWithAllItsLines() {
         ReportIncidenceUseCase useCase = mock(ReportIncidenceUseCase.class);
         pollerOver(useCase, EMT_FEED).poll();
 
@@ -76,9 +78,9 @@ class EmtMadridGtfsRealtimePollerTest extends IncidencePollerContractTest {
         verify(useCase, atLeast(0)).execute(captor.capture());
 
         assertThat(captor.getAllValues()).extracting(IncidenceReported::externalId)
-                .containsExactly("UUID-1-6", "UUID-1-26", "UUID-2-N22");
+                .containsExactly(WORKS, CLOSED_STOP);
         assertThat(captor.getAllValues()).extracting(report -> report.affectedNetwork().lineExternalIds())
-                .containsExactly(List.of("006"), List.of("026"), List.of("N22"));
+                .containsExactly(List.of("006", "026"), List.of("522"));
         assertThat(captor.getAllValues()).extracting(report -> report.affectedNetwork().mapExternalId())
                 .containsOnly("madrid");
     }

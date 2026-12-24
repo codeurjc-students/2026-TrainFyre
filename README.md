@@ -39,7 +39,7 @@ Version 1.0 will measure how reliable each line is: impact of the incidences, re
 **Development**
 
 - [Development guide](docs/DEVELOPMENT.md): technologies, tools, process and how to run and edit the code
-  - [Architecture](docs/ARCHITECTURE.md): deployment, domain model, server and client
+  - [Architecture](docs/ARCHITECTURE.md): deployment, domain model, server and client ([documentation generated from the code](https://codeurjc-students.github.io/2026-TrainFyre/))
   - [REST API](docs/API.md) ([OpenAPI in HTML](https://raw.githack.com/codeurjc-students/2026-TrainFyre/main/docs/api/api-docs.html), [Postman collection](docs/api/TrainFyre.postman_collection.json))
   - [Quality control](docs/TESTING.md): tests, coverage and static analysis
   - [Optimizations](docs/OPTIMIZATIONS.md): what was optimized in version 0.2, why, and the measurements that prove it
@@ -47,12 +47,12 @@ Version 1.0 will measure how reliable each line is: impact of the incidences, re
 - [Changelog](CHANGELOG.md)
 - [AI usage log](AI_USAGE.md)
 
-**Start of the project (Phase 1)**
+**Start of the project**
 
-- [Objectives](docs/OBJECTIVES.md)
-- [Methodology](docs/METHODOLOGY.md)
-- [Initial functionalities](docs/INITIAL_FUNCTIONALITIES.md)
-- [Analysis](docs/ANALYSIS.md): screens, entities, permissions and complementary technology
+- [Objectives](docs/OBJECTIVES.md): functional and technical objectives, and how far each one has been met
+- [Methodology](docs/METHODOLOGY.md): phases, with their dates, and way of working
+- [Initial functionalities](docs/INITIAL_FUNCTIONALITIES.md): the ones defined in Phase 1
+- [Analysis](docs/ANALYSIS.md): screens, entities, permissions, charts, complementary technology and algorithms
 
 **Follow-up and authors**
 

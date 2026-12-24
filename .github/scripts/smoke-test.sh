@@ -41,7 +41,9 @@ login() {
 wait_until_ready
 expect 308 "HTTP redirects to HTTPS" "${BASE_URL/https:/http:}/"
 expect 200 "health" "$BASE_URL/actuator/health"
-expect 200 "version" "$BASE_URL/actuator/info"
+# The client answers 200 to any path that does not exist, so the body is what tells whether the version is there.
+[[ "$(request "$BASE_URL/actuator/info")" == *'"version":"'* ]] || { echo "FAIL the application does not tell its version"; exit 1; }
+echo "ok   version"
 expect 200 "client" "$BASE_URL/"
 expect 200 "client route" "$BASE_URL/incidencias"
 expect 200 "maps" "$BASE_URL/api/v2/maps?page=0&size=10"

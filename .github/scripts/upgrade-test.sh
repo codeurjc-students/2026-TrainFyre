@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Checks that the last release can be updated to the image that is being tested, and that it works again after going back,
+# with the database that the new version has already changed. Both write and read incidences.
+#   IMAGE_TAG=ci TRAINFYRE_ADMIN_EMAIL=... TRAINFYRE_ADMIN_PASSWORD=... .github/scripts/upgrade-test.sh
+set -euo pipefail
+
+BASE_URL="${BASE_URL:-https://localhost}"
+NEW_IMAGE_TAG="$IMAGE_TAG"
+PREVIOUS="${PREVIOUS:-$(git tag --list '[0-9]*' --sort=-v:refname | head -n 1)}"
+NEW_FILE=docker/docker-compose.yml
+PREVIOUS_FILE=docker/docker-compose-previous.yml
+
+trap 'rm -f "$PREVIOUS_FILE"' EXIT
+git show "$PREVIOUS:$NEW_FILE" > "$PREVIOUS_FILE"
+
+request() { curl -ksSf --max-time 20 "$@"; }
+
+# start <image tag> <Compose file>: "up" ends when the application is healthy, because the proxy waits for it
+start() {
+  echo "== Version $1"
+  IMAGE_TAG="$1" docker compose -p trainfyre -f "$2" up -d --quiet-pull --scale basemap=0
+  for _ in $(seq 1 20); do
+    if request -o /dev/null "$BASE_URL/actuator/health" 2> /dev/null; then return; fi
+    sleep 3
+  done
+  echo "FAIL version $1 does not answer"
+  exit 1
+}
+
+create_incidence() {
+  local token
+  token="$(request "$BASE_URL/api/v2/auth/login" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$TRAINFYRE_ADMIN_EMAIL\",\"password\":\"$TRAINFYRE_ADMIN_PASSWORD\"}" | jq -r .accessToken)"
+  request -o /dev/null "$BASE_URL/api/v2/incidences" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "{
+    \"affectedNetwork\": { \"provider\": \"smoke\", \"mapExternalId\": \"1\", \"lineExternalIds\": [\"$1\"] },
+    \"occurrence\": { \"timestamp\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"duration\": \"PT45M\" },
+    \"description\": { \"name\": \"$1\", \"summary\": \"Upgrade test\" },
+    \"classification\": { \"severity\": \"MODERATE\", \"cause\": \"TECHNICAL_PROBLEM\" } }"
+  echo "ok   created $1"
+}
+
+expect_incidences() {
+  local names
+  names="$(docker compose -p trainfyre -f "$NEW_FILE" exec -T db \
+    psql -U trainfyre -d trainfyre -Atc "select count(*) from incidence where map_provider = 'smoke'")"
+  request -o /dev/null "$BASE_URL/api/v2/incidences?page=0&size=100"
+  [[ "$names" == "$1" ]] || { echo "FAIL expected $1 incidences, got $names"; exit 1; }
+  echo "ok   the $1 incidences are kept"
+}
+
+start "$PREVIOUS" "$PREVIOUS_FILE"
+create_incidence before-the-update
+start "$NEW_IMAGE_TAG" "$NEW_FILE"
+expect_incidences 1
+create_incidence after-the-update
+start "$PREVIOUS" "$PREVIOUS_FILE"
+expect_incidences 2
+create_incidence after-going-back
+echo "Upgrade test passed: $PREVIOUS, $NEW_IMAGE_TAG and back"

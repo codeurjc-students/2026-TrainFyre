@@ -318,6 +318,23 @@ class RenfeAlertMappingTest {
         assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
     }
 
+    static Stream<Arguments> textsAndWhetherTheirEndIsUnknown() {
+        return Stream.of(
+                Arguments.of("without dates", WORKS_TEXT, true),
+                Arguments.of("that only says when it starts",
+                        "Por obras, a partir del 3 de diciembre los trenes no prestarán servicio entre Atocha y Sol.", true),
+                Arguments.of("with its days and hours", C3_TEXT, false),
+                Arguments.of("that says until when",
+                        "Hasta el 14 de diciembre los trenes no prestarán servicio entre Atocha y Sol.", false),
+                Arguments.of("of an instantaneous notice", "Los aseos públicos permanecerán cerrados.", false));
+    }
+
+    @ParameterizedTest(name = "a text {0}: {2}")
+    @MethodSource("textsAndWhetherTheirEndIsUnknown")
+    void shouldBeOpenEndedOnlyWhenTheTextDoesNotSayWhenItEnds(String scenario, String text, boolean openEnded) {
+        assertThat(single(alert(text, "10T0017C5")).occurrence().openEnded()).isEqualTo(openEnded);
+    }
+
     @Test
     void shouldIgnoreTheHourOfADepartureWhenTheTextHasNoDates() {
         String text = "Línea C1. Tren con salida a las 15:30h con destino Cádiz efectuará su salida con 30 minutos de retraso.";

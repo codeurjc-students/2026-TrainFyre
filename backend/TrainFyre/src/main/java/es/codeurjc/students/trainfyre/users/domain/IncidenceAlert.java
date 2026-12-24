@@ -15,7 +15,7 @@ import java.util.UUID;
  */
 @ValueObject
 public record IncidenceAlert(UUID incidenceId, long version, AlertedLines lines, Instant start, Instant end,
-                             IncidenceSummary summary) {
+                             boolean openEnded, IncidenceSummary summary) {
 
     public IncidenceAlert {
         Objects.requireNonNull(incidenceId, "incidence id should not be null");

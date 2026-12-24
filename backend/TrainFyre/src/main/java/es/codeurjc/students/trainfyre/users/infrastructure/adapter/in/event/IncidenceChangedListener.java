@@ -27,7 +27,7 @@ public class IncidenceChangedListener {
         IncidenceChanged.Details details = event.details();
         notifyIncidenceUseCase.execute(new NotifyIncidenceCommand(event.incidenceId(), event.revision(),
                 new IncidenceLines(lines.provider(), lines.mapExternalId(), lines.lineExternalIds()),
-                event.start(), event.end(),
+                event.start(), event.end(), false,
                 new IncidenceSummary(details.name(), details.summary(), details.severity(), details.cause())));
     }
 }

@@ -74,6 +74,6 @@ public class NotifyIncidenceService implements NotifyIncidenceUseCase {
 
     private static IncidenceAlert alertOf(NotifyIncidenceCommand input, AlertMap map, List<AlertLine> affected) {
         AlertedLines lines = new AlertedLines(map.name(), map.timezone(), affected.stream().map(AlertLine::code).toList());
-        return new IncidenceAlert(input.incidenceId(), input.version(), lines, input.start(), input.end(), input.summary());
+        return new IncidenceAlert(input.incidenceId(), input.version(), lines, input.start(), input.end(), false, input.summary());
     }
 }

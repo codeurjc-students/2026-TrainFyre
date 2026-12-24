@@ -17,7 +17,7 @@ import java.util.UUID;
  */
 @Command
 public record NotifyIncidenceCommand(UUID incidenceId, long version, IncidenceLines lines, Instant start, Instant end,
-                                     IncidenceSummary summary) {
+                                     boolean openEnded, IncidenceSummary summary) {
 
     public NotifyIncidenceCommand {
         Objects.requireNonNull(incidenceId, "incidence id should not be null");

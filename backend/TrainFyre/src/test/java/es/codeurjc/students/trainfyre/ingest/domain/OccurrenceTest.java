@@ -45,4 +45,10 @@ class OccurrenceTest {
         Occurrence occurrence = new Occurrence(timestamp, duration);
         assertEquals(timestamp.plus(duration), occurrence.endsAt());
     }
+
+    @Test
+    void shouldHaveAKnownEndUnlessItSaysOtherwise(){
+        assertEquals(false, new Occurrence(timestamp, duration).openEnded());
+        assertEquals(true, new Occurrence(timestamp, duration, true).openEnded());
+    }
 }

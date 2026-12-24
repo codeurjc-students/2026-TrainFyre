@@ -155,6 +155,7 @@ class EmtMadridAlertMappingTest {
 
         assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(STARTS);
         assertThat(report.occurrence().duration()).isEqualTo(Duration.between(STARTS, ENDS));
+        assertThat(report.occurrence().openEnded()).isFalse();
         assertThat(report.occurrence().timestamp().getZone()).isEqualTo(ZoneId.of("Europe/Madrid"));
     }
 
@@ -196,11 +197,12 @@ class EmtMadridAlertMappingTest {
     }
 
     @Test
-    void shouldStayActiveUntilTwoHoursAfterTheCurrentHourWhenThePeriodHasNoEnd() {
+    void shouldBeOpenEndedAndStayActiveUntilTwoHoursAfterTheCurrentHourWhenThePeriodHasNoEnd() {
         IncidenceReported report = single(alert("006").clearActivePeriod()
                 .addActivePeriod(TimeRange.newBuilder().setStart(STARTS.getEpochSecond())));
 
         assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-04T13:00:00Z"));
+        assertThat(report.occurrence().openEnded()).isTrue();
     }
 
     static Stream<Arguments> effectsAndTheirSeverity() {

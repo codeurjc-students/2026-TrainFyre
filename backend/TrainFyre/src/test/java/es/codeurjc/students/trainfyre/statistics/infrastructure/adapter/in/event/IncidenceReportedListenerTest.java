@@ -75,6 +75,15 @@ class IncidenceReportedListenerTest {
                                 new Occurrence(START, Duration.ofMinutes(30)),
                                 new Description("Train failure", "The train's engine has broken down and won't start."),
                                 new Classification(Severity.CRITICAL, Cause.STRIKE))),
+                Arguments.of("report without a known end",
+                        anIncidenceReported()
+                                .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, Duration.ofHours(2), true))
+                                .build(),
+                        new UpsertIncidenceCommand("ext-1",
+                                new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2")),
+                                new Occurrence(START, Duration.ofHours(2), true),
+                                new Description("Train failure", "The train's engine has broken down and won't start."),
+                                new Classification(Severity.MODERATE, Cause.MEDICAL_EMERGENCY))),
                 Arguments.of("informational report without duration",
                         anIncidenceReported()
                                 .withOccurrence(new es.codeurjc.students.trainfyre.ingest.domain.Occurrence(START, Duration.ZERO))

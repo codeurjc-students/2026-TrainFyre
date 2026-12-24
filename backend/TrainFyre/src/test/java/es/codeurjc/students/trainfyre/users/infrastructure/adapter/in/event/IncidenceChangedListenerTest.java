@@ -26,11 +26,11 @@ class IncidenceChangedListenerTest {
         Instant end = start.plusSeconds(1800);
 
         listener.onIncidenceChanged(new IncidenceChanged(id, 2L,
-                new IncidenceChanged.Lines("renfe", "madrid", List.of("C1", "C2")), start, end, false,
+                new IncidenceChanged.Lines("renfe", "madrid", List.of("C1", "C2")), start, end, true,
                 new IncidenceChanged.Details("Avería", "Tren averiado", "LOW", "OTHER")));
 
         verify(notify).execute(new NotifyIncidenceCommand(id, 2L,
-                new IncidenceLines("renfe", "madrid", List.of("C1", "C2")), start, end,
+                new IncidenceLines("renfe", "madrid", List.of("C1", "C2")), start, end, true,
                 new IncidenceSummary("Avería", "Tren averiado", "LOW", "OTHER")));
     }
 }

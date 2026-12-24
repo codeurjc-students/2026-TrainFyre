@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -211,6 +212,20 @@ class UpsertIncidenceServiceTest {
 
         assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
         verify(incidencePort, never()).save(any(Incidence.class));
+    }
+
+    @Test
+    void shouldReturnUnchangedWhenTheOnlyDifferenceIsTheZoneOfTheSameInstant() {
+        whenTheStoreHas(storedWithTheDefaultData());
+        Occurrence inMadrid = new Occurrence(
+                OCCURRENCE.timestamp().withZoneSameInstant(ZoneId.of("Europe/Madrid")), OCCURRENCE.duration());
+
+        UpsertResult result = upsertIncidenceUseCase.execute(
+                new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, inMadrid, DESCRIPTION, CLASSIFICATION));
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort, never()).save(any(Incidence.class));
+        verifyNoInteractions(changePublisher);
     }
 
     @Test

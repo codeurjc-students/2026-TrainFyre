@@ -12,7 +12,9 @@ import java.util.UUID;
  * data provider, also the {@code externalId} that provider gives it. The lines it affects are referenced
  * by external ids, not by entities of the network module. An {@code INFORMATIONAL} incidence is
  * instantaneous: its duration must be zero. The {@code version} lets the persistence detect that two
- * transactions changed the same incidence: it is {@code null} until the incidence has been saved.
+ * transactions changed the same incidence: it is {@code null} until the incidence has been saved. The
+ * {@code revision} counts its real changes, the ones worth telling to a rider: it starts at 0 and does not grow when
+ * the only thing that moves is the end this application calculates for an incidence without a known one.
  */
 @AggregateRoot
 @Getter
@@ -22,6 +24,7 @@ public class Incidence {
     private final UUID id;
     /** The optimistic locking token of the persistence: {@code null} until the incidence has been saved. */
     private final Long version;
+    /** The number of real changes since it was created. */
     private long revision;
     private AffectedNetwork affectedNetwork;
     private Occurrence occurrence;
@@ -30,14 +33,15 @@ public class Incidence {
     /** The id the data provider gives the incidence; {@code null} when it was not created from a provider. */
     private final String externalId;
 
-    private Incidence(UUID id, Long version, String externalId, AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification) {
+    private Incidence(UUID id, Long version, long revision, IncidenceDetails details) {
         this.id = id;
         this.version = version;
-        this.externalId = externalId;
-        this.affectedNetwork = affectedNetwork;
-        this.occurrence = occurrence;
-        this.description = description;
-        this.classification = classification;
+        this.revision = revision;
+        this.externalId = details.externalId();
+        this.affectedNetwork = details.affectedNetwork();
+        this.occurrence = details.occurrence();
+        this.description = details.description();
+        this.classification = details.classification();
     }
 
     public static Incidence createIncidence(AffectedNetwork affectedNetwork, Occurrence occurrence, Description description, Classification classification){
@@ -59,12 +63,12 @@ public class Incidence {
 
         UUID id = UUID.randomUUID();
 
-        return new Incidence(id, null, externalId, affectedNetwork, occurrence, description, classification);
+        return new Incidence(id, null, 0L, new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
 
     }
 
     /**
-     * Rebuilds an incidence from its stored state, keeping its id and version instead of generating them.
+     * Rebuilds an incidence from its stored state, keeping its id, version and revision instead of generating them.
      *
      * @throws NullPointerException if any argument is {@code null}
      * @throws IllegalArgumentException if the external id of the details is blank or an informational incidence has a duration
@@ -76,13 +80,12 @@ public class Incidence {
         requireTextIfPresent(details.externalId());
         ensureInformationalIncidenceIsInstantaneous(details.classification(), details.occurrence());
 
-        return new Incidence(id, version, details.externalId(), details.affectedNetwork(), details.occurrence(),
-                details.description(), details.classification());
+        return new Incidence(id, version, revision, details);
     }
 
     public void changeAffectedNetwork(AffectedNetwork newAffectedNetwork) {
         if (newAffectedNetwork == null) throw new IllegalArgumentException("affected network should not be null");
-        this.affectedNetwork = newAffectedNetwork;
+        change(newAffectedNetwork, occurrence, description, classification);
     }
 
     /**
@@ -91,12 +94,12 @@ public class Incidence {
     public void changeOccurrence(Occurrence newOccurrence) {
         if (newOccurrence == null) throw new IllegalArgumentException("occurrence should not be null");
         ensureInformationalIncidenceIsInstantaneous(classification, newOccurrence);
-        this.occurrence = newOccurrence;
+        change(affectedNetwork, newOccurrence, description, classification);
     }
 
     public void changeDescription(Description newDescription){
         if (newDescription == null) throw new IllegalArgumentException("description should not be null");
-        this.description = newDescription;
+        change(affectedNetwork, occurrence, newDescription, classification);
     }
 
     /**
@@ -105,7 +108,7 @@ public class Incidence {
     public void changeClassification(Classification newClassification) {
         if (newClassification == null) throw new IllegalArgumentException("classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(newClassification, this.occurrence);
-        this.classification = newClassification;
+        change(affectedNetwork, occurrence, description, newClassification);
     }
 
     /**
@@ -122,6 +125,14 @@ public class Incidence {
         Objects.requireNonNull(newDescription, "description should not be null");
         Objects.requireNonNull(newClassification, "classification should not be null");
         ensureInformationalIncidenceIsInstantaneous(newClassification, newOccurrence);
+
+        change(newAffectedNetwork, newOccurrence, newDescription, newClassification);
+    }
+
+    private void change(AffectedNetwork newAffectedNetwork, Occurrence newOccurrence, Description newDescription, Classification newClassification) {
+        boolean sameForARider = newAffectedNetwork.equals(affectedNetwork) && newOccurrence.forecastsTheSameAs(occurrence)
+                && newDescription.equals(description) && newClassification.equals(classification);
+        if (!sameForARider) revision++;
 
         this.affectedNetwork = newAffectedNetwork;
         this.occurrence = newOccurrence;

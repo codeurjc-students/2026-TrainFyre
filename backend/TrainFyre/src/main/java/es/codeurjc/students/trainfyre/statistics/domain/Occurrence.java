@@ -9,7 +9,8 @@ import java.util.Objects;
 /**
  * When an incidence starts and how long it lasts. A {@code null} duration means zero, an instantaneous incidence.
  * The zone of the start is kept but does not matter when comparing: 12:37 in Madrid and 11:37 in UTC are the same
- * instant, and the storage or an administrator may write it in another zone.
+ * instant, and the storage or an administrator may write it in another zone. When it is {@code openEnded} nobody has
+ * said when it ends: the duration is only a calculation of this application, that moves while the incidence goes on.
  *
  * @throws IllegalArgumentException if the timestamp is {@code null} or the duration is negative
  */
@@ -35,15 +36,25 @@ public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean ope
         return timestamp.plus(duration);
     }
 
+    /**
+     * Whether it says the same as {@code other} to a rider: they are equal, or neither has a known end and they only
+     * differ in the calculated one.
+     */
+    public boolean forecastsTheSameAs(Occurrence other) {
+        return equals(other)
+                || openEnded && other.openEnded && timestamp.toInstant().equals(other.timestamp.toInstant());
+    }
+
     @Override
     public boolean equals(Object other) {
         return other instanceof Occurrence that
                 && timestamp.toInstant().equals(that.timestamp.toInstant())
-                && duration.equals(that.duration);
+                && duration.equals(that.duration)
+                && openEnded == that.openEnded;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(timestamp.toInstant(), duration);
+        return Objects.hash(timestamp.toInstant(), duration, openEnded);
     }
 }

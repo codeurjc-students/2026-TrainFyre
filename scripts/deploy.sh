@@ -54,7 +54,7 @@ fi
 compose pull --quiet || echo "Some image could not be downloaded; the ones on this machine will be used"
 compose up -d "$@" || {
     compose ps -a
-    fail "the application did not start. Details: docker compose -p $PROJECT logs app"
+    fail "some service did not start: the table above shows which one. Details: docker compose -p $PROJECT logs"
 }
 
 domain="$(value_of DOMAIN)"

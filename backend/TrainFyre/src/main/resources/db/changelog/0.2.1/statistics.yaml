@@ -1,0 +1,24 @@
+# Incidences (module statistics).
+databaseChangeLog:
+  # The defaults let version 0.2.0, which does not know these columns, write in the table if it is installed again.
+  - changeSet:
+      id: 0.2.1-incidence-zone-and-revision
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: incidence
+            columns:
+              - column: { name: zone_id, type: "varchar(64)", defaultValue: "UTC", constraints: { nullable: false } }
+              - column: { name: open_ended, type: "boolean", defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: revision, type: "bigint", defaultValueNumeric: 0, constraints: { nullable: false } }
+        # The alerts already sent are noted with the version, so a revision that started again at 0 would find the
+        # next changes already told.
+        - update:
+            tableName: incidence
+            columns:
+              - column: { name: revision, valueComputed: version }
+        - update:
+            tableName: incidence
+            columns:
+              - column: { name: zone_id, value: "Europe/Madrid" }
+            where: map_provider in ('emt-madrid', 'renfe')

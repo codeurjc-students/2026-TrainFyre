@@ -38,24 +38,27 @@ final class IncidenceRow {
                 List.copyOf(network.lineExternalIds()),
                 occurrence.timestamp().toString(),
                 occurrence.duration().toNanos(),
+                occurrence.openEnded(),
                 occurrence.endsAt().toInstant(),
                 incidence.getDescription().name(),
                 incidence.getDescription().summary(),
                 incidence.getClassification().severity().name(),
                 incidence.getClassification().cause().name(),
+                incidence.getRevision(),
                 savedAt
         };
     }
 
+    /** The rows of version 0.2.0 have no revision and continue from their version, which is what the alerts sent have. */
     static Incidence toDomain(Row row) {
         return Incidence.reconstitute(
                 row.getUuid("id"),
                 row.getLong("version"),
-                0L,
+                row.getLong(row.isNull("revision") ? "version" : "revision"),
                 new IncidenceDetails(
                         new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
                                 row.getList("line_external_ids", String.class)),
-                        new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos"))),
+                        new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos")), row.getBoolean("open_ended")),
                         new Description(row.getString("name"), row.getString("summary")),
                         new Classification(Severity.valueOf(row.getString("severity")), Cause.valueOf(row.getString("cause"))),
                         row.getString("external_id")));

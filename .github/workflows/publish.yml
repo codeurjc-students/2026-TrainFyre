@@ -32,6 +32,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.metadata.outputs.image_tag }}
 
     steps:
       - name: Checkout source
@@ -175,3 +177,53 @@ jobs:
       - name: Check that Docker Compose can run the published artifact
         if: github.event_name == 'release'
         run: docker compose -f "oci://docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" config -q
+
+  # The production server follows the tag "production" of this repository, so moving it is what deploys a release. It is
+  # moved once the image exists, and by the only job that can write in the repository.
+  deploy:
+    name: Deploy to production
+    needs: publish
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency: production
+    permissions:
+      contents: write
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+
+    steps:
+      - name: Move the tag "production" to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="repos/$GITHUB_REPOSITORY/git/refs/tags/production"
+
+          if gh api "$tag" --silent 2> /dev/null; then
+            gh api --method PATCH "$tag" -f sha="$GITHUB_SHA" -F force=true --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/production -f sha="$GITHUB_SHA" --silent
+          fi
+
+      - name: Wait until the server has the new version
+        if: vars.PRODUCTION_URL != ''
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          EXPECTED_VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          # The server looks at the tag every few minutes, and then it copies the database and starts the new version.
+          for _ in $(seq 1 80); do
+            version="$(curl -fsS --max-time 10 "$PRODUCTION_URL/actuator/info" 2> /dev/null | jq -r .version 2> /dev/null || true)"
+            if [[ "$version" == "$EXPECTED_VERSION" ]]; then
+              echo "$PRODUCTION_URL has version $version"
+              exit 0
+            fi
+            sleep 15
+          done
+
+          echo "::error::After 20 minutes $PRODUCTION_URL answers version '${version:-none}' and not $EXPECTED_VERSION. Look at the stack in Portainer."
+          exit 1

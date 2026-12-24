@@ -34,12 +34,12 @@ In both versions the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Ma
 The Compose file is published as an OCI artifact and works without any configuration:
 
 ```bash
-docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
 ```
 
 `-y` accepts the default values of the variables, which Compose otherwise shows and asks to confirm.
 
-- **Latest version**: use the tag `latest` instead of `0.2.0`.
+- **Latest version**: use the tag `latest` instead of `0.2.1`.
 - **A specific version**: use its tag.
 
 Open <https://localhost>. The certificate is signed by the local proxy, so the browser shows a warning that has to be accepted once.
@@ -49,7 +49,7 @@ There are no accounts at the beginning. There are two ways to sign in.
 **With the sample accounts**, to try the application on a computer. They are described in [Sample data](#sample-data):
 
 ```bash
-TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
 ```
 
 They are created in the first start and kept afterwards. Their passwords are public, so never do this on a server.
@@ -58,7 +58,7 @@ They are created in the first start and kept afterwards. Their passwords are pub
 
 ```bash
 TRAINFYRE_ADMIN_EMAIL=me@example.com TRAINFYRE_ADMIN_PASSWORD=a-long-password \
-  docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.0 up -d -y
+  docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
 ```
 
 In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.com"`.
@@ -66,7 +66,7 @@ In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.co
 ### From the repository
 
 ```bash
-git clone --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --branch 0.2.1 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 docker compose -f docker/docker-compose.yml up -d
 ```
@@ -173,7 +173,7 @@ The published version is installed on a Linux machine reached by SSH with one co
 ### 2. Install it
 
 ```bash
-git clone --depth 1 --branch 0.2.0 https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --depth 1 --branch 0.2.1 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 scripts/deploy.sh trainfyre.example administrator@example.com
 ```

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TrainFyre REST API",
-    "description": "Example requests for the TrainFyre REST API v0.2.0. API paths include the /api/v2 prefix.",
+    "description": "Example requests for the TrainFyre REST API v0.2.1. API paths include the /api/v2 prefix.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

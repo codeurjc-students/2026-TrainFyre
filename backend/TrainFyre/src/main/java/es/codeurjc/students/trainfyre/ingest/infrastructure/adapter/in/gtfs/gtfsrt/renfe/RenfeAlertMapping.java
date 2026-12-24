@@ -42,6 +42,10 @@ import java.util.Set;
  *   that is happening or, if none is, the next one. If the text has no dates, it starts when the alert was
  *   published and lasts until two hours after the current hour, so it stays active while the alert remains in
  *   the feed and does not change on every poll.</li>
+ *   <li>The external id is the id of the alert, then the nucleus if there are several, and then the first day of the
+ *   window if the text says it ({@code AVISO_1/10/2026-12-05}). So the works of three nights are three incidences,
+ *   each one with its date, and not a single one that moves. Only the current or next window is reported: the rest
+ *   may still be cancelled.</li>
  * </ul>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without
  * a line there is no network to affect.
@@ -62,11 +66,14 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
     public List<IncidenceReported> toReports(String alertId, Alert alert) {
         Map<String, Set<String>> linesByNucleus = linesByNucleus(alert);
         String text = RenfeText.clean(textOf(alert));
-        Instant start = startOf(alert);
-        if (alertId.isBlank() || text.isBlank() || start == null || linesByNucleus.isEmpty()) return List.of();
+        Instant published = startOf(alert);
+        if (alertId.isBlank() || text.isBlank() || published == null || linesByNucleus.isEmpty()) return List.of();
 
+        ZonedDateTime publishedAt = published.atZone(ZONE);
+        TimeWindow window = currentOrNext(SpanishSchedule.windowsIn(text, publishedAt, ZONE), publishedAt);
         Classification classification = RenfeClassifier.classify(text.toLowerCase(Locale.ROOT));
-        Occurrence occurrence = occurrenceOf(start, text, classification.severity());
+        Occurrence occurrence = occurrenceOf(window, classification.severity());
+        String day = window.start().equals(publishedAt) ? "" : "/" + window.start().toLocalDate();
         Description description = new Description(
                 RenfeText.title(text, classification.severity(), NAME_MAX_LENGTH),
                 RenfeText.shorten(text, SUMMARY_MAX_LENGTH));
@@ -75,7 +82,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
         return linesByNucleus.entrySet().stream()
                 .map(nucleus -> new IncidenceReported(
                         PROVIDER_ID,
-                        severalNuclei ? alertId + "/" + nucleus.getKey() : alertId,
+                        (severalNuclei ? alertId + "/" + nucleus.getKey() : alertId) + day,
                         new AffectedNetwork(nucleus.getKey(), List.copyOf(nucleus.getValue())),
                         occurrence,
                         description,
@@ -101,25 +108,27 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
                 : null;
     }
 
-    private Occurrence occurrenceOf(Instant published, String text, Severity severity) {
-        ZonedDateTime publishedAt = published.atZone(ZONE);
-        TimeWindow window = currentOrNext(SpanishSchedule.windowsIn(text, publishedAt, ZONE));
-        ZonedDateTime start = window == null ? publishedAt : window.start();
-        if (severity == Severity.INFORMATIONAL) return new Occurrence(start, Duration.ZERO);
+    private Occurrence occurrenceOf(TimeWindow window, Severity severity) {
+        if (severity == Severity.INFORMATIONAL) return new Occurrence(window.start(), Duration.ZERO);
 
-        if (window == null || window.end() == null) return openEndedFrom(start);
+        if (window.end() == null) return openEndedFrom(window.start());
 
-        return new Occurrence(start, Duration.between(start, window.end()));
+        return new Occurrence(window.start(), Duration.between(window.start(), window.end()));
     }
 
-    /** The window that is happening or the next one; the last one if they have all ended; none if there are none. */
-    private TimeWindow currentOrNext(List<TimeWindow> windows) {
+    /**
+     * The window that is happening or the next one; the last one if they have all ended. A text without dates has a
+     * single window without an end, which starts when the alert was published.
+     */
+    private TimeWindow currentOrNext(List<TimeWindow> windows, ZonedDateTime publishedAt) {
+        if (windows.isEmpty()) return new TimeWindow(publishedAt, null);
+
         Instant now = clock.instant();
 
         return windows.stream()
                 .filter(window -> window.end() == null || window.end().toInstant().isAfter(now))
                 .findFirst()
-                .orElse(windows.isEmpty() ? null : windows.getLast());
+                .orElse(windows.getLast());
     }
 
     private static Map<String, Set<String>> linesByNucleus(Alert alert) {

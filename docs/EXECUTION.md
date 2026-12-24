@@ -211,7 +211,7 @@ git fetch --depth 1 origin tag <version> && git checkout <version>
 scripts/deploy.sh
 ```
 
-The script saves a copy of the database in `backups/` before changing anything, and Liquibase updates the schema when the new version starts. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0.
+A copy of the database is saved before the new version starts (see [Copies of the database](#copies-of-the-database)), and Liquibase updates the schema when it does. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0.
 
 ### 6. If something fails
 
@@ -219,11 +219,59 @@ The script saves a copy of the database in `backups/` before changing anything, 
 | --- | --- |
 | The browser does not trust the certificate | `docker compose -p trainfyre logs proxy`. Usually the domain does not point to the server yet or port 80 is closed |
 | `port is already allocated` | Another program, such as Apache or Nginx, uses port 80 or 443: stop it |
-| The application does not start | `docker compose -p trainfyre logs app` |
+| The application does not start | `docker compose -p trainfyre logs app db-backup`. It does not start if the database could not be copied, for example because the disk is full |
 | The map has no streets | `docker compose -p trainfyre logs basemap`, and run `scripts/deploy.sh` to try again |
 | No emails arrive | `docker compose -p trainfyre logs app`, looking for *could not be delivered*. The network may block port 587 |
 
 The application starts again by itself after a failure or a restart of the machine. To stop it, `docker compose -p trainfyre down`; with `-v` it also deletes the data.
+
+### Copies of the database
+
+Each time the containers are started for an update, the service `db-backup` saves a copy of the database, and the new version only starts if that ends well. The last five are kept in the volume `trainfyre_db-backups`, or in the folder of `TRAINFYRE_BACKUP_DIR`. The same version is copied at most once a day. The images of the avatars are not in the copy.
+
+They are on the same machine as the database, so they protect from a faulty update and not from losing the server. To take one out:
+
+```bash
+docker exec trainfyre-db-1 ls /backups
+docker cp trainfyre-db-1:/backups/<copy> .
+```
+
+To restore one, **which deletes everything saved after it**:
+
+```bash
+docker stop trainfyre-app-1
+docker exec trainfyre-db-1 pg_restore -U trainfyre -d postgres --clean --if-exists --create /backups/<copy>
+```
+
+Then start the version that the copy belongs to, or `docker start trainfyre-app-1` to continue with the same one.
+
+### Deployment with Portainer
+
+With [Portainer](https://docs.portainer.io/) on the server, the application updates by itself with each release. It was tested with Portainer CE 2.45.3; since 2.44, the polling is configured in the source and not in the stack.
+
+1. In **App Delivery > Sources**, add the Git repository `https://github.com/codeurjc-students/2026-TrainFyre`, without authentication. Turn on **Enable polling** with an interval of `5m`. Without it, nothing is updated.
+2. In **Stacks > Add stack**, choose the name `trainfyre` and the build method **Repository**, with that source, the reference `refs/tags/production` and the Compose path `docker/docker-compose.yml`.
+3. Add the [variables](#configuration) of the server, at least `DOMAIN`, `DB_PASSWORD`, `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD`, `MAIL_USERNAME` and `MAIL_PASSWORD`. **Do not add `IMAGE_TAG`**: it would fix the version, and the tag would no longer update it.
+4. Deploy it, and check it as in [Check it](#4-check-it).
+
+#### Convert a stack that already exists
+
+A stack written in the editor of Portainer, or started with `scripts/deploy.sh`, cannot be changed to follow Git: it is removed and created again. The data is in the volumes, which stay as long as nobody deletes them.
+
+1. Save a copy of the database outside Docker:
+   ```bash
+   docker exec trainfyre-db-1 pg_dump -U trainfyre -Fc trainfyre > trainfyre.dump
+   ```
+2. Copy the variables of the stack (**Editor > Environment variables > Advanced mode**), and any value that was changed in its Compose file. `DB_PASSWORD` has to be the same: PostgreSQL only reads it when it creates the database.
+3. Remove the stack **without removing its volumes**. With `scripts/deploy.sh`, it is `docker compose -p trainfyre down`, without `-v`.
+4. Check that `docker volume ls` still shows `trainfyre_db-data`, `trainfyre_garage-data`, `trainfyre_garage-metadata`, `trainfyre_jwt-keys` and `trainfyre_proxy-data`.
+5. Create the stack as above, with **the same name**, `trainfyre`, because it is part of the name of the volumes, and with the saved variables except `IMAGE_TAG`.
+
+#### If an update fails
+
+The new container replaces the old one before the copy of the database ends, so if the copy or the new version fails, the page stays down until it is fixed. The reason is in the logs of `db-backup` or `app`. Portainer tries again each time it looks at the tag, so if the cause was in the server, such as a full disk, fixing it is enough.
+
+To go back, [move the tag to the previous version](CI_CD.md#go-back-to-another-version) **and press Pull and redeploy in the stack**: Portainer still has the previous version as the last one deployed, so it does not see any change.
 
 ### Store the incidences in ScyllaDB (optional)
 
@@ -238,6 +286,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `DB_PASSWORD` | both | Password of PostgreSQL. Required in development; `trainfyre` by default in the published version, where the database is not reachable from outside Docker. Change it on a server |
 | `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY`, `GARAGE_DEFAULT_BUCKET`, `GARAGE_RPC_SECRET` | both | Credentials of the avatar storage. The access key is `GK` followed by 24 hexadecimal characters; the secret key and the RPC secret have 64. Required in development. Change them on a server |
 | `APP_MEMORY`, `DB_MEMORY` | both, published | Memory limits of the application (`768m`) and the database (`384m`) |
+| `DB_SHARED_BUFFERS`, `DB_EFFECTIVE_CACHE_SIZE` | published | Memory that PostgreSQL takes for its own cache (`128MB`), and what it expects to have in total with the cache of the system (`256MB`). With `DB_MEMORY=1g`: `256MB` and `768MB` |
 | `DOCKERHUB_USERNAME` | both | DockerHub account that owns the image (`escipion48`) |
 | `TRAINFYRE_TLS_PASSWORD` | development | Required. Password of the keystore |
 | `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
@@ -249,5 +298,6 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
 | `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. The files that it already has are not downloaded |
+| `TRAINFYRE_BACKUP_DIR` | published | Folder of the host for the copies of the database, instead of a Docker volume |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars instead of Garage |
 | `INCIDENCE_STORE`, `COMPOSE_PROFILES` | published | `scylla` in both to store the incidences in ScyllaDB (`postgres`) |

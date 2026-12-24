@@ -44,7 +44,7 @@ Technologies used by the application at run time.
 | [Liquibase](https://www.liquibase.com/) | Creation and versioned changes of the database schema |
 | [Spring Modulith](https://spring.io/projects/spring-modulith) | Verification of the module boundaries and registry of the events between modules |
 | [Spring Mail](https://docs.spring.io/spring-boot/reference/io/email.html) | Confirmation and alert emails through SMTP |
-| [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/index.html) | Health endpoint used by Docker |
+| [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/index.html) | Health endpoint used by Docker, and version endpoint used to check a deployment |
 | [Caffeine](https://github.com/ben-manes/caffeine) | In-memory cache of the map responses |
 | [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) | Reading of the GTFS-Realtime alerts of EMT Madrid and Renfe |
 | [jMolecules](https://github.com/xmolecules/jmolecules) | Annotations of the domain-driven design and hexagonal architecture concepts |
@@ -172,7 +172,7 @@ The workflows of GitHub Actions are described in [CI/CD and releases](CI_CD.md):
 
 ### Continuous deployment
 
-It is not implemented: it is an optional part that was not chosen. A release publishes the image and the Compose file, and whoever manages the server updates it by running `scripts/deploy.sh` there. The complete quality workflow installs every pull request with that same script, so what is run on the server has been tested before.
+Publishing a release updates the production server: the workflow moves the Git tag `production`, the Portainer of the server follows it, and the workflow waits until the page answers the new version. It is described in [CI/CD and releases](CI_CD.md#continuous-deployment). A server without Portainer is updated with `scripts/deploy.sh`. The complete quality workflow installs every pull request with that script and the same Compose file, so what runs on the server has been tested before.
 
 ### Versioning
 

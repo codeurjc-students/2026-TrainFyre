@@ -56,7 +56,29 @@ On a release, the workflow verifies before publishing that the version of the ta
 
 ## Continuous deployment
 
-There is no continuous deployment: a release publishes the image and the Compose file, and the server is updated by running `scripts/deploy.sh` on it, as explained in [Execution](EXECUTION.md#5-update-to-another-version).
+Publishing a release updates the production server. The server runs [Portainer](https://www.portainer.io/), whose stack follows the Git tag `production` of this repository, and the job `deploy` of `publish.yml` moves that tag to the release:
+
+1. The job `publish` builds and publishes the image. If it fails, the tag does not move and the server stays as it was.
+2. The job `deploy` moves the tag. It is the only one with `contents: write`, and it uses the GitHub environment `production`, which keeps the history of the deployments and can ask for an approval.
+3. Portainer looks at the tag every few minutes. When it moves, it reads `docker/docker-compose.yml` from it, whose default image is the one of the release, saves a copy of the database and starts the new version. The page does not answer for about half a minute.
+4. The job waits up to 20 minutes until `<PRODUCTION_URL>/actuator/info` answers the new version, and fails if it does not. `PRODUCTION_URL` is a variable of the environment `production`; without it, the tag is moved but nothing is checked.
+
+It is the server that asks, so GitHub has no credentials of the server and Portainer does not have to be open to the Internet. A webhook would deploy a few minutes earlier, but it needs that open port. A tag of its own is used, and not `main` or the last release, because the image must exist before the server looks for it, and because going back is only moving the tag.
+
+How to connect the server is explained in [Execution](EXECUTION.md#deployment-with-portainer).
+
+### Go back to another version
+
+Move the tag to the previous release, from a clone of the repository:
+
+```bash
+git fetch origin --tags --force
+git push --force origin "$(git rev-parse '<version>^{commit}'):refs/tags/production"
+```
+
+If the update had failed, press also **Pull and redeploy** in the stack. It works with version 0.2.1 or newer. Liquibase does not undo the changes of the schema, so if the older version does not start with the database of the newer one, [restore the copy](EXECUTION.md#copies-of-the-database) that was saved before the update.
+
+The tag moves, and Git does not update by itself a tag that it already has. To see where it is, `git fetch origin tag production --force`.
 
 ## Versioning and releases
 

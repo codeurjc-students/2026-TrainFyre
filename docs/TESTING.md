@@ -22,6 +22,8 @@ This document describes the automated tests and the static analysis applied to T
 
 On 2026-12-24 the 3,119 server tests were run in three parts (2,618 without containers, 483 of integration and 18 of the REST API): 0 failures, 0 errors and 4 skipped.
 
+![Result of the three parts of the server tests](images/20-tests-backend.png)
+
 ### Client (`frontend/tests`, `frontend/e2e`)
 
 | Type | Technology | What it verifies | Folder |
@@ -32,6 +34,8 @@ On 2026-12-24 the 3,119 server tests were run in three parts (2,618 without cont
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
 The client has 1,219 unit, component and integration tests (62 files) and 31 end-to-end scenarios. All of them passed on 2026-12-24.
+
+![Result of the client tests, with their coverage, and of the end-to-end scenarios](images/26-tests-frontend.png)
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
@@ -118,7 +122,7 @@ Result of the server on 2026-12-24, measured with JaCoCo and adding up the three
 
 | Methods | Lines | Branches |
 | --- | --- | --- |
-| 98.5 % (1054/1070) | 98.6 % (3840/3896) | 94.5 % (1321/1398) |
+| 98.5 % (1054/1070) | 98.6 % (3839/3895) | 94.5 % (1321/1398) |
 
 | Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
@@ -130,6 +134,8 @@ Result of the server on 2026-12-24, measured with JaCoCo and adding up the three
 | `security` | 88.9 % | 88.1 % | 59.1 % |
 | `statistics` | 99.6 % | 99.7 % | 98.1 % |
 | `users` | 97.8 % | 98.7 % | 95.5 % |
+
+![JaCoCo report of the server](images/21-jacoco.png)
 
 ## Load tests
 

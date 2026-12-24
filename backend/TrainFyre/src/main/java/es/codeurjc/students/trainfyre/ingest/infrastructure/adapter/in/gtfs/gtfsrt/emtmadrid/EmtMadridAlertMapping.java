@@ -23,7 +23,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -120,16 +119,9 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
         ZonedDateTime startsAt = start.atZone(ZONE);
         if (severity == Severity.INFORMATIONAL) return new Occurrence(startsAt, Duration.ZERO);
 
-        Instant end = period.hasEnd() ? Instant.ofEpochSecond(period.getEnd()) : openEndFrom(start);
+        if (!period.hasEnd()) return openEndedFrom(startsAt);
 
-        return new Occurrence(startsAt, Duration.between(start, end));
-    }
-
-    /** With no end the alert stays active while it is in the feed, without changing on every poll. */
-    private Instant openEndFrom(Instant start) {
-        Instant reference = clock.instant().isAfter(start) ? clock.instant() : start;
-
-        return reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);
+        return new Occurrence(startsAt, Duration.between(start, Instant.ofEpochSecond(period.getEnd())));
     }
 
     private static Severity severityOf(Alert.Effect effect) {

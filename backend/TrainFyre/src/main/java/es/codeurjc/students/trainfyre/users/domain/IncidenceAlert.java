@@ -8,7 +8,8 @@ import java.util.UUID;
 
 /**
  * What riders are told about a version of an incidence: the lines it affects, from {@code start} to {@code end},
- * and what it is about. Version 0 is the incidence as it was created; any later one is an update.
+ * and what it is about. When it is {@code openEnded} nobody has said when it ends, so {@code end} is only a calculation
+ * that should not be told. Version 0 is the incidence as it was created; any later one is an update.
  *
  * @throws NullPointerException if any value is {@code null}
  * @throws IllegalArgumentException if {@code version} is negative or {@code end} is before {@code start}

@@ -47,7 +47,7 @@ public class IncidenceReportedListener {
         return new UpsertIncidenceCommand(
                 event.externalId(),
                 new AffectedNetwork(event.provider(), network.mapExternalId(), network.lineExternalIds()),
-                new Occurrence(occurrence.timestamp(), occurrence.duration()),
+                new Occurrence(occurrence.timestamp(), occurrence.duration(), occurrence.openEnded()),
                 new Description(description.name(), description.summary()),
                 new Classification(
                         Severity.valueOf(classification.severity().name()),

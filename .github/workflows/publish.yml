@@ -29,7 +29,43 @@ env:
   COMPOSE_FILE_TYPE: application/vnd.docker.compose.file+yaml
 
 jobs:
+  # A release is only published if the complete quality control passed on its commit. It is not run again: it already ran
+  # when the commit reached main, and the release waits for it if it has not finished.
+  quality:
+    name: Quality control of the release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the complete quality control
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          for _ in $(seq 1 90); do
+            read -r id status conclusion < <(gh run list --workflow full-tests.yml --commit "$GITHUB_SHA" --event push --limit 1 \
+              --json databaseId,status,conclusion --jq '.[] | "\(.databaseId) \(.status) \(.conclusion)"') || true
+            if [[ -z "${id:-}" ]]; then
+              echo "::error::The complete quality control has not run on $GITHUB_SHA. A release must be made from a commit of main"
+              exit 1
+            elif [[ "$status" == completed ]]; then
+              if [[ "$conclusion" == success ]]; then echo "Passed in run $id"; exit 0; fi
+              echo "::error::The complete quality control ended with '$conclusion' in run $id. Fix it, or run it again, before the release"
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::The complete quality control has not finished in 45 minutes"
+          exit 1
+
   publish:
+    needs: quality
+    # The other events skip the previous job, and they are published anyway
+    if: ${{ !cancelled() && needs.quality.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -179,13 +215,14 @@ jobs:
         run: docker compose -f "oci://docker.io/${COMPOSE_REPOSITORY}:${{ steps.metadata.outputs.compose_tag }}" config -q
 
   # The production server follows the tag "production" of this repository, so moving it is what deploys a release. It is
-  # moved once the image exists, and by the only job that can write in the repository.
+  # moved once the image exists, and by the only job that can write in the repository. If the new version does not work,
+  # the previous one is deployed again and the job fails.
   deploy:
     name: Deploy to production
     needs: publish
-    if: github.event_name == 'release'
+    if: ${{ !cancelled() && github.event_name == 'release' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     concurrency: production
     permissions:
       contents: write
@@ -194,36 +231,13 @@ jobs:
       url: ${{ vars.PRODUCTION_URL }}
 
     steps:
-      - name: Move the tag "production" to the release
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Deploy, check it and go back if it does not work
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="repos/$GITHUB_REPOSITORY/git/refs/tags/production"
-
-          if gh api "$tag" --silent 2> /dev/null; then
-            gh api --method PATCH "$tag" -f sha="$GITHUB_SHA" -F force=true --silent
-          else
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/production -f sha="$GITHUB_SHA" --silent
-          fi
-
-      - name: Wait until the server has the new version
-        if: vars.PRODUCTION_URL != ''
-        env:
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ needs.publish.outputs.version }}
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
-          EXPECTED_VERSION: ${{ needs.publish.outputs.version }}
-        run: |
-          set -euo pipefail
-
-          # The server looks at the tag every few minutes, and then it copies the database and starts the new version.
-          for _ in $(seq 1 80); do
-            version="$(curl -fsS --max-time 10 "$PRODUCTION_URL/actuator/info" 2> /dev/null | jq -r .version 2> /dev/null || true)"
-            if [[ "$version" == "$EXPECTED_VERSION" ]]; then
-              echo "$PRODUCTION_URL has version $version"
-              exit 0
-            fi
-            sleep 15
-          done
-
-          echo "::error::After 20 minutes $PRODUCTION_URL answers version '${version:-none}' and not $EXPECTED_VERSION. Look at the stack in Portainer."
-          exit 1
+        run: bash .github/scripts/deploy-production.sh

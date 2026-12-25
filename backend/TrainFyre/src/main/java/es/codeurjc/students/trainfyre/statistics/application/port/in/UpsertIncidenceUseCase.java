@@ -14,7 +14,6 @@ import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsEx
  *
  * @throws IncidenceAlreadyExistsException if the incidence is created by another report again after that retry
  * @throws ConcurrentIncidenceUpdateException if the incidence is changed by another report again after that retry
- * @throws IllegalArgumentException if the data gives a duration to an informational incidence
  */
 public interface UpsertIncidenceUseCase extends UseCase<UpsertIncidenceCommand, UpsertResult> {
 }

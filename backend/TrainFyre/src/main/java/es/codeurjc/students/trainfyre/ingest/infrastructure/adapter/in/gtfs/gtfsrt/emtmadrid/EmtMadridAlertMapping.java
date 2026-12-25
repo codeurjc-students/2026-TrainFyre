@@ -34,8 +34,9 @@ import java.util.regex.Pattern;
  * cause, an effect, a description and an active period with an end, and informs about one bus line. A notice that
  * affects several lines is repeated for each one with the id {@code <UUID of the notice>-<line>}, so the external id is
  * only the UUID and the poller joins the lines. That suffix is the code of the line for the public ({@code M1}), not
- * its id ({@code 601}). The only thing to deduce is the severity, which EMT does not give, and it comes from the effect. All the lines belong to the single map of EMT Madrid, and each
- * route id is the external id of its line.
+ * its id ({@code 601}). All the lines belong to the single map of EMT Madrid, and each route id is the external id of
+ * its line. Two things are deduced: the severity, which EMT does not give, from the effect; and that the end is not
+ * known when the text says "a fin de obras", because the period then ends on a made up date, months later.
  * <p>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without a
  * line there is no network to affect.
@@ -51,6 +52,9 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 
     private static final Pattern NOTICE_AND_LINE =
             Pattern.compile("(\\p{XDigit}{8}(?:-\\p{XDigit}{4}){3}-\\p{XDigit}{12})-.+");
+
+    private static final Pattern UNTIL_THE_END_OF_THE_WORKS =
+            Pattern.compile("\\ba fin de (?:las )?obras\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     public EmtMadridAlertMapping(Clock clock, @Value("${trainfyre.ingest.emt-madrid.alerts-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
         super(PROVIDER_ID, clock, feedUrl);
@@ -72,7 +76,7 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 PROVIDER_ID,
                 noticeOf(alertId),
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
-                occurrenceOf(currentOrNext(periods), classification.severity()),
+                occurrenceOf(currentOrNext(periods), description, classification.severity()),
                 new Description(
                         shorten(header.isBlank() ? description : header, NAME_MAX_LENGTH),
                         shorten(description.isBlank() ? header : description, SUMMARY_MAX_LENGTH)),
@@ -126,12 +130,10 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 .orElse(periods.getLast());
     }
 
-    private Occurrence occurrenceOf(TimeRange period, Severity severity) {
+    private Occurrence occurrenceOf(TimeRange period, String text, Severity severity) {
         Instant start = Instant.ofEpochSecond(period.getStart());
         ZonedDateTime startsAt = start.atZone(ZONE);
-        if (severity == Severity.INFORMATIONAL) return new Occurrence(startsAt, Duration.ZERO);
-
-        if (!period.hasEnd()) return openEndedFrom(startsAt);
+        if (!period.hasEnd() || UNTIL_THE_END_OF_THE_WORKS.matcher(text).find()) return withoutKnownEnd(startsAt, severity);
 
         return new Occurrence(startsAt, Duration.between(start, Instant.ofEpochSecond(period.getEnd())));
     }

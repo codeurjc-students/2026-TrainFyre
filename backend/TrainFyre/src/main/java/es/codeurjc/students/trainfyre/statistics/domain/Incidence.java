@@ -12,8 +12,7 @@ import java.util.UUID;
 /**
  * An event that disturbs the service of some lines of a map. It has its own id and, when it comes from a
  * data provider, also the {@code externalId} that provider gives it. The lines it affects are referenced
- * by external ids, not by entities of the network module. An {@code INFORMATIONAL} incidence is
- * instantaneous: its duration must be zero. The {@code version} lets the persistence detect that two
+ * by external ids, not by entities of the network module. The {@code version} lets the persistence detect that two
  * transactions changed the same incidence: it is {@code null} until the incidence has been saved. The
  * {@code revision} counts its real changes, the ones worth telling to a rider: it starts at 0 and does not grow when
  * the only thing that moves is the end this application calculates for an incidence without a known one.
@@ -61,7 +60,6 @@ public class Incidence {
         if (occurrence == null) throw new IllegalArgumentException("occurrence should not be null");
         if (description == null) throw new IllegalArgumentException("description should not be null");
         if (classification == null) throw new IllegalArgumentException("classification should not be null");
-        ensureInformationalIncidenceIsInstantaneous(classification, occurrence);
 
         UUID id = UUID.randomUUID();
 
@@ -73,14 +71,13 @@ public class Incidence {
      * Rebuilds an incidence from its stored state, keeping its id, version and revision instead of generating them.
      *
      * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if the external id of the details is blank or an informational incidence has a duration
+     * @throws IllegalArgumentException if the external id of the details is blank
      */
     public static Incidence reconstitute(UUID id, Long version, long revision, IncidenceDetails details) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(details, "details should not be null");
         requireTextIfPresent(details.externalId());
-        ensureInformationalIncidenceIsInstantaneous(details.classification(), details.occurrence());
 
         return new Incidence(id, version, revision, details);
     }
@@ -91,11 +88,10 @@ public class Incidence {
     }
 
     /**
-     * @throws IllegalArgumentException if the occurrence is {@code null} or gives a duration to an informational incidence
+     * @throws IllegalArgumentException if the occurrence is {@code null}
      */
     public void changeOccurrence(Occurrence newOccurrence) {
         if (newOccurrence == null) throw new IllegalArgumentException("occurrence should not be null");
-        ensureInformationalIncidenceIsInstantaneous(classification, newOccurrence);
         change(affectedNetwork, newOccurrence, description, classification);
     }
 
@@ -105,28 +101,23 @@ public class Incidence {
     }
 
     /**
-     * @throws IllegalArgumentException if the classification is {@code null} or makes informational an incidence that has a duration
+     * @throws IllegalArgumentException if the classification is {@code null}
      */
     public void changeClassification(Classification newClassification) {
         if (newClassification == null) throw new IllegalArgumentException("classification should not be null");
-        ensureInformationalIncidenceIsInstantaneous(newClassification, this.occurrence);
         change(affectedNetwork, occurrence, description, newClassification);
     }
 
     /**
-     * Changes the four parts at once and checks the informational rule against the new occurrence and
-     * classification together, so it can switch an incidence between informational and lasting, which the
-     * separate change methods cannot do. If it throws, the incidence is left as it was.
+     * Changes the four parts at once, which counts as a single change. If it throws, the incidence is left as it was.
      *
      * @throws NullPointerException if any part is {@code null}
-     * @throws IllegalArgumentException if the classification is informational and the occurrence has a duration
      */
     public void changeDetails(AffectedNetwork newAffectedNetwork, Occurrence newOccurrence, Description newDescription, Classification newClassification) {
         Objects.requireNonNull(newAffectedNetwork, "affected network should not be null");
         Objects.requireNonNull(newOccurrence, "occurrence should not be null");
         Objects.requireNonNull(newDescription, "description should not be null");
         Objects.requireNonNull(newClassification, "classification should not be null");
-        ensureInformationalIncidenceIsInstantaneous(newClassification, newOccurrence);
 
         change(newAffectedNetwork, newOccurrence, newDescription, newClassification);
     }
@@ -156,9 +147,5 @@ public class Incidence {
 
     private static void requireTextIfPresent(String externalId) {
         if (externalId != null && externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
-    }
-
-    private static void ensureInformationalIncidenceIsInstantaneous(Classification classification, Occurrence occurrence){
-        if(classification.severity().equals(Severity.INFORMATIONAL) && !occurrence.isInstantaneous()) throw new IllegalArgumentException("an informational incidence must have Duration.ZERO");
     }
 }

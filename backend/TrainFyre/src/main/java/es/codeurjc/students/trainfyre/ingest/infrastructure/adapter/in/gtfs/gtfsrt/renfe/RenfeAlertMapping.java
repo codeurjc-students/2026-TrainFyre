@@ -41,7 +41,7 @@ import java.util.Set;
  *   <li>The dates and hours the text announces ({@link SpanishSchedule}) give the start and the end: the window
  *   that is happening or, if none is, the next one. If the text has no dates, it starts when the alert was
  *   published and lasts until two hours after the current hour, so it stays active while the alert remains in
- *   the feed and does not change on every poll.</li>
+ *   the feed and does not change on every poll. A notice that does not say until when is instantaneous.</li>
  *   <li>The external id is the id of the alert, then the nucleus if there are several, and then the first day of the
  *   window if the text says it ({@code AVISO_1/10/2026-12-05}). So the works of three nights are three incidences,
  *   each one with its date, and not a single one that moves. Only the current or next window is reported: the rest
@@ -109,9 +109,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
     }
 
     private Occurrence occurrenceOf(TimeWindow window, Severity severity) {
-        if (severity == Severity.INFORMATIONAL) return new Occurrence(window.start(), Duration.ZERO);
-
-        if (window.end() == null) return openEndedFrom(window.start());
+        if (window.end() == null) return withoutKnownEnd(window.start(), severity);
 
         return new Occurrence(window.start(), Duration.between(window.start(), window.end()));
     }

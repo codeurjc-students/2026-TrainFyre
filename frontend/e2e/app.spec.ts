@@ -17,37 +17,21 @@ const CORS_HEADERS = {
 }
 
 test('a visitor browses incidences and does not see administration', async ({ page }) => {
+    const incidence = {
+        id: INCIDENCE_ID,
+        affectedNetwork: { provider: 'renfe', mapExternalId: 'map-1', lineExternalIds: ['C4'] },
+        occurrence: { timestamp: '2026-11-03T12:00:00Z', duration: 'PT15M' },
+        description: { name: INCIDENCE_NAME, summary: 'Mantenimiento programado.' },
+        classification: { severity: 'LOW', cause: 'MAINTENANCE' },
+    }
+
     await page.route(`${API_ORIGIN}${API_PATH}/**`, route => route.fulfill({
         status: 200,
         contentType: 'application/json',
         headers: CORS_HEADERS,
-        body: JSON.stringify({
-            content: [
-                {
-                    id: INCIDENCE_ID,
-                    affectedNetwork: {
-                        provider: 'renfe',
-                        mapExternalId: 'map-1',
-                        lineExternalIds: ['C4'],
-                    },
-                    occurrence: {
-                        timestamp: '2026-11-03T12:00:00Z',
-                        duration: 'PT15M',
-                    },
-                    description: {
-                        name: INCIDENCE_NAME,
-                        summary: 'Mantenimiento programado.',
-                    },
-                    classification: {
-                        severity: 'LOW',
-                        cause: 'MAINTENANCE',
-                    },
-                },
-            ],
-            page: 0,
-            size: 100,
-            totalElements: 1,
-        }),
+        body: JSON.stringify(route.request().url().endsWith(INCIDENCE_ID)
+            ? incidence
+            : { content: [incidence], page: 0, size: 100, totalElements: 1 }),
     }))
 
     await page.goto('/incidencias')

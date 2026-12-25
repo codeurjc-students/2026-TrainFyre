@@ -1,5 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useState } from 'react'
 
 import { clearMapCache } from '../../api'
 import { Freshness } from '../../components/Freshness'
@@ -9,6 +8,7 @@ import { Retry } from '../../components/Retry'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { useIsAdmin } from '../../hooks/useAuth'
 import { useIncidences } from '../../hooks/useIncidences'
+import { useIncidenceView } from '../../hooks/useIncidenceView'
 import { useMap, useMapSummaries, useNetworksOf } from '../../hooks/useMapCatalog'
 import shared from '../../styles/shared.module.css'
 import {
@@ -17,17 +17,23 @@ import {
     describeFilter,
     emptyFilters,
     filterIncidences,
-    isActive,
     mergeOrder,
-    readIncidenceView,
-    writeIncidenceView,
+    scopeOf,
 } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable, IncidenceTableSkeleton } from './IncidenceTable'
 
-import type { Filters, Incidence, IncidenceView } from '../../model'
+import type { Filters, Incidence, IncidenceScope, IncidenceView, TransportMap } from '../../model'
 
 const PAGE_LENGTH = 10
+
+function sameScope(a: IncidenceScope, b: IncidenceScope): boolean {
+    return JSON.stringify(a) === JSON.stringify(b)
+}
+
+function networksOf(rows: readonly Incidence[]) {
+    return rows.map(row => row.affectedNetwork)
+}
 
 interface Ordered {
     readonly query: string
@@ -38,11 +44,9 @@ interface Ordered {
  * The incidences on screen, sorted. While more pages arrive, the order is recalculated; but if someone has already
  * touched filters, view or page, what is seen keeps its place and the new ones go behind.
  */
-function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, onlyActive: boolean, interacted: boolean) {
-    const [now] = useState(() => new Date())
+function useOrderedIncidences(rows: readonly Incidence[], { filters, onlyActive }: IncidenceView, maps: TransportMap[] | undefined, interacted: boolean) {
     const [shown, setShown] = useState<Ordered>({ query: '', ids: [] })
-    const matching = filterIncidences([...rows], filters)
-    const candidates = onlyActive ? matching.filter(item => isActive(item, now)) : matching
+    const candidates = filterIncidences([...rows], filters, maps)
     const query = JSON.stringify([filters, onlyActive])
     const sameQuery = shown.query === query
     const ordered = mergeOrder(
@@ -62,43 +66,39 @@ function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, only
 
 export function IncidenceList() {
     const admin = useIsAdmin()
-    const stream = useIncidences()
-    // Filters, page and view live in the address: on coming back from an incidence, the list is as it was.
-    const [params, setParams] = useSearchParams()
-    const view = readIncidenceView(params)
+    const { view, show, type, settle } = useIncidenceView()
     const { filters, page, onlyActive } = view
+    const stream = useIncidences(scopeOf(view))
     // When someone has already touched filters, view or page, what arrives later does not move what they see.
     const [interacted, setInteracted] = useState(false)
-    const filtered = useOrderedIncidences(stream.rows, filters, onlyActive, interacted)
+    // To search by the code of a line, the maps of every incidence are needed.
+    const searched = useNetworksOf(filters.text ? networksOf(stream.rows) : [])
+    const filtered = useOrderedIncidences(stream.rows, view, searched.data, interacted)
 
     const lastPage = Math.max(0, Math.ceil(filtered.length / PAGE_LENGTH) - 1)
     const currentPage = Math.min(page, lastPage)
-    const visible = filtered.slice(currentPage * PAGE_LENGTH, (currentPage + 1) * PAGE_LENGTH)
-    // Only the maps of the incidences on screen are requested, not the whole catalogue.
-    const network = useNetworksOf(visible.map(row => row.affectedNetwork))
+    const visible = filtered.slice(0, (currentPage + 1) * PAGE_LENGTH)
+    // Without a search, only the maps of the incidences on screen are requested, not the whole catalogue.
+    const onScreen = useNetworksOf(filters.text ? [] : networksOf(visible))
+    const network = filters.text ? searched : onScreen
     const summaries = useMapSummaries()
-    const filterMap = useMap(summaries.data?.find(map => map.externalId === filters.map)?.id)
+    const filterMap = useMap(summaries.data?.find(map => map.provider === filters.provider && map.externalId === filters.map)?.id)
     const title = onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'
 
-    // The history entry is replaced: «back» leads to the previous page, it does not undo a filter. Several changes in a
-    // row (choosing a map empties the lines) are chained over the last thing written, not over what was painted.
-    const pending = useRef<IncidenceView>(undefined)
+    function update(changes: Parameters<typeof show>[0]) {
+        const next = show(changes)
 
-    useLayoutEffect(() => {
-        pending.current = undefined
-    }, [params])
-
-    function show(changes: (current: IncidenceView) => Partial<IncidenceView>) {
-        const current = pending.current ?? view
-        const next = { ...current, page: 0, ...changes(current) }
-
-        pending.current = next
-        setParams(writeIncidenceView(next), { replace: true })
-        setInteracted(true)
+        // What is asked to the server from the start arrives sorted: nobody is reading it yet.
+        setInteracted(sameScope(scopeOf(next), scopeOf(view)))
     }
 
     function change<K extends keyof Filters>(key: K, value: Filters[K]) {
-        show(current => ({ filters: { ...current.filters, [key]: value } }))
+        if (key === 'text') {
+            type(value as string)
+            setInteracted(true)
+        } else {
+            update(current => ({ filters: { ...current.filters, [key]: value } }))
+        }
     }
 
     function results() {
@@ -122,12 +122,11 @@ export function IncidenceList() {
                     title={title}
                     filterNote={describeFilter(filters, filterMap.data ? [filterMap.data] : [])}
                     filteredCount={filtered.length}
-                    page={currentPage}
-                    lastPage={lastPage}
-                    onPageChange={next => show(() => ({ page: next }))}
+                    onMore={() => update(() => ({ page: currentPage + 1 }))}
+                    searching={searched.loading}
                     loadingMore={stream.loadingMore}
                     loaded={stream.rows.length}
-                    onOpen={() => setInteracted(true)}
+                    onOpen={() => { settle(); setInteracted(true) }}
                     current={onlyActive}
                 />
             </>
@@ -144,7 +143,7 @@ export function IncidenceList() {
                         {admin && (
                             <ButtonLink variant="primary" to="/incidencias/nueva">Nueva incidencia</ButtonLink>
                         )}
-                        <Button onClick={() => show(current => ({ onlyActive: !current.onlyActive }))}>
+                        <Button onClick={() => update(current => ({ onlyActive: !current.onlyActive }))}>
                             {onlyActive ? 'Ver el historial' : 'Ver solo las vigentes'}
                         </Button>
                         <Button onClick={() => { clearMapCache(); setInteracted(false); stream.reload() }}>Actualizar</Button>
@@ -158,7 +157,7 @@ export function IncidenceList() {
                 <Freshness updatedAt={stream.updatedAt} refreshing={stream.refreshing} failed={stream.refreshError} retry={stream.reload} />
             )}
 
-            <IncidenceFilters filters={filters} onChange={change} onClear={() => show(() => ({ filters: { ...emptyFilters } }))} />
+            <IncidenceFilters filters={filters} onChange={change} onClear={() => update(() => ({ filters: { ...emptyFilters } }))} />
 
             {filters.from && filters.to && filters.from > filters.to && (
                 <Notice error>La fecha inicial es posterior a la final.</Notice>

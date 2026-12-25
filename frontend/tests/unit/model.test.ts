@@ -16,6 +16,7 @@ import {
 } from '../../src/model'
 
 import type {
+    TransportMap,
     Incidence,
     Subscription,
 } from '../../src/model'
@@ -162,32 +163,54 @@ describe('Filters', () => {
     },
 }
 
-    it('combines map and line without confusing different maps', () => {
-        const other: Incidence = {
-            ...item,
-            id: '00000000-0000-4000-8000-000000000002',
-            affectedNetwork: {
-                provider: 'renfe',
-                mapExternalId: 'map-2',
-                lineExternalIds: ['C4'],
-    },
-    }
-
-        expect(
-            filterIncidences([item, other], {
-                ...emptyFilters,
-                map: 'map-1',
-                line: ['C4'],
-            }),
-        ).toEqual([item])
-    })
-
     it('filters by any of the chosen lines and does not filter without lines', () => {
         const other = { ...item, id: '00000000-0000-4000-8000-000000000003', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C7'] } }
         const third = { ...item, id: '00000000-0000-4000-8000-000000000004', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C9'] } }
 
         expect(filterIncidences([item, other, third], { ...emptyFilters, line: ['C4', 'C7'] })).toEqual([item, other])
         expect(filterIncidences([item, other, third], { ...emptyFilters, line: [] })).toEqual([item, other, third])
+    })
+
+    it.each([
+        ['averia', 'without the accents of the text'],
+        ['AVERÍA', 'in capital letters'],
+        ['  catenaria  ', 'with spaces around it'],
+        ['en atocha', 'by a part of the text'],
+        ['c4', 'by the code of the line that its map gives it'],
+        ['C-9', 'by the identifier of a line that has no map, which is what is shown'],
+        ['-', 'nothing that can be searched'],
+    ])('the search finds «%s»: %s', text => {
+        const found = {
+            ...item,
+            affectedNetwork: { provider: 'renfe', mapExternalId: '10', lineExternalIds: ['10T0004C4', 'C-9'] },
+            description: { name: 'Avería en Atocha', summary: 'Fallo de la catenaría.' },
+        }
+        const maps = [{ provider: 'renfe', externalId: '10', lines: [{ externalId: '10T0004C4', shortName: 'C4' }] }] as TransportMap[]
+
+        expect(filterIncidences([found], { ...emptyFilters, text }, maps)).toEqual([found])
+    })
+
+    it('a line is found by its whole code: «3» does not bring the 32 nor the identifier that is not shown', () => {
+        const bus = { ...item, affectedNetwork: { provider: 'emt', mapExternalId: 'madrid', lineExternalIds: ['032'] } }
+        const maps = [{ provider: 'emt', externalId: 'madrid', lines: [{ externalId: '032', shortName: '32' }] }] as TransportMap[]
+        const search = (text: string) => filterIncidences([bus], { ...emptyFilters, text }, maps).length
+
+        expect([search('32'), search('3'), search('032')]).toEqual([1, 0, 0])
+    })
+
+    it.each([
+        ['7', false],
+        ['6', false],
+        ['76', true],
+        ['línea 7', false],
+        ['linea 76', true],
+        ['c1', false],
+        ['c10', true],
+        ['afect', true],
+    ])('a number is also whole in the text: «%s» in «Afectada línea 76 y C10» → %s', (text, found) => {
+        const row = { ...item, description: { name: 'Afectada línea 76 y C10', summary: 'Desvío' } }
+
+        expect(filterIncidences([row], { ...emptyFilters, text })).toHaveLength(found ? 1 : 0)
     })
 
     it('searches by description and severity', () => {

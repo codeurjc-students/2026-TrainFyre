@@ -46,16 +46,20 @@ describe('paged download of the list', () => {
         expect(done.rows).toEqual([])
     })
 
-    it('stops with an error if a page arrives empty and incidences are missing', () => {
-        const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1)], 5))
+    it('ends without an error if some are deleted while it downloads and a page arrives empty', () => {
+        const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1), incidence(2)], 5))
+        const second = appendIncidencePage(first, page([], 5, 1))
 
-        expect(() => appendIncidencePage(first, page([], 5, 1))).toThrow(/inconsistente/)
+        expect(second.complete).toBe(true)
+        expect(second.rows).toHaveLength(2)
     })
 
-    it('stops with an error if the server repeats a page', () => {
-        const first = appendIncidencePage(EMPTY_STREAM, page([incidence(1), incidence(2)], 5))
+    it('goes on if one arrives while it downloads and the others move to the next page', () => {
+        const first = appendIncidencePage(EMPTY_STREAM, page([incidence(2), incidence(3)], 4))
+        const moved = appendIncidencePage(first, page([incidence(2), incidence(3)], 6, 1))
 
-        expect(() => appendIncidencePage(first, page([incidence(1), incidence(2)], 5, 1))).toThrow(/repitió una página/)
+        expect(moved).toMatchObject({ nextPage: 2, complete: false })
+        expect(appendIncidencePage(moved, page([incidence(4), incidence(5)], 6, 2))).toMatchObject({ complete: true, total: 6 })
     })
 
     it('rejects a malformed incidence', () => {

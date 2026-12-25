@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
 import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.cql.BoundStatement;
 import com.datastax.oss.driver.api.core.cql.PreparedStatement;
 import com.datastax.oss.driver.api.core.cql.Row;
 import es.codeurjc.students.trainfyre.common.Pageable;
@@ -9,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.CachedCount;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
@@ -166,6 +168,27 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
                 .filter(row -> IncidenceRow.startOf(row).isBefore(before))
                 .map(IncidenceRow::toDomain)
                 .toList();
+    }
+
+    /** The database cannot filter by dates or skip rows, so it reads every incidence of the map, or all of them. */
+    @Override
+    public PagedResponse<Incidence> findAll(Pageable pageable, IncidenceFilter filter) {
+        Objects.requireNonNull(filter, "filter should not be null");
+        if (filter.equals(IncidenceFilter.NONE)) return findAll(pageable);
+
+        BoundStatement candidates = filter.provider() == null
+                ? selectPage.bind(Integer.MAX_VALUE)
+                : selectByMap.bind(filter.provider(), filter.mapExternalId());
+        List<Incidence> matching = StreamSupport.stream(session.execute(candidates).spliterator(), false)
+                .map(IncidenceRow::toDomain)
+                .filter(filter::matches)
+                .toList();
+        List<Incidence> content = matching.stream()
+                .skip((long) pageable.page() * pageable.size())
+                .limit(pageable.size())
+                .toList();
+
+        return new PagedResponse<>(content, pageable.page(), pageable.size(), matching.size());
     }
 
     /**

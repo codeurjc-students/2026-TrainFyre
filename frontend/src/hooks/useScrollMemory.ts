@@ -51,12 +51,16 @@ function restore(target: number): () => void {
 export function useScrollMemory(path: string, key: string, back: boolean) {
     const current = useRef(key)
     const arrival = useRef(back)
+    const shown = useRef(path)
 
     // Before painting: the scroll caused by the new page already counts for its own entry.
     useLayoutEffect(() => {
+        // Another address of the same page (a filter, more results) is still at the same point.
+        if (shown.current === path && !back) positions.set(key, globalThis.scrollY)
+        shown.current = path
         current.current = key
         arrival.current = back
-    }, [key, back])
+    }, [path, key, back])
 
     useEffect(() => {
         if ('scrollRestoration' in history) history.scrollRestoration = 'manual'

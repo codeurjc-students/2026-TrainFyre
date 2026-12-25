@@ -2,8 +2,11 @@ package es.codeurjc.students.trainfyre.statistics.application.port.out;
 
 import es.codeurjc.students.trainfyre.common.DeletePort;
 import es.codeurjc.students.trainfyre.common.EntityPort;
+import es.codeurjc.students.trainfyre.common.Pageable;
+import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.PaginatedPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.Instant;
@@ -14,6 +17,14 @@ import java.util.UUID;
 
 @SecondaryPort
 public interface IncidencePort extends EntityPort<Incidence, UUID>, DeletePort<UUID>, PaginatedPort<Incidence> {
+
+    /**
+     * Finds a page of the incidences that match a filter, in the same order as without it. The total only counts the
+     * ones that match.
+     *
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    PagedResponse<Incidence> findAll(Pageable pageable, IncidenceFilter filter);
 
     /**
      * Finds the incidence that a data provider identifies with the given external id.

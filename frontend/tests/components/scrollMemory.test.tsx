@@ -75,6 +75,19 @@ describe('scroll memory', () => {
         expect(disconnect).toHaveBeenCalled()
     })
 
+    it('changing the address of the same page keeps its point, although it is not scrolled again', () => {
+        const { rerender } = mount({ path: '/incidencias', entry: 'a', back: false })
+
+        scrollBy(900)
+        rerender({ path: '/incidencias', entry: 'more', back: false })
+        rerender({ path: '/incidencias/1', entry: 'detalle', back: false })
+        scrollTo.mockClear()
+        height = 2400
+        rerender({ path: '/incidencias', entry: 'more', back: true })
+
+        expect(scrollTo).toHaveBeenCalledWith({ top: 900 })
+    })
+
     it('if it is already tall enough, it returns at once', () => {
         height = 5000
         const { rerender } = mount({ path: '/', entry: 'inicio', back: false })

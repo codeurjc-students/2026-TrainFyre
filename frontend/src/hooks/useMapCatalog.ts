@@ -26,7 +26,7 @@ type AffectedNetwork = IncidenceDetails['affectedNetwork']
  * background and `loadingMore` says that some are still missing.
  */
 export function useMapSummaries() {
-    const resource = useResource('map-summaries', () => loadFirstSummaries())
+    const resource = useResource('map-summaries', () => loadFirstSummaries(), { keepPrevious: true })
     const grown = useSyncExternalStore(subscribeMapCache, catalogSnapshot)
     const complete = useSyncExternalStore(subscribeMapCache, catalogComplete)
     const first = resource.data as readonly TransportMapSummary[] | undefined
@@ -77,8 +77,13 @@ export function useNetworksOf(networks: readonly AffectedNetwork[]) {
     const hits = [...new Map(networks.map(network => [`${network.provider}/${network.mapExternalId}`, network])).values()]
         .map(network => cachedMapBySource(network.provider, network.mapExternalId))
 
+    const known = hits.filter(hit => hit !== undefined) as TransportMap[]
+
     // If every map is already in memory, the names are available in the first render.
-    return hits.every(Boolean) ? { ...resource, data: hits as TransportMap[], loading: false } : resource
+    if (known.length === hits.length) return { ...resource, data: known, loading: false }
+
+    // The names already seen do not disappear while the ones of another network arrive.
+    return { ...resource, data: resource.data ?? (known.length ? known : undefined) }
 }
 
 /**

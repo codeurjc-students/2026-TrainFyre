@@ -19,7 +19,10 @@ import type { MarkKind } from '../../src/components/network/SeverityMark'
 import type { Incidence, NetworkLine, Severity, Subscription, TransportMap } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
-vi.mock('../../src/hooks/useIncidences', () => ({ useIncidences: vi.fn() }))
+vi.mock('../../src/hooks/useIncidences', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/hooks/useIncidences')>(),
+    useIncidences: vi.fn(),
+}))
 
 const NOW = new Date('2026-12-01T10:00:00Z')
 const resource = vi.mocked(useResource)
@@ -92,7 +95,7 @@ interface Overrides {
 function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | undefined, error = '', { detail }: Overrides = {}) {
     resource.mockImplementation(((key: string) => {
         if (key === 'map-summaries') return { data: maps?.map(item => withoutLines(item)), error, loading: false, reload }
-        if (key === 'incidences') return { data: incidences, error: '', loading: false, reload }
+        if (key.startsWith('incidences:')) return { data: incidences, error: '', loading: false, reload }
         if (key.startsWith('map:') && detail) {
             return { data: undefined, error: detail.error ?? '', loading: detail.loading ?? false, reload }
         }
@@ -257,7 +260,7 @@ describe('network status screen', () => {
         resource.mockImplementation(((key: string) => ({
             data: {
                 'map-summaries': [withoutLines(metro)],
-                incidences: [],
+                [`incidences:${buses.id}`]: [],
                 [`map:${buses.id}`]: buses,
             }[key],
             error: '',
@@ -273,7 +276,7 @@ describe('network status screen', () => {
 
     it('waits for the remembered map before choosing another', () => {
         localStorage.setItem('trainfyre.map', buses.id)
-        const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], incidences: [] }
+        const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], [`incidences:${buses.id}`]: [] }
 
         resource.mockImplementation(((key: string) => ({
             data: table[key],
@@ -326,7 +329,7 @@ describe('network status screen', () => {
 
             resource.mockImplementation(((key: string) => {
                 if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-                if (key === 'incidences') return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
+                if (key.startsWith('incidences:')) return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
 
                 return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
             }) as typeof useResource)
@@ -423,7 +426,7 @@ describe('network status screen', () => {
     it('with the map but without incidences it draws the diagram in gray and claims nothing about the status', () => {
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: undefined, error: '', loading: true, reload }
+            if (key.startsWith('incidences:')) return { data: undefined, error: '', loading: true, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)
@@ -443,7 +446,7 @@ describe('network status screen', () => {
 
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: undefined, error: 'Sin respuesta', loading: false, reload }
+            if (key.startsWith('incidences:')) return { data: undefined, error: 'Sin respuesta', loading: false, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)
@@ -463,7 +466,7 @@ describe('network status screen', () => {
 
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: incidences, error: '', loading: !incidences, reload }
+            if (key.startsWith('incidences:')) return { data: incidences, error: '', loading: !incidences, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)
@@ -653,7 +656,7 @@ describe('list of current incidences', () => {
             'map-summaries': [withoutLines(metro)],
             [`map:${metro.id}`]: metro,
         })
-        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [active, old] }))
+        vi.mocked(useIncidences).mockImplementation(scope => incidenceStream({ rows: scope.current ? [active] : [active, old] }) as ReturnType<typeof useIncidences>)
 
         return IncidenceList
     }

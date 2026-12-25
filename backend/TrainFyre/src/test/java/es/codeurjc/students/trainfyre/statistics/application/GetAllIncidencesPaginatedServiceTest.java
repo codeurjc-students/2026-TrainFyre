@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.application.service.GetAllIncidencesPaginatedService;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,23 +36,24 @@ class GetAllIncidencesPaginatedServiceTest {
     }
 
     @Test
-    void shouldReturnPaginatedIncidencesFromPort() {
+    void shouldReturnThePageOfTheIncidencesThatMatchTheFilter() {
         // Given
         Incidence incidence1 = anIncidence().withDescription(new Description("incidence1", "desc1")).build();
         Incidence incidence2 = anIncidence().withDescription(new Description("incidence2", "desc2")).build();
         Incidence incidence3 = anIncidence().withDescription(new Description("incidence3", "desc3")).build();
 
         Pageable pageable = new Pageable(3, 3);
-        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(pageable);
+        IncidenceFilter filter = new IncidenceFilter("renfe", "map-1", null);
+        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(pageable, filter);
         PagedResponse<Incidence> expected = new PagedResponse<>(List.of(incidence1, incidence2, incidence3), 3, 3, 3);
 
-        when(incidencePort.findAll(pageable)).thenReturn(expected);
+        when(incidencePort.findAll(pageable, filter)).thenReturn(expected);
 
         // When
         PagedResponse<Incidence> actual = useCase.execute(query);
 
         // Then
-        verify(incidencePort).findAll(pageable);
+        verify(incidencePort).findAll(pageable, filter);
         assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
     }
 }

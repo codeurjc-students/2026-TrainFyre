@@ -37,7 +37,7 @@ const incidence: Incidence = {
 
 function provide(maps: TransportMap[] = [madrid], shown = incidence) {
     const answers: Record<string, unknown> = {
-        [`incidence:${incidence.id}:false`]: shown,
+        [`incidence:${incidence.id}`]: shown,
         'map-summaries': [madrid, subway],
         [`map:${madrid.id}`]: madrid,
         [`map:${subway.id}`]: subway,

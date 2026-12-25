@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncid
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.DeleteIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetAllIncidencesPaginatedQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetIncidenceByIdQuery;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.CreateIncidenceRequest;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.UpdateIncidenceRequest;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.Clock;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -45,6 +47,7 @@ public class IncidenceController {
     private final GetIncidenceByIdUseCase getIncidenceByIdUseCase;
     private final UpdateIncidenceUseCase updateIncidenceUseCase;
     private final DeleteIncidenceUseCase deleteIncidenceUseCase;
+    private final Clock clock;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,12 +58,17 @@ public class IncidenceController {
         return ResponseEntity.created(location).body(new IncidenceCreatedResponse(id));
     }
 
+    /** The incidences of a map, the ones that are current now, or both; without parameters, every one. */
     @GetMapping
     public PagedResponse<IncidenceResponse> getAllIncidencesPaginated(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "300") int size
+            @RequestParam(defaultValue = "" + GetAllIncidencesPaginatedQuery.MAX_SIZE) int size,
+            @RequestParam(required = false) String provider,
+            @RequestParam(required = false) String mapExternalId,
+            @RequestParam(defaultValue = "false") boolean current
     ) {
-        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size));
+        IncidenceFilter filter = new IncidenceFilter(provider, mapExternalId, current ? clock.instant() : null);
+        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size), filter);
         return IncidenceResponse.fromPage(getAllIncidencesPaginatedUseCase.execute(query));
     }
 

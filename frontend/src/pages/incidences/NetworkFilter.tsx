@@ -18,7 +18,7 @@ interface NetworkFilterProps {
 /** Filters by map and, to narrow it down, by one or several of its lines; without checked lines, all of them. */
 export function NetworkFilter({ filters, onChange }: NetworkFilterProps) {
     const catalog = useMapSummaries()
-    const selected = catalog.data?.find(map => map.externalId === filters.map)
+    const selected = catalog.data?.find(map => map.provider === filters.provider && map.externalId === filters.map)
     const detail = useMap(selected?.id)
     const [notice, setNotice] = useState('')
 
@@ -44,6 +44,7 @@ export function NetworkFilter({ filters, onChange }: NetworkFilterProps) {
                         clearable
                         onSelect={map => {
                             setNotice(filters.line.length ? 'Se han quitado las líneas marcadas del mapa anterior.' : '')
+                            onChange('provider', map?.provider ?? '')
                             onChange('map', map?.externalId ?? '')
                             onChange('line', [])
                         }}

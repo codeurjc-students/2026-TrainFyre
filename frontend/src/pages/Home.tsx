@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 
-import { clearMapCache, loadIncidences } from '../api'
+import { clearMapCache } from '../api'
 import { Freshness } from '../components/Freshness'
 import { MapSearch } from '../components/MapSearch'
 import { IncidencePanel } from '../components/network/IncidencePanel'
@@ -12,10 +12,10 @@ import { Card } from '../components/ui/Card'
 import { ButtonLink } from '../components/ui/Button'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
+import { useMapIncidences } from '../hooks/useIncidences'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
-import { useResource } from '../hooks/useResource'
 import { rememberMap, rememberedMap } from '../lib/browser'
 import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
 import { classNames } from '../styles/classNames'
@@ -555,11 +555,11 @@ function useChosenMap(chosenId: string | undefined) {
 
 export function Home() {
     const { session } = useAuth()
-    const incidences = useResource('incidences', loadIncidences, { keepPrevious: true })
     const [now, setNow] = useState(() => new Date())
     const [chosenId, setChosenId] = useState(rememberedMap)
     const { catalog, maps, current } = useChosenMap(chosenId)
     const detail = useMap(current?.id)
+    const incidences = useMapIncidences(current)
 
     function refresh() {
         setNow(new Date())

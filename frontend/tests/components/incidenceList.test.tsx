@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocation } from 'react-router'
 
 import { clearMapCache, logout } from '../../src/api'
 import { loadIncidencePage } from '../../src/api/client'
+import { TYPING_PAUSE_MS } from '../../src/hooks/useIncidenceView'
 import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
 import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
 import { render } from './render'
 import { incidenceStream, resourceData } from './resources'
 
-import type { Incidence, Page, Severity } from '../../src/model'
+import type { Incidence, IncidenceScope, Page, Severity } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
 vi.mock('../../src/hooks/useIncidences', async importOriginal => ({
@@ -82,7 +83,7 @@ describe('incidence list while it loads', () => {
     })
 
     it('while pages keep arriving it does not say that there are no incidences: it shows a skeleton', () => {
-        stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 300, loadingMore: true }))
+        stream.mockReturnValue(incidenceStream({ rows: [], total: 300, loadingMore: true }))
 
         render(<IncidenceList />)
 
@@ -92,7 +93,7 @@ describe('incidence list while it loads', () => {
     })
 
     it('when it ends and there is nothing, it does say that there are no incidences', () => {
-        stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 1 }))
+        stream.mockReturnValue(incidenceStream({ rows: [], total: 0 }))
 
         render(<IncidenceList />)
 
@@ -230,7 +231,7 @@ describe('the order while pages arrive', () => {
         expect(names()).toEqual(['Aviso 2', 'Aviso 1', 'Aviso 3'])
     })
 
-    it('on changing view or page, what is seen is also kept', async () => {
+    it('on changing view or asking for more, what is seen is also kept', async () => {
         const events = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
 
@@ -238,14 +239,14 @@ describe('the order while pages arrive', () => {
 
         const { rerender } = render(<IncidenceList />)
 
-        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
 
         stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 12 }))
         rerender(<IncidenceList />)
 
         // The critical one would be the first if it were sorted again; instead it stays at the end.
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-        expect(within(screen.getByRole('table')).getByRole('link', { name: 'Aviso 3' })).toBeInTheDocument()
+        expect(names()).toHaveLength(12)
+        expect(names().at(-1)).toBe('Aviso 3')
 
         await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
 
@@ -276,7 +277,45 @@ describe('paged download of the incidences', () => {
         return { content, page: number, size: 2, totalElements }
     }
 
+    const ALL = {}
+
     afterEach(() => clearMapCache())
+
+    it('asks the server for its scope and, when it changes, forgets what it had and asks again', async () => {
+        const useReal = await real()
+        const map = { provider: 'renfe', mapExternalId: '10' }
+        let second: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low, moderate], 2))
+            .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
+
+        const { result, rerender } = renderHook(({ scope }) => useReal(scope), { initialProps: { scope: { current: true } as IncidenceScope } })
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(2))
+
+        rerender({ scope: map })
+
+        expect(result.current).toMatchObject({ loading: true, rows: [], refreshing: false })
+
+        await act(async () => second(page([critical], 1)))
+
+        expect(result.current).toMatchObject({ loading: false, rows: [critical], total: 1 })
+        expect(vi.mocked(loadIncidencePage).mock.calls.map(call => [call[0], call[2]])).toEqual([[0, { current: true }], [0, map]])
+    })
+
+    it('does not ask again if the scope is the same, although it is another object', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage).mockResolvedValue(page([low], 1))
+
+        const { result, rerender } = renderHook(() => useReal({ current: true }))
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(1))
+        rerender()
+
+        expect(loadIncidencePage).toHaveBeenCalledOnce()
+    })
 
     it('shows the first page as soon as it arrives and goes on with the others until complete', async () => {
         const useReal = await real()
@@ -286,7 +325,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low, moderate], 3))
             .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         expect(result.current.loading).toBe(true)
 
@@ -297,8 +336,8 @@ describe('paged download of the incidences', () => {
 
         await waitFor(() => expect(result.current.loadingMore).toBe(false))
         expect(result.current.rows).toHaveLength(3)
-        expect(loadIncidencePage).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal))
-        expect(loadIncidencePage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal))
+        expect(loadIncidencePage).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal), ALL)
+        expect(loadIncidencePage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal), ALL)
     })
 
     it('if the first page fails, there is nothing to show and the error is complete', async () => {
@@ -306,7 +345,7 @@ describe('paged download of the incidences', () => {
 
         vi.mocked(loadIncidencePage).mockRejectedValue(new Error('sin conexión'))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.error).toBe('sin conexión'))
         expect(result.current).toMatchObject({ loading: false, loadingMore: false, partialError: '', rows: [] })
@@ -320,7 +359,7 @@ describe('paged download of the incidences', () => {
             .mockRejectedValueOnce(new Error('se cortó'))
             .mockResolvedValueOnce(page([critical], 3, 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.partialError).toBe('se cortó'))
         expect(result.current).toMatchObject({ error: '', loadingMore: false })
@@ -342,7 +381,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low, moderate], 3))
             .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         expect(result.current.updatedAt).toBeUndefined()
 
@@ -363,7 +402,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low], 1))
             .mockReturnValueOnce(new Promise(resolve => { fresh = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -386,7 +425,7 @@ describe('paged download of the incidences', () => {
             .mockRejectedValueOnce(new Error('sin red'))
             .mockResolvedValueOnce(page([moderate], 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -408,7 +447,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low], 1))
             .mockReturnValue(new Promise(() => undefined))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -423,7 +462,7 @@ describe('paged download of the incidences', () => {
 
         vi.mocked(loadIncidencePage).mockResolvedValue(page([low], 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.rows).toHaveLength(1))
 
@@ -443,12 +482,12 @@ describe('paged download of the incidences', () => {
             .mockReturnValueOnce(new Promise(done => { resolve = done }))
             .mockReturnValueOnce(new Promise((_done, fail) => { reject = fail }))
 
-        const first = renderHook(() => useReal())
+        const first = renderHook(() => useReal(ALL))
 
         first.unmount()
         await act(async () => resolve(page([low], 1)))
 
-        const second = renderHook(() => useReal())
+        const second = renderHook(() => useReal(ALL))
 
         second.unmount()
         await act(async () => reject(new Error('tarde')))
@@ -467,7 +506,7 @@ describe('paged download of the incidences', () => {
             return new Promise(() => undefined)
         })
 
-        const { unmount } = renderHook(() => useReal())
+        const { unmount } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(signal).toBeDefined())
         unmount()
@@ -482,6 +521,43 @@ function Address() {
     return <output aria-label="Dirección">{search}</output>
 }
 
+describe('what the list asks to the server', () => {
+    it('is the current ones; the history asks for all of them, and the map for its own', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: [low], total: 1 }))
+        render(<IncidenceList />, { route: '/incidencias?proveedor=emt-madrid&mapa=madrid' })
+
+        expect(stream).toHaveBeenLastCalledWith({ provider: 'emt-madrid', mapExternalId: 'madrid', current: true })
+
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+        expect(stream).toHaveBeenLastCalledWith({ provider: 'emt-madrid', mapExternalId: 'madrid' })
+
+        await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(stream).toHaveBeenLastCalledWith({})
+    })
+
+    it('arrives sorted when something else is asked, although someone has already touched the list', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: [low], total: 1 }))
+        const { rerender } = render(<IncidenceList />)
+
+        await events.click(screen.getByRole('link', { name: 'Aviso 1' }))
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+
+        const older = incidence(8, 'LOW', 90)
+        const newer = incidence(9, 'LOW', 5)
+
+        stream.mockReturnValue(incidenceStream({ rows: [older], total: 2, loadingMore: true }))
+        rerender(<IncidenceList />)
+        stream.mockReturnValue(incidenceStream({ rows: [older, newer], total: 2 }))
+        rerender(<IncidenceList />)
+
+        expect(names()).toEqual(['Aviso 9', 'Aviso 8'])
+    })
+})
+
 describe('the list keeps in the address what is seen', () => {
     it('opens with the filters, the view and the page of the address', () => {
         const many = Array.from({ length: 12 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
@@ -495,8 +571,9 @@ describe('the list keeps in the address what is seen', () => {
         // With filters set, the panel arrives open and says how many there are.
         expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-        expect(names()).toHaveLength(2)
+        // The second page brings the first one with it: twelve in all.
+        expect(names()).toHaveLength(12)
+        expect(screen.queryByRole('button', { name: 'Más resultados' })).not.toBeInTheDocument()
     })
 
     it('filtering, changing view and page write the address; clearing leaves it as at the start', async () => {
@@ -507,7 +584,7 @@ describe('the list keeps in the address what is seen', () => {
         render(<><IncidenceList /><Address /></>, { route: '/incidencias' })
         const address = screen.getByRole('status', { name: 'Dirección' })
 
-        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
         expect(address).toHaveTextContent('?pagina=2')
 
         await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
@@ -524,5 +601,150 @@ describe('the list keeps in the address what is seen', () => {
 
         await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
         expect(address).toHaveTextContent('?vista=historial')
+    })
+})
+
+describe('«Más resultados»', () => {
+    const many = Array.from({ length: 25 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+    it('shows ten, says how many there are and adds ten more under what was being read, where the focus goes', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: many }))
+        render(<IncidenceList />)
+
+        expect(names()).toHaveLength(10)
+        expect(screen.getByText('Mostrando 10 de 25')).toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
+
+        expect(names()).toHaveLength(20)
+        expect(names()[0]).toBe('Aviso 10')
+        expect(screen.getByRole('link', { name: 'Aviso 20' })).toHaveFocus()
+
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
+
+        expect(names()).toHaveLength(25)
+        expect(screen.getByRole('link', { name: 'Aviso 30' })).toHaveFocus()
+        expect(screen.queryByRole('button', { name: 'Más resultados' })).not.toBeInTheDocument()
+    })
+
+    it('is not offered when everything fits', () => {
+        stream.mockReturnValue(incidenceStream({ rows: many.slice(0, 10) }))
+        render(<IncidenceList />)
+
+        expect(names()).toHaveLength(10)
+        expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument()
+    })
+
+    it('opening an address with more results does not take the focus', () => {
+        stream.mockReturnValue(incidenceStream({ rows: many }))
+        render(<IncidenceList />, { route: '/incidencias?pagina=2' })
+
+        expect(names()).toHaveLength(20)
+        expect(document.body).toHaveFocus()
+    })
+})
+
+describe('the search of the list', () => {
+    const search = () => screen.getByRole('searchbox', { name: 'Buscar' })
+    const write = (value: string) => fireEvent.change(search(), { target: { value } })
+    const address = () => screen.getByRole('status', { name: 'Dirección' })
+
+    function open(route = '/incidencias') {
+        stream.mockReturnValue(incidenceStream({ rows: [low, { ...moderate, description: { name: 'Aviso 2', summary: 'Avería' } }] }))
+
+        return render(<><IncidenceList /><Address /></>, { route })
+    }
+
+    afterEach(() => vi.useRealTimers())
+
+    it('filters with each letter, but writes the address once, when the typing stops', () => {
+        vi.useFakeTimers()
+        open('/incidencias?pagina=2')
+
+        write('ave')
+        write('averia')
+
+        expect(names()).toEqual(['Aviso 2'])
+        expect(address()).toHaveTextContent('?pagina=2')
+
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toHaveTextContent(/^\?texto=averia$/)
+        expect(search()).toHaveValue('averia')
+    })
+
+    it('another filter does not lose what was just typed, and clearing does', () => {
+        open()
+
+        write('averia')
+        fireEvent.change(screen.getByLabelText('Gravedad'), { target: { value: 'MODERATE' } })
+        expect(address()).toHaveTextContent('?texto=averia&gravedad=MODERATE')
+
+        write('averia en')
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(search()).toHaveValue('')
+        expect(address()).toBeEmptyDOMElement()
+
+        write('otra')
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(search()).toHaveValue('')
+    })
+
+    it('typing right after another change, before the address shows it, keeps both', () => {
+        vi.useFakeTimers()
+        open()
+
+        act(() => {
+            fireEvent.change(screen.getByLabelText('Gravedad'), { target: { value: 'MODERATE' } })
+            write('averia')
+        })
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toHaveTextContent('?texto=averia&gravedad=MODERATE')
+        expect(search()).toHaveValue('averia')
+    })
+
+    it('opening an incidence writes what was just typed, so that it is there on coming back', () => {
+        open()
+
+        write('averia')
+        fireEvent.click(screen.getByRole('link', { name: 'Aviso 2' }), { ctrlKey: true })
+
+        expect(address()).toHaveTextContent('?texto=averia')
+    })
+
+    it('leaving while typing does not touch the address of the next page', () => {
+        vi.useFakeTimers()
+        const { rerender } = open()
+
+        write('averia')
+        rerender(<Address />)
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toBeEmptyDOMElement()
+    })
+
+    it('finds a line by its code; while the names of the lines arrive it does not say that there is nothing', () => {
+        const map = { id: 'm1', provider: 'seed', externalId: '1', name: 'Metro', timezone: 'Europe/Madrid', lines: [{ id: 1, externalId: '101', shortName: 'L1', longName: 'Uno' }] }
+        let maps: unknown
+
+        vi.mocked(useResource).mockImplementation(((key: string) => ({
+            data: key.startsWith('network') ? maps : resourceData(key, undefined),
+            error: '',
+            loading: key.startsWith('network') && !maps,
+            reload: vi.fn(),
+        })) as typeof useResource)
+
+        const { rerender } = open('/incidencias?texto=l1')
+
+        expect(screen.queryByText('No hay incidencias para esta consulta')).not.toBeInTheDocument()
+        expect(screen.getByText('Buscando incidencias…')).toBeInTheDocument()
+
+        maps = [map]
+        rerender(<IncidenceList />)
+
+        expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
     })
 })

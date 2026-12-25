@@ -15,17 +15,25 @@ import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.I
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,6 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class IncidenceControllerTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
 
     @Mock
     private CreateIncidenceUseCase createIncidenceUseCase;
@@ -56,7 +66,7 @@ class IncidenceControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new IncidenceController(createIncidenceUseCase, getAllIncidencesPaginatedUseCase, getIncidenceByIdUseCase, updateIncidenceUseCase, deleteIncidenceUseCase))
+                .standaloneSetup(new IncidenceController(createIncidenceUseCase, getAllIncidencesPaginatedUseCase, getIncidenceByIdUseCase, updateIncidenceUseCase, deleteIncidenceUseCase, Clock.fixed(NOW, ZoneOffset.UTC)))
                 .setControllerAdvice(new IncidenceExceptionHandler())
                 .build();
     }
@@ -158,7 +168,7 @@ class IncidenceControllerTest {
     @Test
     void shouldGetIncidencesPaginated() throws Exception {
 
-        GetAllIncidencesPaginatedQuery getAllIncidencesPaginatedQuery = new GetAllIncidencesPaginatedQuery(new Pageable(0, 10));
+        GetAllIncidencesPaginatedQuery getAllIncidencesPaginatedQuery = new GetAllIncidencesPaginatedQuery(new Pageable(0, 10), IncidenceFilter.NONE);
 
         when(getAllIncidencesPaginatedUseCase.execute(getAllIncidencesPaginatedQuery))
                 .thenReturn(
@@ -180,6 +190,40 @@ class IncidenceControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(1));
 
         verify(getAllIncidencesPaginatedUseCase).execute(getAllIncidencesPaginatedQuery);
+    }
+
+    static Stream<Arguments> filters() {
+        return Stream.of(
+                Arguments.of("provider=renfe&mapExternalId=10", new IncidenceFilter("renfe", "10", null)),
+                Arguments.of("current=true", new IncidenceFilter(null, null, NOW)),
+                Arguments.of("current=false", IncidenceFilter.NONE),
+                Arguments.of("provider=renfe&mapExternalId=10&current=true", new IncidenceFilter("renfe", "10", NOW))
+        );
+    }
+
+    @ParameterizedTest(name = "?{0}")
+    @MethodSource("filters")
+    void shouldFilterTheIncidencesByTheMapAndTheOnesThatAreCurrentNow(String parameters, IncidenceFilter filter) throws Exception {
+        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(0, 300), filter);
+        when(getAllIncidencesPaginatedUseCase.execute(query)).thenReturn(new PagedResponse<>(List.of(anIncidence().build()), 0, 300, 1));
+
+        mockMvc.perform(get("/api/v2/incidences?" + parameters))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @ParameterizedTest(name = "?{0}")
+    @CsvSource({
+            "size=301, size should not be greater than 300",
+            "size=0, size should not be zero or less",
+            "provider=renfe, provider and map external id should be given together and not be blank"
+    })
+    void shouldAnswerBadRequestSayingWhyWhenTheListCannotBeAsked(String parameters, String reason) throws Exception {
+        mockMvc.perform(get("/api/v2/incidences?" + parameters))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(reason));
+
+        verifyNoInteractions(getAllIncidencesPaginatedUseCase);
     }
 
     @Test

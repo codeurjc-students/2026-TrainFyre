@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetAl
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,16 +39,16 @@ class GetAllIncidencesPaginatedServiceIntegrationTest {
                 .withDescription(new Description("incidence3", "desc3")).build();
 
         Pageable pageable = new Pageable(3, 3);
-        var query = new GetAllIncidencesPaginatedQuery(pageable);
+        var query = new GetAllIncidencesPaginatedQuery(pageable, IncidenceFilter.NONE);
         PagedResponse<Incidence> expected = new PagedResponse<>(
                 List.of(incidence1, incidence2, incidence3), 3, 3, 3
         );
 
-        when(incidencePort.findAll(pageable)).thenReturn(expected);
+        when(incidencePort.findAll(pageable, IncidenceFilter.NONE)).thenReturn(expected);
 
         PagedResponse<Incidence> actual = useCase.execute(query);
 
-        verify(incidencePort).findAll(pageable);
+        verify(incidencePort).findAll(pageable, IncidenceFilter.NONE);
         assertThat(actual).isSameAs(expected);
     }
 }

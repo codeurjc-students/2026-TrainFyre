@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.data.domain.PageRequest;
@@ -134,6 +135,11 @@ public class IncidenceJPARepository implements IncidencePort {
         int deleted = repository.deleteEndedAndNotReportedSince(end.atZone(ZoneOffset.UTC), reported);
         if (deleted > 0) countCache.invalidate();
         return deleted;
+    }
+
+    @Override
+    public PagedResponse<Incidence> findAll(Pageable pageable, IncidenceFilter filter) {
+        throw new UnsupportedOperationException();
     }
 
     /**

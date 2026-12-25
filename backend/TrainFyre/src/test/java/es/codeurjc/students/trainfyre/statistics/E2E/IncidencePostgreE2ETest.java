@@ -157,6 +157,36 @@ class IncidencePostgreE2ETest {
     }
 
     @Test
+    void shouldListOnlyTheIncidencesOfAMapOrTheCurrentOnesForAnyone() throws Exception {
+        ZonedDateTime now = ZonedDateTime.now();
+        UUID current = createIncidence("renfe", now.minusHours(1));
+        UUID ended = createIncidence("renfe", now.minusDays(1));
+        UUID upcoming = createIncidence("renfe", now.plusDays(1));
+        UUID ofAnotherProvider = createIncidence("emt-madrid", now.minusHours(1));
+
+        assertThat(idsOf(Map.of("provider", "renfe", "mapExternalId", "map-1"))).containsExactlyInAnyOrder(current, ended, upcoming);
+        assertThat(idsOf(Map.of("current", true))).containsExactlyInAnyOrder(current, ofAnotherProvider);
+        assertThat(idsOf(Map.of("provider", "renfe", "mapExternalId", "map-1", "current", true))).containsExactly(current);
+        assertThat(idsOf(Map.of("provider", "renfe", "mapExternalId", "another"))).isEmpty();
+    }
+
+    @Test
+    void shouldPaginateTheFilteredIncidencesWithoutRepeatingAnyAndCountOnlyThem() throws Exception {
+        ZonedDateTime start = ZonedDateTime.now().minusHours(1);
+        List<UUID> ofTheMap = List.of(createIncidence("renfe", start), createIncidence("renfe", start), createIncidence("renfe", start));
+        createIncidence("emt-madrid", start);
+
+        List<UUID> read = new ArrayList<>();
+        for (int page = 0; page < 3; page++) {
+            JsonNode answer = list(Map.of("provider", "renfe", "mapExternalId", "map-1", "page", page, "size", 1));
+            assertThat(answer.path("totalElements").asInt()).isEqualTo(3);
+            read.addAll(idsOf(answer));
+        }
+
+        assertThat(read).containsExactlyInAnyOrderElementsOf(ofTheMap);
+    }
+
+    @Test
     void shouldDeleteIncidence() throws Exception {
         UUID id = createIncidence("Incidencia a borrar", "Resumen");
 
@@ -235,14 +265,24 @@ class IncidencePostgreE2ETest {
                 .body("content.id", not(hasItem(id.toString())));
     }
 
+    /** An incidence of two hours in the map of that name of the provider. */
+    private UUID createIncidence(String provider, ZonedDateTime start) throws Exception {
+        return create(provider, new Occurrence(start, Duration.ofHours(2)), new Description("Avería", "Interrupción del servicio"));
+    }
+
     private UUID createIncidence(String name, String summary) throws Exception {
+        return create(
+                "renfe",
+                new Occurrence(ZonedDateTime.parse("2026-09-30T10:00:00Z"), Duration.ofMinutes(5)),
+                new Description(name, summary)
+        );
+    }
+
+    private UUID create(String provider, Occurrence occurrence, Description description) throws Exception {
         CreateIncidenceCommand command = new CreateIncidenceCommand(
-                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
-                new Occurrence(
-                        ZonedDateTime.parse("2026-09-30T10:00:00Z"),
-                        Duration.ofMinutes(5)
-                ),
-                new Description(name, summary),
+                new AffectedNetwork(provider, "map-1", List.of("line-2", "line-3")),
+                occurrence,
+                description,
                 new Classification(Severity.MODERATE, Cause.WEATHER)
         );
 
@@ -290,11 +330,22 @@ class IncidencePostgreE2ETest {
     }
 
     private JsonNode listPage(int page, int size) {
+        return list(Map.of("page", page, "size", size));
+    }
+
+    private List<UUID> idsOf(Map<String, ?> parameters) {
+        return idsOf(list(parameters));
+    }
+
+    private static List<UUID> idsOf(JsonNode page) {
+        return page.path("content").valueStream().map(incidence -> UUID.fromString(incidence.path("id").asString())).toList();
+    }
+
+    /** The list as anyone sees it, without signing in. */
+    private JsonNode list(Map<String, ?> parameters) {
         String response = given()
                 .port(port)
-                .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
-                .queryParam("page", page)
-                .queryParam("size", size)
+                .queryParams(parameters)
                 .when()
                 .get("/api/v2/incidences")
                 .then()

@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncid
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.DeleteIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetAllIncidencesPaginatedQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetIncidenceByIdQuery;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.CreateIncidenceRequest;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.UpdateIncidenceRequest;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.Clock;
 import java.util.UUID;
 
 @AllArgsConstructor
@@ -45,6 +47,7 @@ public class IncidenceController {
     private final GetIncidenceByIdUseCase getIncidenceByIdUseCase;
     private final UpdateIncidenceUseCase updateIncidenceUseCase;
     private final DeleteIncidenceUseCase deleteIncidenceUseCase;
+    private final Clock clock;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -60,7 +63,7 @@ public class IncidenceController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "300") int size
     ) {
-        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size));
+        GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size), IncidenceFilter.NONE);
         return IncidenceResponse.fromPage(getAllIncidencesPaginatedUseCase.execute(query));
     }
 

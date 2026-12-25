@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdat
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -196,6 +197,31 @@ class ScyllaIncidenceAdapterIntegrationTest {
         assertThat(pages).extracting(page -> page.content().size()).containsExactly(3, 3, 1, 0);
         assertThat(pages).allSatisfy(page -> assertThat(page.totalElements()).isEqualTo(7));
         assertThat(pages.stream().flatMap(page -> page.content().stream()).map(Incidence::getId)).containsExactlyInAnyOrderElementsOf(saved);
+    }
+
+    @Test
+    void shouldGiveOnlyTheIncidencesThatMatchTheFilterOnceAcrossThePagesWithTheirTotal() {
+        Occurrence ended = new Occurrence(START.minusDays(1), TWO_HOURS);
+        List<Incidence> current = IntStream.range(0, 3).mapToObj(number -> reported("ext-" + number)).toList();
+        Incidence old = reported("ext-old", ended);
+        String map = old.getAffectedNetwork().mapExternalId();
+        current.forEach(adapter::save);
+        adapter.save(old);
+
+        assertThat(idsOfPages(new IncidenceFilter(PROVIDER, map, null), 4)).hasSize(4).contains(old.getId());
+        assertThat(idsOfPages(new IncidenceFilter(null, null, NOW), 3))
+                .containsExactlyInAnyOrderElementsOf(current.stream().map(Incidence::getId).toList());
+        assertThat(idsOfPages(new IncidenceFilter("emt-madrid", map, NOW), 0)).isEmpty();
+        assertThat(idsOfPages(IncidenceFilter.NONE, 4)).hasSize(4);
+    }
+
+    /** The ids of the first pages of two incidences, once it is checked that each one says the expected total. */
+    private List<UUID> idsOfPages(IncidenceFilter filter, int total) {
+        List<PagedResponse<Incidence>> pages = IntStream.range(0, 3).mapToObj(page -> adapter.findAll(new Pageable(page, 2), filter)).toList();
+
+        assertThat(pages).extracting(PagedResponse::totalElements).containsOnly((long) total);
+
+        return pages.stream().flatMap(page -> page.content().stream()).map(Incidence::getId).toList();
     }
 
     @Test

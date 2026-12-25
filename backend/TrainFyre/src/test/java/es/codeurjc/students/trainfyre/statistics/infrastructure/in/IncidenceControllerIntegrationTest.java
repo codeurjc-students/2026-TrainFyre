@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -62,7 +63,7 @@ class IncidenceControllerIntegrationTest {
         when(incidencePort.findById(any(UUID.class), eq(Incidence.class)))
                 .thenAnswer(invocation -> incidences.get(invocation.getArgument(0)));
 
-        when(incidencePort.findAll(any(Pageable.class)))
+        when(incidencePort.findAll(any(Pageable.class), eq(IncidenceFilter.NONE)))
                 .thenAnswer(invocation -> new PagedResponse<>(
                         List.copyOf(incidences.values()), 0, 10, incidences.size()
                 ));
@@ -147,7 +148,22 @@ class IncidenceControllerIntegrationTest {
         assertThat(incidences).doesNotContainKey(id);
 
         verify(incidencePort, times(2)).save(any(Incidence.class));
-        verify(incidencePort).findAll(new Pageable(0, 10));
+        verify(incidencePort).findAll(new Pageable(0, 10), IncidenceFilter.NONE);
         verify(incidencePort).delete(id);
+    }
+
+    @Test
+    void shouldLetAnyoneReadAnIncidenceButOnlyAnAdministratorWriteIt() throws Exception {
+        Incidence incidence = anIncidence().build();
+        when(incidencePort.findById(incidence.getId(), Incidence.class)).thenReturn(incidence);
+
+        mockMvc.perform(get("/api/v2/incidences/{id}", incidence.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(incidence.getId().toString()));
+        mockMvc.perform(delete("/api/v2/incidences/{id}", incidence.getId())).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/v2/incidences/{id}", incidence.getId())).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v2/incidences")).andExpect(status().isUnauthorized());
+
+        verify(incidencePort, never()).delete(any(UUID.class));
     }
 }

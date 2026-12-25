@@ -252,6 +252,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
             const root = createRoot(element)
             const marker = new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([...plate.anchor]).addTo(map)
 
+            // The plate is inside the map, which would also choose the line that passes under it.
+            element.addEventListener('click', event => event.stopPropagation())
             root.render(<MapPlate plate={plate} selected={selectedIds.includes(plate.lineId)} onSelect={lineId => select([lineId])} />)
 
             return { marker, root }

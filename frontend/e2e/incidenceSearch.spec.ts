@@ -7,11 +7,11 @@ const reply = (body: unknown) => ({ status: 200, contentType: 'application/json'
 const map = {
     id: '22222222-2222-4222-8222-222222222201', provider: 'emt-madrid', externalId: 'madrid', name: 'EMT Madrid', timezone: 'Europe/Madrid', country: 'ES',
     website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', bounds: null,
-    lines: ['32', '3'].map((code, index) => ({ id: index + 1, externalId: code.padStart(3, '0'), shortName: code, longName: `Línea ${code}`, type: 'BUS', color: '0070BA', textColor: 'FFFFFF' })),
+    lines: ['320', '32'].map((code, index) => ({ id: index + 1, externalId: `id-${code}`, shortName: code, longName: `Línea ${code}`, type: 'BUS', color: '0070BA', textColor: 'FFFFFF' })),
 }
 const incidences = Array.from({ length: 25 }, (_, index) => ({
     id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
-    affectedNetwork: { provider: 'emt-madrid', mapExternalId: 'madrid', lineExternalIds: [index === 24 ? '003' : '032'] },
+    affectedNetwork: { provider: 'emt-madrid', mapExternalId: 'madrid', lineExternalIds: [index === 24 ? 'id-32' : 'id-320'] },
     occurrence: { timestamp: new Date(Date.now() - (index + 1) * 60_000).toISOString(), duration: 'PT4H' },
     description: { name: `Aviso ${index + 1}`, summary: index === 20 ? 'Avería de un autobús.' : 'Desvío por obras.' },
     classification: { severity: 'MODERATE', cause: 'OTHER' },
@@ -68,7 +68,7 @@ test('the search ignores accents, finds a line by its code and does not rewrite 
     await expect(page).toHaveURL(/texto=averia\+de\+un\+autobus$/)
     expect(await page.evaluate(() => (globalThis as unknown as { writes: number }).writes) - before).toBeLessThan(5)
 
-    // The whole code: the 3 does not bring the ones of the 32.
-    await search.fill('3')
+    // The whole code: the 32 does not bring the ones of the 320.
+    await search.fill('32')
     await expect(rows(page)).toHaveText(['Aviso 25'])
 })

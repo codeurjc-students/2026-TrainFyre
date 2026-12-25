@@ -198,6 +198,21 @@ describe('Filters', () => {
         expect([search('32'), search('3'), search('032')]).toEqual([1, 0, 0])
     })
 
+    it.each([
+        ['7', false],
+        ['6', false],
+        ['76', true],
+        ['línea 7', false],
+        ['linea 76', true],
+        ['c1', false],
+        ['c10', true],
+        ['afect', true],
+    ])('a number is also whole in the text: «%s» in «Afectada línea 76 y C10» → %s', (text, found) => {
+        const row = { ...item, description: { name: 'Afectada línea 76 y C10', summary: 'Desvío' } }
+
+        expect(filterIncidences([row], { ...emptyFilters, text })).toHaveLength(found ? 1 : 0)
+    })
+
     it('searches by description and severity', () => {
         expect(
             filterIncidences([item], {

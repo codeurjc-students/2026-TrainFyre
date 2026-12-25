@@ -229,7 +229,7 @@ describe('warm cache: without a loading state', () => {
         expect(loadMapBySource).not.toHaveBeenCalled()
     })
 
-    it('if one of the maps is missing, it keeps loading until they are resolved', async () => {
+    it('if one of the maps is missing, it keeps loading without hiding the ones already known', async () => {
         vi.mocked(loadMapBySource).mockResolvedValue(full('a', [], 'ext-a'))
         await getMapBySource('seed', 'ext-a')
         vi.mocked(loadMapBySource).mockImplementation(async (_provider, externalId) => full(`id-${externalId}`, [], externalId))
@@ -240,6 +240,7 @@ describe('warm cache: without a loading state', () => {
         ]))
 
         expect(result.current.loading).toBe(true)
+        expect(result.current.data?.map(map => map.externalId)).toEqual(['ext-a'])
         await waitFor(() => expect(result.current.data).toHaveLength(2))
     })
 })

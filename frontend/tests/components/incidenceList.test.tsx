@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocation } from 'react-router'
@@ -690,6 +690,20 @@ describe('the search of the list', () => {
         write('otra')
         fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
         expect(search()).toHaveValue('')
+    })
+
+    it('typing right after another change, before the address shows it, keeps both', () => {
+        vi.useFakeTimers()
+        open()
+
+        act(() => {
+            fireEvent.change(screen.getByLabelText('Gravedad'), { target: { value: 'MODERATE' } })
+            write('averia')
+        })
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toHaveTextContent('?texto=averia&gravedad=MODERATE')
+        expect(search()).toHaveValue('averia')
     })
 
     it('opening an incidence writes what was just typed, so that it is there on coming back', () => {

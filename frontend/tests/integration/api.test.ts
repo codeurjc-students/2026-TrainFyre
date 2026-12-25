@@ -9,7 +9,6 @@ import {
 import {
     api,
     getAuthState,
-    loadIncidences,
     login,
     logout,
     request,

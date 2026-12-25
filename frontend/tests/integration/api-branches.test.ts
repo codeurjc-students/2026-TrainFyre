@@ -100,8 +100,8 @@ describe('pagination and incidences', () => {
         const asked = fetchMock.mock.calls.map(([url]) => Object.fromEntries(new URL(url).searchParams))
 
         expect(asked).toEqual([
-            { page: '0', size: '100', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
-            { page: '1', size: '100', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
+            { page: '0', size: '2', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
+            { page: '1', size: '2', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
         ])
     })
 
@@ -111,7 +111,7 @@ describe('pagination and incidences', () => {
         vi.stubGlobal('fetch', fetchMock)
 
         await expect(loadIncidences(new AbortController().signal)).resolves.toEqual([])
-        expect(new URL(fetchMock.mock.calls[0][0]).search).toBe('?page=0&size=100')
+        expect(new URL(fetchMock.mock.calls[0][0]).search).toBe('?page=0&size=2')
     })
 
     it.each([

@@ -19,7 +19,10 @@ import type { MarkKind } from '../../src/components/network/SeverityMark'
 import type { Incidence, NetworkLine, Severity, Subscription, TransportMap } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
-vi.mock('../../src/hooks/useIncidences', () => ({ useIncidences: vi.fn() }))
+vi.mock('../../src/hooks/useIncidences', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/hooks/useIncidences')>(),
+    useIncidences: vi.fn(),
+}))
 
 const NOW = new Date('2026-12-01T10:00:00Z')
 const resource = vi.mocked(useResource)
@@ -257,7 +260,7 @@ describe('network status screen', () => {
         resource.mockImplementation(((key: string) => ({
             data: {
                 'map-summaries': [withoutLines(metro)],
-                incidences: [],
+                [`incidences:${buses.id}`]: [],
                 [`map:${buses.id}`]: buses,
             }[key],
             error: '',
@@ -273,7 +276,7 @@ describe('network status screen', () => {
 
     it('waits for the remembered map before choosing another', () => {
         localStorage.setItem('trainfyre.map', buses.id)
-        const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], incidences: [] }
+        const table: Record<string, unknown> = { 'map-summaries': [withoutLines(metro)], [`incidences:${buses.id}`]: [] }
 
         resource.mockImplementation(((key: string) => ({
             data: table[key],
@@ -653,7 +656,7 @@ describe('list of current incidences', () => {
             'map-summaries': [withoutLines(metro)],
             [`map:${metro.id}`]: metro,
         })
-        vi.mocked(useIncidences).mockReturnValue(incidenceStream({ rows: [active, old] }))
+        vi.mocked(useIncidences).mockImplementation(scope => incidenceStream({ rows: scope.current ? [active] : [active, old] }) as ReturnType<typeof useIncidences>)
 
         return IncidenceList
     }

@@ -181,7 +181,7 @@ describe('network filter of the incidences', () => {
         const events = userEvent.setup()
         provide()
 
-        render(<Filter initial={{ ...emptyFilters, map: '1' }} />)
+        render(<Filter initial={{ ...emptyFilters, provider: 'seed', map: '1' }} />)
 
         expect(screen.getByText('Sin líneas marcadas: se muestran todas las del mapa.')).toBeInTheDocument()
 
@@ -206,7 +206,7 @@ describe('network filter of the incidences', () => {
         const events = userEvent.setup()
         provide()
 
-        render(<Filter initial={{ ...emptyFilters, map: '1' }} />)
+        render(<Filter initial={{ ...emptyFilters, provider: 'seed', map: '1' }} />)
 
         await events.click(screen.getByRole('combobox', { name: 'Mapa' }))
         await events.click(screen.getByRole('option', { name: /Cercanías/ }))
@@ -232,7 +232,7 @@ describe('network filter of the incidences', () => {
         const events = userEvent.setup()
         provide()
 
-        render(<Filter initial={{ ...emptyFilters, map: '1', line: ['101'] }} />)
+        render(<Filter initial={{ ...emptyFilters, provider: 'seed', map: '1', line: ['101'] }} />)
 
         await events.clear(screen.getByRole('combobox', { name: 'Mapa' }))
 

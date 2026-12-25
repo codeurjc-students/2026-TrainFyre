@@ -48,6 +48,7 @@ describe('colors of a line plate', () => {
 describe('description of the network filter', () => {
     const map = {
         id: 'm1',
+        provider: 'metro',
         externalId: '1',
         name: 'Metro de Madrid',
         lines: [

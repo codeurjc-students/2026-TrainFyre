@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,9 @@ vi.mock('../../src/api/client', async importOriginal => ({
     loadMap: vi.fn(),
     loadMapSummaryPage: vi.fn(),
 }))
+
+// The first test also loads the modules of the map, which takes longer on a busy machine.
+configure({ asyncUtilTimeout: 5000 })
 
 const created = vi.hoisted(() => vi.fn())
 

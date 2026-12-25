@@ -382,6 +382,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
             onSelect={onSelect}
             failure={mapFailure}
             onFailure={onMapFailure}
+            sharesScroll={!wide}
             active={wide || !folded}
             inset={inset}
             coveredBy={floating ? [HEAD_ID] : undefined}

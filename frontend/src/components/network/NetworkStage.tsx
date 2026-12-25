@@ -50,6 +50,8 @@ interface NetworkStageProps {
     /** Why the map failed, if it did: the diagram takes its place. */
     readonly failure?: MapFailure
     readonly onFailure: (failure: MapFailure) => void
+    /** The map is one more part of a page that scrolls, and not its background. */
+    readonly sharesScroll: boolean
     /** Whether the geometry must be requested now: on phones, only when the map is unfolded. */
     readonly active: boolean
     /** The elements (by their id) that float over the map: the plates are not placed under them. */
@@ -62,7 +64,7 @@ interface NetworkStageProps {
  * What takes the center of the screen: the real map if some line has geometry and, if not (or if it fails), the
  * generated diagram. This way a map without geometry looks as always and nothing is made up.
  */
-export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, failure, onFailure, active, inset, coveredBy }: NetworkStageProps) {
+export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, failure, onFailure, sharesScroll, active, inset, coveredBy }: NetworkStageProps) {
     const drawable = !failure && map.lines.some(line => line.hasGeometry)
     const geometry = useGeometry(map.id, active && drawable)
     const diagram = <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mine} neutral={neutral} />
@@ -100,6 +102,7 @@ export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSele
                     onSelect={onSelect}
                     inset={inset}
                     coveredBy={coveredBy}
+                    sharesScroll={sharesScroll}
                 />
             </Suspense>
         </ErrorBoundary>

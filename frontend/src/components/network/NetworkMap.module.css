@@ -4,6 +4,15 @@
     background: var(--surface-quiet);
 }
 
+/* How to move the map, over it: with the letter of the application and enough contrast to be read in the sun. */
+.map :global(.maplibregl-cooperative-gesture-screen) {
+    background: rgb(16 38 58 / 80%);
+    font-family: var(--font-text);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    text-align: center;
+}
+
 /* The MapLibre controls with the size and the border of the other controls. */
 .map :global(.maplibregl-ctrl-group) {
     border: 2px solid var(--control-border);

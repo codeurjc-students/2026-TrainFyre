@@ -29,6 +29,8 @@ interface NetworkMapProps {
     readonly coveredBy?: readonly string[]
     /** Space covered by the floating panels, so that the framing does not end up under them. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
+    /** The map is one more part of a page that scrolls: one finger, or the wheel, moves the page and not the map. */
+    readonly sharesScroll: boolean
 }
 
 const NOTHING: readonly string[] = []
@@ -43,6 +45,9 @@ const SPANISH = {
     'NavigationControl.ZoomOut': 'Alejar',
     'AttributionControl.ToggleAttribution': 'Mostrar la atribución del mapa',
     'AttributionControl.MapFeedback': 'Comentarios sobre el mapa',
+    'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa',
+    'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl y la rueda para acercar el mapa',
+    'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ y la rueda para acercar el mapa',
 }
 
 const CANVAS_LABEL = 'Mapa interactivo. Flechas para moverlo, más y menos para acercar.'
@@ -70,7 +75,7 @@ function reducedMotion(): boolean {
  * the rider and the affected ones stand out and have a plate; the rest recede. It is loaded on demand (MapLibre is
  * heavy).
  */
-export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, coveredBy = NOTHING, inset = NO_INSET }: NetworkMapProps) {
+export default function NetworkMap({ name, geometry, bounds, statuses, mine, neutral, selectedIds, onSelect, coveredBy = NOTHING, inset = NO_INSET, sharesScroll }: NetworkMapProps) {
     const container = useRef<HTMLDivElement>(null)
     const mapRef = useRef<MapLibreMap | null>(null)
     const [loaded, setLoaded] = useState(false)
@@ -177,6 +182,14 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
             mapRef.current = null
         }
     }, [])
+
+    // Turning the device can change it with the map open.
+    useEffect(() => {
+        const gestures = mapRef.current?.cooperativeGestures
+
+        if (sharesScroll) gestures?.enable()
+        else gestures?.disable()
+    }, [sharesScroll])
 
     // The paths.
     useEffect(() => {

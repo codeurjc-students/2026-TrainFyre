@@ -35,9 +35,9 @@ const incidence: Incidence = {
     classification: { severity: 'HIGH', cause: 'OTHER' },
 }
 
-function provide(maps: TransportMap[] = [madrid]) {
+function provide(maps: TransportMap[] = [madrid], shown = incidence) {
     const answers: Record<string, unknown> = {
-        [`incidence:${incidence.id}:false`]: incidence,
+        [`incidence:${incidence.id}:false`]: shown,
         'map-summaries': [madrid, subway],
         [`map:${madrid.id}`]: madrid,
         [`map:${subway.id}`]: subway,
@@ -90,6 +90,30 @@ describe('the times of an incidence, seen from another zone', () => {
         render(<LinePanel status={status} />)
 
         expect(screen.getByText(/^Hasta .*\(hora de Madrid\)$/)).toBeInTheDocument()
+    })
+})
+
+describe('an incidence whose end nobody has announced', () => {
+    const openEnded: Incidence = { ...incidence, occurrence: { ...incidence.occurrence, openEnded: true } }
+
+    beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-25T10:00:00Z'), toFake: ['Date'] }))
+
+    it('says it in the detail, with how long it has been going on', () => {
+        provide([madrid], openEnded)
+        render(<IncidencePage id={incidence.id} />)
+
+        expect(screen.getByText('Sin fecha de fin prevista')).toBeInTheDocument()
+        expect(screen.getByText('En curso desde hoy')).toBeInTheDocument()
+        expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
+    })
+
+    it('says it in the list and in the panel of a line', () => {
+        const [status] = lineStatuses(madrid, [openEnded], new Date())
+
+        render(<><IncidenceTable rows={[openEnded]} total={1} filteredCount={1} page={0} lastPage={0} onPageChange={vi.fn()} maps={[madrid]} /><LinePanel status={status} /></>)
+
+        expect(screen.getByText('En curso desde hoy')).toBeInTheDocument()
+        expect(screen.getByText('Sin fecha de fin prevista')).toBeInTheDocument()
     })
 })
 

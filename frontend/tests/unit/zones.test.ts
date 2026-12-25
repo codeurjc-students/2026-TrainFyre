@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { dayPhrase, displayDate, endLabel, incidenceZone, localInput, localToIso, startLabel, timeLabel, timingLabel, zoneNote } from '../../src/model'
+import { dayPhrase, displayDate, elapsedLabel, endLabel, incidenceZone, localInput, localToIso, startLabel, timeLabel, timingLabel, zoneNote } from '../../src/model'
 
 import type { Incidence, TransportMap } from '../../src/model'
 
@@ -130,5 +130,39 @@ describe('when an incidence happens, seen from another zone', () => {
 
         expect(startLabel(incidence('2026-12-25T09:00:00Z'), map)).toBe('25 dic 2026, 10:00')
         expect(timingLabel(incidence('2026-12-25T11:00:00Z'), map, now)).toBe('Hasta las 14:00')
+    })
+})
+
+describe('an incidence whose end nobody has announced', () => {
+    const now = new Date('2026-12-25T12:00:00Z')
+
+    function openEnded(timestamp: string, duration: string): Incidence {
+        const known = incidence(timestamp, duration)
+
+        return { ...known, occurrence: { ...known.occurrence, openEnded: true } }
+    }
+
+    it.each([
+        ['in progress', '2026-12-24T09:00:00Z', 'PT28H', 'Sin fecha de fin prevista'],
+        ['not started yet', '2026-12-28T05:00:00Z', 'PT2H', 'Empieza el 28 dic a las 06:00 (hora de Madrid)'],
+        ['already over', '2026-12-24T14:54:00Z', 'PT2H6M', 'Terminó ayer a las 18:00 (hora de Madrid)'],
+    ])('does not show the calculated one if it is %s', (_case, start, duration, label) => {
+        expect(timingLabel(openEnded(start, duration), map, now)).toBe(label)
+    })
+
+    it.each([
+        ['for a year and a half', '2025-07-01T09:34:00Z', 'PT13019H26M', 'En curso desde hace 542 días'],
+        ['since the day before', '2026-12-24T14:54:00Z', 'PT24H', 'En curso desde ayer'],
+        ['since today', '2026-12-25T08:14:00Z', 'PT4H46M', 'En curso desde hoy'],
+        ['since today in the place, yesterday on the device', '2026-12-24T23:30:00Z', 'PT14H', 'En curso desde hoy'],
+        ['without having started', '2026-12-28T05:00:00Z', 'PT2H', 'Sin fecha de fin prevista'],
+        ['but already over', '2026-12-24T14:54:00Z', 'PT2H6M', '2 h 6 min'],
+    ])('says how long it has been going on: %s', (_case, start, duration, label) => {
+        expect(elapsedLabel(openEnded(start, duration), map, now)).toBe(label)
+    })
+
+    it('does not change the duration of the ones with a known end', () => {
+        expect(elapsedLabel(incidence('2026-12-25T11:00:00Z', 'PT2H'), map, now)).toBe('2 h')
+        expect(elapsedLabel(incidence('2026-12-25T11:00:00Z', 'PT0S'), map, now)).toBe('Sin retraso')
     })
 })

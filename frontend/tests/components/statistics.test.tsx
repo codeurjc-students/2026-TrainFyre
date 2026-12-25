@@ -604,13 +604,13 @@ describe('Statistics page', () => {
 
         expect(screen.getByText('Incidencias')).toBeInTheDocument()
         expect(screen.getByText('Tiempo afectado')).toBeInTheDocument()
-        expect(screen.queryByText('Con duración conocida')).not.toBeInTheDocument()
+        expect(screen.queryByText('Afectaron al servicio')).not.toBeInTheDocument()
 
         await user.click(screen.getByRole('button', { name: 'Más datos' }))
 
-        expect(screen.getByText('Con duración conocida')).toBeInTheDocument()
+        expect(screen.getByText('Afectaron al servicio')).toBeInTheDocument()
         expect(screen.getByText('Máximo en un día')).toBeInTheDocument()
-        expect(screen.getByText(/no tienen duración/)).toBeInTheDocument()
+        expect(screen.getByText('Las incidencias informativas se cuentan, pero no suman tiempo afectado.')).toBeInTheDocument()
         expect(screen.getByText('Una incidencia que dura varios días se cuenta en cada uno de ellos.')).toBeInTheDocument()
     })
 

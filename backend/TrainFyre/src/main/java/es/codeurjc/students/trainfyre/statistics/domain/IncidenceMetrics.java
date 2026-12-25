@@ -19,17 +19,20 @@ import java.util.stream.IntStream;
  * <p>
  * Collections are copied on creation and cannot be modified afterwards.
  *
- * @param incidenceCount         how many incidences started in the period
+ * @param incidenceCount         how many incidences there were on each day of the period, added up: one that lasts ten
+ *                               days counts ten times, because there was an incidence on each of them
  * @param countBySeverity        incidences of each severity, with every severity present; they add up to
  *                               {@code incidenceCount}
  * @param countByCause           incidences of each cause, with every cause present; they add up to
  *                               {@code incidenceCount}
  * @param countByStartHour       incidences by the hour they started, from 0 to 23. They may add up to less than
- *                               {@code incidenceCount}, because an incidence with no duration is not counted
+ *                               {@code incidenceCount}, because only the incidences that affect the service are counted, and
+ *                               only on the day they start
  * @param countByWeekday         incidences by the day of the week they started, from 0 (Monday) to 6 (Sunday). They
  *                               may add up to less than {@code incidenceCount} for the same reason
- * @param lastingIncidenceCount  how many of the incidences have a duration; never more than {@code incidenceCount}
- * @param totalDuration          the sum of the durations of all the incidences
+ * @param lastingIncidenceCount  how many of the incidences affected the service for a while: they have a duration and are
+ *                               not informational; never more than {@code incidenceCount}
+ * @param totalDuration          the sum of the durations of those incidences
  * @param longestIncidence       the duration of the longest incidence; never longer than {@code affectedTime}
  * @param affectedTime           how long there was at least one incidence, with overlaps counted once; never longer
  *                               than {@code totalDuration}

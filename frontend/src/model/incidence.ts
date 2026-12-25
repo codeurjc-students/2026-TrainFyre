@@ -1,4 +1,6 @@
 import { localInput } from './datetime'
+import { normalizeText } from './mapSearch'
+import { describeNetwork } from './network'
 import { isUuid } from './validation'
 
 import type { Filters, Incidence, Page, TransportMap } from './types'
@@ -28,15 +30,29 @@ export function normalizeIncidence(raw: Incidence): Incidence {
     return raw
 }
 
-/** The incidences that match the filters that the server does not know; the map is already asked to it. */
-export function filterIncidences(rows: Incidence[], filters: Filters): Incidence[] {
+/**
+ * Is the text in the name or in the summary, or is it the code of one of its lines, as it is shown? A number is always
+ * whole: the 3 is not in «línea 32».
+ */
+function matchesText({ description, affectedNetwork }: Incidence, text: string, maps: TransportMap[]): boolean {
+    const whole = `${/^\d/.test(text) ? ' ' : ''}${text}${/\d$/.test(text) ? ' ' : ''}`
+
+    return ` ${normalizeText(`${description.name} ${description.summary}`)} `.includes(whole)
+        || describeNetwork(affectedNetwork, maps).lines.some(line => normalizeText(line.label) === text)
+}
+
+/**
+ * The incidences that match the filters that the server does not know; the map is already asked to it. `maps` gives the
+ * codes of the lines to the search.
+ */
+export function filterIncidences(rows: Incidence[], filters: Filters, maps: TransportMap[] = []): Incidence[] {
+    const text = normalizeText(filters.text)
+
     return rows.filter(row => {
         const date = localInput(row.occurrence.timestamp).slice(0, 10)
-        const description =
-            `${row.description.name} ${row.description.summary}`.toLocaleLowerCase('es')
 
         return (
-            (!filters.text || description.includes(filters.text.toLocaleLowerCase('es'))) &&
+            (!text || matchesText(row, text, maps)) &&
             (!filters.line.length || filters.line.some(line => row.affectedNetwork.lineExternalIds.includes(line))) &&
             (!filters.severity || row.classification.severity === filters.severity) &&
             (!filters.cause || row.classification.cause === filters.cause) &&

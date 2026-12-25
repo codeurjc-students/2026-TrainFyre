@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
 import { Badge, SeverityBadge } from '../../components/ui/Badge'
@@ -17,9 +18,10 @@ interface IncidenceTableProps {
     /** Which network filters the list, so that an empty result does not look like a failure. */
     readonly filterNote?: string
     readonly filteredCount: number
-    readonly page: number
-    readonly lastPage: number
-    readonly onPageChange: (page: number) => void
+    /** Shows the next ones under the ones already seen. */
+    readonly onMore: () => void
+    /** The codes of the lines are arriving: not finding anything yet does not mean that there is nothing. */
+    readonly searching?: boolean
     /** Pages of the list keep arriving: the counter and a note say it. */
     readonly loadingMore?: boolean
     /** How many incidences have been downloaded so far. */
@@ -40,21 +42,49 @@ function countLabel(current: boolean, filteredCount: number, total: number, load
     return loadingMore ? `${text} (cargando)` : text
 }
 
+/** The table without rows: while something else may arrive, it does not say that there is nothing. */
+function NothingYet({ arriving }: { readonly arriving: boolean }) {
+    if (arriving) {
+        return (
+            <Loading label="Buscando incidencias…">
+                <TableRowsSkeleton />
+            </Loading>
+        )
+    }
+
+    return (
+        <div className={styles.empty}>
+            <h3>No hay incidencias para esta consulta</h3>
+            <p>Prueba otros filtros o actualiza el listado.</p>
+        </div>
+    )
+}
+
 export function IncidenceTable({
     rows,
     total,
     title,
     filterNote,
     filteredCount,
-    page,
-    lastPage,
-    onPageChange,
+    onMore,
+    searching = false,
     loadingMore = false,
     loaded = 0,
     onOpen,
     maps = [],
     current = false,
 }: IncidenceTableProps) {
+    const body = useRef<HTMLTableSectionElement>(null)
+    /** The first of the rows just asked for: the focus goes there, because the button moves down or disappears. */
+    const firstNew = useRef<number>(undefined)
+
+    useEffect(() => {
+        if (firstNew.current === undefined) return
+
+        body.current?.rows[firstNew.current]?.querySelector('a')?.focus({ preventScroll: true })
+        firstNew.current = undefined
+    }, [rows.length])
+
     return (
         <Card flush>
             <div className={`${shared.split} ${styles.heading}`}>
@@ -70,18 +100,7 @@ export function IncidenceTable({
                 </output>
             )}
 
-            {filteredCount === 0 && loadingMore && (
-                <Loading label="Buscando incidencias…">
-                    <TableRowsSkeleton />
-                </Loading>
-            )}
-
-            {filteredCount === 0 && !loadingMore && (
-                <div className={styles.empty}>
-                    <h3>No hay incidencias para esta consulta</h3>
-                    <p>Prueba otros filtros o actualiza el listado.</p>
-                </div>
-            )}
+            {filteredCount === 0 && <NothingYet arriving={loadingMore || searching} />}
 
             {filteredCount > 0 && (
                 <>
@@ -96,7 +115,7 @@ export function IncidenceTable({
                                     <th scope="col">Fecha</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody ref={body}>
                                 {rows.map(row => {
                                     const network = describeNetwork(row.affectedNetwork, maps)
 
@@ -124,15 +143,12 @@ export function IncidenceTable({
                         </table>
                     </div>
 
-                    <nav className={styles.pagination} aria-label="Paginación">
-                        <Button disabled={page === 0} onClick={() => onPageChange(page - 1)}>
-                            Anterior
-                        </Button>
-                        <span>Página {page + 1} de {lastPage + 1}</span>
-                        <Button disabled={page === lastPage} onClick={() => onPageChange(page + 1)}>
-                            Siguiente
-                        </Button>
-                    </nav>
+                    {rows.length < filteredCount && (
+                        <div className={styles.more}>
+                            <span>Mostrando {rows.length} de {filteredCount}</span>
+                            <Button onClick={() => { firstNew.current = rows.length; onMore() }}>Más resultados</Button>
+                        </div>
+                    )}
                 </>
             )}
         </Card>

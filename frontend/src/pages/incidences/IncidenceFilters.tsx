@@ -35,7 +35,7 @@ export function IncidenceFilters({ filters, onChange, onClear }: IncidenceFilter
                 <Field label="Buscar">
                     <input
                         type="search"
-                        placeholder="Nombre o descripción"
+                        placeholder="Texto o línea"
                         value={filters.text}
                         onChange={event => onChange('text', event.target.value)}
                     />

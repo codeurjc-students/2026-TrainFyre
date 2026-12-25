@@ -2,10 +2,10 @@ import { causeLabels, severityLabels } from './labels'
 
 import type { Filters, IncidenceScope } from './types'
 
-/** What the list of incidences shows: filters, page and whether only the current ones appear. */
+/** What the list of incidences shows: filters, how many pages and whether only the current ones appear. */
 export interface IncidenceView {
     readonly filters: Filters
-    /** Page starting at zero. */
+    /** Last page that is seen, starting at zero: the previous ones are seen too. */
     readonly page: number
     readonly onlyActive: boolean
 }

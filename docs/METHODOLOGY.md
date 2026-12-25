@@ -4,17 +4,21 @@ The project follows an iterative and incremental development methodology. The ap
 
 ## Development phases
 
-| Phase | Description | Deadline | Start | End |
+| Phase | Description | Initial plan | Start | Delivery |
 | --- | --- | --- | --- | --- |
 | Phase 1 | Definition of functionalities and screens | 2026-09-15 | 2026-08-09 | 2026-09-09 |
 | Phase 2 | Repository, testing and CI | 2026-10-15 | 2026-09-13 | 2026-10-08 |
-| Phase 3 | Version 0.1 - Basic functionality and Docker | 2026-12-15 | 2026-10-20 | 2026-11-15 |
-| Phase 4 | Version 0.2 - Intermediate functionality and deployment | 2027-03-01 | 2026-11-15 | 2026-12-24 |
-| Phase 5 | Version 1.0 - Advanced functionality | 2027-04-15 | Pending | Pending |
+| Phase 3 | Version 0.1 - Basic functionality and Docker | 2026-11-15 | 2026-10-20 | 2026-11-14 |
+| Phase 4 | Version 0.2 - Intermediate functionality and deployment | 2026-12-15 | 2026-11-15 | 2026-12-22 |
+| Phase 5 | Version 1.0 - Advanced functionality | 2027-01-15 | 2026-12-22 | 2027-01-22 (planned) |
 | Phase 6 | Report of the Bachelor's Thesis | 2027-05-15 | Pending | Pending |
 | Phase 7 | Defense | 2027-06-15 | Pending | Pending |
 
-The deadlines are the ones of the guide of the tutors. The start is the day when the issues with the detailed work of the phase were created, and the end, the day when its GitHub milestone was closed or, in Phase 4, when its last release (`0.2.1`) was published. The [releases](CI_CD.md#releases) have their own dates.
+- **Initial plan**: the dates set in Phase 1. They are earlier than the limits of the guide of the tutors for the three versions, which are 2026-12-15, 2027-03-01 and 2027-04-15.
+- **Start**: the day when the issues with the detailed work of the phase were created. In Phase 5, the day when its functionality was proposed.
+- **Delivery**: the day when the GitHub milestone of the phase was closed or, in the phases that end with a version, when its [release](CI_CD.md#releases) was published.
+
+The delivery of version 0.2.0 was moved from 15 to 22 December, and the one of version 1.0.0 is now planned for 22 January. Version 0.2.1, published on 2026-12-24, fixes what was found when running 0.2.0 on a server.
 
 ```mermaid
 gantt
@@ -27,7 +31,7 @@ gantt
     section Phase 2
     Repository, testing and CI         :done, 2026-09-13, 2026-10-08
     section Phase 3
-    Basic functionality and Docker     :done, 2026-10-20, 2026-11-15
+    Basic functionality and Docker     :done, 2026-10-20, 2026-11-14
     Release 0.1.0                      :milestone, done, 2026-11-14, 0d
     section Phase 4
     Intermediate functionality         :done, 2026-11-15, 2026-12-22
@@ -35,7 +39,8 @@ gantt
     Fixes and continuous deployment    :done, 2026-12-22, 2026-12-24
     Release 0.2.1                      :milestone, done, 2026-12-24, 0d
     section Phase 5
-    Deadline of version 1.0            :milestone, 2027-04-15, 0d
+    Advanced functionality             :active, 2026-12-22, 2027-01-22
+    Release 1.0.0 (planned)            :milestone, 2027-01-22, 0d
     section Phase 6
     Deadline of the report             :milestone, 2027-05-15, 0d
     section Phase 7

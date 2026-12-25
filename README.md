@@ -28,7 +28,7 @@ More screenshots, by type of user, in [Features of version 0.2](docs/FEATURES.md
 
 ## Next versions
 
-Version 1.0 will measure how reliable each line is: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence. It will also complete what is partial or pending in the [detailed functionalities](docs/FUNCTIONALITIES.md).
+Version 1.0, planned for 2027-01-22, will measure how reliable each line is: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence. It will also complete what is partial or pending in the [detailed functionalities](docs/FUNCTIONALITIES.md).
 
 ## Documentation index
 

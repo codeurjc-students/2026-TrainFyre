@@ -186,6 +186,19 @@ class IncidenceMetricsCalculatorTest {
     }
 
     @Test
+    void shouldCountTheDayAnIncidenceOccupiedWhetherOrNotItsEndIsKnown() {
+        ZonedDateTime start = ZonedDateTime.parse("2026-03-17T20:00:00+01:00");
+        IncidenceDetails knownEnd = occurring(new Occurrence(start, Duration.ofDays(3), false));
+        IncidenceDetails unknownEnd = occurring(new Occurrence(start, Duration.ofDays(3), true));
+
+        IncidenceMetrics metrics = calculate(unknownEnd);
+
+        assertThat(metrics.incidenceCount()).isEqualTo(1);
+        assertThat(metrics.affectedTime()).isEqualTo(Duration.ofHours(24));
+        assertThat(metrics).isEqualTo(calculate(knownEnd));
+    }
+
+    @Test
     void shouldCountAtMostTwentyFourHoursOfAnIncidenceThatCoversTheWholeDay() {
         IncidenceMetrics metrics = calculate(lasting("2026-03-17T20:00:00+01:00", 3 * 24 * 60));
 
@@ -229,6 +242,14 @@ class IncidenceMetricsCalculatorTest {
 
     private static IncidenceDetails lasting(String start, int minutes) {
         return incidence(start, minutes, Severity.MODERATE, Cause.OTHER);
+    }
+
+    private static IncidenceDetails occurring(Occurrence occurrence) {
+        return anIncidence()
+                .withOccurrence(occurrence)
+                .withClassification(new Classification(Severity.MODERATE, Cause.OTHER))
+                .build()
+                .getIncidenceDetails();
     }
 
     private static IncidenceDetails incidence(String start, int minutes, Severity severity, Cause cause) {

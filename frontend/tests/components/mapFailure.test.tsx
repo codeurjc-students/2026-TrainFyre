@@ -137,5 +137,7 @@ describe('home when the map fails', () => {
         expect(await screen.findByText(UNSUPPORTED)).toBeInTheDocument()
         expect(screen.getByRole('img', { name: /Esquema/ })).toBeInTheDocument()
         await waitFor(() => expect(panel).not.toHaveAttribute('aria-current'))
+        // The fold of the map is gone: whoever asked for it is taken to what is in its place.
+        await waitFor(() => expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(screen.getByRole('region', { name: 'Esquema de la red' })))
     })
 })

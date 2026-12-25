@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLocation } from 'react-router'
 
 import { clearMapCache, logout } from '../../src/api'
 import { loadIncidencePage } from '../../src/api/client'
+import { TYPING_PAUSE_MS } from '../../src/hooks/useIncidenceView'
 import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
 import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
@@ -230,7 +231,7 @@ describe('the order while pages arrive', () => {
         expect(names()).toEqual(['Aviso 2', 'Aviso 1', 'Aviso 3'])
     })
 
-    it('on changing view or page, what is seen is also kept', async () => {
+    it('on changing view or asking for more, what is seen is also kept', async () => {
         const events = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
 
@@ -238,14 +239,14 @@ describe('the order while pages arrive', () => {
 
         const { rerender } = render(<IncidenceList />)
 
-        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
 
         stream.mockReturnValue(incidenceStream({ rows: [...many, critical], total: 12 }))
         rerender(<IncidenceList />)
 
         // The critical one would be the first if it were sorted again; instead it stays at the end.
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-        expect(within(screen.getByRole('table')).getByRole('link', { name: 'Aviso 3' })).toBeInTheDocument()
+        expect(names()).toHaveLength(12)
+        expect(names().at(-1)).toBe('Aviso 3')
 
         await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
 
@@ -570,8 +571,9 @@ describe('the list keeps in the address what is seen', () => {
         // With filters set, the panel arrives open and says how many there are.
         expect(screen.getByText('Filtros', { selector: 'summary *', exact: false }).closest('details')).toHaveAttribute('open')
         expect(screen.getByText('· 1 activo')).toBeInTheDocument()
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-        expect(names()).toHaveLength(2)
+        // The second page brings the first one with it: twelve in all.
+        expect(names()).toHaveLength(12)
+        expect(screen.queryByRole('button', { name: 'Más resultados' })).not.toBeInTheDocument()
     })
 
     it('filtering, changing view and page write the address; clearing leaves it as at the start', async () => {
@@ -582,7 +584,7 @@ describe('the list keeps in the address what is seen', () => {
         render(<><IncidenceList /><Address /></>, { route: '/incidencias' })
         const address = screen.getByRole('status', { name: 'Dirección' })
 
-        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
         expect(address).toHaveTextContent('?pagina=2')
 
         await events.selectOptions(screen.getByLabelText('Gravedad'), 'LOW')
@@ -599,5 +601,136 @@ describe('the list keeps in the address what is seen', () => {
 
         await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
         expect(address).toHaveTextContent('?vista=historial')
+    })
+})
+
+describe('«Más resultados»', () => {
+    const many = Array.from({ length: 25 }, (_, index) => incidence(index + 10, 'LOW', index + 1))
+
+    it('shows ten, says how many there are and adds ten more under what was being read, where the focus goes', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: many }))
+        render(<IncidenceList />)
+
+        expect(names()).toHaveLength(10)
+        expect(screen.getByText('Mostrando 10 de 25')).toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
+
+        expect(names()).toHaveLength(20)
+        expect(names()[0]).toBe('Aviso 10')
+        expect(screen.getByRole('link', { name: 'Aviso 20' })).toHaveFocus()
+
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
+
+        expect(names()).toHaveLength(25)
+        expect(screen.getByRole('link', { name: 'Aviso 30' })).toHaveFocus()
+        expect(screen.queryByRole('button', { name: 'Más resultados' })).not.toBeInTheDocument()
+    })
+
+    it('is not offered when everything fits', () => {
+        stream.mockReturnValue(incidenceStream({ rows: many.slice(0, 10) }))
+        render(<IncidenceList />)
+
+        expect(names()).toHaveLength(10)
+        expect(screen.queryByText(/^Mostrando/)).not.toBeInTheDocument()
+    })
+
+    it('opening an address with more results does not take the focus', () => {
+        stream.mockReturnValue(incidenceStream({ rows: many }))
+        render(<IncidenceList />, { route: '/incidencias?pagina=2' })
+
+        expect(names()).toHaveLength(20)
+        expect(document.body).toHaveFocus()
+    })
+})
+
+describe('the search of the list', () => {
+    const search = () => screen.getByRole('searchbox', { name: 'Buscar' })
+    const write = (value: string) => fireEvent.change(search(), { target: { value } })
+    const address = () => screen.getByRole('status', { name: 'Dirección' })
+
+    function open(route = '/incidencias') {
+        stream.mockReturnValue(incidenceStream({ rows: [low, { ...moderate, description: { name: 'Aviso 2', summary: 'Avería' } }] }))
+
+        return render(<><IncidenceList /><Address /></>, { route })
+    }
+
+    afterEach(() => vi.useRealTimers())
+
+    it('filters with each letter, but writes the address once, when the typing stops', () => {
+        vi.useFakeTimers()
+        open('/incidencias?pagina=2')
+
+        write('ave')
+        write('averia')
+
+        expect(names()).toEqual(['Aviso 2'])
+        expect(address()).toHaveTextContent('?pagina=2')
+
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toHaveTextContent(/^\?texto=averia$/)
+        expect(search()).toHaveValue('averia')
+    })
+
+    it('another filter does not lose what was just typed, and clearing does', () => {
+        open()
+
+        write('averia')
+        fireEvent.change(screen.getByLabelText('Gravedad'), { target: { value: 'MODERATE' } })
+        expect(address()).toHaveTextContent('?texto=averia&gravedad=MODERATE')
+
+        write('averia en')
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(search()).toHaveValue('')
+        expect(address()).toBeEmptyDOMElement()
+
+        write('otra')
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(search()).toHaveValue('')
+    })
+
+    it('opening an incidence writes what was just typed, so that it is there on coming back', () => {
+        open()
+
+        write('averia')
+        fireEvent.click(screen.getByRole('link', { name: 'Aviso 2' }), { ctrlKey: true })
+
+        expect(address()).toHaveTextContent('?texto=averia')
+    })
+
+    it('leaving while typing does not touch the address of the next page', () => {
+        vi.useFakeTimers()
+        const { rerender } = open()
+
+        write('averia')
+        rerender(<Address />)
+        act(() => { vi.advanceTimersByTime(TYPING_PAUSE_MS) })
+
+        expect(address()).toBeEmptyDOMElement()
+    })
+
+    it('finds a line by its code; while the names of the lines arrive it does not say that there is nothing', () => {
+        const map = { id: 'm1', provider: 'seed', externalId: '1', name: 'Metro', timezone: 'Europe/Madrid', lines: [{ id: 1, externalId: '101', shortName: 'L1', longName: 'Uno' }] }
+        let maps: unknown
+
+        vi.mocked(useResource).mockImplementation(((key: string) => ({
+            data: key.startsWith('network') ? maps : resourceData(key, undefined),
+            error: '',
+            loading: key.startsWith('network') && !maps,
+            reload: vi.fn(),
+        })) as typeof useResource)
+
+        const { rerender } = open('/incidencias?texto=l1')
+
+        expect(screen.queryByText('No hay incidencias para esta consulta')).not.toBeInTheDocument()
+        expect(screen.getByText('Buscando incidencias…')).toBeInTheDocument()
+
+        maps = [map]
+        rerender(<IncidenceList />)
+
+        expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
     })
 })

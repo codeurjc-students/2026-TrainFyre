@@ -458,7 +458,7 @@ describe('incidence pages', () => {
         }
     })
 
-    it('applies filters and changes the page in the list', async () => {
+    it('applies filters and shows more results in the list', async () => {
         const userEventApi = userEvent.setup()
         const many = Array.from({ length: 11 }, (_, index) => ({
             ...incidence,
@@ -470,8 +470,8 @@ describe('incidence pages', () => {
 
         await userEventApi.click(screen.getByRole('button', { name: 'Ver el historial' }))
         await userEventApi.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'Mantenimiento')
-        await userEventApi.click(screen.getByRole('button', { name: 'Siguiente' }))
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+        await userEventApi.click(screen.getByRole('button', { name: 'Más resultados' }))
+        expect(within(screen.getByRole('table')).getAllByRole('link')).toHaveLength(11)
         await userEventApi.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
         expect(screen.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('')
     })

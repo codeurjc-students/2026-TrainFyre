@@ -7,10 +7,14 @@ import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdat
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import jakarta.persistence.criteria.Predicate;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
@@ -20,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -137,9 +142,37 @@ public class IncidenceJPARepository implements IncidencePort {
         return deleted;
     }
 
+    /**
+     * Without a filter the total is the cached one; with it, the ones that match are counted.
+     */
     @Override
     public PagedResponse<Incidence> findAll(Pageable pageable, IncidenceFilter filter) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(filter, "filter should not be null");
+        if (filter.equals(IncidenceFilter.NONE)) return findAll(pageable);
+
+        Page<IncidenceEntity> result = repository.findAll(
+                matching(filter), PageRequest.of(pageable.page(), pageable.size(), Sort.by("id")));
+
+        return new PagedResponse<>(
+                result.map(IncidenceEntity::toDomain).getContent(), pageable.page(), pageable.size(), result.getTotalElements());
+    }
+
+    /** The same rules as {@link IncidenceFilter#matches}, for the database. */
+    private static Specification<IncidenceEntity> matching(IncidenceFilter filter) {
+        return (incidence, query, builder) -> {
+            List<Predicate> conditions = new ArrayList<>();
+            if (filter.provider() != null) {
+                conditions.add(builder.equal(incidence.get("mapProvider"), filter.provider()));
+                conditions.add(builder.equal(incidence.get("mapExternalId"), filter.mapExternalId()));
+            }
+            if (filter.currentAt() != null) {
+                ZonedDateTime now = filter.currentAt().atZone(ZoneOffset.UTC);
+                conditions.add(builder.lessThanOrEqualTo(incidence.get("timestamp"), now));
+                conditions.add(builder.greaterThan(incidence.get("endsAt"), now));
+            }
+
+            return builder.and(conditions.toArray(Predicate[]::new));
+        };
     }
 
     /**

@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
-import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 
 import java.net.URI;
 import java.time.Clock;
@@ -43,16 +42,11 @@ public abstract class FeedGtfsAlertMapping implements GtfsAlertMapping {
         return feedUri;
     }
 
-    /** The occurrence of an alert without a known end: a notice is instantaneous, because nobody said how long it applies. */
-    protected Occurrence withoutKnownEnd(ZonedDateTime start, Severity severity) {
-        return severity == Severity.INFORMATIONAL ? new Occurrence(start, Duration.ZERO) : openEndedFrom(start);
-    }
-
     /**
-     * It lasts until two hours after the current hour, so it stays active while the alert is in the feed, without
-     * changing on every poll.
+     * The occurrence of an alert without a known end, whatever its severity: it lasts until two hours after the current
+     * hour, so it stays active while the alert is in the feed, without changing on every poll.
      */
-    private Occurrence openEndedFrom(ZonedDateTime start) {
+    protected Occurrence openEndedFrom(ZonedDateTime start) {
         Instant now = clock.instant();
         Instant reference = now.isAfter(start.toInstant()) ? now : start.toInstant();
         Instant calculatedEnd = reference.truncatedTo(ChronoUnit.HOURS).plus(ACTIVE_UNTIL_AFTER_THE_HOUR);

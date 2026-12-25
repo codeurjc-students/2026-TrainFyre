@@ -8,7 +8,6 @@ import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
-import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.FeedGtfsAlertMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.renfe.RenfeRouteId;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -41,7 +40,7 @@ import java.util.Set;
  *   <li>The dates and hours the text announces ({@link SpanishSchedule}) give the start and the end: the window
  *   that is happening or, if none is, the next one. If the text has no dates, it starts when the alert was
  *   published and lasts until two hours after the current hour, so it stays active while the alert remains in
- *   the feed and does not change on every poll. A notice that does not say until when is instantaneous.</li>
+ *   the feed and does not change on every poll.</li>
  *   <li>The external id is the id of the alert, then the nucleus if there are several, and then the first day of the
  *   window if the text says it ({@code AVISO_1/10/2026-12-05}). So the works of three nights are three incidences,
  *   each one with its date, and not a single one that moves. Only the current or next window is reported: the rest
@@ -72,7 +71,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
         ZonedDateTime publishedAt = published.atZone(ZONE);
         TimeWindow window = currentOrNext(SpanishSchedule.windowsIn(text, publishedAt, ZONE), publishedAt);
         Classification classification = RenfeClassifier.classify(text.toLowerCase(Locale.ROOT));
-        Occurrence occurrence = occurrenceOf(window, classification.severity());
+        Occurrence occurrence = occurrenceOf(window);
         String day = window.start().equals(publishedAt) ? "" : "/" + window.start().toLocalDate();
         Description description = new Description(
                 RenfeText.title(text, classification.severity(), NAME_MAX_LENGTH),
@@ -108,8 +107,8 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
                 : null;
     }
 
-    private Occurrence occurrenceOf(TimeWindow window, Severity severity) {
-        if (window.end() == null) return withoutKnownEnd(window.start(), severity);
+    private Occurrence occurrenceOf(TimeWindow window) {
+        if (window.end() == null) return openEndedFrom(window.start());
 
         return new Occurrence(window.start(), Duration.between(window.start(), window.end()));
     }

@@ -76,7 +76,7 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 PROVIDER_ID,
                 noticeOf(alertId),
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
-                occurrenceOf(currentOrNext(periods), description, classification.severity()),
+                occurrenceOf(currentOrNext(periods), description),
                 new Description(
                         shorten(header.isBlank() ? description : header, NAME_MAX_LENGTH),
                         shorten(description.isBlank() ? header : description, SUMMARY_MAX_LENGTH)),
@@ -130,10 +130,10 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 .orElse(periods.getLast());
     }
 
-    private Occurrence occurrenceOf(TimeRange period, String text, Severity severity) {
+    private Occurrence occurrenceOf(TimeRange period, String text) {
         Instant start = Instant.ofEpochSecond(period.getStart());
         ZonedDateTime startsAt = start.atZone(ZONE);
-        if (!period.hasEnd() || UNTIL_THE_END_OF_THE_WORKS.matcher(text).find()) return withoutKnownEnd(startsAt, severity);
+        if (!period.hasEnd() || UNTIL_THE_END_OF_THE_WORKS.matcher(text).find()) return openEndedFrom(startsAt);
 
         return new Occurrence(startsAt, Duration.between(start, Instant.ofEpochSecond(period.getEnd())));
     }

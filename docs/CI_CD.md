@@ -91,12 +91,12 @@ The tag does not have the whole repository because the token of a workflow canno
 
 Versions follow `MAJOR.MINOR.PATCH`. A release is published as a GitHub release whose tag is the version.
 
-The version is in these files, and it is the one of the last release until the next one is prepared. So the Compose file of `main` points to an image that is published:
+The version is in these files. After `0.2.1`, `main` keeps that number instead of changing to `1.0.0`, because there may be another version with fixes before it. The number changes when the next release is prepared:
 
 | Version | `backend/TrainFyre/pom.xml` | `frontend/package.json` | `docker/docker-compose.yml` and `docker/.env.example` |
 | --- | --- | --- | --- |
-| Current | `0.2.1` | `0.2.1` | image tag `0.2.1` |
-| Next release | `1.0.0` | `1.0.0` | image tag `1.0.0` |
+| Last release, and `main` until the next one | `0.2.1` | `0.2.1` | image tag `0.2.1` |
+| Version 1.0, when it is prepared | `1.0.0` | `1.0.0` | image tag `1.0.0` |
 
 Steps to create a release:
 

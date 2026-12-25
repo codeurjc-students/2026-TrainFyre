@@ -25,7 +25,7 @@ interface NetworkMapProps {
     /** The lines being looked at: one chosen on the map or all the ones of an incidence. */
     readonly selectedIds: readonly number[]
     readonly onSelect: (lineIds: readonly number[]) => void
-    /** The elements that float over the map (by their id): the plates are not placed under them. */
+    /** The cards (by their id) that float over the left of the map: neither the framing nor the plates end up under them. */
     readonly coveredBy?: readonly string[]
     /** Space covered by the floating panels, so that the framing does not end up under them. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
@@ -70,6 +70,17 @@ function reducedMotion(): boolean {
     return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+/** Where the elements that float over the map are, measured from its corner. */
+function rectsOver(map: MapLibreMap, ids: readonly string[]) {
+    const origin = map.getContainer().getBoundingClientRect()
+
+    return ids.flatMap(id => {
+        const rect = document.getElementById(id)?.getBoundingClientRect()
+
+        return rect ? [{ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top }] : []
+    })
+}
+
 /**
  * The map of the network: the lines with their real path over a base map that the server itself serves. The lines of
  * the rider and the affected ones stand out and have a plate; the rest recede. It is loaded on demand (MapLibre is
@@ -105,12 +116,15 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const fit = useEffectEvent((extent: ReturnType<typeof mapExtent>) => {
         if (!extent || !mapRef.current) return
 
+        // The cards float on the left: the network is framed beside them, not under them.
+        const covered = Math.max(inset.left, ...rectsOver(mapRef.current, coveredBy).map(rect => rect.right))
+
         mapRef.current.fitBounds([extent[0], extent[1]] as [[number, number], [number, number]], {
             padding: {
                 top: inset.top + FIT_MARGIN,
                 right: inset.right + FIT_MARGIN,
                 bottom: inset.bottom + FIT_MARGIN,
-                left: inset.left + FIT_MARGIN,
+                left: covered + FIT_MARGIN,
             },
             maxZoom: MAX_FIT_ZOOM,
             duration: reducedMotion() ? 0 : 600,
@@ -124,8 +138,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         ensureMapLibre()
         const map = new maplibregl.Map({
             container: container.current,
-            // The map takes the theme of the device when it is created; if it changes with the page open, it is seen on
-            // reload.
+            // The theme is taken here: `NetworkStage` creates the map again when it changes.
             style: mapStyle(globalThis.location.origin, globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false),
             attributionControl: false,
             maxZoom: MAX_ZOOM,
@@ -158,9 +171,6 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
         // Without the base map file (not generated yet) the map still draws the lines: it is not a failure.
         map.on('error', () => undefined)
-        map.on('zoomstart', (event: { originalEvent?: unknown }) => {
-            if (event.originalEvent) setZoomed(true)
-        })
         // Only the zoom made by the rider counts (wheel, pinch or buttons), not the automatic framing.
         map.on('zoomstart', (event: { originalEvent?: unknown }) => {
             if (event.originalEvent) setZoomed(true)
@@ -231,14 +241,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         const { clientWidth, clientHeight } = map.getContainer()
         const area = { left: inset.left, top: inset.top, right: clientWidth - inset.right, bottom: clientHeight - inset.bottom }
 
-        const origin = map.getContainer().getBoundingClientRect()
-        const avoid = coveredBy.flatMap(id => {
-            const rect = document.getElementById(id)?.getBoundingClientRect()
-
-            return rect ? [{ left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top }] : []
-        })
-
-        setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area, avoid }))
+        setShown(declutter(plates, anchor => map.project([...anchor]), new Set(selectedIds), { area, avoid: rectsOver(map, coveredBy) }))
     }, [loaded, plates, selectedIds, view, inset, coveredBy])
 
     // The plates of the lines that stand out, as HTML markers (they have text, focus and an accessible name).

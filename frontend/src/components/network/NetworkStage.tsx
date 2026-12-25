@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 
 import { useGeometry } from '../../hooks/useMapCatalog'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { bySeverity } from '../../model'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { Notice } from '../Notice'
@@ -54,7 +55,7 @@ interface NetworkStageProps {
     readonly sharesScroll: boolean
     /** Whether the geometry must be requested now: on phones, only when the map is unfolded. */
     readonly active: boolean
-    /** The elements (by their id) that float over the map: the plates are not placed under them. */
+    /** The cards (by their id) that float over the left of the map: neither the framing nor the plates end up under them. */
     readonly coveredBy?: readonly string[]
     /** Space covered by the floating panels, to frame the map without ending up under them. */
     readonly inset?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }
@@ -67,6 +68,7 @@ interface NetworkStageProps {
 export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, failure, onFailure, sharesScroll, active, inset, coveredBy }: NetworkStageProps) {
     const drawable = !failure && map.lines.some(line => line.hasGeometry)
     const geometry = useGeometry(map.id, active && drawable)
+    const dark = useMediaQuery('(prefers-color-scheme: dark)')
     const diagram = <NetworkDiagram name={map.name} statuses={bySeverity(statuses)} mine={mine} neutral={neutral} />
     const waiting = (
         <Loading label="Cargando el mapa…">
@@ -91,7 +93,9 @@ export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSele
     return (
         <ErrorBoundary fallback={diagram} onError={error => onFailure(failureOf(error))}>
             <Suspense fallback={waiting}>
+                {/* The colors of the map are drawn when it is created: with another theme, it is another map. */}
                 <NetworkMap
+                    key={dark ? 'dark' : 'light'}
                     name={map.name}
                     geometry={geometry.data}
                     bounds={map.bounds}

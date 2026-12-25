@@ -138,6 +138,19 @@ describe('NetworkMap', () => {
         expect(lib.map.cooperativeGestures.enable).not.toHaveBeenCalled()
     })
 
+    it('pressing a plate chooses its line, and the map does not hear it to choose the one that passes under it', async () => {
+        const { onSelect } = renderMap()
+        const heardByTheMap = vi.fn()
+
+        await load()
+        document.body.addEventListener('click', heardByTheMap)
+        await userEvent.click(screen.getAllByRole('button', { name: /Ver su panel/ })[0])
+        document.body.removeEventListener('click', heardByTheMap)
+
+        expect(onSelect).toHaveBeenCalledOnce()
+        expect(heardByTheMap).not.toHaveBeenCalled()
+    })
+
     it('registers the PMTiles protocol only once even if the map is created several times', () => {
         renderMap()
         cleanup()

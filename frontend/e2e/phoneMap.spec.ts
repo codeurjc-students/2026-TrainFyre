@@ -26,3 +26,11 @@ test('one finger over the map moves the page, and the map says how to move it', 
     await expect(canvas).toHaveCSS('touch-action', 'pan-x pan-y')
     await expect(page.getByText('Usa dos dedos para mover el mapa')).toBeAttached()
 })
+
+test('pressing the plate of a line on the map chooses that line', async ({ page }) => {
+    await openHome(page, { lines: 40 })
+    await page.getByText(/^Mapa de la red/).click()
+    await page.getByRole('button', { name: /^Línea L6, moderada/ }).tap()
+
+    await expect(page.getByRole('article', { name: /Retrasos en la línea 6/ })).toHaveAttribute('aria-current', 'true')
+})

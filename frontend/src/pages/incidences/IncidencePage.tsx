@@ -16,9 +16,9 @@ import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
     describeNetwork,
-    displayDate,
     durationLabel,
     severityLabels,
+    startLabel,
     timingLabel,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
@@ -59,7 +59,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                         <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
                         {item.description.name}
                     </h1>
-                    {!instant && <p className={styles.until}>{timingLabel(item)}</p>}
+                    {!instant && <p className={styles.until}>{timingLabel(item, network.map)}</p>}
                 </div>
                 <AffectedLines lines={network.lines} loading={namesLoading} />
                 {actions && <div className={styles.actions}>{actions}</div>}
@@ -72,7 +72,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
                     <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
-                    <dt>Fecha</dt><dd>{displayDate(item.occurrence.timestamp)}</dd>
+                    <dt>Fecha</dt><dd>{startLabel(item, network.map)}</dd>
                     <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
                 </dl>
             </Card>

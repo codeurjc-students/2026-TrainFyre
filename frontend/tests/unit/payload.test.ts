@@ -39,16 +39,24 @@ describe('buildIncidencePayload', () => {
         })
     })
 
-    it('forces a zero duration for instant and informational incidences', () => {
-        expect(buildIncidencePayload(form({ ...valid, durationHours: '1' }), {
+    it('has no duration if it is instant, whatever its severity', () => {
+        expect(buildIncidencePayload(form(valid), { severity: 'LOW', instant: true }).occurrence.duration).toBe('PT0S')
+        expect(buildIncidencePayload(form(valid), { severity: 'INFORMATIONAL', instant: true }).occurrence.duration).toBe('PT0S')
+    })
+
+    it('lets a notice last, because it can apply to several days', () => {
+        expect(buildIncidencePayload(form({ ...valid, durationHours: '72', durationMinutes: '0' }), {
             severity: 'INFORMATIONAL',
             instant: false,
-        }).occurrence.duration).toBe('PT0S')
+        }).occurrence.duration).toBe('PT72H')
+    })
 
-        expect(buildIncidencePayload(form(valid), {
-            severity: 'LOW',
-            instant: true,
-        }).occurrence.duration).toBe('PT0S')
+    it('reads the time in the zone of the network, not in the one of whoever writes it', () => {
+        const typed = { ...valid, timestamp: '2030-12-03T10:00' }
+        const context = { severity: 'LOW' as const, instant: false }
+
+        expect(buildIncidencePayload(form(typed), { ...context, zone: 'Europe/Madrid' }).occurrence.timestamp).toBe('2030-12-03T09:00:00.000Z')
+        expect(buildIncidencePayload(form(typed), { ...context, zone: 'America/New_York' }).occurrence.timestamp).toBe('2030-12-03T15:00:00.000Z')
     })
 
     it('keeps the original timestamp when the local field does not change', () => {
@@ -73,7 +81,7 @@ describe('buildIncidencePayload', () => {
         }).occurrence.timestamp).toBe(initial.occurrence.timestamp)
     })
 
-    it('rejects incomplete data, unknown causes and incompatible durations', () => {
+    it('rejects incomplete data, and unknown causes', () => {
         expect(() => buildIncidencePayload(form({ ...valid, name: '' }), {
             severity: 'LOW',
             instant: false,
@@ -98,23 +106,6 @@ describe('buildIncidencePayload', () => {
             severity: 'LOW',
             instant: false,
         })).toThrow(/causa válida/)
-
-        const initial = {
-            id: '00000000-0000-4000-8000-000000000001',
-            affectedNetwork: { provider: 'renfe', mapExternalId: 'cercanias', lineExternalIds: ['C1'] },
-            occurrence: {
-                timestamp: '2030-11-03T10:00:00.000Z',
-                duration: 'PT0S',
-            },
-            description: { name: 'Aviso', summary: 'Información' },
-            classification: { severity: 'INFORMATIONAL' as const, cause: 'OTHER' as const },
-        }
-
-        expect(() => buildIncidencePayload(form(valid), {
-            initial,
-            severity: 'LOW',
-            instant: false,
-        })).toThrow(/Primero guarda/)
     })
 
     it('converts hours and minutes to the duration and keeps the original if they do not change', () => {

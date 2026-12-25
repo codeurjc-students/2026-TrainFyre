@@ -412,7 +412,9 @@ describe('when an incidence happens, said with the day', () => {
         ['it is in progress', at(19, 9), 'PT23H', 'Hasta mañana a las 08:00'],
         ['it already ended', at(18, 7), 'PT1H', 'Terminó ayer a las 08:00'],
     ])('if %s it says so', (_case, start, duration, label) => {
-        expect(timingLabel(incidence({ start: start.toISOString(), duration }), now)).toBe(label)
+        const here = { ...map, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+
+        expect(timingLabel(incidence({ start: start.toISOString(), duration }), here, now)).toBe(label)
     })
 })
 

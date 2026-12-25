@@ -33,12 +33,13 @@ const map = {
     lines: [],
 }
 
-const group = (lines = [line(1, true), line(2, true)], duration = 'PT2H'): IncidenceGroup => ({
+const group = (lines = [line(1, true), line(2, true)], duration = 'PT2H', others: IncidenceGroup['others'] = []): IncidenceGroup => ({
     incidence: { ...incidence, occurrence: { ...incidence.occurrence, duration } },
     severity: 'HIGH',
     until: new Date('2026-12-01T11:30:00Z'),
     lines,
     map,
+    others,
 })
 
 // While the incidence is in progress.
@@ -51,6 +52,34 @@ afterEach(() => {
 })
 
 describe('IncidencePanel', () => {
+    it('keeps the less serious ones folded, and unfolded each one says its severity and leads to its incidence', async () => {
+        const other = (n: number, severity: 'LOW' | 'INFORMATIONAL', name: string) => ({
+            ...incidence, id: `00000000-0000-4000-8000-000000000b0${n}`, description: { name, summary: 'Resumen' }, classification: { severity, cause: 'OTHER' as const },
+        })
+
+        render(<IncidencePanel group={group(undefined, undefined, [other(1, 'LOW', 'Ascensor averiado'), other(2, 'INFORMATIONAL', 'Nuevos horarios')])} selected={false} />)
+
+        const more = screen.getByText('Y 2 incidencias más')
+
+        expect(more.closest('details')).not.toHaveAttribute('open')
+
+        await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(more)
+
+        expect(more.closest('details')).toHaveAttribute('open')
+        expect(screen.getByRole('link', { name: 'Baja. Ascensor averiado' })).toHaveAttribute('href', '/incidencias/00000000-0000-4000-8000-000000000b01')
+        expect(screen.getByRole('link', { name: 'Informativa. Nuevos horarios' })).toBeInTheDocument()
+    })
+
+    it('says it in the singular with only one more, and nothing if there are no more', () => {
+        const { rerender } = render(<IncidencePanel group={group(undefined, undefined, [incidence])} selected={false} />)
+
+        expect(screen.getByText('Y 1 incidencia más')).toBeInTheDocument()
+
+        rerender(<IncidencePanel group={group()} selected={false} />)
+
+        expect(screen.queryByText(/más$/)).not.toBeInTheDocument()
+    })
+
     it('is a single notice with its severity in words, how many lines it touches, until when and the plates of each one', () => {
         render(<IncidencePanel group={group()} selected={false} />)
 

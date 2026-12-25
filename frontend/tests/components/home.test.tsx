@@ -641,6 +641,38 @@ describe('incidence that affects many lines', () => {
     })
 })
 
+describe('a line with several incidences', () => {
+    const lift = { ...incidence('00000000-0000-4000-8000-000000000c01', ['106', '101'], 'LOW'), description: { name: 'Ascensor averiado', summary: 'Resumen' } }
+
+    it('the summary and the title count all of them, although only the worst one of each line has a panel', () => {
+        loaded([metro], [delay, lift])
+        render(<Home />)
+
+        expect(screen.getByText('2 incidencias afectan a 2 líneas de la red.')).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Incidencias vigentes (2)' })).toBeInTheDocument()
+        expect(screen.getByText('Y 1 incidencia más')).toBeInTheDocument()
+    })
+
+    it('the summary of a single line says how many it has', () => {
+        loaded([metro], [delay, { ...lift, affectedNetwork: { ...lift.affectedNetwork, lineExternalIds: ['106'] } }])
+        render(<Home />)
+
+        expect(screen.getByText('1 línea de la red tiene 2 incidencias vigentes.')).toBeInTheDocument()
+    })
+
+    it('in my lines the others are also in its panel', () => {
+        signIn([subscription])
+        loaded([metro], [delay, lift])
+        render(<Home />)
+
+        const mine = screen.getByRole('article', { name: 'Línea L6' })
+
+        expect(within(mine).getByRole('heading', { name: /Moderada/ })).toBeInTheDocument()
+        expect(within(mine).getByText('Y 1 incidencia más')).toBeInTheDocument()
+        expect(within(mine).getByRole('link', { name: 'Baja. Ascensor averiado', hidden: true })).toBeInTheDocument()
+    })
+})
+
 describe('list of current incidences', () => {
     const active = incidence('00000000-0000-4000-8000-000000000b01', ['106'], 'HIGH')
     const old: Incidence = {

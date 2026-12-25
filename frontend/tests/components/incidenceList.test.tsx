@@ -6,6 +6,7 @@ import { useLocation } from 'react-router'
 
 import { clearMapCache, logout } from '../../src/api'
 import { loadIncidencePage } from '../../src/api/client'
+import { REFRESH_MS } from '../../src/hooks/useAutoRefresh'
 import { TYPING_PAUSE_MS } from '../../src/hooks/useIncidenceView'
 import { useIncidences } from '../../src/hooks/useIncidences'
 import { useResource } from '../../src/hooks/useResource'
@@ -746,5 +747,43 @@ describe('the search of the list', () => {
         rerender(<IncidenceList />)
 
         expect(names()).toEqual(['Aviso 2', 'Aviso 1'])
+    })
+})
+
+describe('the list left open', () => {
+    const page = () => ({ ...incidenceStream({ rows: [low], updatedAt: new Date() }), reload: vi.fn() })
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+
+    it('refreshes the current ones by itself, but not the history, which does not change', () => {
+        const current = page()
+
+        stream.mockReturnValue(current)
+        render(<IncidenceList />)
+        act(() => { vi.advanceTimersByTime(REFRESH_MS) })
+        expect(current.reload).toHaveBeenCalledOnce()
+        cleanup()
+
+        const history = page()
+
+        stream.mockReturnValue(history)
+        render(<IncidenceList />, { route: '/incidencias?vista=historial' })
+        act(() => { vi.advanceTimersByTime(REFRESH_MS) })
+        expect(history.reload).not.toHaveBeenCalled()
+    })
+
+    it('if someone has gone down the list, what arrives does not move what they are reading', () => {
+        const opened = page()
+
+        stream.mockReturnValue(opened)
+        const { rerender } = render(<IncidenceList />)
+
+        vi.stubGlobal('scrollY', 400)
+        act(() => { vi.advanceTimersByTime(REFRESH_MS) })
+        stream.mockReturnValue(incidenceStream({ rows: [low, critical], updatedAt: new Date() }))
+        rerender(<IncidenceList />)
+
+        expect(names()).toEqual(['Aviso 1', 'Aviso 3'])
     })
 })

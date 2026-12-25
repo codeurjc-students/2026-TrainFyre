@@ -7,6 +7,7 @@ import {
     endLabel,
     byRecent,
     incidenceGroups,
+    noticeCount,
     severitySections,
     bySeverity,
     bySeverityThenRecent,
@@ -55,6 +56,7 @@ function incidence(overrides: {
     provider?: string
     mapExternalId?: string
     name?: string
+    summary?: string
 }): Incidence {
     return {
         id: overrides.id ?? '00000000-0000-4000-8000-000000000001',
@@ -64,7 +66,7 @@ function incidence(overrides: {
             lineExternalIds: overrides.lines ?? ['101'],
         },
         occurrence: { timestamp: overrides.start ?? '2026-12-01T09:30:00Z', duration: overrides.duration ?? 'PT2H' },
-        description: { name: overrides.name ?? `Incidencia ${overrides.id ?? '1'}`, summary: 'Resumen' },
+        description: { name: overrides.name ?? `Incidencia ${overrides.id ?? '1'}`, summary: overrides.summary ?? 'Resumen' },
         classification: { severity: overrides.severity ?? 'MODERATE', cause: 'OTHER' },
     }
 }
@@ -355,6 +357,57 @@ describe('incidenceGroups', () => {
         ]
 
         expect(incidenceGroups(lineStatuses(map, incidences, NOW)).map(group => group.incidence.id)).toEqual([idOf(2), idOf(3), idOf(1)])
+    })
+
+    it('does not join two notices with the same title, severity and end if they say something different', () => {
+        const same = { name: 'Tren de las 08:50', severity: 'MODERATE' as const }
+        const groups = incidenceGroups(lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], ...same, summary: 'Circula con 31 minutos de demora.' }),
+            at({ id: idOf(2), lines: ['102'], ...same, summary: 'No presta servicio entre Utrera y Dos Hermanas.' }),
+        ], NOW))
+
+        expect(groups).toHaveLength(2)
+    })
+
+    it('keeps with the worst one the others that also affect its lines, from most to least serious and without repeating them', () => {
+        const [status, other] = lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], severity: 'INFORMATIONAL', name: 'Horarios' }),
+            at({ id: idOf(2), lines: ['101', '102'], severity: 'LOW', name: 'Ascensor' }),
+            at({ id: idOf(3), lines: ['101', '102'], severity: 'HIGH', name: 'Accidente' }),
+            // The provider gives the same notice twice.
+            at({ id: idOf(4), lines: ['101'], severity: 'LOW', name: 'Ascensor' }),
+            at({ id: idOf(5), lines: ['101'], severity: 'HIGH', name: 'Accidente' }),
+        ], NOW)
+
+        expect(status.incidence?.id).toBe(idOf(3))
+        expect(status.others.map(item => item.id)).toEqual([idOf(2), idOf(1)])
+        expect(other.others.map(item => item.id)).toEqual([idOf(2)])
+
+        const groups = incidenceGroups([status, other])
+
+        expect(groups).toHaveLength(1)
+        expect(groups[0].others.map(item => item.id)).toEqual([idOf(2), idOf(1)])
+        expect(noticeCount(groups)).toBe(3)
+    })
+
+    it('counts once a notice that is the worst of a line and one of the others of another line', () => {
+        const groups = incidenceGroups(lineStatuses(map, [
+            at({ id: idOf(1), lines: ['101'], severity: 'HIGH', name: 'Accidente' }),
+            at({ id: idOf(2), lines: ['101', '102'], severity: 'LOW', name: 'Ascensor' }),
+        ], NOW))
+
+        expect(groups.map(group => group.others.length)).toEqual([1, 0])
+        expect(noticeCount(groups)).toBe(2)
+    })
+
+    it('of two notices with the same severity and end, the most recent one is seen', () => {
+        const [status] = lineStatuses(map, [
+            at({ id: idOf(1), start: '2026-12-01T08:00:00Z', duration: 'PT4H', name: 'Tren', summary: '16 minutos de demora' }),
+            at({ id: idOf(2), start: '2026-12-01T09:00:00Z', duration: 'PT3H', name: 'Tren', summary: '34 minutos de demora' }),
+        ], NOW)
+
+        expect(status.incidence?.id).toBe(idOf(2))
+        expect(status.others).toHaveLength(1)
     })
 
     it('a line with several incidences goes in the worst one, not in both', () => {

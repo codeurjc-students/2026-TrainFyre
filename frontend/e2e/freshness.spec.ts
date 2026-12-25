@@ -46,6 +46,8 @@ test('the home page left open refreshes by itself: it does not draw the map agai
     const plate = page.locator('.maplibregl-marker').first()
 
     await expect(plate).toBeVisible()
+    // The map finishes framing the network, which places the plates again.
+    await page.clock.runFor(3000)
     await plate.evaluate(element => { element.dataset.same = 'yes' })
 
     const asked: string[] = []

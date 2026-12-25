@@ -194,7 +194,8 @@ class IncidenceControllerTest {
         mockMvc.perform(get("/api/v2/incidences/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id.toString()))
-                .andExpect(jsonPath("$.classification.severity").value("MODERATE"));
+                .andExpect(jsonPath("$.classification.severity").value("MODERATE"))
+                .andExpect(jsonPath("$.occurrence.openEnded").value(false));
 
         verify(getIncidenceByIdUseCase).execute(getIncidenceByIdQuery);
     }
@@ -273,12 +274,12 @@ class IncidenceControllerTest {
     @Test
     void shouldAnswerBadRequestWhenTheDomainRejectsTheChange() throws Exception {
         UUID id = UUID.randomUUID();
-        when(updateIncidenceUseCase.execute(any())).thenThrow(new IllegalArgumentException("an informational incidence must have Duration.ZERO"));
+        when(updateIncidenceUseCase.execute(any())).thenThrow(new IllegalArgumentException("line external ids should not be empty"));
 
         mockMvc.perform(put("/api/v2/incidences/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"occurrence\": {\"timestamp\": \"2026-09-30T10:00:00Z\", \"duration\": \"PT5M\"}}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("an informational incidence must have Duration.ZERO"));
+                .andExpect(jsonPath("$.detail").value("line external ids should not be empty"));
     }
 }

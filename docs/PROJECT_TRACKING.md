@@ -24,7 +24,7 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-The current phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. The open issues are:
+The next phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. The open issues are:
 
 - the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality), which is defined but not implemented (#13),
 - the web shows a calculated end for the incidences without an expected end (#97).

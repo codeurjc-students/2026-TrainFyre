@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { IncidencePanel } from '../../src/components/network/IncidencePanel'
 import { useRightInset } from '../../src/hooks/useRightInset'
@@ -21,15 +21,32 @@ function line(id: number, hasGeometry?: boolean) {
     return { id, externalId: `10${id}`, shortName: `L${id}`, longName: `Línea ${id}: Norte - Sur`, type: 'METRO' as const, color: '2DBEF0', textColor: 'FFFFFF', hasGeometry }
 }
 
+const map = {
+    id: '22222222-2222-4222-8222-222222222201',
+    provider: 'seed',
+    externalId: '1',
+    name: 'Metro',
+    timezone: 'Europe/Madrid',
+    country: 'ES',
+    website: null,
+    lastUpdatedAt: '2026-10-02T00:00:00Z',
+    lines: [],
+}
+
 const group = (lines = [line(1, true), line(2, true)], duration = 'PT2H'): IncidenceGroup => ({
     incidence: { ...incidence, occurrence: { ...incidence.occurrence, duration } },
     severity: 'HIGH',
     until: new Date('2026-12-01T11:30:00Z'),
     lines,
+    map,
 })
+
+// While the incidence is in progress.
+beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-01T10:00:00Z'), toFake: ['Date'] }))
 
 afterEach(() => {
     cleanup()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
 })
 

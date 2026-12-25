@@ -20,6 +20,8 @@ interface PayloadContext {
     readonly initial?: Incidence
     readonly severity: Severity
     readonly instant: boolean
+    /** The zone in which the time is written; the one of the device if there is none. */
+    readonly zone?: string
 }
 
 function readCause(data: FormData): Cause {
@@ -32,14 +34,14 @@ function readCause(data: FormData): Cause {
     return cause as Cause
 }
 
-function readTimestamp(data: FormData, initial?: Incidence): string {
+function readTimestamp(data: FormData, initial?: Incidence, zone?: string): string {
     const input = text(data, 'timestamp')
     // The field arrives without seconds when the stored time does not have them.
     const withSeconds = input.length === 16 ? `${input}:00` : input
 
-    return initial && withSeconds === localInput(initial.occurrence.timestamp)
+    return initial && withSeconds === localInput(initial.occurrence.timestamp, zone)
         ? initial.occurrence.timestamp
-        : localToIso(input)
+        : localToIso(input, zone)
 }
 
 /**
@@ -62,7 +64,7 @@ function readDuration(data: FormData, initial?: Incidence): string {
 /** Validates the incidence form and builds the body that the API expects. */
 export function buildIncidencePayload(
     data: FormData,
-    { initial, severity, instant }: PayloadContext,
+    { initial, severity, instant, zone }: PayloadContext,
 ): IncidenceDetails {
     const name = text(data, 'name').trim()
     const summary = text(data, 'summary').trim()
@@ -77,24 +79,6 @@ export function buildIncidencePayload(
         throw new Error('El proveedor y el mapa son obligatorios.')
     }
 
-    const duration =
-        instant || severity === 'INFORMATIONAL'
-            ? 'PT0S'
-            : readDuration(data, initial)
-
-    const seconds = durationSeconds(duration)
-    const timestamp = readTimestamp(data, initial)
-
-    if (
-        initial?.classification.severity === 'INFORMATIONAL' &&
-        severity !== 'INFORMATIONAL' &&
-        seconds > 0
-    ) {
-        throw new Error(
-            'Primero guarda la nueva gravedad con duración cero; después podrás cambiar su duración.',
-        )
-    }
-
     return {
         affectedNetwork: {
             provider,
@@ -102,8 +86,8 @@ export function buildIncidencePayload(
             lineExternalIds: parseExternalIds(text(data, 'lineExternalIds')),
         },
         occurrence: {
-            timestamp,
-            duration,
+            timestamp: readTimestamp(data, initial, zone),
+            duration: instant ? 'PT0S' : readDuration(data, initial),
         },
         description: { name, summary },
         classification: {

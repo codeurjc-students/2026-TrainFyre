@@ -6,12 +6,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -82,39 +82,18 @@ class IncidenceReportedTest {
         assertThatThrownBy(creation::execute).isInstanceOf(NullPointerException.class);
     }
 
-    @Test
-    void shouldRejectInformationalReportWithDuration() {
-        Classification informational = new Classification(Severity.INFORMATIONAL, Cause.OTHER);
-        Occurrence lasting = new Occurrence(TIMESTAMP, LASTING);
-
-        assertThatThrownBy(() -> anIncidenceReported().withClassification(informational).withOccurrence(lasting).build())
-                .isInstanceOf(IllegalArgumentException.class);
+    static Stream<Arguments> severitiesAndDurations() {
+        return Arrays.stream(Severity.values()).flatMap(severity -> Stream.of(Duration.ZERO, LASTING)
+                .map(duration -> Arguments.of(severity, duration)));
     }
 
-    static Stream<Arguments> noDuration() {
-        return Stream.of(Arguments.of((Duration) null), Arguments.of(Duration.ZERO));
-    }
+    @ParameterizedTest(name = "severity={0} duration={1}")
+    @MethodSource("severitiesAndDurations")
+    void shouldAcceptAnyDurationWhateverTheSeverity(Severity severity, Duration duration) {
+        IncidenceReported report = anIncidenceReported().withClassification(new Classification(severity, Cause.WEATHER))
+                .withOccurrence(new Occurrence(TIMESTAMP, duration)).build();
 
-    @ParameterizedTest(name = "[{index}] duration={0}")
-    @MethodSource("noDuration")
-    void shouldAcceptInformationalReportWithoutDuration(Duration duration) {
-        Classification informational = new Classification(Severity.INFORMATIONAL, Cause.OTHER);
-        Occurrence instantaneous = new Occurrence(TIMESTAMP, duration);
-
-        IncidenceReported report = anIncidenceReported().withClassification(informational).withOccurrence(instantaneous).build();
-
-        assertThat(report.occurrence().isInstantaneous()).isTrue();
-    }
-
-    @ParameterizedTest(name = "[{index}] severity={0}")
-    @EnumSource(value = Severity.class, mode = EnumSource.Mode.EXCLUDE, names = "INFORMATIONAL")
-    void shouldAcceptADurationWhenTheReportIsNotInformational(Severity severity) {
-        Classification classification = new Classification(severity, Cause.WEATHER);
-
-        IncidenceReported report = anIncidenceReported().withClassification(classification)
-                .withOccurrence(new Occurrence(TIMESTAMP, LASTING)).build();
-
-        assertThat(report.occurrence().duration()).isEqualTo(LASTING);
+        assertThat(report.occurrence().duration()).isEqualTo(duration);
     }
 
     @Test

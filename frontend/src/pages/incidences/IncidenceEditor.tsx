@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router'
 import { api, notifySuccess } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
-import { Notice } from '../../components/Notice'
 import { Card } from '../../components/ui/Card'
+import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
     causeLabels,
     durationParts,
     durationSeconds,
+    incidenceZone,
     isUuid,
     localInput,
     severityLabels,
@@ -19,17 +20,17 @@ import shared from '../../styles/shared.module.css'
 import { NetworkFields } from './NetworkFields'
 import { buildIncidencePayload } from './payload'
 
-import type { Incidence, Severity } from '../../model'
+import type { Incidence, Severity, TransportMapSummary } from '../../model'
 
 interface IncidenceEditorProps {
     readonly initial?: Incidence
 }
 
 /** Date and time up to the minute; the seconds are only shown if the stored incidence has them. */
-function timestampField(initial?: Incidence): { defaultValue: string, step?: number } {
-    const value = localInput(initial?.occurrence.timestamp ?? new Date().toISOString())
+function timestampField(start: string, initial: Incidence | undefined, zone: string | undefined): { value: string, step?: number } {
+    const value = localInput(start, zone)
 
-    return initial && !value.endsWith(':00') ? { defaultValue: value, step: 1 } : { defaultValue: value.slice(0, 16) }
+    return initial && !value.endsWith(':00') ? { value, step: 1 } : { value: value.slice(0, 16) }
 }
 
 function defaultsOf(initial?: Incidence) {
@@ -38,7 +39,7 @@ function defaultsOf(initial?: Incidence) {
         summary: initial?.description.summary ?? '',
         cause: initial?.classification.cause ?? 'OTHER',
         duration: durationParts(initial?.occurrence.duration ?? 'PT15M'),
-        timestamp: timestampField(initial),
+        start: initial?.occurrence.timestamp ?? new Date().toISOString(),
     }
 }
 
@@ -52,11 +53,17 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
     const [instant, setInstant] = useState(
         initial ? durationSeconds(initial.occurrence.duration) === 0 : false,
     )
-    const informational = severity === 'INFORMATIONAL'
     const durationHint = useId()
+    // The time is the one of the clocks of the network: until someone types it, it follows the zone of the chosen map.
+    const [typedTime, setTypedTime] = useState<string>()
+    const [choice, setChoice] = useState<{ readonly map?: TransportMapSummary }>()
+    const stored = useNetworksOf(initial ? [initial.affectedNetwork] : [])
+    const map = choice ? choice.map : stored.data?.[0]
+    const zone = initial ? incidenceZone(initial, map) : map?.timezone
+    const time = timestampField(defaults.start, initial, zone)
 
     async function submit(data: FormData) {
-        const payload = buildIncidencePayload(data, { initial, severity, instant })
+        const payload = buildIncidencePayload(data, { initial, severity, instant, zone })
 
         if (initial) {
             await api.updateIncidence(initial.id, payload)
@@ -82,18 +89,13 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                     <textarea name="summary" required rows={5} defaultValue={defaults.summary} />
                 </Field>
 
-                <NetworkFields initial={initial?.affectedNetwork} />
+                <NetworkFields initial={initial?.affectedNetwork} onMap={chosen => setChoice({ map: chosen })} />
 
                 <div className={shared.formGrid}>
                     <Field label="Gravedad">
                         <select
                             value={severity}
-                            onChange={event => {
-                                const value = event.target.value as Severity
-
-                                setSeverity(value)
-                                if (value === 'INFORMATIONAL') setInstant(true)
-                            }}
+                            onChange={event => setSeverity(event.target.value as Severity)}
                         >
                             {Object.entries(severityLabels).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
@@ -107,8 +109,15 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                             ))}
                         </select>
                     </Field>
-                    <Field label="Fecha y hora" hint={`Zona horaria del navegador: ${LOCAL_ZONE}.`}>
-                        <input name="timestamp" type="datetime-local" required {...defaults.timestamp} />
+                    <Field label="Fecha y hora" hint={zone ? `Zona horaria del mapa: ${zone}.` : `Zona horaria de tu dispositivo: ${LOCAL_ZONE}.`}>
+                        <input
+                            name="timestamp"
+                            type="datetime-local"
+                            required
+                            step={time.step}
+                            value={typedTime ?? time.value}
+                            onChange={event => setTypedTime(event.target.value)}
+                        />
                     </Field>
                 </div>
 
@@ -127,8 +136,8 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                                 inputMode="numeric"
                                 min={0}
                                 step={1}
-                                required={!instant && !informational}
-                                disabled={instant || informational}
+                                required={!instant}
+                                disabled={instant}
                                 defaultValue={defaults.duration.hours}
                             />
                         </Field>
@@ -140,8 +149,8 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                                 min={0}
                                 max={59}
                                 step={1}
-                                required={!instant && !informational}
-                                disabled={instant || informational}
+                                required={!instant}
+                                disabled={instant}
                                 defaultValue={defaults.duration.minutes}
                             />
                         </Field>
@@ -151,15 +160,10 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
                         <input
                             type="checkbox"
                             checked={instant}
-                            disabled={informational}
                             onChange={event => setInstant(event.target.checked)}
                         />
                         <span>Sin retraso / instantánea</span>
                     </label>
-
-                    {informational && (
-                        <Notice>Las incidencias informativas se guardan sin duración.</Notice>
-                    )}
                 </fieldset>
             </Form>
         </Card>

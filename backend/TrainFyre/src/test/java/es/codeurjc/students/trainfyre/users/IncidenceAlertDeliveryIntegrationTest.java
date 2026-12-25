@@ -96,6 +96,24 @@ class IncidenceAlertDeliveryIntegrationTest {
         assertThat(smtp.waitForIncomingEmail(Duration.ofSeconds(2).toMillis(), 2)).isFalse();
     }
 
+    @Test
+    void shouldEmailTheRiderOnlyOnceWhileTheEndOfANoticeWithoutDatesIsExtended() {
+        String mapExternalId = "map-" + UUID.randomUUID();
+        givenARiderWithAnAlertOnTheLineOf(mapExternalId);
+        String externalId = "alert-" + UUID.randomUUID();
+        ZonedDateTime start = ZonedDateTime.now(ZoneId.of("Europe/Madrid")).truncatedTo(ChronoUnit.SECONDS);
+
+        for (int hours = 2; hours <= 5; hours++) {
+            events.publishEvent(new IncidenceReported("renfe", externalId, new AffectedNetwork(mapExternalId, List.of("C1")),
+                    new Occurrence(start, Duration.ofHours(hours), true),
+                    new Description("Aseos cerrados", "Los aseos de la estación permanecerán cerrados"),
+                    new Classification(Severity.INFORMATIONAL, Cause.OTHER)));
+        }
+
+        assertThat(smtp.waitForIncomingEmail(TIMEOUT_MILLIS, 1)).isTrue();
+        assertThat(smtp.waitForIncomingEmail(Duration.ofSeconds(2).toMillis(), 2)).isFalse();
+    }
+
     private EmailAddress givenARiderWithAnAlertOnTheLineOf(String mapExternalId) {
         // Another line for each test, so the riders of the others are not told.
         long lineId = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);

@@ -27,7 +27,7 @@ class IncidenceResponseTest {
         assertThat(response).isEqualTo(new IncidenceResponse(
                 incidence.getId(),
                 new AffectedNetworkResponse("renfe", "map-1", List.of("line-1", "line-2", "line-3")),
-                new OccurrenceResponse(TIMESTAMP, Duration.ofMinutes(30)),
+                new OccurrenceResponse(TIMESTAMP, Duration.ofMinutes(30), false),
                 new DescriptionResponse("Train failure", "The train's engine has broken down and won't start."),
                 new ClassificationResponse(Severity.MODERATE, Cause.MEDICAL_EMERGENCY),
                 "ext-1"));

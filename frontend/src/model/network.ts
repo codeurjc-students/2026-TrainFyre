@@ -1,4 +1,4 @@
-import { dayPhrase, durationSeconds, endLabel, stripZone, timeLabel } from './datetime'
+import { dayPhrase, daysSince, displayDate, durationLabel, durationSeconds, endLabel, isKnownZone, stripZone, timeLabel, zoneNote } from './datetime'
 
 import type {
     Incidence,
@@ -109,6 +109,8 @@ export function subscribedLineIds(subscriptions: Subscription[]): Set<number> {
 }
 
 export interface NetworkDescription {
+    /** The map, if the catalogue has it. */
+    map?: TransportMap
     mapName: string
     lines: { externalId: string, label: string, line?: NetworkLine }[]
 }
@@ -122,6 +124,7 @@ export function describeNetwork(network: IncidenceDetails['affectedNetwork'], ma
         && candidate.externalId === network.mapExternalId)
 
     return {
+        map,
         mapName: map?.name ?? `Mapa ${network.mapExternalId}`,
         lines: network.lineExternalIds.map(externalId => {
             const line = map?.lines.find(candidate => candidate.externalId === externalId)
@@ -186,6 +189,7 @@ export interface IncidenceGroup {
     severity: Severity
     until: Date
     lines: NetworkLine[]
+    map: TransportMap
 }
 
 /**
@@ -198,7 +202,7 @@ export interface IncidenceGroup {
 export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
     const groups = new Map<string, IncidenceGroup>()
 
-    for (const { line, incidence, severity, until } of statuses) {
+    for (const { line, map, incidence, severity, until } of statuses) {
         if (!incidence || !severity || !until) continue
 
         // The same notice can arrive as one incidence per line (EMT does it): it has the same title, severity and end.
@@ -206,7 +210,7 @@ export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup
         const group = groups.get(key)
 
         if (group) group.lines.push(line)
-        else groups.set(key, { incidence, severity, until, lines: [line] })
+        else groups.set(key, { incidence, severity, until, lines: [line], map })
     }
 
     return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.lines.length - a.lines.length || b.until.getTime() - a.until.getTime())
@@ -225,13 +229,58 @@ export function severitySections(groups: readonly IncidenceGroup[]): SeveritySec
         .filter(section => section.groups.length > 0)
 }
 
-/** When an incidence happens relative to now: whether it has not started yet, until when it lasts or when it ended. */
-export function timingLabel(incidence: Incidence, now = new Date()): string {
+/** The same words as the alert emails. */
+const UNKNOWN_END = 'Sin fecha de fin prevista'
+
+/** The offset at the end of a date, `+01:00`. */
+const OFFSET = /[+-]\d{2}:\d{2}$/
+
+/**
+ * The zone whose clocks tell the times of an incidence: the one of its map. Without the map, the offset with which its
+ * start was stored; `undefined` if it does not say it either.
+ */
+export function incidenceZone(incidence: Incidence, map: Pick<TransportMap, 'timezone'> | undefined): string | undefined {
+    return [map?.timezone, OFFSET.exec(stripZone(incidence.occurrence.timestamp))?.[0]].find(zone => isKnownZone(zone))
+}
+
+/** The day and the hour an incidence starts, in the clocks of its place, saying so if the ones of the device differ. */
+export function startLabel(incidence: Incidence, map: TransportMap | undefined): string {
+    const { timestamp } = incidence.occurrence
+    const zone = incidenceZone(incidence, map)
+
+    return displayDate(timestamp, zone) + zoneNote(new Date(stripZone(timestamp)), zone)
+}
+
+/**
+ * When an incidence happens relative to now: whether it has not started yet, until when it lasts, if someone has said
+ * it, or when it ended. The times are the ones of its place, saying so if the clocks of the device differ.
+ */
+export function timingLabel(incidence: Incidence, map: TransportMap | undefined, now = new Date()): string {
+    const zone = incidenceZone(incidence, map)
     const start = new Date(stripZone(incidence.occurrence.timestamp))
     const end = incidenceEnd(incidence)
+    const at = (date: Date) => `${dayPhrase(date, now, zone)} a las ${timeLabel(date, zone)}${zoneNote(date, zone)}`
 
-    if (start > now) return `Empieza ${dayPhrase(start, now)} a las ${timeLabel(start)}`
-    if (end <= now) return `Terminó ${dayPhrase(end, now)} a las ${timeLabel(end)}`
+    if (start > now) return `Empieza ${at(start)}`
+    if (end <= now) return `Terminó ${at(end)}`
 
-    return endLabel(end, now)
+    return incidence.occurrence.openEnded ? UNKNOWN_END : endLabel(end, now, zone) + zoneNote(end, zone)
+}
+
+/**
+ * How long an incidence lasts. While nobody has announced the end of one that is not over, the calculated duration is
+ * not shown: it is said how long it has been going on, which is what is known.
+ */
+export function elapsedLabel(incidence: Incidence, map: TransportMap | undefined, now = new Date()): string {
+    const { timestamp, duration, openEnded } = incidence.occurrence
+    const start = new Date(stripZone(timestamp))
+
+    if (!openEnded || incidenceEnd(incidence) <= now) return durationLabel(duration)
+    if (start > now) return UNKNOWN_END
+
+    const days = daysSince(start, now, incidenceZone(incidence, map))
+
+    if (days === 0) return 'En curso desde hoy'
+
+    return days === 1 ? 'En curso desde ayer' : `En curso desde hace ${days} días`
 }

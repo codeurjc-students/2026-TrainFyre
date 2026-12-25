@@ -2,7 +2,6 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 
-
 import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
@@ -44,8 +43,8 @@ public abstract class FeedGtfsAlertMapping implements GtfsAlertMapping {
     }
 
     /**
-     * The occurrence of an alert without a known end: it lasts until two hours after the current hour, so it stays
-     * active while the alert is in the feed, without changing on every poll.
+     * The occurrence of an alert without a known end, whatever its severity: it lasts until two hours after the current
+     * hour, so it stays active while the alert is in the feed, without changing on every poll.
      */
     protected Occurrence openEndedFrom(ZonedDateTime start) {
         Instant now = clock.instant();

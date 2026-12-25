@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, endLabel, plateColors, routeName, severityLabels, withoutFinalStop } from '../../model'
+import { displayName, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import linePanel from './LinePanel.module.css'
@@ -22,7 +22,7 @@ interface IncidencePanelProps {
  * usual case in EMT notices) uses the compact version, which takes less than half.
  */
 export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProps) {
-    const { incidence, severity, until, lines } = group
+    const { incidence, severity, lines, map } = group
     const single = lines.length === 1
     const instant = incidence.occurrence.duration === 'PT0S'
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
@@ -45,7 +45,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
                     <span className={linePanel.severity}>{severityLabels[severity]}.</span>{' '}{title}
                 </h3>
                 <p className={linePanel.route}>{count}</p>
-                {!instant && <p className={linePanel.until}>{endLabel(until)}</p>}
+                {!instant && <p className={linePanel.until}>{timingLabel(incidence, map)}</p>}
             </div>
 
             <SeverityMark kind={severity} size={single ? 28 : 36} />

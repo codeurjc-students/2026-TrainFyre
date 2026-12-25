@@ -22,8 +22,9 @@ import java.util.Optional;
  *   <li>The day is the one of the zone of the map: from its midnight to the next one, so a day can last 23 or 25
  *   hours when the clocks change.</li>
  *   <li>An incidence is counted, by severity and cause, on every day it occupies: the day it starts, and each later
- *   day it is still going on. If it has a duration it is also counted as lasting. One without duration, such as a
- *   notice, is counted only on the day it starts.</li>
+ *   day it is still going on. One without duration is counted only on the day it starts.</li>
+ *   <li>Only an incidence that disturbs the service for a while has the rest of the figures: one with a duration that
+ *   is not {@link Severity#INFORMATIONAL}. A notice can apply to several days without affecting any train.</li>
  *   <li>The hour and the weekday it starts are counted only on the day it starts, because they say when it began.</li>
  *   <li>Durations only count the time that falls inside the day, whatever the incidence lasts or when it started, so a
  *   day never holds more time than it has and only what already happened is kept. The affected time counts the time
@@ -55,11 +56,16 @@ public final class IncidenceMetricsCalculator {
             Optional<Span> span = clip(incidence.occurrence(), dayStart, dayEnd);
 
             if (span.isPresent() || startsToday) tally.addOccupying(incidence);
-            if (startsToday && !incidence.occurrence().isInstantaneous()) tally.addStart(incidence);
+            if (!disturbsTheService(incidence)) continue;
+            if (startsToday) tally.addStart(incidence);
             span.ifPresent(spans::add);
         }
 
         return tally.toMetrics(spans);
+    }
+
+    private static boolean disturbsTheService(IncidenceDetails incidence) {
+        return !incidence.occurrence().isInstantaneous() && incidence.classification().severity() != Severity.INFORMATIONAL;
     }
 
     private static boolean startsInside(IncidenceDetails incidence, ZonedDateTime dayStart, ZonedDateTime dayEnd) {
@@ -112,7 +118,7 @@ public final class IncidenceMetricsCalculator {
             incidenceCount++;
             bySeverity.merge(incidence.classification().severity(), 1, Integer::sum);
             byCause.merge(incidence.classification().cause(), 1, Integer::sum);
-            if (!incidence.occurrence().isInstantaneous()) lastingCount++;
+            if (disturbsTheService(incidence)) lastingCount++;
         }
 
         void addStart(IncidenceDetails incidence) {

@@ -75,6 +75,7 @@ export {
     localToIso,
     stripZone,
     timeLabel,
+    zoneNote,
 } from './datetime'
 export {
     makeSubscription,
@@ -103,9 +104,12 @@ export {
     linesLabel,
     incidenceGroups,
     severitySections,
+    elapsedLabel,
     incidenceEnd,
+    incidenceZone,
     isActive,
     lineStatuses,
+    startLabel,
     timingLabel,
     displayName,
     withoutFinalStop,

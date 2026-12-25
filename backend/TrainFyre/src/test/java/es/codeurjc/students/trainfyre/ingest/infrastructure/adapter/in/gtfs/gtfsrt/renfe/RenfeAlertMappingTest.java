@@ -228,10 +228,11 @@ class RenfeAlertMappingTest {
     }
 
     @Test
-    void shouldMakeInformationalNoticesInstantaneous() {
+    void shouldKeepAnInformationalNoticeWithoutDatesActiveWhileItIsPublished() {
         IncidenceReported report = single(alert("Los aseos públicos permanecerán cerrados.", "10T0017C5"));
 
-        assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
+        assertThat(report.classification().severity()).isEqualTo(Severity.INFORMATIONAL);
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-04T13:00:00Z"));
     }
 
     @Test
@@ -349,13 +350,25 @@ class RenfeAlertMappingTest {
     }
 
     @Test
-    void shouldStartAnInformationalNoticeOnItsDayWithNoDuration() {
+    void shouldStartAnInformationalNoticeOnItsDayAndKeepItActiveWhenItDoesNotSayUntilWhen() {
         String text = "Entran en vigor nuevos horarios a partir del 30 de noviembre.";
 
         IncidenceReported report = translateAt(NOW, text, Instant.parse("2026-11-25T10:00:00Z"), "10T0017C5").getFirst();
 
         assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-11-29T23:00:00Z"));
-        assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-04T13:00:00Z"));
+        assertThat(report.occurrence().openEnded()).isTrue();
+    }
+
+    @Test
+    void shouldLastAsLongAsItsDatesWhenAnInformationalNoticeAnnouncesThem() {
+        String text = "Los días 5, 6, 7 y 8 de diciembre los aseos públicos de la estación permanecerán cerrados.";
+
+        IncidenceReported report = translateAt(NOW, text, C3_PUBLISHED, "10T0017C5").getFirst();
+
+        assertThat(report.classification().severity()).isEqualTo(Severity.INFORMATIONAL);
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-04T23:00:00Z"));
+        assertThat(report.occurrence().duration()).isEqualTo(Duration.ofDays(4));
     }
 
     static Stream<Arguments> textsAndWhetherTheirEndIsUnknown() {
@@ -366,7 +379,7 @@ class RenfeAlertMappingTest {
                 Arguments.of("with its days and hours", C3_TEXT, false),
                 Arguments.of("that says until when",
                         "Hasta el 14 de diciembre los trenes no prestarán servicio entre Atocha y Sol.", false),
-                Arguments.of("of an instantaneous notice", "Los aseos públicos permanecerán cerrados.", false));
+                Arguments.of("of a notice without dates", "Los aseos públicos permanecerán cerrados.", true));
     }
 
     @ParameterizedTest(name = "a text {0}: {2}")

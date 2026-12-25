@@ -8,7 +8,6 @@ import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
-import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.FeedGtfsAlertMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.renfe.RenfeRouteId;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -72,7 +71,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
         ZonedDateTime publishedAt = published.atZone(ZONE);
         TimeWindow window = currentOrNext(SpanishSchedule.windowsIn(text, publishedAt, ZONE), publishedAt);
         Classification classification = RenfeClassifier.classify(text.toLowerCase(Locale.ROOT));
-        Occurrence occurrence = occurrenceOf(window, classification.severity());
+        Occurrence occurrence = occurrenceOf(window);
         String day = window.start().equals(publishedAt) ? "" : "/" + window.start().toLocalDate();
         Description description = new Description(
                 RenfeText.title(text, classification.severity(), NAME_MAX_LENGTH),
@@ -108,9 +107,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
                 : null;
     }
 
-    private Occurrence occurrenceOf(TimeWindow window, Severity severity) {
-        if (severity == Severity.INFORMATIONAL) return new Occurrence(window.start(), Duration.ZERO);
-
+    private Occurrence occurrenceOf(TimeWindow window) {
         if (window.end() == null) return openEndedFrom(window.start());
 
         return new Occurrence(window.start(), Duration.between(window.start(), window.end()));

@@ -1,7 +1,12 @@
 package es.codeurjc.students.trainfyre;
 
 import jakarta.persistence.EntityManagerFactory;
+import liquibase.exception.LiquibaseException;
+import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -11,7 +16,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,6 +46,9 @@ class DatabaseMigrationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
+    private SpringLiquibase liquibase;
+
+    @Autowired
     private EntityManagerFactory entityManagerFactory;
 
     @Test
@@ -57,5 +69,40 @@ class DatabaseMigrationIntegrationTest {
     @Test
     void shouldNotCreateAnyAccountBecauseTheOnesOfTheSeedHavePublicPasswords() {
         assertThat(jdbcTemplate.queryForObject("select count(*) from users", Integer.class)).isZero();
+    }
+
+    static Stream<Arguments> storedIncidencesAndWhetherTheirEndIsUnknown() {
+        String works = "Desde el 21 de diciembre a fin de obras, la línea 39 traslada su parada.";
+        String notice = "Entran en vigor nuevos horarios.";
+
+        return Stream.of(
+                Arguments.of("EMT works with a made up end", "emt-madrid", "ext", works, "LOW", Duration.ofDays(365), true),
+                Arguments.of("EMT works in capital letters and with the article", "emt-madrid", "ext", "Del 18 A FIN DE LAS OBRAS, se desvía.", "LOW", Duration.ofDays(365), true),
+                Arguments.of("EMT event with its hour", "emt-madrid", "ext", "De 20:00 horas a fin de evento, se desvía.", "MODERATE", Duration.ofDays(365), false),
+                Arguments.of("EMT works that are over", "emt-madrid", "ext", works, "LOW", Duration.ofHours(1), false),
+                Arguments.of("notice without duration", "renfe", "ext", notice, "INFORMATIONAL", Duration.ZERO, true),
+                Arguments.of("notice with its dates", "renfe", "ext", notice, "INFORMATIONAL", Duration.ofDays(365), false),
+                Arguments.of("other incidence without duration", "renfe", "ext", notice, "LOW", Duration.ZERO, false),
+                Arguments.of("notice written by an administrator", "renfe", null, notice, "INFORMATIONAL", Duration.ZERO, false));
+    }
+
+    @ParameterizedTest(name = "{0}: {6}")
+    @MethodSource("storedIncidencesAndWhetherTheirEndIsUnknown")
+    void shouldMarkTheStoredIncidencesWhoseEndNobodyAnnounced(String scenario, String provider, String externalId, String summary,
+                                                              String severity, Duration duration, boolean openEnded) throws LiquibaseException {
+        UUID id = UUID.randomUUID();
+        OffsetDateTime start = OffsetDateTime.now().minusDays(1);
+        jdbcTemplate.update("""
+                insert into incidence (id, external_id, map_provider, map_external_id, line_external_ids, timestamp, duration, name,
+                                       summary, severity, cause, ends_at)
+                values (?, ?, ?, 'map', '{39}', ?, ?, 'Aviso', ?, ?, 'OTHER', ?)""",
+                id, externalId == null ? null : externalId + id, provider, start, duration.toNanos(), summary, severity, start.plus(duration));
+
+        // The change set already ran on the empty database: forgetting it makes Liquibase run it again on this data.
+        jdbcTemplate.update("delete from databasechangelog where id = '0.2.2-incidences-without-a-known-end'");
+        liquibase.afterPropertiesSet();
+
+        assertThat(jdbcTemplate.queryForObject("select open_ended from incidence where id = ?", Boolean.class, id)).isEqualTo(openEnded);
+        assertThat(jdbcTemplate.queryForObject("select revision from incidence where id = ?", Long.class, id)).isZero();
     }
 }

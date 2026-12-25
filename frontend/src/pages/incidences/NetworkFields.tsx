@@ -14,8 +14,12 @@ import type { IncidenceDetails, NetworkLine, TransportMap, TransportMapSummary }
 
 type AffectedNetwork = IncidenceDetails['affectedNetwork']
 
+/** Told which map has been chosen, or that there is none now. */
+type MapListener = (map: TransportMapSummary | undefined) => void
+
 interface NetworkFieldsProps {
     readonly initial?: AffectedNetwork
+    readonly onMap?: MapListener
 }
 
 interface ManualFieldsProps {
@@ -141,9 +145,10 @@ interface ChooserProps {
     readonly initial?: AffectedNetwork
     /** The map of the incidence being edited, already resolved by its source. */
     readonly initialMap?: TransportMap
+    readonly onMap?: MapListener
 }
 
-function Chooser({ maps: loaded, loadingMore, initial, initialMap }: ChooserProps) {
+function Chooser({ maps: loaded, loadingMore, initial, initialMap, onMap }: ChooserProps) {
     // The map of the incidence may be in a page of the list that has not arrived yet.
     const maps = initialMap && !loaded.some(map => map.id === initialMap.id) ? [initialMap, ...loaded] : loaded
     const [manual, setManual] = useState(() => needsManualEntry(loaded, initial, initialMap))
@@ -158,6 +163,7 @@ function Chooser({ maps: loaded, loadingMore, initial, initialMap }: ChooserProp
         setNotice(lineIds.length ? 'Se han quitado las líneas marcadas del mapa anterior.' : '')
         setMapId(map?.id)
         setLineIds([])
+        onMap?.(map)
     }
 
     return (
@@ -180,7 +186,7 @@ function Chooser({ maps: loaded, loadingMore, initial, initialMap }: ChooserProp
  * Which network the incidence affects: the map is searched by its name and its lines are checked. The fields of the
  * form are still the external identifiers that the API expects.
  */
-export function NetworkFields({ initial }: NetworkFieldsProps) {
+export function NetworkFields({ initial, onMap }: NetworkFieldsProps) {
     const catalog = useMapSummaries()
     const initialMaps = useNetworksOf(initial ? [initial] : [])
 
@@ -198,7 +204,7 @@ export function NetworkFields({ initial }: NetworkFieldsProps) {
             }
         >
             {(maps, loadingMore) => (
-                <Chooser maps={maps} loadingMore={loadingMore} initial={initial} initialMap={initial ? initialMaps.data?.[0] : undefined} />
+                <Chooser maps={maps} loadingMore={loadingMore} initial={initial} initialMap={initial ? initialMaps.data?.[0] : undefined} onMap={onMap} />
             )}
         </MapCatalog>
     )

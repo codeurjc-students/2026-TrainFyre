@@ -58,10 +58,11 @@ describe('description of the network filter', () => {
 
     it.each([
         ['without a network filter', { ...emptyFilters }, undefined],
-        ['only the map', { ...emptyFilters, map: '1' }, 'Metro de Madrid'],
-        ['one line', { ...emptyFilters, map: '1', line: ['106'] }, 'Metro de Madrid, línea L6'],
-        ['several lines', { ...emptyFilters, map: '1', line: ['101', '106'] }, 'Metro de Madrid, líneas L1, L6'],
-        ['a map that the catalogue does not know', { ...emptyFilters, map: '9', line: ['X'] }, 'Mapa 9, línea X'],
+        ['only the map', { ...emptyFilters, provider: 'metro', map: '1' }, 'Metro de Madrid'],
+        ['one line', { ...emptyFilters, provider: 'metro', map: '1', line: ['106'] }, 'Metro de Madrid, línea L6'],
+        ['several lines', { ...emptyFilters, provider: 'metro', map: '1', line: ['101', '106'] }, 'Metro de Madrid, líneas L1, L6'],
+        ['the map of another provider with the same identifier', { ...emptyFilters, provider: 'emt', map: '1' }, 'Mapa 1'],
+        ['a map that the catalogue does not know', { ...emptyFilters, provider: 'metro', map: '9', line: ['X'] }, 'Mapa 9, línea X'],
         ['lines without a map', { ...emptyFilters, line: ['101', '106'] }, 'Líneas 101, 106'],
     ])('describes %s', (_name, filters, expected) => {
         expect(describeFilter(filters, [map])).toBe(expected)

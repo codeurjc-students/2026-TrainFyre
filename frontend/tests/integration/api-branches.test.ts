@@ -85,77 +85,53 @@ describe('validation of identity and profiles', () => {
 })
 
 describe('pagination and incidences', () => {
-    it('joins pages, removes duplicates and stops the search on finding the ID', async () => {
+    it('joins pages without repeating incidences, and asks only for the ones of a map or the current ones', async () => {
         const fetchMock = vi.fn()
-            .mockResolvedValueOnce(response({
-                content: [incidence],
-                totalElements: 2,
-            }))
-            .mockResolvedValueOnce(response({
-                content: [{ ...incidence, id: OTHER_ID }, incidence],
-                totalElements: 2,
-            }))
+            .mockResolvedValueOnce(response({ content: [incidence], size: 1, totalElements: 2 }))
+            .mockResolvedValueOnce(response({ content: [{ ...incidence, id: OTHER_ID }, incidence], size: 1, totalElements: 2 }))
 
         vi.stubGlobal('fetch', fetchMock)
 
-        await expect(loadIncidences(new AbortController().signal)).resolves.toEqual([
+        await expect(loadIncidences(new AbortController().signal, { provider: 'emt-madrid', mapExternalId: 'madrid', current: true })).resolves.toEqual([
             incidence,
             { ...incidence, id: OTHER_ID },
         ])
 
-        fetchMock.mockReset()
-        fetchMock.mockResolvedValueOnce(response({
-            content: [incidence],
-            totalElements: 2,
-        }))
+        const asked = fetchMock.mock.calls.map(([url]) => Object.fromEntries(new URL(url).searchParams))
 
-        await expect(loadIncidences(
-            new AbortController().signal,
-            ID,
-        )).resolves.toEqual([incidence])
-        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(asked).toEqual([
+            { page: '0', size: '100', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
+            { page: '1', size: '100', provider: 'emt-madrid', mapExternalId: 'madrid', current: 'true' },
+        ])
     })
 
-    it('rejects repeated pages and invalid responses', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(response({
-            content: [incidence],
-            totalElements: 2,
-        }))))
-
-        await expect(loadIncidences(new AbortController().signal))
-            .rejects.toThrow(/repitió una página/)
-
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
-            content: {},
-            totalElements: 0,
-        })))
-
-        await expect(loadIncidences(new AbortController().signal))
-            .rejects.toThrow(/respuesta paginada/)
-    })
-
-    it('loads administrative and public details and validates identifiers', async () => {
-        const fetchMock = vi.fn()
-            .mockResolvedValueOnce(response(incidence))
-            .mockResolvedValueOnce(response({
-                content: [incidence],
-                totalElements: 1,
-            }))
+    it('asks for every incidence without a scope', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(response({ content: [], size: 100, totalElements: 0 }))
 
         vi.stubGlobal('fetch', fetchMock)
-        publishSession({
-            id: ID,
-            token: jwt(),
-            deadline: Date.now() + 60_000,
-            user: { email: 'user@trainfyre.test', alertSubscriptions: [] },
-        })
 
-        await expect(loadIncidence(ID, true, new AbortController().signal))
-            .resolves.toEqual(incidence)
-        await expect(loadIncidence(ID, false, new AbortController().signal))
-            .resolves.toEqual(incidence)
-        await expect(loadIncidence('invalid', false, new AbortController().signal))
-            .rejects.toThrow(/UUID/)
+        await expect(loadIncidences(new AbortController().signal)).resolves.toEqual([])
+        expect(new URL(fetchMock.mock.calls[0][0]).search).toBe('?page=0&size=100')
+    })
+
+    it.each([
+        ['without a list', { content: {}, size: 100, totalElements: 0 }],
+        ['without the size of the page', { content: [incidence], totalElements: 2 }],
+    ])('rejects a response %s', async (_name, body) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(body)))
+
+        await expect(loadIncidences(new AbortController().signal)).rejects.toThrow(/respuesta paginada/)
+    })
+
+    it('reads one incidence by its identifier, without a session, and validates the identifier', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(response(incidence))
+
+        vi.stubGlobal('fetch', fetchMock)
+
+        await expect(loadIncidence(ID, new AbortController().signal)).resolves.toEqual(incidence)
+        expect(fetchMock).toHaveBeenCalledOnce()
+        expect(fetchMock.mock.calls[0][0]).toMatch(new RegExp(`/incidences/${ID}$`))
+        await expect(loadIncidence('invalid', new AbortController().signal)).rejects.toThrow(/UUID/)
     })
 
     it('rejects incomplete details or with external identifiers that are not valid', async () => {
@@ -165,27 +141,22 @@ describe('pagination and incidences', () => {
                 ...incidence,
                 affectedNetwork: { ...incidence.affectedNetwork, lineExternalIds: [4] },
             })))
-        publishSession({
-            id: ID,
-            token: jwt(),
-            deadline: Date.now() + 60_000,
-            user: { email: 'user@trainfyre.test', alertSubscriptions: [] },
-        })
 
-        await expect(loadIncidence(ID, true, new AbortController().signal))
+        await expect(loadIncidence(ID, new AbortController().signal))
             .rejects.toThrow(/incompleta/)
-        await expect(loadIncidence(ID, true, new AbortController().signal))
+        await expect(loadIncidence(ID, new AbortController().signal))
             .rejects.toThrow(/identificadores externos/)
     })
 
-    it('returns 404 for missing public incidences', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
-            content: [],
-            totalElements: 0,
-        })))
+    it('says that an incidence is no longer available, and keeps the message of any other failure', async () => {
+        vi.stubGlobal('fetch', vi.fn()
+            .mockResolvedValueOnce(new Response('{}', { status: 404 }))
+            .mockResolvedValueOnce(new Response('{}', { status: 503 })))
 
-        await expect(loadIncidence(ID, false, new AbortController().signal))
-            .rejects.toMatchObject({ status: 404 })
+        await expect(loadIncidence(ID, new AbortController().signal))
+            .rejects.toMatchObject({ status: 404, message: 'La incidencia no existe o ya no está disponible.' })
+        await expect(loadIncidence(ID, new AbortController().signal))
+            .rejects.toMatchObject({ status: 503, message: 'Algo ha fallado de nuestro lado. Inténtalo de nuevo en unos minutos.' })
     })
 })
 

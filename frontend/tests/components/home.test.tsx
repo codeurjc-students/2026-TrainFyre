@@ -92,7 +92,7 @@ interface Overrides {
 function loaded(maps: TransportMap[] | undefined, incidences: Incidence[] | undefined, error = '', { detail }: Overrides = {}) {
     resource.mockImplementation(((key: string) => {
         if (key === 'map-summaries') return { data: maps?.map(item => withoutLines(item)), error, loading: false, reload }
-        if (key === 'incidences') return { data: incidences, error: '', loading: false, reload }
+        if (key.startsWith('incidences:')) return { data: incidences, error: '', loading: false, reload }
         if (key.startsWith('map:') && detail) {
             return { data: undefined, error: detail.error ?? '', loading: detail.loading ?? false, reload }
         }
@@ -326,7 +326,7 @@ describe('network status screen', () => {
 
             resource.mockImplementation(((key: string) => {
                 if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-                if (key === 'incidences') return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
+                if (key.startsWith('incidences:')) return { data: [], error: '', loading: false, reload, updatedAt, ...extra }
 
                 return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
             }) as typeof useResource)
@@ -423,7 +423,7 @@ describe('network status screen', () => {
     it('with the map but without incidences it draws the diagram in gray and claims nothing about the status', () => {
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: undefined, error: '', loading: true, reload }
+            if (key.startsWith('incidences:')) return { data: undefined, error: '', loading: true, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)
@@ -443,7 +443,7 @@ describe('network status screen', () => {
 
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: undefined, error: 'Sin respuesta', loading: false, reload }
+            if (key.startsWith('incidences:')) return { data: undefined, error: 'Sin respuesta', loading: false, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)
@@ -463,7 +463,7 @@ describe('network status screen', () => {
 
         resource.mockImplementation(((key: string) => {
             if (key === 'map-summaries') return { data: [withoutLines(metro)], error: '', loading: false, reload }
-            if (key === 'incidences') return { data: incidences, error: '', loading: !incidences, reload }
+            if (key.startsWith('incidences:')) return { data: incidences, error: '', loading: !incidences, reload }
 
             return { data: key === `map:${metro.id}` ? metro : undefined, error: '', loading: false, reload }
         }) as typeof useResource)

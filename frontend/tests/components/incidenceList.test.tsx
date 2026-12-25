@@ -12,7 +12,7 @@ import { IncidenceList } from '../../src/pages/incidences/IncidenceList'
 import { render } from './render'
 import { incidenceStream, resourceData } from './resources'
 
-import type { Incidence, Page, Severity } from '../../src/model'
+import type { Incidence, IncidenceScope, Page, Severity } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
 vi.mock('../../src/hooks/useIncidences', async importOriginal => ({
@@ -82,7 +82,7 @@ describe('incidence list while it loads', () => {
     })
 
     it('while pages keep arriving it does not say that there are no incidences: it shows a skeleton', () => {
-        stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 300, loadingMore: true }))
+        stream.mockReturnValue(incidenceStream({ rows: [], total: 300, loadingMore: true }))
 
         render(<IncidenceList />)
 
@@ -92,7 +92,7 @@ describe('incidence list while it loads', () => {
     })
 
     it('when it ends and there is nothing, it does say that there are no incidences', () => {
-        stream.mockReturnValue(incidenceStream({ rows: [incidence(9, 'LOW', 600)], total: 1 }))
+        stream.mockReturnValue(incidenceStream({ rows: [], total: 0 }))
 
         render(<IncidenceList />)
 
@@ -276,7 +276,45 @@ describe('paged download of the incidences', () => {
         return { content, page: number, size: 2, totalElements }
     }
 
+    const ALL = {}
+
     afterEach(() => clearMapCache())
+
+    it('asks the server for its scope and, when it changes, forgets what it had and asks again', async () => {
+        const useReal = await real()
+        const map = { provider: 'renfe', mapExternalId: '10' }
+        let second: (value: Page<Incidence>) => void = () => undefined
+
+        vi.mocked(loadIncidencePage)
+            .mockResolvedValueOnce(page([low, moderate], 2))
+            .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
+
+        const { result, rerender } = renderHook(({ scope }) => useReal(scope), { initialProps: { scope: { current: true } as IncidenceScope } })
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(2))
+
+        rerender({ scope: map })
+
+        expect(result.current).toMatchObject({ loading: true, rows: [], refreshing: false })
+
+        await act(async () => second(page([critical], 1)))
+
+        expect(result.current).toMatchObject({ loading: false, rows: [critical], total: 1 })
+        expect(vi.mocked(loadIncidencePage).mock.calls.map(call => [call[0], call[2]])).toEqual([[0, { current: true }], [0, map]])
+    })
+
+    it('does not ask again if the scope is the same, although it is another object', async () => {
+        const useReal = await real()
+
+        vi.mocked(loadIncidencePage).mockResolvedValue(page([low], 1))
+
+        const { result, rerender } = renderHook(() => useReal({ current: true }))
+
+        await waitFor(() => expect(result.current.rows).toHaveLength(1))
+        rerender()
+
+        expect(loadIncidencePage).toHaveBeenCalledOnce()
+    })
 
     it('shows the first page as soon as it arrives and goes on with the others until complete', async () => {
         const useReal = await real()
@@ -286,7 +324,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low, moderate], 3))
             .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         expect(result.current.loading).toBe(true)
 
@@ -297,8 +335,8 @@ describe('paged download of the incidences', () => {
 
         await waitFor(() => expect(result.current.loadingMore).toBe(false))
         expect(result.current.rows).toHaveLength(3)
-        expect(loadIncidencePage).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal))
-        expect(loadIncidencePage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal))
+        expect(loadIncidencePage).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal), ALL)
+        expect(loadIncidencePage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal), ALL)
     })
 
     it('if the first page fails, there is nothing to show and the error is complete', async () => {
@@ -306,7 +344,7 @@ describe('paged download of the incidences', () => {
 
         vi.mocked(loadIncidencePage).mockRejectedValue(new Error('sin conexión'))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.error).toBe('sin conexión'))
         expect(result.current).toMatchObject({ loading: false, loadingMore: false, partialError: '', rows: [] })
@@ -320,7 +358,7 @@ describe('paged download of the incidences', () => {
             .mockRejectedValueOnce(new Error('se cortó'))
             .mockResolvedValueOnce(page([critical], 3, 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.partialError).toBe('se cortó'))
         expect(result.current).toMatchObject({ error: '', loadingMore: false })
@@ -342,7 +380,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low, moderate], 3))
             .mockReturnValueOnce(new Promise(resolve => { second = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         expect(result.current.updatedAt).toBeUndefined()
 
@@ -363,7 +401,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low], 1))
             .mockReturnValueOnce(new Promise(resolve => { fresh = resolve }))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -386,7 +424,7 @@ describe('paged download of the incidences', () => {
             .mockRejectedValueOnce(new Error('sin red'))
             .mockResolvedValueOnce(page([moderate], 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -408,7 +446,7 @@ describe('paged download of the incidences', () => {
             .mockResolvedValueOnce(page([low], 1))
             .mockReturnValue(new Promise(() => undefined))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
         await waitFor(() => expect(result.current.rows).toEqual([low]))
 
         act(() => result.current.reload())
@@ -423,7 +461,7 @@ describe('paged download of the incidences', () => {
 
         vi.mocked(loadIncidencePage).mockResolvedValue(page([low], 1))
 
-        const { result } = renderHook(() => useReal())
+        const { result } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(result.current.rows).toHaveLength(1))
 
@@ -443,12 +481,12 @@ describe('paged download of the incidences', () => {
             .mockReturnValueOnce(new Promise(done => { resolve = done }))
             .mockReturnValueOnce(new Promise((_done, fail) => { reject = fail }))
 
-        const first = renderHook(() => useReal())
+        const first = renderHook(() => useReal(ALL))
 
         first.unmount()
         await act(async () => resolve(page([low], 1)))
 
-        const second = renderHook(() => useReal())
+        const second = renderHook(() => useReal(ALL))
 
         second.unmount()
         await act(async () => reject(new Error('tarde')))
@@ -467,7 +505,7 @@ describe('paged download of the incidences', () => {
             return new Promise(() => undefined)
         })
 
-        const { unmount } = renderHook(() => useReal())
+        const { unmount } = renderHook(() => useReal(ALL))
 
         await waitFor(() => expect(signal).toBeDefined())
         unmount()
@@ -481,6 +519,43 @@ function Address() {
 
     return <output aria-label="Dirección">{search}</output>
 }
+
+describe('what the list asks to the server', () => {
+    it('is the current ones; the history asks for all of them, and the map for its own', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: [low], total: 1 }))
+        render(<IncidenceList />, { route: '/incidencias?proveedor=emt-madrid&mapa=madrid' })
+
+        expect(stream).toHaveBeenLastCalledWith({ provider: 'emt-madrid', mapExternalId: 'madrid', current: true })
+
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+        expect(stream).toHaveBeenLastCalledWith({ provider: 'emt-madrid', mapExternalId: 'madrid' })
+
+        await events.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+        expect(stream).toHaveBeenLastCalledWith({})
+    })
+
+    it('arrives sorted when something else is asked, although someone has already touched the list', async () => {
+        const events = userEvent.setup()
+
+        stream.mockReturnValue(incidenceStream({ rows: [low], total: 1 }))
+        const { rerender } = render(<IncidenceList />)
+
+        await events.click(screen.getByRole('link', { name: 'Aviso 1' }))
+        await events.click(screen.getByRole('button', { name: 'Ver el historial' }))
+
+        const older = incidence(8, 'LOW', 90)
+        const newer = incidence(9, 'LOW', 5)
+
+        stream.mockReturnValue(incidenceStream({ rows: [older], total: 2, loadingMore: true }))
+        rerender(<IncidenceList />)
+        stream.mockReturnValue(incidenceStream({ rows: [older, newer], total: 2 }))
+        rerender(<IncidenceList />)
+
+        expect(names()).toEqual(['Aviso 9', 'Aviso 8'])
+    })
+})
 
 describe('the list keeps in the address what is seen', () => {
     it('opens with the filters, the view and the page of the address', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { activeFilters, emptyFilters, readIncidenceView, writeIncidenceView } from '../../src/model'
+import { activeFilters, emptyFilters, readIncidenceView, scopeOf, writeIncidenceView } from '../../src/model'
 
 const read = (query: string) => readIncidenceView(new URLSearchParams(query))
 
@@ -10,9 +10,10 @@ describe('incidence list in the address', () => {
     })
 
     it('reads filters, several lines, the history and the page (which starts at 1 in the address)', () => {
-        expect(read('texto=obras&mapa=10&linea=C1&linea=C4&gravedad=HIGH&causa=STRIKE&desde=2026-12-01&hasta=2026-12-19&vista=historial&pagina=3')).toEqual({
+        expect(read('texto=obras&proveedor=renfe&mapa=10&linea=C1&linea=C4&gravedad=HIGH&causa=STRIKE&desde=2026-12-01&hasta=2026-12-19&vista=historial&pagina=3')).toEqual({
             filters: {
                 text: 'obras',
+                provider: 'renfe',
                 map: '10',
                 line: ['C1', 'C4'],
                 severity: 'HIGH',
@@ -31,6 +32,8 @@ describe('incidence list in the address', () => {
         ['desde=19-12-2026', 'a date with another format'],
         ['hasta=2026-13-45', 'an impossible date'],
         ['linea=C1', 'lines without a map'],
+        ['mapa=madrid', 'a map without its provider, because several providers can have it'],
+        ['proveedor=renfe', 'a provider without a map'],
         ['pagina=0', 'page zero'],
         ['pagina=-2', 'a negative page'],
         ['pagina=1.5', 'a page with decimals'],
@@ -45,14 +48,23 @@ describe('incidence list in the address', () => {
     })
 
     it('writing and reading again gives the same', () => {
-        const view = read('texto=a b&mapa=10&linea=C1&linea=C4&gravedad=LOW&causa=OTHER&desde=2026-01-01&hasta=2026-01-02&vista=historial&pagina=2')
+        const view = read('texto=a b&proveedor=renfe&mapa=10&linea=C1&linea=C4&gravedad=LOW&causa=OTHER&desde=2026-01-01&hasta=2026-01-02&vista=historial&pagina=2')
 
         expect(readIncidenceView(writeIncidenceView(view))).toEqual(view)
         expect(writeIncidenceView(view).get('pagina')).toBe('2')
     })
 
-    it('counts the filters that are set; several lines count as one', () => {
+    it('counts the filters that are set; several lines, or a map and its provider, count as one', () => {
         expect(activeFilters(emptyFilters)).toBe(0)
-        expect(activeFilters({ ...emptyFilters, map: '10', line: ['C1', 'C4'], severity: 'LOW' })).toBe(3)
+        expect(activeFilters({ ...emptyFilters, provider: 'renfe', map: '10', line: ['C1', 'C4'], severity: 'LOW' })).toBe(3)
+    })
+
+    it.each([
+        ['', { current: true }],
+        ['vista=historial', {}],
+        ['proveedor=renfe&mapa=10&linea=C1&texto=obras', { provider: 'renfe', mapExternalId: '10', current: true }],
+        ['proveedor=renfe&mapa=10&vista=historial', { provider: 'renfe', mapExternalId: '10' }],
+    ])('of «%s», only the map and whether they are current are asked to the server', (query, scope) => {
+        expect(scopeOf(read(query))).toEqual(scope)
     })
 })

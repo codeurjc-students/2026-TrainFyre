@@ -119,23 +119,6 @@ describe('HTTP client', () => {
         expect(getAuthState().session).toBeNull()
     })
 
-    it('rejects premature empty pages', async () => {
-        const fetchMock = vi.fn().mockResolvedValue(
-            new Response(JSON.stringify({
-                content: [],
-                page: 0,
-                size: 2,
-                totalElements: 1,
-            })),
-        )
-
-        vi.stubGlobal('fetch', fetchMock)
-
-        await expect(
-            loadIncidences(new AbortController().signal),
-        ).rejects.toThrow('paginación es inconsistente')
-    })
-
     it('does not keep a session if getting the profile fails', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(

@@ -162,26 +162,6 @@ describe('Filters', () => {
     },
 }
 
-    it('combines map and line without confusing different maps', () => {
-        const other: Incidence = {
-            ...item,
-            id: '00000000-0000-4000-8000-000000000002',
-            affectedNetwork: {
-                provider: 'renfe',
-                mapExternalId: 'map-2',
-                lineExternalIds: ['C4'],
-    },
-    }
-
-        expect(
-            filterIncidences([item, other], {
-                ...emptyFilters,
-                map: 'map-1',
-                line: ['C4'],
-            }),
-        ).toEqual([item])
-    })
-
     it('filters by any of the chosen lines and does not filter without lines', () => {
         const other = { ...item, id: '00000000-0000-4000-8000-000000000003', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C7'] } }
         const third = { ...item, id: '00000000-0000-4000-8000-000000000004', affectedNetwork: { ...item.affectedNetwork, lineExternalIds: ['C9'] } }

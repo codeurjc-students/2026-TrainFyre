@@ -1,4 +1,4 @@
-import { isUuid, normalizeIncidence, readAvatarBlob } from '../model'
+import { EMPTY_STREAM, appendIncidencePage, isUuid, normalizeIncidence, readAvatarBlob } from '../model'
 import { avatarChanged } from './avatarSync'
 import { PAGE_SIZE } from './config'
 import { ApiError, request } from './http'
@@ -8,6 +8,7 @@ import type {
     Created,
     Incidence,
     IncidenceDetails,
+    IncidenceScope,
     LineFeatureCollection,
     Page,
     Slice,
@@ -143,15 +144,20 @@ export const loadIncidencePage = fetchPage
 async function fetchPage(
     page: number,
     signal: AbortSignal,
+    scope: IncidenceScope = {},
 ): Promise<Page<Incidence>> {
-    const response = await request<Page<Incidence>>(
-        `${INCIDENCE_PATH}?page=${page}&size=${PAGE_SIZE}`,
-        { signal, public: true },
-    )
+    const params = new URLSearchParams({
+        page: String(page),
+        size: String(PAGE_SIZE),
+        ...(scope.provider && scope.mapExternalId && { provider: scope.provider, mapExternalId: scope.mapExternalId }),
+        ...(scope.current && { current: 'true' }),
+    })
+    const response = await request<Page<Incidence>>(`${INCIDENCE_PATH}?${params}`, { signal, public: true })
 
     if (
         !response ||
         !Array.isArray(response.content) ||
+        !(response.size > 0) ||
         !Number.isSafeInteger(response.totalElements) ||
         response.totalElements < 0
     ) {
@@ -163,58 +169,15 @@ async function fetchPage(
     return response
 }
 
-/** Adds the new items to `rows` and returns how many were added. */
-function appendNew(
-    rows: Incidence[],
-    seen: Set<string>,
-    content: Incidence[],
-): number {
-    let added = 0
+/** Every incidence of the scope, page by page. */
+export async function loadIncidences(signal: AbortSignal, scope?: IncidenceScope): Promise<Incidence[]> {
+    let stream = EMPTY_STREAM
 
-    for (const raw of content) {
-        const item = normalizeIncidence(raw)
-
-        if (!seen.has(item.id)) {
-            rows.push(item)
-            seen.add(item.id)
-            added++
-        }
+    while (!stream.complete) {
+        stream = appendIncidencePage(stream, await fetchPage(stream.nextPage, signal, scope))
     }
 
-    return added
-}
-
-export async function loadIncidences(
-    signal: AbortSignal,
-    findId?: string,
-): Promise<Incidence[]> {
-    const rows: Incidence[] = []
-    const seen = new Set<string>()
-
-    for (let page = 0; ; page++) {
-        const response = await fetchPage(page, signal)
-
-        if (!response.content.length) {
-            if (rows.length < response.totalElements) {
-                throw new Error(
-                    'El listado cambió durante la descarga o la paginación es inconsistente. Actualiza la consulta.',
-                )
-            }
-
-            return rows
-        }
-
-        const added = appendNew(rows, seen, response.content)
-
-        if (findId && seen.has(findId)) return rows
-        if (rows.length >= response.totalElements) return rows
-
-        if (!added) {
-            throw new Error(
-                'El backend repitió una página. Se ha detenido la descarga para evitar un bucle.',
-            )
-        }
-    }
+    return [...stream.rows]
 }
 
 /** A page of the public list of maps (only metadata, without lines). */
@@ -252,30 +215,17 @@ export async function loadMapBySource(provider: string, externalId: string, sign
     ))
 }
 
-export async function loadIncidence(
-    id: string,
-    admin: boolean,
-    signal: AbortSignal,
-): Promise<Incidence> {
+/** An incidence. Public read. */
+export async function loadIncidence(id: string, signal: AbortSignal): Promise<Incidence> {
     if (!isUuid(id)) throw new Error('El UUID de la incidencia no es válido.')
 
-    if (admin) {
-        const details = await request<IncidenceDetails>(
-            `${INCIDENCE_PATH}/${encode(id)}`,
-            { signal },
-        )
+    try {
+        return normalizeIncidence(await request<Incidence>(`${INCIDENCE_PATH}/${encode(id)}`, { signal, public: true }))
+    } catch (reason) {
+        if (!(reason instanceof ApiError) || reason.status !== HTTP_NOT_FOUND) throw reason
 
-        return normalizeIncidence({ ...details, id })
+        throw new ApiError(HTTP_NOT_FOUND, 'La incidencia no existe o ya no está disponible.')
     }
-
-    // The current backend protects GET /incidences/{id}. The public detail is taken from the public list, which already
-    // has its data.
-    const rows = await loadIncidences(signal, id)
-    const result = rows.find(row => row.id === id)
-
-    if (!result) throw new ApiError(404, 'La incidencia no existe o ya no está disponible.')
-
-    return result
 }
 
 const GEO_JSON = 'application/geo+json'

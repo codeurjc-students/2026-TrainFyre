@@ -127,10 +127,7 @@ function AffectedLine({ label, line, loading }: AffectedLineProps) {
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     const navigate = useNavigate()
     const admin = useIsAdmin()
-    const resource = useResource(
-        `incidence:${id}:${admin}`,
-        signal => loadIncidence(id, admin, signal),
-    )
+    const resource = useResource(`incidence:${id}`, signal => loadIncidence(id, signal))
     const network = useNetworksOf(resource.data ? [resource.data.affectedNetwork] : [])
 
     if (resource.loading) {

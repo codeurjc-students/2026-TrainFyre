@@ -1,6 +1,6 @@
 import { causeLabels, severityLabels } from './labels'
 
-import type { Filters } from './types'
+import type { Filters, IncidenceScope } from './types'
 
 /** What the list of incidences shows: filters, page and whether only the current ones appear. */
 export interface IncidenceView {
@@ -32,11 +32,15 @@ function pageOf(value: string | null): number {
  * An unknown or misspelled value is ignored instead of leaving the list empty.
  */
 export function readIncidenceView(params: URLSearchParams): IncidenceView {
-    const map = params.get('mapa')?.trim() ?? ''
+    const provider = params.get('proveedor')?.trim() ?? ''
+    const externalId = params.get('mapa')?.trim() ?? ''
+    // One without the other does not say which map it is.
+    const map = provider && externalId
 
     return {
         filters: {
             text: params.get('texto') ?? '',
+            provider: map && provider,
             map,
             // The lines only make sense inside a map.
             line: map ? params.getAll('linea').filter(Boolean) : [],
@@ -55,6 +59,7 @@ export function writeIncidenceView({ filters, page, onlyActive }: IncidenceView)
     const params = new URLSearchParams()
     const single: [string, string][] = [
         ['texto', filters.text],
+        ['proveedor', filters.provider],
         ['mapa', filters.map],
         ['gravedad', filters.severity],
         ['causa', filters.cause],
@@ -74,7 +79,15 @@ export function writeIncidenceView({ filters, page, onlyActive }: IncidenceView)
     return params
 }
 
-/** How many filters are set; several lines count as a single filter. */
-export function activeFilters(filters: Filters): number {
+/** What of the list is asked to the server; the other filters are applied to what it answers. */
+export function scopeOf({ filters: { provider, map }, onlyActive }: IncidenceView): IncidenceScope {
+    return {
+        ...(map && { provider, mapExternalId: map }),
+        ...(onlyActive && { current: true }),
+    }
+}
+
+/** How many filters are set; several lines count as a single filter, and so do a map and its provider. */
+export function activeFilters({ provider: _provider, ...filters }: Filters): number {
     return Object.values(filters).filter(value => value.length > 0).length
 }

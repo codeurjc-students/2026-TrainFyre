@@ -28,6 +28,7 @@ export function normalizeIncidence(raw: Incidence): Incidence {
     return raw
 }
 
+/** The incidences that match the filters that the server does not know; the map is already asked to it. */
 export function filterIncidences(rows: Incidence[], filters: Filters): Incidence[] {
     return rows.filter(row => {
         const date = localInput(row.occurrence.timestamp).slice(0, 10)
@@ -36,7 +37,6 @@ export function filterIncidences(rows: Incidence[], filters: Filters): Incidence
 
         return (
             (!filters.text || description.includes(filters.text.toLocaleLowerCase('es'))) &&
-            (!filters.map || row.affectedNetwork.mapExternalId === filters.map.trim()) &&
             (!filters.line.length || filters.line.some(line => row.affectedNetwork.lineExternalIds.includes(line))) &&
             (!filters.severity || row.classification.severity === filters.severity) &&
             (!filters.cause || row.classification.cause === filters.cause) &&
@@ -48,7 +48,7 @@ export function filterIncidences(rows: Incidence[], filters: Filters): Incidence
 
 /** Which map and which lines are filtering the list, with names; `undefined` if they do not filter by network. */
 export function describeFilter(filters: Filters, maps: readonly TransportMap[]): string | undefined {
-    const map = maps.find(candidate => candidate.externalId === filters.map)
+    const map = maps.find(candidate => candidate.provider === filters.provider && candidate.externalId === filters.map)
     const lines = filters.line.map(id => map?.lines.find(line => line.externalId === id)?.shortName ?? id)
     const mapName = filters.map ? (map?.name ?? `Mapa ${filters.map}`) : undefined
     const lineText = lines.length === 1 ? `línea ${lines[0]}` : `líneas ${lines.join(', ')}`
@@ -69,7 +69,11 @@ export interface IncidenceStream {
 
 export const EMPTY_STREAM: IncidenceStream = { rows: [], total: 0, nextPage: 0, complete: false }
 
-/** Adds a page to what was downloaded, without repeating incidences, and says whether there is nothing left to request. */
+/**
+ * Adds a page to what was downloaded, without repeating incidences, and says whether there is nothing left to request.
+ * The list can change while it downloads: one that arrives moves others to the next page, which repeats them, and one
+ * that is deleted leaves the last page shorter or empty. Neither is a failure.
+ */
 export function appendIncidencePage(stream: IncidenceStream, page: Page<Incidence>): IncidenceStream {
     const seen = new Set(stream.rows.map(row => row.id))
     const added: Incidence[] = []
@@ -84,16 +88,8 @@ export function appendIncidencePage(stream: IncidenceStream, page: Page<Incidenc
     }
 
     const rows = [...stream.rows, ...added]
-
-    if (!page.content.length && rows.length < page.totalElements) {
-        throw new Error('El listado cambió durante la descarga o la paginación es inconsistente. Actualiza la consulta.')
-    }
-
-    const complete = !page.content.length || rows.length >= page.totalElements
-
-    if (!complete && !added.length) {
-        throw new Error('El backend repitió una página. Se ha detenido la descarga para evitar un bucle.')
-    }
+    const requested = (stream.nextPage + 1) * page.size
+    const complete = !page.content.length || rows.length >= page.totalElements || requested >= page.totalElements
 
     return { rows, total: page.totalElements, nextPage: stream.nextPage + 1, complete }
 }

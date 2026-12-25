@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { loadIncidencePage } from '../api'
+import { loadIncidencePage, loadIncidences } from '../api'
 import { EMPTY_STREAM, appendIncidencePage, messageOf } from '../model'
 
-import type { IncidenceStream } from '../model'
+import { useResource } from './useResource'
+
+import type { IncidenceScope, IncidenceStream, TransportMapSummary } from '../model'
 
 interface StreamState {
     readonly stream: IncidenceStream
@@ -18,13 +20,25 @@ const INITIAL: StreamState = { stream: EMPTY_STREAM, error: '' }
 
 /**
  * The list of incidences, which arrives by pages: the first one can be shown at once and the rest goes on in the
- * background. If a later page fails, what was downloaded is kept and it can be resumed.
+ * background. If a later page fails, what was downloaded is kept and it can be resumed. With another scope it is
+ * another list, which starts from the beginning.
  */
-export function useIncidences() {
+export function useIncidences(scope: IncidenceScope) {
+    const key = JSON.stringify(scope)
+    const [shownKey, setShownKey] = useState(key)
     const [state, setState] = useState<StreamState>(INITIAL)
     const [attempt, setAttempt] = useState(0)
     // What has been downloaded so far, to resume without requesting it again.
     const progress = useRef<IncidenceStream>(EMPTY_STREAM)
+
+    if (shownKey !== key) {
+        setShownKey(key)
+        setState(INITIAL)
+    }
+
+    useEffect(() => {
+        progress.current = EMPTY_STREAM
+    }, [key])
 
     useEffect(() => {
         const controller = new AbortController()
@@ -32,7 +46,7 @@ export function useIncidences() {
         async function pull(): Promise<void> {
             if (progress.current.complete) return
 
-            const page = await loadIncidencePage(progress.current.nextPage, controller.signal)
+            const page = await loadIncidencePage(progress.current.nextPage, controller.signal, JSON.parse(key) as IncidenceScope)
 
             progress.current = appendIncidencePage(progress.current, page)
             if (!controller.signal.aborted) {
@@ -57,7 +71,7 @@ export function useIncidences() {
         void run()
 
         return () => controller.abort()
-    }, [attempt])
+    }, [attempt, key])
 
     /** Starts again from the first page, without removing from view what was there until the new data arrives. */
     const reload = useCallback(() => {
@@ -100,4 +114,18 @@ export function useIncidences() {
         reload,
         resume,
     }
+}
+
+/**
+ * The incidences of a map; without a map there is nothing to ask yet and it goes on loading. The previous ones are
+ * still seen while they are refreshed.
+ */
+export function useMapIncidences(map: TransportMapSummary | undefined) {
+    const resource = useResource(
+        `incidences:${map?.id ?? 'none'}`,
+        signal => (map ? loadIncidences(signal, { provider: map.provider, mapExternalId: map.externalId }) : Promise.resolve(undefined)),
+        { keepPrevious: true },
+    )
+
+    return map ? resource : { ...resource, loading: true, updatedAt: undefined }
 }

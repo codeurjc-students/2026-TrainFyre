@@ -26,7 +26,7 @@ type AffectedNetwork = IncidenceDetails['affectedNetwork']
  * background and `loadingMore` says that some are still missing.
  */
 export function useMapSummaries() {
-    const resource = useResource('map-summaries', () => loadFirstSummaries())
+    const resource = useResource('map-summaries', () => loadFirstSummaries(), { keepPrevious: true })
     const grown = useSyncExternalStore(subscribeMapCache, catalogSnapshot)
     const complete = useSyncExternalStore(subscribeMapCache, catalogComplete)
     const first = resource.data as readonly TransportMapSummary[] | undefined

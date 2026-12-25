@@ -79,8 +79,17 @@ export interface Page<T> {
     totalElements: number
 }
 
+/** Which incidences are asked to the server: the ones of a map, the ones that are current now, or both. */
+export interface IncidenceScope {
+    readonly provider?: string
+    readonly mapExternalId?: string
+    readonly current?: true
+}
+
 export interface Filters {
     text: string
+    /** The source of the map: two providers can use the same external identifier. */
+    provider: string
     map: string
     /** External identifiers of the chosen lines; empty means all of them. */
     line: string[]
@@ -92,6 +101,7 @@ export interface Filters {
 
 export const emptyFilters: Filters = {
     text: '',
+    provider: '',
     map: '',
     line: [],
     severity: '',

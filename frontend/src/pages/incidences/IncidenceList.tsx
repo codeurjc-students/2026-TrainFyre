@@ -17,17 +17,21 @@ import {
     describeFilter,
     emptyFilters,
     filterIncidences,
-    isActive,
     mergeOrder,
     readIncidenceView,
+    scopeOf,
     writeIncidenceView,
 } from '../../model'
 import { IncidenceFilters } from './IncidenceFilters'
 import { IncidenceTable, IncidenceTableSkeleton } from './IncidenceTable'
 
-import type { Filters, Incidence, IncidenceView } from '../../model'
+import type { Filters, Incidence, IncidenceScope, IncidenceView } from '../../model'
 
 const PAGE_LENGTH = 10
+
+function sameScope(a: IncidenceScope, b: IncidenceScope): boolean {
+    return JSON.stringify(a) === JSON.stringify(b)
+}
 
 interface Ordered {
     readonly query: string
@@ -39,10 +43,8 @@ interface Ordered {
  * touched filters, view or page, what is seen keeps its place and the new ones go behind.
  */
 function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, onlyActive: boolean, interacted: boolean) {
-    const [now] = useState(() => new Date())
     const [shown, setShown] = useState<Ordered>({ query: '', ids: [] })
-    const matching = filterIncidences([...rows], filters)
-    const candidates = onlyActive ? matching.filter(item => isActive(item, now)) : matching
+    const candidates = filterIncidences([...rows], filters)
     const query = JSON.stringify([filters, onlyActive])
     const sameQuery = shown.query === query
     const ordered = mergeOrder(
@@ -62,11 +64,11 @@ function useOrderedIncidences(rows: readonly Incidence[], filters: Filters, only
 
 export function IncidenceList() {
     const admin = useIsAdmin()
-    const stream = useIncidences()
     // Filters, page and view live in the address: on coming back from an incidence, the list is as it was.
     const [params, setParams] = useSearchParams()
     const view = readIncidenceView(params)
     const { filters, page, onlyActive } = view
+    const stream = useIncidences(scopeOf(view))
     // When someone has already touched filters, view or page, what arrives later does not move what they see.
     const [interacted, setInteracted] = useState(false)
     const filtered = useOrderedIncidences(stream.rows, filters, onlyActive, interacted)
@@ -77,7 +79,7 @@ export function IncidenceList() {
     // Only the maps of the incidences on screen are requested, not the whole catalogue.
     const network = useNetworksOf(visible.map(row => row.affectedNetwork))
     const summaries = useMapSummaries()
-    const filterMap = useMap(summaries.data?.find(map => map.externalId === filters.map)?.id)
+    const filterMap = useMap(summaries.data?.find(map => map.provider === filters.provider && map.externalId === filters.map)?.id)
     const title = onlyActive ? 'Incidencias vigentes' : 'Historial de incidencias'
 
     // The history entry is replaced: «back» leads to the previous page, it does not undo a filter. Several changes in a
@@ -94,7 +96,8 @@ export function IncidenceList() {
 
         pending.current = next
         setParams(writeIncidenceView(next), { replace: true })
-        setInteracted(true)
+        // What is asked to the server from the start arrives sorted: nobody is reading it yet.
+        setInteracted(sameScope(scopeOf(next), scopeOf(view)))
     }
 
     function change<K extends keyof Filters>(key: K, value: Filters[K]) {

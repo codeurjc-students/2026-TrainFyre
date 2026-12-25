@@ -1,0 +1,17 @@
+# Incidences (module statistics).
+databaseChangeLog:
+  # Until now an EMT notice "a fin de obras" was stored with the made up end of its period, and a notice that does not say
+  # until when, without duration. Both are now open ended: marked here, the next poll finds them as it reports them and
+  # does not take it for a change worth another email. That poll also calculates their end.
+  - changeSet:
+      id: 0.2.2-incidences-without-a-known-end
+      author: psainz
+      changes:
+        - update:
+            tableName: incidence
+            columns:
+              - column: { name: open_ended, valueBoolean: true }
+            where: >-
+              external_id is not null and (
+              (severity = 'INFORMATIONAL' and duration = 0)
+              or (map_provider = 'emt-madrid' and ends_at > current_timestamp and summary ~* '\ma fin de (las )?obras\M'))

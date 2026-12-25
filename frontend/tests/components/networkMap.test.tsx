@@ -438,6 +438,27 @@ describe('zoom hint and covered areas', () => {
         expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
 
+    it('frames the network to the right of the card that floats on the left, so that it covers no line', async () => {
+        const card = document.createElement('div')
+
+        card.id = 'tarjeta'
+        card.getBoundingClientRect = () => ({ left: 16, top: 16, right: 400, bottom: 360 } as DOMRect)
+        document.body.append(card)
+        renderMap({ coveredBy: ['tarjeta', 'no-existe'], inset: { top: 0, right: 448, bottom: 0, left: 0 } })
+        await load()
+
+        expect(lib.map.fitBounds).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+            padding: { top: 32, right: 480, bottom: 32, left: 432 },
+        }))
+        card.remove()
+    })
+
+    it('hears each zoom once', () => {
+        renderMap()
+
+        expect(lib.map.on.mock.calls.filter(([type]) => type === 'zoomstart')).toHaveLength(1)
+    })
+
     it('puts no plates under a card that floats on top, measured on screen', async () => {
         const card = document.createElement('div')
 

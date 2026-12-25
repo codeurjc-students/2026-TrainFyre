@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearMapCache } from '../../src/api'
@@ -18,16 +19,22 @@ vi.mock('../../src/api/client', async importOriginal => ({
     loadMapSummaryPage: vi.fn(),
 }))
 
+const created = vi.hoisted(() => vi.fn())
+
 // MapLibre needs WebGL, which does not exist here: the map is replaced by a double that shows what it receives.
 vi.mock('../../src/components/network/NetworkMap', () => ({
-    default: (props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, sharesScroll: boolean, onSelect: (ids: readonly number[]) => void }) => (
-        <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)} data-shares-scroll={String(props.sharesScroll)}>
-            {props.geometry.features.length} trazados
-            {props.geometry.features.map(feature => (
-                <button key={feature.id} type="button" onClick={() => props.onSelect([feature.id])}>elegir la línea {feature.id} en el mapa</button>
-            ))}
-        </div>
-    ),
+    default: function MapDouble(props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, sharesScroll: boolean, onSelect: (ids: readonly number[]) => void }) {
+        useEffect(() => { created() }, [])
+
+        return (
+            <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)} data-shares-scroll={String(props.sharesScroll)}>
+                {props.geometry.features.length} trazados
+                {props.geometry.features.map(feature => (
+                    <button key={feature.id} type="button" onClick={() => props.onSelect([feature.id])}>elegir la línea {feature.id} en el mapa</button>
+                ))}
+            </div>
+        )
+    },
 }))
 
 const NOW = new Date('2026-12-01T10:00:00Z')
@@ -153,6 +160,28 @@ describe('home with real paths on a wide screen', () => {
 
         expect(await screen.findByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
         expect(screen.getByRole('img', { name: /Esquema/ })).toBeInTheDocument()
+    })
+})
+
+describe('the theme of the map', () => {
+    it('is the one of the device: if it changes with the page open, the map is created again and keeps the chosen line', async () => {
+        let dark = false
+        const listeners = new Set<() => void>()
+
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+        vi.stubGlobal('matchMedia', (query: string) => ({
+            matches: query.includes('1200px') || (dark && query.includes('dark')),
+            addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+            removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+        }))
+        await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: 'elegir la línea 2 en el mapa' }))
+        created.mockClear()
+
+        dark = true
+        act(() => listeners.forEach(notify => notify()))
+
+        expect(created).toHaveBeenCalledOnce()
+        expect(screen.getByTestId('map')).toHaveAttribute('data-selected', '2')
     })
 })
 

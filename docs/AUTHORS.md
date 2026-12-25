@@ -8,4 +8,6 @@ This application is being developed as part of the Bachelor's Thesis of Pablo Sa
 
 ## Project scope
 
-The work is developed in the framework of the TFG/TFG-like web application project, with a strong emphasis on software engineering practices, architecture, testing, and deployment automation.
+The work follows the guide of the ETSII for the development of a web application as a Bachelor's Thesis, with a strong emphasis on software engineering practices, architecture, testing, and deployment automation.
+
+The code is published under the [Apache License 2.0](../LICENSE).

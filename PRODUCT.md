@@ -11,7 +11,7 @@ web
 All riders are ordinary users of metro, bus and rail: no technical background, any age and ability, mostly on a phone, on the move or on a platform with poor connectivity.
 
 - **Subscribed rider (most common, primary):** has an account and alerts for specific lines, weekdays and time windows. Most riders are expected to create an account to get alerts. The alerts are meant to reach them automatically by email, so they do not have to search; browsing remains available at any time.
-- **Network operator / admin (second most common):** publishes and edits incidences, manages users and, over time, maps and lines.
+- **Network operator / admin (second most common):** publishes and edits incidences, and manages maps and lines.
 - **Casual rider without an account (third):** looks up the state of lines and public statistics before or during a trip, with no sign-in. The product should invite them to create an account to get alerts, but must not require it to look things up.
 
 ## Product Purpose
@@ -26,16 +26,16 @@ A global standard for network status: a single normalized model (provider, map, 
 
 - Single-page React app served by a Spring Boot backend (HTTPS); REST API under `/api/v2` (incidences, users, avatars, maps, lines, statistics).
 - Roles: anonymous visitor, authenticated user, ADMIN. Authorization is enforced by the backend; the UI only hides what a role cannot do.
-- Maps and lines carry an external id and a provider. Incidences reference them by those external ids. Development data is fictional (3 maps, 26 lines, metro/bus/rail).
+- Maps and lines carry an external id and a provider. Incidences reference them by those external ids. The maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, and the incidences of EMT Madrid and Renfe, are real and imported from their public GTFS sources.
 - Mobile use is the main real-world scenario; desktop is equally supported.
 
 ## Capabilities and Constraints
 
-- Today: browse and filter incidences, incidence detail, admin create/edit, accounts, avatar, alert subscriptions, admin user management.
+- Today: status of the network on a geographic map (or a schematic diagram when a map has no paths), browse and filter incidences, incidence detail, statistics per line and per map, accounts, avatar, alert subscriptions, and administration of incidences, maps and lines. The statistics are **public for everyone, including anonymous and unsubscribed visitors**. In the user administration page an admin can only create accounts: just the owner can read or change one.
 - Alerts: delivered by email. An account confirms its address with a link (24 h, or the account is deleted); from then on, when an incidence is published or really changes and it overlaps one of its alerts (line, weekday and time window in the alert's zone, before the alert expires, and not yet over), the rider gets one email per change. Unconfirmed accounts get no alerts. There are no push or in-app notifications.
-- Planned: a schematic network view, map and line pickers in the incidence editor, live ingestion of real data, and generated statistics per line and per map, **public for everyone, including anonymous and unsubscribed visitors**.
+- Planned: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence (`docs/FUNCTIONALITIES.md`).
 - UI language is Spanish today; the product must become translatable, so copy should not be hard-wired into layout decisions.
-- Open decisions: router and styling stack (proposed: React Router, CSS Modules with CSS variable tokens, hand-built SVG for the network schematic); not yet confirmed.
+- Stack of the interface: React Router, CSS Modules with CSS variable tokens, MapLibre for the geographic map and hand-built SVG for the schematic diagram.
 
 ## Brand Commitments
 
@@ -44,7 +44,7 @@ A global standard for network status: a single normalized model (provider, map, 
 
 ## Evidence on Hand
 
-- Real API and real (fictional) seed data for 3 maps and 26 lines; no logo, user research, testimonials or metrics exist. None may be invented.
+- Real API with the real maps and incidences of the operators; no user research, testimonials or usage metrics exist. None may be invented.
 
 ## Product Principles
 

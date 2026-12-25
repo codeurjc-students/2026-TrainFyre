@@ -1,44 +1,57 @@
 # Objectives
 
-The project goal is to build a web application for monitoring and presenting transport alerts and line-related status information, similar to public transport information systems and mobility applications.
+The goal of the project is to build a web application that shows the status of public transport networks, with their maps, lines and incidences, and that warns the users about the incidences of the lines they follow.
+
+The objectives were defined in Phase 1. This document keeps them and states how far each one has been met in version 0.2:
+
+- **Achieved**: available in version 0.2.
+- **Partial**: only a part of the objective is available.
+
+The state of each functionality, in more detail, is in [Detailed functionalities](FUNCTIONALITIES.md).
 
 ## Functional objectives
 
-The functional objectives are organized by user role and are introduced progressively during the project.
+Anyone can consult the status of the network, its incidences and its statistics. Registered users also receive the incidences of their lines by email, and administrators maintain the data of the service.
 
-### Anonymous user
-- Register in the application
-- View public transport status and general system statistics
-- Search for line-related information without requiring authentication
-
-### Registered user
-- Log in and log out
-- Manage a personal profile and profile image
-- Create and maintain alert subscriptions for lines of interest
-- Receive notifications related to the relevant alerts
-
-### Administrator
-- Manage main application entities such as maps, lines, and incidents
-- Access system-level audit and monitoring information
-- Maintain the data needed for the service operation and quality control
+| User | Objective | State | In version 0.2 |
+| --- | --- | --- | --- |
+| Anonymous | Register in the application | Achieved | Registration with an email address, which has to be confirmed to receive alerts |
+| Anonymous | View public transport status and general system statistics | Achieved | Status of the lines on a geographic map, and statistics of each map and line by day, week, month and year |
+| Anonymous | Search for line-related information without requiring authentication | Achieved | Search of maps and lines, and incidence list with filters by map, line, severity, cause, date and text |
+| Registered | Log in and log out | Achieved | Sign in with email and password; the session lasts 15 minutes |
+| Registered | Manage a personal profile and profile image | Achieved | Change of email address and password, deletion of the account and profile picture |
+| Registered | Create and maintain alert subscriptions for lines of interest | Achieved | Subscriptions by line, time window, days of the week and expiration date |
+| Registered | Receive notifications related to the relevant alerts | Achieved | An email for each new incidence, or real change of one, that affects a subscription |
+| Administrator | Manage main application entities such as maps, lines, and incidents | Achieved | Creation, edition and deletion of maps, lines and incidences |
+| Administrator | Access system-level audit and monitoring information | Partial | The statistics of maps and lines are public. There is no administration page with the state of the system, which is [planned for version 1.0](FUNCTIONALITIES.md#advanced-functionality) |
+| Administrator | Maintain the data needed for the service operation and quality control | Achieved | Maps, lines and incidences can be corrected by hand, besides the ones imported from the transport operators |
 
 ## Technical objectives
 
 TrainFyre is designed as a maintainable and extensible monolithic application with a strong focus on modularization, testability, and domain-driven design.
 
-The project includes the following technical objectives:
+| Objective | State | In version 0.2 |
+| --- | --- | --- |
+| Implement a backend with Java and Spring Boot | Achieved | Java 27 and Spring Boot 4.1 |
+| Expose a REST API with OpenAPI documentation | Achieved | [REST API](API.md) under `/api/v2`, with its OpenAPI specification and a Postman collection |
+| Use a React + TypeScript frontend built with Vite | Achieved | React 19 SPA, served by the backend |
+| Persist data with PostgreSQL | Achieved | PostgreSQL 18, with a schema versioned with Liquibase. The avatars are in an S3-compatible storage |
+| Apply Hexagonal Architecture and Domain-Driven Design principles | Achieved | Every module follows the [same layers](ARCHITECTURE.md#server-architecture), and the architecture tests check them |
+| Use Spring Modulith to enforce modular boundaries | Achieved | The modules communicate through events, and the build fails if a module uses the internal classes of another |
+| Implement automated tests at unit, integration, and end-to-end levels | Achieved | Tests of the server and the client at the three levels, with their [known gaps](TESTING.md#known-gaps) |
+| Add CI/CD workflows with GitHub Actions | Achieved | [Quality control, publication and deployment](CI_CD.md) of each release |
+| Use SonarQube Cloud for code quality analysis | Achieved | Analysis of every pull request and of `main`, which fails if the quality gate does |
+| Build a Dockerized environment for reproducible local and deployment setups | Achieved | One image, and a Compose file for [each way of running it](EXECUTION.md#two-ways-to-run-the-application) |
 
-- Implement a backend with Java and Spring Boot
-- Expose a REST API with OpenAPI documentation
-- Use a React + TypeScript frontend built with Vite
-- Persist data with PostgreSQL
-- Apply Hexagonal Architecture and Domain-Driven Design principles
-- Use Spring Modulith to enforce modular boundaries
-- Implement automated tests at unit, integration, and end-to-end levels
-- Add CI/CD workflows with GitHub Actions
-- Use SonarQube Cloud for code quality analysis
-- Build a Dockerized environment for reproducible local and deployment setups
+## Objectives added during the development
 
-## Scope and current status
+They were not in the definition of Phase 1, and version 0.2 includes them:
 
-These objectives were defined in Phase 1 and are kept as the reference of the project. Version 0.1 (Phase 3) implements part of them; the state of each functionality is in [Detailed functionalities](FUNCTIONALITIES.md). Version 0.1 uses Java 27 and Spring Boot 4.1.
+- **Real data**: the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, and the incidences of EMT Madrid and Renfe, are imported from their public GTFS sources.
+- **Deployment on a server**: HTTPS with a Let's Encrypt certificate, installation with one command and a copy of the database before each update.
+- **Continuous deployment**: publishing a release updates the production server, and the previous version is deployed again if the new one does not work.
+- **Small server**: the application was [measured and optimized](OPTIMIZATIONS.md) to work on a machine of 2 cores.
+
+## Next objectives
+
+Version 1.0 has to measure how reliable each line is, and not only to show what is happening now. Its functionalities, which are not implemented yet, are in [Advanced functionality](FUNCTIONALITIES.md#advanced-functionality).

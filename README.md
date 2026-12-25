@@ -10,6 +10,8 @@
 
 TrainFyre is a web application to consult and manage transport incidents. In version 0.2, anyone can see on a geographic map the current status of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, browse and filter the incidences (which are imported from EMT Madrid and Renfe) and consult statistics by map and line; registered users can manage their account and receive an email when an incidence affects the lines they follow, at the times and days they choose; and administrators can manage incidences, maps and lines. The application is a SPA built with React, a Spring Boot REST API, PostgreSQL and an S3-compatible storage for the avatars, and it runs with Docker.
 
+**Published application**: <https://trainfyre.live>
+
 > [!IMPORTANT]
 > Version 0.2 contains the basic and intermediate functionality. The development of the application continues to improve and extend it.
 
@@ -26,7 +28,7 @@ More screenshots, by type of user, in [Features of version 0.2](docs/FEATURES.md
 
 ## Next versions
 
-Version 1.0 will measure how reliable each line is: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence. It will also complete what is partial or pending in the [detailed functionalities](docs/FUNCTIONALITIES.md).
+Version 1.0, planned for 2027-01-22, will measure how reliable each line is: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence. It will also complete what is partial or pending in the [detailed functionalities](docs/FUNCTIONALITIES.md).
 
 ## Documentation index
 
@@ -39,7 +41,7 @@ Version 1.0 will measure how reliable each line is: impact of the incidences, re
 **Development**
 
 - [Development guide](docs/DEVELOPMENT.md): technologies, tools, process and how to run and edit the code
-  - [Architecture](docs/ARCHITECTURE.md): deployment, domain model, server and client
+  - [Architecture](docs/ARCHITECTURE.md): deployment, domain model, server and client ([documentation generated from the code](https://codeurjc-students.github.io/2026-TrainFyre/))
   - [REST API](docs/API.md) ([OpenAPI in HTML](https://raw.githack.com/codeurjc-students/2026-TrainFyre/main/docs/api/api-docs.html), [Postman collection](docs/api/TrainFyre.postman_collection.json))
   - [Quality control](docs/TESTING.md): tests, coverage and static analysis
   - [Optimizations](docs/OPTIMIZATIONS.md): what was optimized in version 0.2, why, and the measurements that prove it
@@ -47,12 +49,12 @@ Version 1.0 will measure how reliable each line is: impact of the incidences, re
 - [Changelog](CHANGELOG.md)
 - [AI usage log](AI_USAGE.md)
 
-**Start of the project (Phase 1)**
+**Start of the project**
 
-- [Objectives](docs/OBJECTIVES.md)
-- [Methodology](docs/METHODOLOGY.md)
-- [Initial functionalities](docs/INITIAL_FUNCTIONALITIES.md)
-- [Analysis](docs/ANALYSIS.md): screens, entities, permissions and complementary technology
+- [Objectives](docs/OBJECTIVES.md): functional and technical objectives, and how far each one has been met
+- [Methodology](docs/METHODOLOGY.md): phases, with their dates, and way of working
+- [Initial functionalities](docs/INITIAL_FUNCTIONALITIES.md): the ones defined in Phase 1
+- [Analysis](docs/ANALYSIS.md): screens, entities, permissions, charts, complementary technology and algorithms
 
 **Follow-up and authors**
 

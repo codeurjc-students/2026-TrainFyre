@@ -2,6 +2,8 @@
 
 TrainFyre is a web application with a React single-page application (SPA). Spring Boot serves the compiled client and a REST API. The backend persists application records in PostgreSQL and stores user avatars in S3-compatible object storage.
 
+The tests also generate documentation of the modules from the code, which is published with each change of `main` in the [architecture site](https://codeurjc-students.github.io/2026-TrainFyre/).
+
 ## Deployment architecture
 
 The Docker Compose deployment publishes HTTP and HTTPS through an HTTPS proxy. The proxy sends requests to the Spring Boot app on the internal Compose network.
@@ -12,15 +14,21 @@ flowchart LR
     proxy["proxy<br/>AutoHTTPS"]
     app["app<br/>Spring Boot :8080<br/>SPA + REST API"]
     db[("db<br/>PostgreSQL 18")]
+    backup["db-backup<br/>Copy before each update"]
     garage[("garage<br/>S3-compatible storage")]
     keys["jwt-keys<br/>RSA key setup"]
     basemap["basemap<br/>Streets of the map"]
     scylla[("scylla<br/>incidences, optional")]
+    smtp["SMTP server"]
+    feeds["GTFS and GTFS-Realtime<br/>EMT Madrid, Metro de Madrid, Renfe"]
 
     browser -- "HTTP / HTTPS" --> proxy
     proxy -- ":8080" --> app
     app -- "JDBC" --> db
+    backup -- "pg_dump" --> db
     app -- "S3 API" --> garage
+    app -- "SMTP" --> smtp
+    app -- "HTTPS" --> feeds
     keys -- "shared read-only volume" --> app
     basemap -- "shared read-only volume" --> app
     app -. "optional, CQL" .-> scylla
@@ -31,12 +39,15 @@ flowchart LR
 | `proxy` | Publishes ports 80 and 443 (TCP and UDP) and forwards requests to `app:8080`. It obtains and renews a Let's Encrypt certificate for `DOMAIN` and uses a self-signed certificate for `localhost`. |
 | `app` | Runs the TrainFyre image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
 | `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
+| `db-backup` | Saves a copy of the database before each update, then exits. `app` only starts if it ends well. See [Copies of the database](EXECUTION.md#copies-of-the-database). |
 | `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
 | `basemap` | Downloads the streets of the map into a volume the first time, with the image of the application, then exits. `app` does not wait for it. |
 | `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
 | `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 
-Compose keeps persistent data in named volumes for the proxy, JWT keys, base map, PostgreSQL, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` has completed.
+The SMTP server and the sources of the transport operators are external services. The maps are read every 12 hours and the incidences every minute.
+
+Compose keeps persistent data in named volumes for the proxy, JWT keys, base map, PostgreSQL and its copies, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` and `db-backup` have completed.
 
 ## REST API
 

@@ -1,0 +1,45 @@
+import type { Page } from '@playwright/test'
+
+const API = 'https://localhost:443/api/v2'
+const MAP_ID = '22222222-2222-4222-8222-222222222201'
+const CORS = { 'Access-Control-Allow-Origin': 'http://localhost:4173' }
+
+const map = {
+    id: MAP_ID, provider: 'seed', externalId: '1', name: 'Metro', timezone: 'Europe/Madrid', country: 'ES', website: null,
+    lastUpdatedAt: '2026-10-02T00:00:00Z', bounds: { south: 40.4, west: -3.8, north: 40.5, east: -3.6 },
+}
+
+/** Lines from L6 on; L6 is the only one with an incidence. */
+function linesOf(count: number) {
+    return Array.from({ length: count }, (_, index) => ({
+        id: 6 + index, externalId: String(106 + index), shortName: `L${6 + index}`, longName: `Línea ${6 + index}: Norte - Sur`, type: 'METRO', color: '9A9A9A', textColor: 'FFFFFF',
+    }))
+}
+
+/** Opens the home page with a network that has paths, and an incidence in its line L6. */
+export async function openHome(page: Page, { lines: count = 1 } = {}) {
+    const lines = linesOf(count)
+    const reply = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) })
+
+    await page.route(`${API}/maps?**`, route => route.fulfill(reply({ content: [map], page: 0, hasNext: false })))
+    await page.route(`${API}/maps/${MAP_ID}`, route => route.fulfill(reply({ ...map, lines: lines.map(line => ({ ...line, hasGeometry: true })) })))
+    await page.route(`${API}/maps/${MAP_ID}/geometry`, route => route.fulfill(reply({
+        type: 'FeatureCollection',
+        features: lines.map((line, index) => ({
+            type: 'Feature', id: line.id, properties: { ...line, lineId: line.id },
+            geometry: { type: 'MultiLineString', coordinates: [[[-3.75, 40.41 + index * 0.0005], [-3.65, 40.48 + index * 0.0005]]] },
+        })),
+    })))
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({
+        content: [{
+            id: '00000000-0000-4000-8000-000000000002',
+            affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+            occurrence: { timestamp: new Date(Date.now() - 30 * 60_000).toISOString(), duration: 'PT2H' },
+            description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
+            classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
+        }],
+        page: 0, size: 100, totalElements: 1,
+    })))
+
+    await page.goto('/')
+}

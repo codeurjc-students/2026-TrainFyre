@@ -20,8 +20,8 @@ vi.mock('../../src/api/client', async importOriginal => ({
 
 // MapLibre needs WebGL, which does not exist here: the map is replaced by a double that shows what it receives.
 vi.mock('../../src/components/network/NetworkMap', () => ({
-    default: (props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, onSelect: (ids: readonly number[]) => void }) => (
-        <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)}>
+    default: (props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, sharesScroll: boolean, onSelect: (ids: readonly number[]) => void }) => (
+        <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)} data-shares-scroll={String(props.sharesScroll)}>
             {props.geometry.features.length} trazados
             {props.geometry.features.map(feature => (
                 <button key={feature.id} type="button" onClick={() => props.onSelect([feature.id])}>elegir la línea {feature.id} en el mapa</button>
@@ -107,6 +107,7 @@ describe('home with real paths on a wide screen', () => {
         const stage = await screen.findByRole('region', { name: 'Mapa de la red' })
 
         expect(await within(stage).findByTestId('map')).toHaveTextContent('2 trazados')
+        expect(screen.getByTestId('map')).toHaveAttribute('data-shares-scroll', 'false')
         expect(container.querySelector('[data-stage="map"]')).not.toBeNull()
         expect(loadGeometry).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222201', expect.any(AbortSignal))
     })
@@ -168,7 +169,7 @@ describe('home with real paths on phones', () => {
         fold.open = true
         fireEvent(fold, new Event('toggle'))
 
-        expect(await screen.findByTestId('map')).toBeInTheDocument()
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-shares-scroll', 'true')
         expect(loadGeometry).toHaveBeenCalledOnce()
     })
 })

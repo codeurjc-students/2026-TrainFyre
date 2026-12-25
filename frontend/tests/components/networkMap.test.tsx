@@ -28,6 +28,7 @@ const lib = vi.hoisted(() => {
         project: vi.fn(([lng, lat]: [number, number]) => ({ x: (lng + 10) * 100, y: (lat - 40) * 1000 })),
         remove: vi.fn(),
         touchZoomRotate: { disableRotation: vi.fn() },
+        cooperativeGestures: { enable: vi.fn(), disable: vi.fn() },
     }
     const marker = { element: undefined as HTMLElement | undefined, setLngLat: vi.fn(), addTo: vi.fn(), remove: vi.fn() }
 
@@ -68,7 +69,7 @@ const statuses: LineStatus[] = [{ line: networkLine(1), map }, { line: networkLi
 function renderMap(props: Partial<React.ComponentProps<typeof NetworkMap>> = {}) {
     const onSelect = vi.fn()
     const view = render(
-        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onSelect={onSelect} {...props} />,
+        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onSelect={onSelect} sharesScroll={false} {...props} />,
     )
 
     return { ...view, onSelect }
@@ -116,6 +117,25 @@ describe('NetworkMap', () => {
         renderMap()
 
         expect(lib.Map.mock.calls[0][0].style.layers[0].paint['background-color']).toBe('#0f1c27')
+    })
+
+    it('leaves one finger to the page where the map is part of it, and says in Spanish how to move the map', () => {
+        renderMap({ sharesScroll: true })
+
+        expect(lib.map.cooperativeGestures.enable).toHaveBeenCalled()
+        expect(lib.map.cooperativeGestures.disable).not.toHaveBeenCalled()
+        expect(lib.Map.mock.calls[0][0].locale).toMatchObject({
+            'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa',
+            'CooperativeGesturesHandler.WindowsHelpText': 'Usa Ctrl y la rueda para acercar el mapa',
+            'CooperativeGesturesHandler.MacHelpText': 'Usa ⌘ y la rueda para acercar el mapa',
+        })
+    })
+
+    it('takes every gesture where the map is the background of the screen', () => {
+        renderMap({ sharesScroll: false })
+
+        expect(lib.map.cooperativeGestures.disable).toHaveBeenCalled()
+        expect(lib.map.cooperativeGestures.enable).not.toHaveBeenCalled()
     })
 
     it('registers the PMTiles protocol only once even if the map is created several times', () => {

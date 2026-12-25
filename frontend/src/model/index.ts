@@ -104,6 +104,7 @@ export {
     linesLabel,
     incidenceGroups,
     severitySections,
+    elapsedLabel,
     incidenceEnd,
     incidenceZone,
     isActive,

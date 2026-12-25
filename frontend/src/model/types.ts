@@ -31,6 +31,10 @@ export interface Created {
 
 export interface Incidence extends IncidenceDetails {
     id: string
+    occurrence: IncidenceDetails['occurrence'] & {
+        /** Nobody has said when it ends: the duration is a calculation of the backend that moves while it goes on. */
+        openEnded?: boolean
+    }
 }
 
 export interface Subscription {

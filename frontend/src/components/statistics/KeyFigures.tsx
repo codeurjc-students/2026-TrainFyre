@@ -47,7 +47,7 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
             value: formatSeconds(metrics.longestSeconds),
         },
         {
-            label: 'Con duración conocida',
+            label: 'Afectaron al servicio',
             value: `${metrics.lastingIncidenceCount} de ${metrics.incidenceCount}`,
         },
     ]
@@ -92,7 +92,7 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
                 {open && (
                     <div className={`${styles.moreBody} reveal`}>
                         <FigureList figures={figures} previous={previous} reference={reference} />
-                        <p className={styles.gloss}>Las incidencias informativas no tienen duración, así que no suman tiempo afectado.</p>
+                        <p className={styles.gloss}>Las incidencias informativas se cuentan, pero no suman tiempo afectado.</p>
                         {children}
                     </div>
                 )}

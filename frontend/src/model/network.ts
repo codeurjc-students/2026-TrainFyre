@@ -1,4 +1,4 @@
-import { dayPhrase, displayDate, durationSeconds, endLabel, isKnownZone, stripZone, timeLabel, zoneNote } from './datetime'
+import { dayPhrase, daysSince, displayDate, durationLabel, durationSeconds, endLabel, isKnownZone, stripZone, timeLabel, zoneNote } from './datetime'
 
 import type {
     Incidence,
@@ -229,6 +229,9 @@ export function severitySections(groups: readonly IncidenceGroup[]): SeveritySec
         .filter(section => section.groups.length > 0)
 }
 
+/** The same words as the alert emails. */
+const UNKNOWN_END = 'Sin fecha de fin prevista'
+
 /** The offset at the end of a date, `+01:00`. */
 const OFFSET = /[+-]\d{2}:\d{2}$/
 
@@ -249,8 +252,8 @@ export function startLabel(incidence: Incidence, map: TransportMap | undefined):
 }
 
 /**
- * When an incidence happens relative to now: whether it has not started yet, until when it lasts or when it ended. The
- * times are the ones of its place, saying so if the clocks of the device differ.
+ * When an incidence happens relative to now: whether it has not started yet, until when it lasts, if someone has said
+ * it, or when it ended. The times are the ones of its place, saying so if the clocks of the device differ.
  */
 export function timingLabel(incidence: Incidence, map: TransportMap | undefined, now = new Date()): string {
     const zone = incidenceZone(incidence, map)
@@ -261,5 +264,23 @@ export function timingLabel(incidence: Incidence, map: TransportMap | undefined,
     if (start > now) return `Empieza ${at(start)}`
     if (end <= now) return `Terminó ${at(end)}`
 
-    return endLabel(end, now, zone) + zoneNote(end, zone)
+    return incidence.occurrence.openEnded ? UNKNOWN_END : endLabel(end, now, zone) + zoneNote(end, zone)
+}
+
+/**
+ * How long an incidence lasts. While nobody has announced the end of one that is not over, the calculated duration is
+ * not shown: it is said how long it has been going on, which is what is known.
+ */
+export function elapsedLabel(incidence: Incidence, map: TransportMap | undefined, now = new Date()): string {
+    const { timestamp, duration, openEnded } = incidence.occurrence
+    const start = new Date(stripZone(timestamp))
+
+    if (!openEnded || incidenceEnd(incidence) <= now) return durationLabel(duration)
+    if (start > now) return UNKNOWN_END
+
+    const days = daysSince(start, now, incidenceZone(incidence, map))
+
+    if (days === 0) return 'En curso desde hoy'
+
+    return days === 1 ? 'En curso desde ayer' : `En curso desde hace ${days} días`
 }

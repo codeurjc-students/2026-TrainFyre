@@ -278,6 +278,11 @@ function calendarDay(date: Date, zone?: string): { readonly number: number, read
     return { number: Date.parse(day) / DAY, year: day.slice(0, 4) }
 }
 
+/** How many days have started since a date, in the calendar of a zone: 0 if it is today, negative if it is to come. */
+export function daysSince(date: Date, now: Date, zone?: string): number {
+    return calendarDay(now, zone).number - calendarDay(date, zone).number
+}
+
 /** The day of a date in words relative to now: «hoy», «mañana», «ayer», «el 24 dic» or, in another year, «el 24 dic 2027». */
 export function dayPhrase(date: Date, now = new Date(), zone?: string): string {
     const day = calendarDay(date, zone)

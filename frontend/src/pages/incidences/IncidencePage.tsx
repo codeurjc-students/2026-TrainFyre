@@ -16,7 +16,7 @@ import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
     describeNetwork,
-    durationLabel,
+    elapsedLabel,
     severityLabels,
     startLabel,
     timingLabel,
@@ -73,7 +73,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
                     <dt>Fecha</dt><dd>{startLabel(item, network.map)}</dd>
-                    <dt>Duración / retraso previsto</dt><dd>{durationLabel(item.occurrence.duration)}</dd>
+                    <dt>Duración / retraso previsto</dt><dd>{elapsedLabel(item, network.map)}</dd>
                 </dl>
             </Card>
         </div>

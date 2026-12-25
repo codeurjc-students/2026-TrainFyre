@@ -35,9 +35,11 @@ export function normalizeIncidence(raw: Incidence): Incidence {
  * whole: the 3 is not in «línea 32».
  */
 function matchesText({ description, affectedNetwork }: Incidence, text: string, maps: TransportMap[]): boolean {
-    const whole = `${/^\d/.test(text) ? ' ' : ''}${text}${/\d$/.test(text) ? ' ' : ''}`
+    const written = normalizeText(`${description.name} ${description.summary}`)
+    const before = /^\d/.test(text) ? ' ' : ''
+    const after = /\d$/.test(text) ? ' ' : ''
 
-    return ` ${normalizeText(`${description.name} ${description.summary}`)} `.includes(whole)
+    return ` ${written} `.includes(before + text + after)
         || describeNetwork(affectedNetwork, maps).lines.some(line => normalizeText(line.label) === text)
 }
 

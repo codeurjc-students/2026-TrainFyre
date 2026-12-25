@@ -117,6 +117,7 @@ describe('pagination and incidences', () => {
     it.each([
         ['without a list', { content: {}, size: 100, totalElements: 0 }],
         ['without the size of the page', { content: [incidence], totalElements: 2 }],
+        ['with pages of no size', { content: [incidence], size: 0, totalElements: 2 }],
     ])('rejects a response %s', async (_name, body) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(body)))
 

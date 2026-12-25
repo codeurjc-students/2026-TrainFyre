@@ -157,7 +157,8 @@ async function fetchPage(
     if (
         !response ||
         !Array.isArray(response.content) ||
-        !(response.size > 0) ||
+        !Number.isSafeInteger(response.size) ||
+        response.size <= 0 ||
         !Number.isSafeInteger(response.totalElements) ||
         response.totalElements < 0
     ) {

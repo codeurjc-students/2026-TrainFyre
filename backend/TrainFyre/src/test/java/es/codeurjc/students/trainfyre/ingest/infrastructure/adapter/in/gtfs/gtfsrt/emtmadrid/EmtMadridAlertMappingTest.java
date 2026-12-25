@@ -280,11 +280,11 @@ class EmtMadridAlertMappingTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("informationalAlertsWithoutAKnownEnd")
-    void shouldReportAnInformationalAlertWithoutAKnownEndAsInstantaneous(String scenario, Alert.Builder alert) {
+    void shouldKeepAnInformationalAlertWithoutAKnownEndActiveWhileItIsPublished(String scenario, Alert.Builder alert) {
         IncidenceReported report = single(alert.setEffect(Alert.Effect.NO_EFFECT));
 
-        assertThat(report.occurrence().isInstantaneous()).isTrue();
-        assertThat(report.occurrence().openEnded()).isFalse();
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(Instant.parse("2026-12-04T13:00:00Z"));
+        assertThat(report.occurrence().openEnded()).isTrue();
     }
 
     static Stream<Arguments> causesAndTheirCause() {

@@ -91,18 +91,19 @@ The tag does not have the whole repository because the token of a workflow canno
 
 Versions follow `MAJOR.MINOR.PATCH`. A release is published as a GitHub release whose tag is the version.
 
-| Moment | `backend/TrainFyre/pom.xml` | `frontend/package.json` | `docker/docker-compose.yml` and `docker/.env.example` |
+The version is in these files, and it is the one of the last release until the next one is prepared. So the Compose file of `main` points to an image that is published:
+
+| Version | `backend/TrainFyre/pom.xml` | `frontend/package.json` | `docker/docker-compose.yml` and `docker/.env.example` |
 | --- | --- | --- | --- |
-| Just before the release | `0.2.1` | `0.2.1` | image tag `0.2.1` |
-| Just after the release | `1.0.0-SNAPSHOT` | `1.0.0` | image tag `1.0.0` |
+| Current | `0.2.1` | `0.2.1` | image tag `0.2.1` |
+| Next release | `1.0.0` | `1.0.0` | image tag `1.0.0` |
 
 Steps to create a release:
 
 1. Merge the feature branches into `main` through pull requests with the complete quality control passing.
-2. In a commit on `main`, set the versions of the table (just before the release), including the `CHANGELOG.md` entry.
+2. In a commit on `main`, set the version of the release in the files of the table, including the `CHANGELOG.md` entry.
 3. Create a GitHub release with the tag of the version. The `publish.yml` workflow builds and publishes the image (`0.2.1` and `latest`) and the Compose artifact, and updates the production server.
-4. In a new commit on `main`, set the versions for the next development version (just after the release).
-5. Check in DockerHub that the tags exist.
+4. Check in DockerHub that the tags exist.
 
 ### Releases
 

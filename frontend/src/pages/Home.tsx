@@ -88,7 +88,12 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
     // An incidence that touches many lines is a single notice: the notices are counted and, then, the lines.
     const incidences = noticeCount(incidenceGroups(affected))
 
-    if (affected.length === 1) return `1 línea de ${subject} tiene ${incidences === 1 ? 'una incidencia vigente' : `${incidences} incidencias vigentes`}.`
+    if (affected.length === 1) {
+        const count = incidences === 1 ? 'una incidencia vigente' : `${incidences} incidencias vigentes`
+
+        return `1 línea de ${subject} tiene ${count}.`
+    }
+
     if (incidences === affected.length && affected.every(status => !status.others.length)) return `${affected.length} líneas de ${subject} tienen una incidencia vigente.`
 
     return incidences === 1

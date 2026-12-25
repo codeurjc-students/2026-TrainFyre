@@ -14,10 +14,12 @@ import type { IncidenceDetails, NetworkLine, TransportMap, TransportMapSummary }
 
 type AffectedNetwork = IncidenceDetails['affectedNetwork']
 
+/** Told which map has been chosen, or that there is none now. */
+type MapListener = (map: TransportMapSummary | undefined) => void
+
 interface NetworkFieldsProps {
     readonly initial?: AffectedNetwork
-    /** Tells which map has been chosen, or that there is none now. */
-    readonly onMap?: (map: TransportMapSummary | undefined) => void
+    readonly onMap?: MapListener
 }
 
 interface ManualFieldsProps {
@@ -143,7 +145,7 @@ interface ChooserProps {
     readonly initial?: AffectedNetwork
     /** The map of the incidence being edited, already resolved by its source. */
     readonly initialMap?: TransportMap
-    readonly onMap?: NetworkFieldsProps['onMap']
+    readonly onMap?: MapListener
 }
 
 function Chooser({ maps: loaded, loadingMore, initial, initialMap, onMap }: ChooserProps) {

@@ -4,6 +4,15 @@
     background: var(--surface-quiet);
 }
 
+/* How to move the map, over it: with the letter of the application and enough contrast to be read in the sun. */
+.map :global(.maplibregl-cooperative-gesture-screen) {
+    background: rgb(16 38 58 / 80%);
+    font-family: var(--font-text);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    text-align: center;
+}
+
 /* The MapLibre controls with the size and the border of the other controls. */
 .map :global(.maplibregl-ctrl-group) {
     border: 2px solid var(--control-border);
@@ -39,6 +48,15 @@
 /* The MapLibre icons are dark strokes: on dark surfaces they are inverted. */
 @media (prefers-color-scheme: dark) {
     .map :global(.maplibregl-ctrl-icon) { filter: invert(1); }
+
+    /* The one of the attribution is the background of its button: a copy is inverted, so as not to invert its focus ring. */
+    .map :global(.maplibregl-ctrl-attrib-button)::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: inherit;
+        filter: invert(1);
+    }
 }
 
 .map :global(.maplibregl-canvas:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }

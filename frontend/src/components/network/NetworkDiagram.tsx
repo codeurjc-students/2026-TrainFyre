@@ -160,6 +160,7 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
         <figure className={styles.frame} aria-label={`Esquema de ${name}`}>
             <svg
                 className={classNames(styles.svg, late && styles.late)}
+                style={{ ['--lines' as string]: statuses.length }}
                 viewBox={`0 0 ${DIAGRAM_WIDTH} ${layout.height}`}
                 role="img"
                 aria-labelledby={`${id}-title`}

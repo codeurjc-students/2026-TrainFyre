@@ -66,6 +66,12 @@
     .diagram { position: sticky; top: var(--space-4); }
 }
 
+/*
+ * While the map unfolds, the browser would move the page to keep in place what is under it, and the map would end above
+ * the screen of whoever asked to see it.
+ */
+.page:has(> .fold[open]) { overflow-anchor: none; }
+
 /* The real map, folded on phones: it is only downloaded when it is unfolded. */
 .fold { grid-area: diagram; min-width: 0; }
 

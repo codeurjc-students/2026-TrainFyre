@@ -12,9 +12,13 @@
     height: auto;
 }
 
-/* On desktop the diagram is fixed next to the panels: never taller than the window. */
+/*
+ * On desktop the diagram is fixed next to the panels: it shrinks to fit in the window, but only while its codes can be
+ * read. A network with hundreds of lines scrolls inside its frame, which starts with the affected ones.
+ */
 @media (min-width: 1000px) {
-    .svg { max-height: calc(100svh - 6rem); }
+    .frame { max-height: calc(100svh - 6rem); overflow-y: auto; }
+    .svg { max-height: max(calc(100svh - 6rem - 6px), calc(var(--lines) * 2rem)); }
 }
 
 .track, .casing { fill: none; }

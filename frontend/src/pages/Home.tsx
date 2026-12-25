@@ -22,6 +22,7 @@ import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
 
+import type { MapFailure } from '../components/network/NetworkStage'
 import type { Incidence, LineStatus, Subscription, TransportMap, TransportMapSummary } from '../model'
 
 /** The state of a load that arrives on its own. */
@@ -44,6 +45,14 @@ const RAIL_ID = 'estado-lineas'
 
 /** The card of the title, the summary and the map selector: it floats over the map and the plates are not placed under it. */
 const HEAD_ID = 'cabecera-mapa'
+
+/** Where the map is, or what takes its place. */
+const STAGE_ID = 'mapa-red'
+
+/** Takes the rider to the map, once what has just changed is painted. */
+function scrollToStage() {
+    requestAnimationFrame(() => document.getElementById(STAGE_ID)?.scrollIntoView({ block: 'start' }))
+}
 
 
 interface NetworkViewProps {
@@ -113,10 +122,10 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-/** What joins the panels with the map: the lines being looked at and how to ask to look at others. */
+/** What joins the panels with the map: the lines being looked at and how to ask to look at others, if there is a map. */
 interface Focus {
     readonly selectedIds: readonly number[]
-    readonly onSelect: (lineIds: readonly number[]) => void
+    readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
 interface PanelListProps extends Focus {
@@ -203,7 +212,7 @@ interface QuietLinesProps extends Focus {
 }
 
 /** The lines that run well, one row each; with many, a search by code and a limit. */
-function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
+function QuietLines({ quiet, selectedIds, onLocate }: QuietLinesProps) {
     const [query, setQuery] = useState('')
     const [all, setAll] = useState(false)
     const needle = query.trim().toLowerCase()
@@ -222,7 +231,7 @@ function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
 
             <div className={styles.list}>
                 {shown.map(status => (
-                    <LinePanel key={status.line.id} status={status} compact selected={selectedIds.includes(status.line.id)} onLocate={onSelect} />
+                    <LinePanel key={status.line.id} status={status} compact selected={selectedIds.includes(status.line.id)} onLocate={onLocate} />
                 ))}
             </div>
 
@@ -237,7 +246,7 @@ function QuietLines({ quiet, selectedIds, onSelect }: QuietLinesProps) {
 }
 
 /** The panels, once the status is known: the lines of the rider one by one and the rest grouped by incidence. */
-function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: PanelListProps) {
+function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: PanelListProps) {
     const mine = bySeverity(statuses.filter(status => mineIds.has(status.line.id)))
     const others = bySeverity(statuses.filter(status => !mineIds.has(status.line.id)))
     const groups = incidenceGroups(others)
@@ -249,7 +258,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
             status={status}
             compact={compact}
             selected={selectedIds.includes(status.line.id)}
-            onLocate={onSelect}
+            onLocate={onLocate}
         />
     )
 
@@ -284,7 +293,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
                                         key={group.incidence.id}
                                         group={group}
                                         selected={group.lines.every(line => selectedIds.includes(line.id))}
-                                        onLocate={onSelect}
+                                        onLocate={onLocate}
                                     />
                                 ))}
                             </div>
@@ -301,14 +310,19 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onSelect }: Panel
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
                     </summary>
-                    <QuietLines quiet={quiet} selectedIds={selectedIds} onSelect={onSelect} />
+                    <QuietLines quiet={quiet} selectedIds={selectedIds} onLocate={onLocate} />
                 </details>
             )}
         </>
     )
 }
 
-interface LinesViewProps extends Focus {
+interface LinesViewProps {
+    readonly selectedIds: readonly number[]
+    readonly onSelect: (lineIds: readonly number[]) => void
+    /** Why the map failed, if it did: the network is then shown like the ones without paths. */
+    readonly mapFailure?: MapFailure
+    readonly onMapFailure: (failure: MapFailure) => void
     /** The folded map of phones is unfolded. */
     readonly mapOpen: boolean
     readonly onMapToggle: (open: boolean) => void
@@ -322,7 +336,7 @@ interface LinesViewProps extends Focus {
 
 
 /** The rows of line panels: skeleton, error or panels depending on what has arrived. */
-function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle'>) {
+function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect, mapFailure }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle' | 'onMapFailure'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
 
@@ -335,7 +349,7 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
             )}
             {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
             {!pending && !incidences.error && (
-                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onSelect={onSelect} />
+                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onLocate={mapFailure ? undefined : onSelect} />
             )}
         </section>
     )
@@ -350,11 +364,11 @@ function affectedLabel(count: number): string {
  * takes the whole area; on phones it is folded and is not downloaded until it is unfolded; without paths it is the
  * usual diagram.
  */
-function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
+function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle, mapFailure, onMapFailure }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
     const wide = useMediaQuery(WIDE)
     const folded = !mapOpen
     const map = detail.data
-    const drawable = Boolean(map?.lines.some(line => line.hasGeometry))
+    const drawable = !mapFailure && Boolean(map?.lines.some(line => line.hasGeometry))
     const floating = wide && drawable
     const inset = useRightInset(RAIL_ID, floating)
     const affected = statuses.filter(status => status.severity).length
@@ -366,6 +380,9 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
             neutral={!incidences.data}
             selectedIds={selectedIds}
             onSelect={onSelect}
+            failure={mapFailure}
+            onFailure={onMapFailure}
+            sharesScroll={!wide}
             active={wide || !folded}
             inset={inset}
             coveredBy={floating ? [HEAD_ID] : undefined}
@@ -378,7 +395,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
 
     if (drawable && !wide) {
         return (
-            <details id="mapa-red" className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
+            <details id={STAGE_ID} className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
                 <summary className={classNames(shared.disclosure, styles.foldSummary)}>
                     <span>Mapa de la red{affected > 0 && ` · ${affectedLabel(affected)}`}</span>
                 </summary>
@@ -388,7 +405,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
     }
 
     return (
-        <section className={floating ? styles.stage : styles.diagram} aria-label={drawable ? 'Mapa de la red' : 'Esquema de la red'}>
+        <section id={STAGE_ID} className={floating ? styles.stage : styles.diagram} aria-label={drawable ? 'Mapa de la red' : 'Esquema de la red'}>
             {content}
         </section>
     )
@@ -436,10 +453,18 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const statuses = useMemo(() => (map ? lineStatuses(map, incidences.data ?? [], now) : []), [map, incidences.data, now])
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
-    const floating = Boolean(map?.lines.some(line => line.hasGeometry))
+    const [mapFailure, setMapFailure] = useState<MapFailure>()
+    const floating = !mapFailure && Boolean(map?.lines.some(line => line.hasGeometry))
     const wide = useMediaQuery(WIDE)
     const [mapOpen, setMapOpen] = useState(false)
     const skipQuiet = hasQuietToSkipTo(statuses, mineIds)
+
+    function failMap(failure: MapFailure) {
+        setMapFailure(failure)
+        setSelectedIds([])
+        // On phones the map is only loaded when the rider asks for it.
+        if (!wide) scrollToStage()
+    }
 
     function select(lineIds: readonly number[]) {
         setSelectedIds(lineIds)
@@ -447,7 +472,7 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
         if (floating && !wide) {
             // On phones the map is folded: it is unfolded and scrolled to, so that what was chosen is seen.
             setMapOpen(true)
-            requestAnimationFrame(() => document.getElementById('mapa-red')?.scrollIntoView({ block: 'start' }))
+            scrollToStage()
 
             return
         }
@@ -506,6 +531,8 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                 onSelect={select}
                 mapOpen={mapOpen}
                 onMapToggle={setMapOpen}
+                mapFailure={mapFailure}
+                onMapFailure={failMap}
             />
         </div>
     )

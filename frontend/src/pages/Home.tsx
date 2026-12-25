@@ -12,12 +12,14 @@ import { Card } from '../components/ui/Card'
 import { ButtonLink } from '../components/ui/Button'
 import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { useMapIncidences } from '../hooks/useIncidences'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
+import { useSteady } from '../hooks/useSteady'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, lineStatuses, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
+import { bySeverity, incidenceGroups, isActive, lineStatuses, noticeCount, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
@@ -45,6 +47,9 @@ const RAIL_ID = 'estado-lineas'
 
 /** The card of the title, the summary and the map selector: it floats over the map and the plates are not placed under it. */
 const HEAD_ID = 'cabecera-mapa'
+
+/** Always the same list: with a new one, the map would place its plates again each time the page is painted. */
+const COVERED_BY = [HEAD_ID]
 
 /** Where the map is, or what takes its place. */
 const STAGE_ID = 'mapa-red'
@@ -79,12 +84,12 @@ function summaryOf(mine: LineStatus[], all: LineStatus[], signedIn: boolean): st
     const subject = signedIn && mine.length ? 'tus líneas' : 'la red'
 
     if (affected.length === 0) return `Ninguna incidencia vigente en ${subject}.`
-    if (affected.length === 1) return `1 línea de ${subject} tiene una incidencia vigente.`
 
     // An incidence that touches many lines is a single notice: the notices are counted and, then, the lines.
-    const incidences = incidenceGroups(affected).length
+    const incidences = noticeCount(incidenceGroups(affected))
 
-    if (incidences === affected.length) return `${affected.length} líneas de ${subject} tienen una incidencia vigente.`
+    if (affected.length === 1) return `1 línea de ${subject} tiene ${incidences === 1 ? 'una incidencia vigente' : `${incidences} incidencias vigentes`}.`
+    if (incidences === affected.length && affected.every(status => !status.others.length)) return `${affected.length} líneas de ${subject} tienen una incidencia vigente.`
 
     return incidences === 1
         ? `1 incidencia afecta a ${affected.length} líneas de ${subject}.`
@@ -275,7 +280,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
 
             {groups.length > 0 && (
                 <>
-                    <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'} ({groups.length})</h2>
+                    <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'} ({noticeCount(groups)})</h2>
                     {sections.map((section, index) => (
                         // The most serious one is open and the rest folded; if a line chosen on the map is inside, it
                         // opens.
@@ -385,7 +390,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
             sharesScroll={!wide}
             active={wide || !folded}
             inset={inset}
-            coveredBy={floating ? [HEAD_ID] : undefined}
+            coveredBy={floating ? COVERED_BY : undefined}
         />
     ) : (
         <Loading label="Cargando el mapa…">
@@ -442,15 +447,23 @@ function RefreshBar({ incidences, onRefresh }: { readonly incidences: Zone<Incid
     )
 }
 
+/**
+ * The status of each line. Until the incidences arrive nothing is claimed: every status comes out without incidences
+ * but the drawing is painted in gray and the panels are a skeleton. It is calculated only when what is current changes:
+ * the map paints every path again each time.
+ */
+function useLineStatuses(map: TransportMap | undefined, incidences: Incidence[] | undefined, now: Date): LineStatus[] {
+    const known = useSteady({ incidences: incidences ?? [], now }, JSON.stringify(incidences?.filter(item => isActive(item, now))))
+
+    return useMemo(() => (map ? lineStatuses(map, known.incidences, known.now) : []), [map, known])
+}
+
 function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
     const map = detail.data
     const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
     const mineIds = useMemo(() => subscribedLineIds(subscriptions ?? []), [subscriptions])
-    // Until the incidences arrive nothing is claimed about the status: every status comes out without incidences but
-    // the drawing is painted in gray and the panels are a skeleton. It is calculated once per new data: the map paints
-    // every path again each time this changes.
-    const statuses = useMemo(() => (map ? lineStatuses(map, incidences.data ?? [], now) : []), [map, incidences.data, now])
+    const statuses = useLineStatuses(map, incidences.data, now)
     const mine = statuses.filter(status => mineIds.has(status.line.id))
     const failed = catalog.error || detail.error
     const [mapFailure, setMapFailure] = useState<MapFailure>()
@@ -555,14 +568,16 @@ function useChosenMap(chosenId: string | undefined) {
 
 export function Home() {
     const { session } = useAuth()
-    const [now, setNow] = useState(() => new Date())
+    const [opened] = useState(() => new Date())
     const [chosenId, setChosenId] = useState(rememberedMap)
     const { catalog, maps, current } = useChosenMap(chosenId)
     const detail = useMap(current?.id)
     const incidences = useMapIncidences(current)
 
+    // Only the incidences: the maps hardly change.
+    useAutoRefresh(incidences.updatedAt, incidences.reload)
+
     function refresh() {
-        setNow(new Date())
         clearMapCache()
         catalog.reload()
         detail.reload()
@@ -591,7 +606,8 @@ export function Home() {
             detail={detail}
             incidences={incidences}
             subscriptions={session?.user.alertSubscriptions}
-            now={now}
+            // What is current is decided with the time of the data, which is the one that is told.
+            now={incidences.updatedAt ?? opened}
             onChoose={choose}
             onRefresh={refresh}
         />

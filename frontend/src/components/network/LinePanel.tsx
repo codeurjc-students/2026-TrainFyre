@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { displayName, routeName, severityLabels, timingLabel } from '../../model'
+import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
 import styles from './LinePanel.module.css'
@@ -51,7 +52,7 @@ function Verdict({ status, hidden }: { readonly status: LineStatus, readonly hid
 }
 
 export function LinePanel({ status, compact = false, selected = false, onLocate }: LinePanelProps) {
-    const { line, map, severity, incidence } = status
+    const { line, map, severity, incidence, others } = status
     const tone = severity ?? 'OK'
     const instant = incidence?.occurrence.duration === 'PT0S'
     const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact, selected && styles.selected)
@@ -80,6 +81,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
             )}
 
             <Locate line={line} onLocate={onLocate} row={compact && !incidence} />
+            <MoreIncidences incidences={others} />
         </article>
     )
 }

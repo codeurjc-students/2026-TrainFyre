@@ -1,0 +1,36 @@
+/* Above the link that covers the panel, as the button that leads to the map. */
+.more {
+    position: relative;
+    grid-column: 1 / -1;
+    --focus: var(--panel-fg);
+}
+
+.more .summary { justify-content: flex-start; font-family: inherit; font-size: var(--text-base); font-weight: 800; }
+
+/* On the surface of the page: the color of the panel is the one of the most serious incidence, not of these. */
+.list {
+    margin: 0;
+    padding: 0;
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: var(--radius-control);
+    list-style: none;
+    --focus: var(--signal);
+}
+
+.list li + li { border-top: 1px solid var(--line); }
+
+.item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    min-height: var(--target);
+    padding: var(--space-3);
+    color: inherit;
+    font-size: var(--text-sm);
+    text-decoration: none;
+}
+
+.item:hover span { text-decoration: underline; }
+.item svg { flex: none; --mark-ink: var(--surface); }
+.item span { min-width: 0; overflow-wrap: anywhere; }

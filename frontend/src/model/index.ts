@@ -103,6 +103,7 @@ export {
     describeNetwork,
     linesLabel,
     incidenceGroups,
+    noticeCount,
     severitySections,
     elapsedLabel,
     incidenceEnd,

@@ -19,6 +19,8 @@ function linesOf(count: number) {
 /** Opens the home page with a network that has paths, and an incidence in its line L6. */
 export async function openHome(page: Page, { lines: count = 1 } = {}) {
     const lines = linesOf(count)
+    // The same start in every answer: a refresh without changes brings the same data.
+    const start = new Date(Date.now() - 30 * 60_000).toISOString()
     const reply = (body: unknown) => ({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) })
 
     await page.route(`${API}/maps?**`, route => route.fulfill(reply({ content: [map], page: 0, hasNext: false })))
@@ -34,7 +36,7 @@ export async function openHome(page: Page, { lines: count = 1 } = {}) {
         content: [{
             id: '00000000-0000-4000-8000-000000000002',
             affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
-            occurrence: { timestamp: new Date(Date.now() - 30 * 60_000).toISOString(), duration: 'PT2H' },
+            occurrence: { timestamp: start, duration: 'PT2H' },
             description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
             classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
         }],

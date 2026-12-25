@@ -7,6 +7,7 @@ import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { useIsAdmin } from '../../hooks/useAuth'
+import { useAutoRefresh } from '../../hooks/useAutoRefresh'
 import { useIncidences } from '../../hooks/useIncidences'
 import { useIncidenceView } from '../../hooks/useIncidenceView'
 import { useMap, useMapSummaries, useNetworksOf } from '../../hooks/useMapCatalog'
@@ -71,6 +72,14 @@ export function IncidenceList() {
     const stream = useIncidences(scopeOf(view))
     // When someone has already touched filters, view or page, what arrives later does not move what they see.
     const [interacted, setInteracted] = useState(false)
+
+    // The history does not change by itself, and it is the longest list.
+    useAutoRefresh(stream.updatedAt, () => {
+        // Whoever has gone down the list is reading it.
+        if (globalThis.scrollY > 0) setInteracted(true)
+        stream.reload()
+    }, onlyActive)
+
     // To search by the code of a line, the maps of every incidence are needed.
     const searched = useNetworksOf(filters.text ? networksOf(stream.rows) : [])
     const filtered = useOrderedIncidences(stream.rows, view, searched.data, interacted)

@@ -43,6 +43,8 @@ export interface LineStatus {
     severity?: Severity
     incidence?: Incidence
     until?: Date
+    /** The other current incidences that affect it, from most to least serious. */
+    others: Incidence[]
 }
 
 function affects(incidence: Incidence, map: TransportMap, line: NetworkLine): boolean {
@@ -53,28 +55,42 @@ function affects(incidence: Incidence, map: TransportMap, line: NetworkLine): bo
         && lineExternalIds.includes(line.externalId)
 }
 
-/** Chooses the most serious incidence and, with the same severity, the one that ends later. */
-function worst(candidates: Incidence[]): Incidence | undefined {
-    return candidates.reduce<Incidence | undefined>((best, current) => {
-        if (!best) return current
+/** What makes two incidences the same notice: some providers give one per line, or give it twice. */
+function noticeKey(incidence: Incidence): string {
+    const { description: { name, summary }, classification: { severity } } = incidence
 
-        const byRank = severityRank(current.classification.severity) - severityRank(best.classification.severity)
+    return [severity, incidenceEnd(incidence).getTime(), displayName(name), summary].join('|')
+}
 
-        if (byRank !== 0) return byRank > 0 ? current : best
+/** The incidences without the repeated notices: the first one of each stays. */
+function distinctNotices(incidences: Incidence[]): Incidence[] {
+    const seen = new Map<string, Incidence>()
 
-        return incidenceEnd(current) > incidenceEnd(best) ? current : best
-    }, undefined)
+    for (const item of incidences) {
+        const key = noticeKey(item)
+
+        if (!seen.has(key)) seen.set(key, item)
+    }
+
+    return [...seen.values()]
+}
+
+/** The most serious first; with the same severity, the one that ends later and, if they end together, the most recent. */
+function byImportance(a: Incidence, b: Incidence): number {
+    return severityRank(b.classification.severity) - severityRank(a.classification.severity)
+        || incidenceEnd(b).getTime() - incidenceEnd(a).getTime()
+        || byRecent(a, b)
 }
 
 export function lineStatuses(map: TransportMap, incidences: Incidence[], now: Date): LineStatus[] {
-    const active = incidences.filter(item => isActive(item, now))
+    const active = incidences.filter(item => isActive(item, now)).sort(byImportance)
 
     return map.lines.map(line => {
-        const incidence = worst(active.filter(item => affects(item, map, line)))
+        const [incidence, ...others] = distinctNotices(active.filter(item => affects(item, map, line)))
 
         return incidence
-            ? { line, map, incidence, severity: incidence.classification.severity, until: incidenceEnd(incidence) }
-            : { line, map }
+            ? { line, map, incidence, severity: incidence.classification.severity, until: incidenceEnd(incidence), others }
+            : { line, map, others }
     })
 }
 
@@ -190,30 +206,40 @@ export interface IncidenceGroup {
     until: Date
     lines: NetworkLine[]
     map: TransportMap
+    /** The other current incidences that affect any of its lines, from most to least serious. */
+    others: Incidence[]
 }
 
 /**
  * The current incidences that affect these lines, each one with its lines: an incidence that touches 17 lines is a
- * single notice, not seventeen. The ones that share title, severity and end are the same notice even if the API gives
- * them separately, one per line. A line with several incidences goes in the one that `lineStatuses` chose as the
- * worst. First the most serious ones and, with the same severity, the ones that touch more lines and the ones that end
+ * single notice, not seventeen. The ones that say the same are the same notice even if the API gives them separately,
+ * one per line. A line with several incidences goes in the one that `lineStatuses` chose as the worst, which keeps the
+ * others. First the most serious ones and, with the same severity, the ones that touch more lines and the ones that end
  * later.
  */
 export function incidenceGroups(statuses: readonly LineStatus[]): IncidenceGroup[] {
     const groups = new Map<string, IncidenceGroup>()
 
-    for (const { line, map, incidence, severity, until } of statuses) {
+    for (const { line, map, incidence, severity, until, others } of statuses) {
         if (!incidence || !severity || !until) continue
 
-        // The same notice can arrive as one incidence per line (EMT does it): it has the same title, severity and end.
-        const key = `${severity}|${displayName(incidence.description.name)}|${until.getTime()}`
+        const key = noticeKey(incidence)
         const group = groups.get(key)
 
-        if (group) group.lines.push(line)
-        else groups.set(key, { incidence, severity, until, lines: [line], map })
+        if (group) {
+            group.lines.push(line)
+            group.others = distinctNotices([...group.others, ...others].sort(byImportance))
+        } else {
+            groups.set(key, { incidence, severity, until, lines: [line], map, others })
+        }
     }
 
     return [...groups.values()].sort((a, b) => severityRank(b.severity) - severityRank(a.severity) || b.lines.length - a.lines.length || b.until.getTime() - a.until.getTime())
+}
+
+/** How many different notices there are, with the ones that go folded inside others. */
+export function noticeCount(groups: readonly IncidenceGroup[]): number {
+    return distinctNotices(groups.flatMap(group => [group.incidence, ...group.others])).length
 }
 
 /** The incidences of the same severity, to present them in blocks that can be folded. */

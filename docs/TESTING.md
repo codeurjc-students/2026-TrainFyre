@@ -215,7 +215,9 @@ The analysis of `main` on 2026-12-24 passed the quality gate, with 98.0 % of cov
 
 ### Size of the code
 
-Measured on 2026-12-24 (physical lines, including comments and blank lines):
+SonarQube Cloud counts 439 classes, 2,041 functions and 29,260 lines of code, without comments, blank lines or tests, in `main` on 2026-12-24.
+
+Physical lines, including comments and blank lines, on the same day:
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |

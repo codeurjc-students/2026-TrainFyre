@@ -164,7 +164,7 @@ Every functionality or fix is a GitHub issue, tracked in the [GitHub Project](ht
 
 The repository follows [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow): `main` is the stable branch, work is done in short-lived branches (named after the task, for example `43-add-spring-security`, `feature/frontend` or `fix/sonarqube-coverage-calculation`) and they are merged into `main` through pull requests. Commit messages follow the Conventional Commits style (`feat`, `fix`, `test`, `refactor`, `docs`, `ci`) with the affected layer as scope, and tests are normally committed before the code that makes them pass.
 
-Metrics of the repository measured on 2026-12-24: 1,333 commits in `main`, 39 of them merges, 36 merged pull requests and 65 issues.
+Metrics of the repository measured on 2026-12-24: 1,333 commits in `main`, 39 of them merges, 36 merged pull requests, each one from its own branch, and 65 issues.
 
 ### Continuous integration and delivery
 

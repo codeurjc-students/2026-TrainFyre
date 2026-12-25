@@ -8,24 +8,24 @@ The initial prototype was created in Figma, before the implementation. It has th
 
 - [Prototype](https://www.figma.com/design/4TL76NTkyb7FL6PTQH29iN/Trainfyre-maquetaci%C3%B3n?node-id=305-5749&t=TcFFmUE4bhh7lFds-1)
 
-The visual design changed during the development. These are the screens of version 0.2, and their screenshots are in [Features of version 0.2](FEATURES.md):
+The visual design changed during the development. These are the screens of version 0.2. The names lead to their screenshots, and [Features of version 0.2](FEATURES.md) shows them all:
 
 | Screen | Address | Access | Content | Leads to |
 | --- | --- | --- | --- | --- |
-| Home | `/` | Everyone | Status of the lines of a map, with the geographic map and the current incidences | Incidence detail, registration, sign in, account |
-| Incidence list | `/incidencias` | Everyone | Current incidences or history, with filters | Incidence detail, new incidence (administrator) |
-| Incidence detail | `/incidencias/<id>` | Everyone | Severity, description, cause, date, duration and affected lines | Incidence list, edition (administrator) |
-| Statistics | `/estadisticas` | Everyone | Statistics of a map or a line in a period | The statistics of a line, from the ranking |
-| Registration | `/registro` | Everyone | Email address and password | Account, sign in |
-| Sign in | `/acceso` | Everyone | Email address and password | Account, registration |
+| [Home](images/01-home.png) | `/` | Everyone | Status of the lines of a map, with the geographic map and the current incidences | Incidence detail, registration, sign in, account |
+| [Incidence list](images/02-incidencias-lista.png) | `/incidencias` | Everyone | Current incidences or history, with filters | Incidence detail, new incidence (administrator) |
+| [Incidence detail](images/04-incidencia-detalle.png) | `/incidencias/<id>` | Everyone | Severity, description, cause, date, duration and affected lines | Incidence list, edition (administrator) |
+| [Statistics](images/15-estadisticas.png) | `/estadisticas` | Everyone | Statistics of a map or a line in a period | The statistics of a line, from the ranking |
+| [Registration](images/05-registro.png) | `/registro` | Everyone | Email address and password | Account, sign in |
+| [Sign in](images/06-acceso.png) | `/acceso` | Everyone | Email address and password | Account, registration |
 | Email confirmation | `/confirmar-correo` | Everyone, with the link of the email | Result of the confirmation | Account, sign in, registration |
-| Account | `/cuenta` | Registered users | Access data, profile picture, alert subscriptions and deletion of the account | Home, after deleting it |
-| New incidence and edition | `/incidencias/nueva`, `/incidencias/<id>/editar` | Administrators | Form of an incidence | Incidence detail |
-| Users | `/admin/usuarios` | Administrators | Search by identifier and creation of accounts | Account of a user, maps |
-| Maps | `/admin/mapas` | Administrators | List of maps | New map, map detail, users |
+| [Account](images/07a-cuenta.png) | `/cuenta` | Registered users | Access data, profile picture, alert subscriptions and deletion of the account | Home, after deleting it |
+| [New incidence and edition](images/10-admin-incidencia-nueva.png) | `/incidencias/nueva`, `/incidencias/<id>/editar` | Administrators | Form of an incidence | Incidence detail |
+| [Users](images/12-admin-usuarios.png) | `/admin/usuarios` | Administrators | Search by identifier and creation of accounts | Account of a user, maps |
+| [Maps](images/16-admin-mapas.png) | `/admin/mapas` | Administrators | List of maps | New map, map detail, users |
 | New map | `/admin/mapas/nuevo` | Administrators | Form of a map | Map detail |
-| Map detail | `/admin/mapas/<id>` | Administrators | Data of a map and its lines, with their edition and deletion | Maps, after deleting it |
-| Not found | Any other | Everyone | Notice that the address does not exist | Home, incidence list, statistics |
+| [Map detail](images/17-admin-mapa-lineas.png) | `/admin/mapas/<id>` | Administrators | Data of a map and its lines, with their edition and deletion | Maps, after deleting it |
+| [Not found](images/13-no-encontrada.png) | Any other | Everyone | Notice that the address does not exist | Home, incidence list, statistics |
 
 Every screen also has the navigation bar, with the home page, the incidences and the statistics, plus the account or the sign in, and the administration for administrators.
 

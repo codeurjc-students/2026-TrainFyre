@@ -35,7 +35,7 @@ class EmtMadridAlertMappingTest {
     private static final Instant ENDS = Instant.parse("2026-12-10T08:00:00Z");
     private static final String HEADER = "Obras: Plaza de Jacinto Benavente. Afectadas 7 líneas de EMT.";
     private static final String DESCRIPTION =
-            "Desde las 11:00 horas del 12 de noviembre a fin de obras, las líneas 6 y 26 tendrán retenciones.";
+            "Desde las 11:00 horas del 12 de noviembre, las líneas 6 y 26 tendrán retenciones por obras.";
     private static final String FEED_URL = "https://emt.test/servicealerts.pb";
 
     private final EmtMadridAlertMapping mapping = new EmtMadridAlertMapping(Clock.fixed(NOW, ZoneOffset.UTC), FEED_URL);
@@ -223,6 +223,24 @@ class EmtMadridAlertMappingTest {
         assertThat(report.occurrence().openEnded()).isTrue();
     }
 
+    static Stream<Arguments> textsAndWhetherTheirEndIsUnknown() {
+        return Stream.of(
+                Arguments.of("Desde las 11:00 horas del 12 de noviembre a fin de obras, las líneas 6 y 26 tendrán retenciones.", true),
+                Arguments.of("Del 18 de diciembre a FIN DE LAS OBRAS, la línea 32 modifica su itinerario.", true),
+                Arguments.of("El 30 de diciembre, de 20:00 horas a fin de evento, la línea 2 se desvía.", false),
+                Arguments.of("El 26 de diciembre, de 23:00 horas a fin de servicio, la línea 30 se desvía.", false),
+                Arguments.of("La línea 65 vuelve a su parada habitual por finalización de obras.", false));
+    }
+
+    @ParameterizedTest(name = "{1}: {0}")
+    @MethodSource("textsAndWhetherTheirEndIsUnknown")
+    void shouldNotTakeTheEndOfThePeriodAsAnnouncedWhenTheTextSaysUntilTheEndOfTheWorks(String text, boolean openEnded) {
+        IncidenceReported report = single(alert("006").setDescriptionText(translated(text)));
+
+        assertThat(report.occurrence().openEnded()).isEqualTo(openEnded);
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(openEnded ? Instant.parse("2026-12-04T13:00:00Z") : ENDS);
+    }
+
     static Stream<Arguments> effectsAndTheirSeverity() {
         return Stream.of(
                 Arguments.of(Alert.Effect.NO_SERVICE, Severity.HIGH),
@@ -244,17 +262,29 @@ class EmtMadridAlertMappingTest {
         assertThat(single(alert("006").setEffect(effect)).classification().severity()).isEqualTo(severity);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("informationalEffects")
-    void shouldReportAnInformationalAlertWithoutDuration(Alert.Effect effect) {
-        IncidenceReported report = single(alert("006").setEffect(effect));
+    @Test
+    void shouldKeepTheAnnouncedDurationOfAnInformationalAlert() {
+        IncidenceReported report = single(alert("006").setEffect(Alert.Effect.ADDITIONAL_SERVICE));
 
-        assertThat(report.occurrence().duration()).isZero();
         assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(STARTS);
+        assertThat(report.occurrence().endsAt().toInstant()).isEqualTo(ENDS);
     }
 
-    static Stream<Alert.Effect> informationalEffects() {
-        return Stream.of(Alert.Effect.ADDITIONAL_SERVICE, Alert.Effect.NO_EFFECT);
+    static Stream<Arguments> informationalAlertsWithoutAKnownEnd() {
+        return Stream.of(
+                Arguments.of("without the end of the period", alert("006").clearActivePeriod()
+                        .addActivePeriod(TimeRange.newBuilder().setStart(STARTS.getEpochSecond()))),
+                Arguments.of("until the end of the works", alert("006")
+                        .setDescriptionText(translated("Servicio especial desde el 3 de diciembre a fin de obras."))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("informationalAlertsWithoutAKnownEnd")
+    void shouldReportAnInformationalAlertWithoutAKnownEndAsInstantaneous(String scenario, Alert.Builder alert) {
+        IncidenceReported report = single(alert.setEffect(Alert.Effect.NO_EFFECT));
+
+        assertThat(report.occurrence().isInstantaneous()).isTrue();
+        assertThat(report.occurrence().openEnded()).isFalse();
     }
 
     static Stream<Arguments> causesAndTheirCause() {

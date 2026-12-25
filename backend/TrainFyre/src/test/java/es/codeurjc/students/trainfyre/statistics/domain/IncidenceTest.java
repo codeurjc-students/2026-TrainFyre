@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 class IncidenceTest {
@@ -104,26 +105,6 @@ class IncidenceTest {
                 generateDefaultDescription(), generateDefaultClassification(), " ");
 
         assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, blank));
-    }
-
-    @Test
-    void shouldRejectInformationalDetailsWithDurationWhenReconstituting() {
-        IncidenceDetails informationalWithDuration = new IncidenceDetails(generateDefaultAffectedNetwork(),
-                generateDefaultOccurrence(), generateDefaultDescription(),
-                new Classification(Severity.INFORMATIONAL, Cause.OTHER), null);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, informationalWithDuration));
-    }
-
-    @Test
-    void shouldRejectInformationalIncidenceWithNonZeroDuration(){
-
-        Classification informalClassification = new Classification(Severity.INFORMATIONAL, Cause.MEDICAL_EMERGENCY);
-        Occurrence notZeroDurationOccurrence = new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(30));
-
-        assertThrows(IllegalArgumentException.class, () -> anIncidence().withClassification(informalClassification).withOccurrence(notZeroDurationOccurrence).build());
-
     }
 
     static Stream<Arguments> validIncidenceChanges() {
@@ -211,32 +192,6 @@ class IncidenceTest {
     }
 
     @Test
-    void shouldNotAllowAnInformationalIncidenceToChangeToNonZeroDuration(){
-
-        Classification informalClassification = new Classification(Severity.INFORMATIONAL, Cause.MEDICAL_EMERGENCY);
-        Occurrence zeroDurationOccurrence = new Occurrence(ZonedDateTime.now(), Duration.ZERO);
-        Occurrence notZeroDurationOccurrence = new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(30));
-
-        Incidence incidence = anIncidence().withClassification(informalClassification).withOccurrence(zeroDurationOccurrence).build();
-
-        assertThrows(IllegalArgumentException.class, () -> incidence.changeOccurrence(notZeroDurationOccurrence));
-
-    }
-
-    @Test
-    void shouldNotAllowAnNonZeroDurationIncidenceToChangeToInformational(){
-
-        Classification criticalClassification = new Classification(Severity.CRITICAL, Cause.MEDICAL_EMERGENCY);
-        Classification informalClassification = new Classification(Severity.INFORMATIONAL, Cause.MEDICAL_EMERGENCY);
-        Occurrence notZeroDurationOccurrence = new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(30));
-
-        Incidence incidence = anIncidence().withClassification(criticalClassification).withOccurrence(notZeroDurationOccurrence).build();
-
-        assertThrows(IllegalArgumentException.class, () -> incidence.changeClassification(informalClassification));
-
-    }
-
-    @Test
     void shouldReturnIncidenceDetails(){
 
         Incidence incidence = anIncidence().build();
@@ -254,7 +209,6 @@ class IncidenceTest {
     private static final ZonedDateTime DETAILS_TIMESTAMP = ZonedDateTime.parse("2026-02-02T08:00:00Z");
     private static final AffectedNetwork NEW_NETWORK = new AffectedNetwork("adif", "map-9", List.of("line-9"));
     private static final Description NEW_DESCRIPTION = new Description("New name", "New summary");
-    private static final Occurrence INSTANTANEOUS = new Occurrence(DETAILS_TIMESTAMP, Duration.ZERO);
     private static final Occurrence LASTING = new Occurrence(DETAILS_TIMESTAMP, Duration.ofMinutes(30));
     private static final Classification INFORMATIONAL = new Classification(Severity.INFORMATIONAL, Cause.MAINTENANCE);
     private static final Classification SERIOUS = new Classification(Severity.CRITICAL, Cause.STRIKE);
@@ -289,31 +243,39 @@ class IncidenceTest {
         assertThrows(NullPointerException.class, change);
     }
 
-    @Test
-    void shouldRejectInformationalClassificationWithDurationWhenChangingDetails() {
-        Incidence incidence = anIncidence().build();
-
-        assertThrows(IllegalArgumentException.class,
-                () -> incidence.changeDetails(NEW_NETWORK, LASTING, NEW_DESCRIPTION, INFORMATIONAL));
-    }
-
-    static Stream<Arguments> switchesBetweenInformationalAndLasting() {
+    static Stream<Arguments> waysToGetAnInformationalIncidenceThatLasts() {
         return Stream.of(
-                Arguments.of("informational without duration to serious with duration", INFORMATIONAL, INSTANTANEOUS, SERIOUS, LASTING),
-                Arguments.of("serious with duration to informational without duration", SERIOUS, LASTING, INFORMATIONAL, INSTANTANEOUS)
-        );
+                Arguments.of("created", (Supplier<Incidence>) () -> informational(LASTING)),
+                Arguments.of("reconstituted", (Supplier<Incidence>) () ->
+                        Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, informational(LASTING).getIncidenceDetails())),
+                Arguments.of("changing its occurrence", (Supplier<Incidence>) () -> {
+                    Incidence incidence = informational(new Occurrence(DETAILS_TIMESTAMP, Duration.ZERO));
+                    incidence.changeOccurrence(LASTING);
+                    return incidence;
+                }),
+                Arguments.of("changing its classification", (Supplier<Incidence>) () -> {
+                    Incidence incidence = anIncidence().withClassification(SERIOUS).withOccurrence(LASTING).build();
+                    incidence.changeClassification(INFORMATIONAL);
+                    return incidence;
+                }),
+                Arguments.of("changing its details", (Supplier<Incidence>) () -> {
+                    Incidence incidence = anIncidence().build();
+                    incidence.changeDetails(NEW_NETWORK, LASTING, NEW_DESCRIPTION, INFORMATIONAL);
+                    return incidence;
+                }));
     }
 
-    @ParameterizedTest(name = "should allow in one call: {0}")
-    @MethodSource("switchesBetweenInformationalAndLasting")
-    void shouldAllowSwitchingBetweenInformationalAndLastingInOneCall(
-            String scenario, Classification from, Occurrence fromOccurrence, Classification to, Occurrence toOccurrence) {
-        Incidence incidence = anIncidence().withClassification(from).withOccurrence(fromOccurrence).build();
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("waysToGetAnInformationalIncidenceThatLasts")
+    void shouldLetAnInformationalIncidenceLastBecauseANoticeCanApplyToSeveralDays(String way, Supplier<Incidence> informational) {
+        Incidence incidence = informational.get();
 
-        incidence.changeDetails(NEW_NETWORK, toOccurrence, NEW_DESCRIPTION, to);
+        assertThat(incidence.getClassification()).isEqualTo(INFORMATIONAL);
+        assertThat(incidence.getOccurrence()).isEqualTo(LASTING);
+    }
 
-        assertThat(incidence.getClassification()).isEqualTo(to);
-        assertThat(incidence.getOccurrence()).isEqualTo(toOccurrence);
+    private static Incidence informational(Occurrence occurrence) {
+        return anIncidence().withClassification(INFORMATIONAL).withOccurrence(occurrence).build();
     }
 
     @Test
@@ -321,8 +283,7 @@ class IncidenceTest {
         Incidence incidence = anIncidence().build();
         IncidenceDetails before = incidence.getIncidenceDetails();
 
-        assertThrows(IllegalArgumentException.class,
-                () -> incidence.changeDetails(NEW_NETWORK, LASTING, NEW_DESCRIPTION, INFORMATIONAL));
+        assertThrows(NullPointerException.class, () -> incidence.changeDetails(NEW_NETWORK, LASTING, NEW_DESCRIPTION, null));
 
         assertThat(incidence.getIncidenceDetails()).isEqualTo(before);
     }

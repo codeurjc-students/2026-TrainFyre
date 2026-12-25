@@ -166,7 +166,10 @@ class UpsertIncidenceServiceTest {
                         commandWithTheDefaultData()),
                 Arguments.of("moderate with duration to informational without duration",
                         storedWithTheDefaultData(),
-                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, INSTANTANEOUS, DESCRIPTION, INFORMATIONAL))
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, INSTANTANEOUS, DESCRIPTION, INFORMATIONAL)),
+                Arguments.of("informational without duration to informational with duration",
+                        anIncidence().withExternalId(EXTERNAL_ID).withClassification(INFORMATIONAL).withOccurrence(INSTANTANEOUS).build(),
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, INFORMATIONAL))
         );
     }
 
@@ -182,24 +185,6 @@ class UpsertIncidenceServiceTest {
         verify(incidencePort).save(stored);
         assertThat(stored.getClassification()).isEqualTo(command.classification());
         assertThat(stored.getOccurrence()).isEqualTo(command.occurrence());
-    }
-
-    static Stream<Arguments> informationalReportsWithDuration() {
-        return Stream.of(
-                Arguments.of("new incidence", null),
-                Arguments.of("stored incidence", storedWithTheDefaultData())
-        );
-    }
-
-    @ParameterizedTest(name = "should reject and not save an informational report with duration: {0}")
-    @MethodSource("informationalReportsWithDuration")
-    void shouldRejectAndNotSaveWhenTheDomainRefusesTheData(String scenario, Incidence stored) {
-        whenTheStoreHas(stored);
-        UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, INFORMATIONAL);
-
-        assertThatThrownBy(() -> upsertIncidenceUseCase.execute(command)).isInstanceOf(IllegalArgumentException.class);
-
-        verify(incidencePort, never()).save(any(Incidence.class));
     }
 
     @Test

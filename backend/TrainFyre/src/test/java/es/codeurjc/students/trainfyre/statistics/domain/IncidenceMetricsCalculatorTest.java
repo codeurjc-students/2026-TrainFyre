@@ -167,6 +167,25 @@ class IncidenceMetricsCalculatorTest {
     }
 
     @Test
+    void shouldCountANoticeThatLastsOnEveryDayItOccupiesButNeverAsAffectedTime() {
+        IncidenceDetails notice = incidence("2026-03-17T10:00:00+01:00", 3 * 24 * 60, Severity.INFORMATIONAL, Cause.HOLIDAY);
+
+        IncidenceMetrics firstDay = IncidenceMetricsCalculator.calculate(List.of(notice), DAY.minusDays(1), MADRID);
+        IncidenceMetrics secondDay = calculate(notice);
+
+        assertThat(List.of(firstDay, secondDay)).allSatisfy(metrics -> {
+            assertThat(metrics.incidenceCount()).isEqualTo(1);
+            assertThat(metrics.countBySeverity()).containsEntry(Severity.INFORMATIONAL, 1);
+            assertThat(metrics.lastingIncidenceCount()).isZero();
+            assertThat(metrics.countByStartHour()).containsOnly(0);
+            assertThat(metrics.countByWeekday()).containsOnly(0);
+            assertThat(metrics.totalDuration()).isZero();
+            assertThat(metrics.longestIncidence()).isZero();
+            assertThat(metrics.affectedTime()).isZero();
+        });
+    }
+
+    @Test
     void shouldCountAtMostTwentyFourHoursOfAnIncidenceThatCoversTheWholeDay() {
         IncidenceMetrics metrics = calculate(lasting("2026-03-17T20:00:00+01:00", 3 * 24 * 60));
 

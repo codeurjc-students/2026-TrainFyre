@@ -228,7 +228,7 @@ class RenfeAlertMappingTest {
     }
 
     @Test
-    void shouldMakeInformationalNoticesInstantaneous() {
+    void shouldMakeInformationalNoticesWithoutDatesInstantaneous() {
         IncidenceReported report = single(alert("Los aseos públicos permanecerán cerrados.", "10T0017C5"));
 
         assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
@@ -349,13 +349,24 @@ class RenfeAlertMappingTest {
     }
 
     @Test
-    void shouldStartAnInformationalNoticeOnItsDayWithNoDuration() {
+    void shouldStartAnInformationalNoticeOnItsDayWithNoDurationWhenItDoesNotSayUntilWhen() {
         String text = "Entran en vigor nuevos horarios a partir del 30 de noviembre.";
 
         IncidenceReported report = translateAt(NOW, text, Instant.parse("2026-11-25T10:00:00Z"), "10T0017C5").getFirst();
 
         assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-11-29T23:00:00Z"));
         assertThat(report.occurrence().duration()).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void shouldLastAsLongAsItsDatesWhenAnInformationalNoticeAnnouncesThem() {
+        String text = "Los días 5, 6, 7 y 8 de diciembre los aseos públicos de la estación permanecerán cerrados.";
+
+        IncidenceReported report = translateAt(NOW, text, C3_PUBLISHED, "10T0017C5").getFirst();
+
+        assertThat(report.classification().severity()).isEqualTo(Severity.INFORMATIONAL);
+        assertThat(report.occurrence().timestamp().toInstant()).isEqualTo(Instant.parse("2026-12-04T23:00:00Z"));
+        assertThat(report.occurrence().duration()).isEqualTo(Duration.ofDays(4));
     }
 
     static Stream<Arguments> textsAndWhetherTheirEndIsUnknown() {

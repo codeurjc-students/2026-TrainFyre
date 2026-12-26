@@ -1,7 +1,7 @@
 import { periodStartOf, toStatistic } from '../model'
 import { ApiError, request } from './http'
 
-import type { Granularity, Statistic, StatisticQuery, StatisticResponse } from '../model'
+import type { Granularity, Statistic, StatisticQuery, StatisticRange, StatisticResponse } from '../model'
 
 const STATISTICS_PATH = '/statistics'
 const HTTP_NOT_FOUND = 404
@@ -69,6 +69,11 @@ export async function getLineStatistics(query: LineStatisticsQuery, signal?: Abo
     if (found.length > 0) lineStatistics.set(key, found)
 
     return found
+}
+
+/** The first and the last day with statistics of a map; a 404 while it has none. It is not remembered: it grows each day. */
+export function getStatisticRange(mapId: string, signal?: AbortSignal): Promise<StatisticRange> {
+    return request<StatisticRange>(`${STATISTICS_PATH}/range?${new URLSearchParams({ mapId })}`, { signal, public: true })
 }
 
 /** Forgets what was remembered, to request it from the API again. */

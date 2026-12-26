@@ -10,8 +10,9 @@ interface ContextBarProps {
     readonly subject: string
     /** The period on screen, in words. */
     readonly period: string
-    readonly canNext: boolean
-    readonly onStep: (steps: -1 | 1) => void
+    /** Go to the period before or after; nothing if there is none with statistics. */
+    readonly onPrevious?: () => void
+    readonly onNext?: () => void
     /** The controls that open with «Cambiar»: map, line, size and date. */
     readonly children: ReactNode
 }
@@ -21,13 +22,13 @@ interface ContextBarProps {
  * other controls. This way, anywhere in the page, one knows what it is and can change it without going back to the
  * top.
  */
-export function ContextBar({ subject, period, canNext, onStep, children }: ContextBarProps) {
+export function ContextBar({ subject, period, onPrevious, onNext, children }: ContextBarProps) {
     const { open, panelId, toggle, close } = useDisclosure()
 
     return (
         <div className={styles.bar}>
             <div className={styles.row}>
-                <button type="button" className={styles.step} aria-label="Periodo anterior" onClick={() => onStep(-1)}>
+                <button type="button" className={styles.step} aria-label="Periodo anterior" disabled={!onPrevious} onClick={onPrevious}>
                     <Chevron direction="left" />
                 </button>
                 <button type="button" className={styles.context} aria-expanded={open} aria-controls={panelId} aria-label={`Cambiar mapa, línea o periodo. Ahora: ${subject}, ${period}`} onClick={toggle}>
@@ -37,7 +38,7 @@ export function ContextBar({ subject, period, canNext, onStep, children }: Conte
                     </span>
                     <Chevron direction="down" turned={open} />
                 </button>
-                <button type="button" className={styles.step} aria-label="Periodo siguiente" disabled={!canNext} onClick={() => onStep(1)}>
+                <button type="button" className={styles.step} aria-label="Periodo siguiente" disabled={!onNext} onClick={onNext}>
                     <Chevron direction="right" />
                 </button>
             </div>

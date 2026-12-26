@@ -25,6 +25,8 @@ const SHORT_HOUR_STEP = 6
 const MS_PER_DAY = 86_400_000
 const DAYS_IN_A_WEEK = 7
 const MONTHS_IN_A_YEAR = 12
+/** With fewer incidences than these, a part of the day that stands out is only chance. */
+const ENOUGH_INCIDENCES = 5
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const INVALID_STATISTIC = 'La API devolvió una estadística no válida.'
 
@@ -66,6 +68,12 @@ export interface StatisticQuery {
     readonly lineId?: number
     readonly granularity: Granularity
     readonly date: string
+}
+
+/** The days that a map has statistics of, both included, as `YYYY-MM-DD`. */
+export interface StatisticRange {
+    readonly firstDay: string
+    readonly lastDay: string
 }
 
 /** The response of the API as it arrives. */
@@ -172,9 +180,20 @@ export function periodEndOf(granularity: Granularity, start: string): string {
     return formatDate(new Date(parseDate(shiftPeriod(granularity, start, 1)).getTime() - MS_PER_DAY))
 }
 
-/** The last period already over before `today`: it is the most recent one that can have a statistic. */
-export function lastClosedPeriod(granularity: Granularity, today: string): string {
-    return shiftPeriod(granularity, periodStartOf(granularity, today), -1)
+/** The day with statistics closest to `day`; the first one if `day` is not a date. */
+export function closestDay({ firstDay, lastDay }: StatisticRange, day: string): string {
+    if (!ISO_DATE.test(day) || day < firstDay) return firstDay
+
+    return day > lastDay ? lastDay : day
+}
+
+/** The most recent period that is over seen from `day`; while none with statistics is, the first one, in progress. */
+export function latestPeriod(granularity: Granularity, range: StatisticRange, day: string): string {
+    const current = periodStartOf(granularity, closestDay(range, day))
+    const latest = isClosed(granularity, current, range.lastDay) ? current : shiftPeriod(granularity, current, -1)
+    const first = periodStartOf(granularity, range.firstDay)
+
+    return latest < first ? first : latest
 }
 
 /** The `count` periods that end in the one that starts at `start`, from the oldest to the most recent. */
@@ -182,9 +201,9 @@ export function periodsUntil(granularity: Granularity, start: string, count: num
     return Array.from({ length: count }, (_, index) => shiftPeriod(granularity, start, index - count + 1))
 }
 
-/** Whether the period that starts at `start` was already over before `today`. */
-export function isClosed(granularity: Granularity, start: string, today: string): boolean {
-    return periodEndOf(granularity, start) < today
+/** Whether the period that starts at `start` is over: `lastDay` is the last one with statistics. */
+export function isClosed(granularity: Granularity, start: string, lastDay: string): boolean {
+    return periodEndOf(granularity, start) <= lastDay
 }
 
 function dayInWords(date: string, withYear = true): string {
@@ -291,17 +310,42 @@ export function incidencesText(count: number): string {
     return count === 1 ? '1 incidencia' : `${count} incidencias`
 }
 
+/** How many lines of a map were affected in a period. */
+export interface AffectedLines {
+    readonly affected: number
+    readonly total: number
+}
+
+/** The lines that had incidences that affect the service, out of all of the map. */
+export function affectedLines(lines: readonly Statistic[]): AffectedLines {
+    return { affected: lines.filter(line => line.metrics.affectedSeconds > 0).length, total: lines.length }
+}
+
+/**
+ * What happened in a period. A map also has the statistics of its lines: it is measured by how many were affected,
+ * because the time with at least one incidence is almost always all of it and says nothing.
+ */
+export interface PeriodResult {
+    readonly statistic: Statistic
+    readonly lines?: readonly Statistic[]
+}
+
 export interface Change {
     /** How much more (positive) or less (negative) than the period it is compared with. */
     readonly incidences: number
-    readonly affectedSeconds: number
+    /** The same, in lines for a map and in seconds for a line. */
+    readonly affected: number
 }
 
-/** The difference between a period and another one it is compared with. */
-export function compareMetrics(current: StatisticMetrics, previous: StatisticMetrics): Change {
+function affectedOf({ statistic, lines }: PeriodResult): number {
+    return lines ? affectedLines(lines).affected : statistic.metrics.affectedSeconds
+}
+
+/** The difference between a period and another one, of the same map or line, that it is compared with. */
+export function compareResults(current: PeriodResult, previous: PeriodResult): Change {
     return {
-        incidences: current.incidenceCount - previous.incidenceCount,
-        affectedSeconds: current.affectedSeconds - previous.affectedSeconds,
+        incidences: current.statistic.metrics.incidenceCount - previous.statistic.metrics.incidenceCount,
+        affected: affectedOf(current) - affectedOf(previous),
     }
 }
 
@@ -312,11 +356,9 @@ export function describeChange(delta: number, format: (amount: number) => string
     return `${format(Math.abs(delta))} ${delta > 0 ? 'más' : 'menos'}`
 }
 
-/** How a period went against another one, saying what is compared: the affected time rules and, if equal, the incidences. */
-export function comparisonHeadline(current: StatisticMetrics, previous: StatisticMetrics): string {
-    const change = compareMetrics(current, previous)
-
-    if (change.affectedSeconds !== 0) return change.affectedSeconds < 0 ? 'Menos tiempo afectado que' : 'Más tiempo afectado que'
+/** How a period went against another one, saying what is compared: `measure` rules and, if equal, the incidences. */
+export function comparisonHeadline(change: Change, measure: string): string {
+    if (change.affected !== 0) return `${change.affected < 0 ? 'Menos' : 'Más'} ${measure} que`
     if (change.incidences !== 0) return change.incidences < 0 ? 'Menos incidencias que' : 'Más incidencias que'
 
     return 'Igual que'
@@ -365,6 +407,10 @@ export interface Daypart {
     readonly count: number
 }
 
+function sumOf(counts: readonly number[]): number {
+    return counts.reduce((sum, count) => sum + count, 0)
+}
+
 /** How many incidences start in each part of the day: early morning, morning, afternoon and night. */
 export function daypartCounts(countByStartHour: readonly number[]): Daypart[] {
     return DAYPARTS.map(({ name, title, hours, range, from, to }) => ({
@@ -372,7 +418,7 @@ export function daypartCounts(countByStartHour: readonly number[]): Daypart[] {
         title,
         hours,
         range,
-        count: countByStartHour.slice(from, to).reduce((sum, count) => sum + count, 0),
+        count: sumOf(countByStartHour.slice(from, to)),
     }))
 }
 
@@ -394,15 +440,16 @@ export function topCause(countByCause: Record<Cause, number>): TopCause | undefi
     return top.cause ? { cause: top.cause, count: top.count, total } : undefined
 }
 
-/** The essence of «when they start», in one line to read it with the section closed. */
-export function whenSummary(metrics: StatisticMetrics): string {
-    const peak = peakDaypart(metrics.countByStartHour)
+/** The essence of «when they start», in one line: a part of the day only if it stands out among enough incidences. */
+export function whenSummary({ countByStartHour }: StatisticMetrics): string {
+    const total = sumOf(countByStartHour)
+    const peak = peakDaypart(countByStartHour)
 
-    if (!peak) return 'Ninguna empezó con duración'
+    if (total === 0) return 'Ninguna empezó en este periodo'
+    if (total === 1) return 'Solo empezó 1: no basta para ver un patrón'
+    if (total < ENOUGH_INCIDENCES) return `Empezaron ${total}: muy pocas para ver un patrón`
 
-    const total = metrics.countByStartHour.reduce((sum, count) => sum + count, 0)
-
-    return `Sobre todo por ${peak.name}: ${peak.count} de ${total}`
+    return peak ? `Sobre todo por ${peak.name}: ${peak.count} de ${total}` : 'Repartidas a lo largo del día'
 }
 
 /** The essence of «why they happen», in one line to read it with the section closed. */
@@ -412,12 +459,11 @@ export function whySummary(metrics: StatisticMetrics): string {
     return top ? `${causeLabels[top.cause]}: ${top.count} de ${top.total}` : 'No hubo incidencias'
 }
 
-/** The part of the day when most incidences start; the first one if tied; nothing if there are none. */
+/** The part of the day when more than half of the incidences start; nothing if there are too few or none stands out. */
 export function peakDaypart(countByStartHour: readonly number[]): Daypart | undefined {
-    return daypartCounts(countByStartHour).reduce<Daypart | undefined>(
-        (best, part) => (part.count > (best?.count ?? 0) ? part : best),
-        undefined,
-    )
+    const total = sumOf(countByStartHour)
+
+    return total < ENOUGH_INCIDENCES ? undefined : daypartCounts(countByStartHour).find(part => part.count * 2 > total)
 }
 
 /** The average of the values that exist, or nothing if there are none. */

@@ -29,38 +29,45 @@ interface StatisticsControlsProps {
     readonly onGranularity: (granularity: Granularity) => void
     /** The period on screen, in words. */
     readonly period: string
-    readonly canNext: boolean
-    readonly onStep: (steps: -1 | 1) => void
+    /** Go to the period before or after; nothing if there is none with statistics. */
+    readonly onPrevious?: () => void
+    readonly onNext?: () => void
     /** Whether it has the period arrows; on phones they are in the sticky bar and are not needed here. */
     readonly stepper?: boolean
-    /** Any day of the period on screen, for the date picker. */
-    readonly date: string
-    /** The last day that can be chosen: today. */
-    readonly maxDate: string
-    readonly onDate: (date: string) => void
+    /** Any day of the period on screen, for the date picker; it is empty while the days with statistics are not known. */
+    readonly date?: string
+    /** The first and the last day that can be chosen. */
+    readonly minDate?: string
+    readonly maxDate?: string
+    readonly onDate?: (date: string) => void
 }
 
-/** Before this date there are no possible statistics; it also stops half-typed years («0002»). */
-export const MIN_DATE = '2000-01-01'
 const TYPING_PAUSE_MS = 500
 
-/** The date picker (mounted again with each period, to start from its date): it waits until typing stops to request the period and does not accept absurd dates. */
-function DateJump({ date, maxDate, onDate }: { readonly date: string, readonly maxDate: string, readonly onDate: (date: string) => void }) {
+/** The date picker (mounted again with each period, to start from its date): it waits until typing stops to request the period and only accepts days with statistics, which also stops half-typed years («0002»). */
+interface DateJumpProps {
+    readonly date: string
+    readonly minDate: string
+    readonly maxDate: string
+    readonly onDate?: (date: string) => void
+}
+
+function DateJump({ date, minDate, maxDate, onDate }: DateJumpProps) {
     const [draft, setDraft] = useState(date)
 
     useEffect(() => {
-        if (draft === date || draft < MIN_DATE || draft > maxDate) return
+        if (!onDate || draft === date || draft < minDate || draft > maxDate) return
 
         const timer = setTimeout(() => onDate(draft), TYPING_PAUSE_MS)
 
         return () => clearTimeout(timer)
-    }, [draft, date, maxDate, onDate])
+    }, [draft, date, minDate, maxDate, onDate])
 
 
     return (
         <label className={styles.jump}>
             <span>Ir a una fecha</span>
-            <input type="date" value={draft} min={MIN_DATE} max={maxDate} onChange={event => setDraft(event.target.value)} />
+            <input type="date" value={draft} min={minDate} max={maxDate} onChange={event => setDraft(event.target.value)} />
         </label>
     )
 }
@@ -109,7 +116,7 @@ function LineSearch({ lines, lineId, onLine }: LineSearchProps) {
 
 /** What to see: map, optional line, size of the period and which one. Each change of these is kept in the address. */
 export function StatisticsControls(props: StatisticsControlsProps) {
-    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, canNext, onStep, stepper = true, date, maxDate, onDate } = props
+    const { catalog, mapId, onMap, lines, linesResource, lineId, onLine, granularity, onGranularity, period, onPrevious, onNext, stepper = true, date = '', minDate = '', maxDate = '', onDate } = props
 
     return (
         <div className={styles.controls}>
@@ -137,12 +144,12 @@ export function StatisticsControls(props: StatisticsControlsProps) {
                 </fieldset>
 
                 {stepper && <div className={styles.stepper}>
-                    <Button onClick={() => onStep(-1)} aria-label="Periodo anterior">Anterior</Button>
+                    <Button onClick={onPrevious} disabled={!onPrevious} aria-label="Periodo anterior">Anterior</Button>
                     <output className={styles.period}>{period}</output>
-                    <Button onClick={() => onStep(1)} disabled={!canNext} aria-label="Periodo siguiente">Siguiente</Button>
+                    <Button onClick={onNext} disabled={!onNext} aria-label="Periodo siguiente">Siguiente</Button>
                 </div>}
 
-                <DateJump key={date} date={date} maxDate={maxDate} onDate={onDate} />
+                <DateJump key={date} date={date} minDate={minDate} maxDate={maxDate} onDate={onDate} />
             </div>
         </div>
     )

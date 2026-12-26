@@ -4,11 +4,13 @@ import es.codeurjc.students.trainfyre.common.EntityPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -39,4 +41,12 @@ public interface StatisticPort extends EntityPort<Statistic, StatisticKey> {
      * @throws NullPointerException if an argument is {@code null}
      */
     List<Statistic> findAllByTargetAndGranularityBetween(StatisticTarget target, Granularity granularity, LocalDate from, LocalDate to);
+
+    /**
+     * Finds the first and the last day that a map has a statistic of. The days of its lines are not looked at.
+     *
+     * @return the days, or nothing if the map has no statistic of any day
+     * @throws NullPointerException if {@code mapId} is {@code null}
+     */
+    Optional<StatisticRange> findDaysOfMap(UUID mapId);
 }

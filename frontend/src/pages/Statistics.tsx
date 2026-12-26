@@ -12,20 +12,22 @@ import { Evolution } from '../components/statistics/Evolution'
 import { Fold } from '../components/statistics/Fold'
 import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
-import { MIN_DATE, StatisticsControls } from '../components/statistics/StatisticsControls'
+import { StatisticsControls } from '../components/statistics/StatisticsControls'
 import { TabPanel, Tabs } from '../components/statistics/Tabs'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useReveal } from '../hooks/useReveal'
-import { useLineStatistics, useStatistic, useStatisticSeries } from '../hooks/useStatistics'
+import { usePeriodResult, useStatisticRange, useStatisticSeries } from '../hooks/useStatistics'
 import {
     granularities,
+    granularityLabels,
     isClosed,
     isUuid,
-    lastClosedPeriod,
+    latestPeriod,
     whenSummary,
     whySummary,
     ofPeriod,
+    periodEndOf,
     periodLabel,
     periodStartOf,
     shiftPeriod,
@@ -34,11 +36,11 @@ import shared from '../styles/shared.module.css'
 import styles from './Statistics.module.css'
 
 import type { TabItem } from '../components/statistics/Tabs'
-import type { Granularity, NetworkLine, Statistic, StatisticQuery } from '../model'
+import type { Granularity, NetworkLine, PeriodResult, StatisticQuery, StatisticRange } from '../model'
 
 /** How each period size is named in the address of the page. */
 const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK: 'semana', MONTH: 'mes', YEAR: 'anio' }
-const DEFAULT_GRANULARITY: Granularity = 'MONTH'
+const DEFAULT_GRANULARITY: Granularity = 'DAY'
 const SERIES_WIDE = 12
 const SERIES_NARROW = 6
 /** At 320 px six columns would be under 44 px wide. */
@@ -48,6 +50,8 @@ const NARROW = '(max-width: 40rem)'
 const NARROW_ROWS = 4
 const TINY = '(max-width: 22rem)'
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+/** An address with an earlier date is not taken into account. */
+const MIN_DATE = '2000-01-01'
 
 /** The views of the page: what is shown under the summary. */
 const VIEWS = { detalle: 'Cuándo y por qué', evolucion: 'Evolución', lineas: 'Líneas' } as const
@@ -60,18 +64,27 @@ function isoToday(): string {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-/** When the size changes it stays on the same date; only if that period is not over yet does it jump to the last one that is. */
-function sameDateIn(granularity: Granularity, date: string, today: string): string {
-    const start = periodStartOf(granularity, date)
-
-    return isClosed(granularity, start, today) ? start : lastClosedPeriod(granularity, today)
+/** The period on screen, among the days that the map has statistics of. */
+interface Period {
+    readonly range: StatisticRange
+    readonly start: string
+    /** The one that is shown when the address has no date. */
+    readonly latest: string
 }
 
-/** What the sticky bar of phones says: the map and, if any, the line. */
-function contextSubject(mapName: string | undefined, line: NetworkLine | undefined): string {
-    if (!mapName) return 'Cargando…'
+function periodOf(granularity: Granularity, date: string | undefined, range: StatisticRange, today: string): Period {
+    const latest = latestPeriod(granularity, range, today)
 
-    return line ? `${mapName} · ${line.shortName}` : mapName
+    return { range, latest, start: date ? periodStartOf(granularity, date) : latest }
+}
+
+/** How the map, or its line, is called in the sentences and in the sticky bar of phones. */
+function namesOf(mapName: string | undefined, line: NetworkLine | undefined) {
+    if (!mapName) return { subject: 'el mapa', context: 'Cargando…' }
+
+    return line
+        ? { subject: `la línea ${line.shortName}`, context: `${mapName} · ${line.shortName}` }
+        : { subject: mapName, context: mapName }
 }
 
 function granularityOf(value: string | null): Granularity {
@@ -83,9 +96,9 @@ function validDate(value: string | null): string | undefined {
 }
 
 interface SummaryProps {
-    readonly statistic: Statistic
+    readonly result: PeriodResult
     readonly subject: string
-    readonly previous: Statistic | null | undefined
+    readonly previous: PeriodResult | null | undefined
     readonly compact: boolean
     /** If a line is being looked at, how to go back to the whole map. */
     readonly onAll?: () => void
@@ -93,30 +106,30 @@ interface SummaryProps {
     readonly attach: (element: HTMLElement | null) => void
 }
 
-function Summary({ statistic, subject, previous, compact, onAll, attach }: SummaryProps) {
+function Summary({ result, subject, previous, compact, onAll, attach }: SummaryProps) {
+    const { granularity, periodStart } = result.statistic
+
     return (
         <section ref={attach} aria-labelledby="statistics-summary" className={`${styles.summary} arrive`}>
-            <h2 id="statistics-summary" className="sr-only">Resumen {ofPeriod(statistic.granularity, statistic.periodStart)}</h2>
+            <h2 id="statistics-summary" className="sr-only">Resumen {ofPeriod(granularity, periodStart)}</h2>
             {onAll && <Button compact onClick={onAll}>Ver todo el mapa</Button>}
-            <StatisticVerdict subject={subject} statistic={statistic} previous={previous} compact={compact} />
+            <StatisticVerdict subject={subject} result={result} previous={previous} compact={compact} />
         </section>
     )
 }
 
 /** On wide screens: two cards, when they start and severity and cause, side by side. */
-function Detail({ statistic, hasLine }: { readonly statistic: Statistic, readonly hasLine: boolean }) {
-    const { metrics } = statistic
-
+function Detail({ result: { statistic, lines } }: { readonly result: PeriodResult }) {
     return (
         <div className={styles.pair}>
             <Card as="section">
                 <h2>Cuándo empiezan</h2>
-                <When metrics={metrics} />
+                <When statistic={statistic} />
             </Card>
 
             <Card as="section">
                 <h2>Gravedad y causa</h2>
-                <Why metrics={metrics} hasLine={hasLine} />
+                <Why metrics={statistic.metrics} hasLine={!lines} />
             </Card>
         </div>
     )
@@ -133,23 +146,39 @@ function Skeleton() {
 
 interface EmptyProps {
     readonly granularity: Granularity
-    readonly start: string
-    readonly today: string
-    readonly onLast: () => void
+    readonly period: Period
+    /** Goes to the last day with statistics; nothing if it is the one on screen. */
+    readonly onLastDay?: () => void
 }
 
-function Empty({ granularity, start, today, onLast }: EmptyProps) {
-    const open = !isClosed(granularity, start, today)
+/** Why the period has no statistics and, if it is in progress, when they will be there. */
+function emptyReason(granularity: Granularity, { start, range }: Period): string {
+    if (isClosed(granularity, start, range.lastDay)) {
+        return 'Este periodo no tiene estadísticas. Puede que el sistema aún no estuviera recogiendo datos.'
+    }
 
+    const ready = `el ${periodLabel('DAY', shiftPeriod(granularity, start, 1))}`
+
+    return start === periodStartOf(granularity, range.firstDay)
+        ? `Las primeras estadísticas por ${granularityLabels[granularity].toLowerCase()} estarán ${ready}.`
+        : `Este periodo aún no ha terminado: sus estadísticas estarán ${ready}.`
+}
+
+function Empty({ granularity, period, onLastDay }: EmptyProps) {
     return (
         <Card as="section">
             <h2>Sin estadísticas</h2>
-            <p>
-                {open
-                    ? 'Este periodo aún no ha terminado: sus estadísticas se calculan cuando acaba.'
-                    : 'Este periodo no tiene estadísticas. Puede que el sistema aún no estuviera recogiendo datos.'}
-            </p>
-            {open && <Button onClick={onLast}>Ver el último periodo terminado</Button>}
+            <p>{emptyReason(granularity, period)}</p>
+            {onLastDay && <Button onClick={onLastDay}>Ver el último día</Button>}
+        </Card>
+    )
+}
+
+function NoStatistics() {
+    return (
+        <Card as="section">
+            <h2>Sin estadísticas</h2>
+            <p>Este mapa aún no tiene estadísticas: las primeras se calculan cuando termina su primer día.</p>
         </Card>
     )
 }
@@ -187,24 +216,7 @@ function Trend({ query, onSelect, bare }: TrendProps) {
     if (series.error) return <Retry error={series.error} retry={series.reload} />
     if (series.loading || !series.data) return <Skeleton />
 
-    return <Evolution series={series.data} granularity={query.granularity} selected={query.date} onSelect={onSelect} bare={bare} />
-}
-
-interface RankingProps {
-    readonly query: StatisticQuery
-    readonly lines: readonly NetworkLine[]
-    readonly onOpen: (line: NetworkLine) => void
-    readonly bare?: boolean
-}
-
-/** The line ranking: it requests the statistics of all of them only when its tab is opened. */
-function Ranking({ query, lines, onOpen, bare }: RankingProps) {
-    const ranking = useLineStatistics({ mapId: query.mapId, granularity: query.granularity, date: query.date })
-
-    if (ranking.error) return <Retry error={ranking.error} retry={ranking.reload} />
-    if (ranking.loading || !ranking.data) return <Skeleton />
-
-    return <LineRanking statistics={ranking.data} lines={lines} onOpen={onOpen} bare={bare} />
+    return <Evolution series={series.data} granularity={query.granularity} byTime={query.lineId !== undefined} selected={query.date} onSelect={onSelect} bare={bare} />
 }
 
 interface ChangeOptions {
@@ -222,7 +234,6 @@ function useView() {
     const [today] = useState(isoToday)
     const viewParam = params.get('vista')
     const granularity = granularityOf(params.get('periodo'))
-    const start = periodStartOf(granularity, validDate(params.get('fecha')) ?? lastClosedPeriod(granularity, today))
     const mapParam = params.get('mapa')
 
     const reveal = useReveal()
@@ -243,7 +254,7 @@ function useView() {
     return {
         today,
         granularity,
-        start,
+        date: validDate(params.get('fecha')),
         view: (Object.keys(VIEWS) as View[]).find(candidate => candidate === viewParam) ?? DEFAULT_VIEW,
         mapId: mapParam && isUuid(mapParam) ? mapParam : undefined,
         lineParam: Number(params.get('linea')),
@@ -252,37 +263,55 @@ function useView() {
     }
 }
 
-interface ContentProps {
+interface ContentProps extends Omit<AnswerProps, 'query' | 'period'> {
     readonly query: StatisticQuery | undefined
+    readonly period: Period | undefined
+    /** The list of maps: while it loads it is not known whether there is any, and if it fails the controls already say it. */
+    readonly catalog: { readonly data?: readonly unknown[], readonly loading: boolean, readonly error: string }
+    /** The days with statistics of the map: without them there is no period to show. */
+    readonly days: { readonly missing: boolean, readonly error: string, readonly reload: () => void }
+}
+
+/** What is seen under the controls: the answer or why there is none. */
+function Content({ query, period, catalog, days, ...answer }: ContentProps) {
+    if (catalog.error) return null
+    if (!catalog.loading && !catalog.data?.length) return <NoMaps />
+    if (days.missing) return <NoStatistics />
+    if (days.error) return <Retry error={days.error} retry={days.reload} />
+    if (!query || !period) return <Skeleton />
+
+    return <Answer query={query} period={period} {...answer} />
+}
+
+interface AnswerProps {
+    readonly query: StatisticQuery
+    readonly period: Period
     readonly subject: string
     readonly line: NetworkLine | undefined
     readonly lines: readonly NetworkLine[] | undefined
-    readonly today: string
     readonly view: View
     /** A narrow screen: short summary and folding sections instead of tabs. */
     readonly narrow: boolean
     readonly change: Change
     readonly attach: (element: HTMLElement | null) => void
-    /** The list of maps: while it loads it is not known whether there is any, and if it fails the controls already say it. */
-    readonly catalog: { readonly loading: boolean, readonly error: string }
 }
 
-/** What is seen under the controls: the statistic of the period and, if there is one, its evolution and the line ranking. */
-function Content({ query, subject, line, lines, today, view, narrow, change, attach, catalog }: ContentProps) {
-    const current = useStatistic(query)
-    const previous = useStatistic(query && { ...query, date: shiftPeriod(query.granularity, query.date, -1) })
+/** The statistic of the period and, if there is one, its evolution and the line ranking. */
+function Answer({ query, period, subject, line, lines, view, narrow, change, attach }: AnswerProps) {
+    const current = usePeriodResult(query)
+    const previous = usePeriodResult({ ...query, date: shiftPeriod(query.granularity, query.date, -1) })
 
-    if (!query && !catalog.loading) return catalog.error ? null : <NoMaps />
     if (current.error) return <Retry error={current.error} retry={current.reload} />
-    if (!query || current.loading) return <Skeleton />
+    if (current.loading) return <Skeleton />
 
     if (!current.data) {
+        const onTheLastDay = query.granularity === 'DAY' && period.start === period.latest
+
         return (
             <Empty
                 granularity={query.granularity}
-                start={query.date}
-                today={today}
-                onLast={() => change({ fecha: lastClosedPeriod(query.granularity, today) })}
+                period={period}
+                onLastDay={onTheLastDay ? undefined : () => change({ periodo: undefined, fecha: undefined })}
             />
         )
     }
@@ -290,7 +319,7 @@ function Content({ query, subject, line, lines, today, view, narrow, change, att
     return (
         <Loaded
             query={query}
-            statistic={current.data}
+            result={current.data}
             previous={previous.loading ? undefined : previous.data}
             subject={subject}
             line={line}
@@ -305,8 +334,8 @@ function Content({ query, subject, line, lines, today, view, narrow, change, att
 
 interface LoadedProps {
     readonly query: StatisticQuery
-    readonly statistic: Statistic
-    readonly previous: Statistic | null | undefined
+    readonly result: PeriodResult
+    readonly previous: PeriodResult | null | undefined
     readonly subject: string
     readonly line: NetworkLine | undefined
     readonly lines: readonly NetworkLine[] | undefined
@@ -317,23 +346,24 @@ interface LoadedProps {
 }
 
 /** On a narrow screen: the answer and, below, sections shaped as questions that unfold. */
-function Sections({ query, statistic, previous, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
+function Sections({ query, result, previous, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
+    const { statistic } = result
     const { metrics } = statistic
-    const showRanking = !line && Boolean(lines)
+    const ranked = line ? undefined : result.lines
 
     return (
         <>
-            <Summary statistic={statistic} subject={subject} previous={previous} compact onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
+            <Summary result={result} subject={subject} previous={previous} compact onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
-                {showRanking && lines && (
+                {ranked && lines && (
                     <Fold title="¿Qué líneas fallan más?" hint="Ordenadas por tiempo afectado" defaultOpen>
-                        <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
+                        <LineRanking statistics={ranked} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
                     </Fold>
                 )}
                 {/* The key makes the section go back to its default state, instead of inheriting the previous one, once it is known whether it is a map or a line. */}
-                <Fold key={showRanking ? 'map' : 'line'} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!showRanking}>
-                    <When metrics={metrics} />
+                <Fold key={ranked && lines ? 'map' : 'line'} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!(ranked && lines)}>
+                    <When statistic={statistic} />
                 </Fold>
                 <Fold title="¿Por qué ocurren?" hint={whySummary(metrics)}>
                     <Why metrics={metrics} hasLine={Boolean(line)} limit={NARROW_ROWS} />
@@ -347,44 +377,72 @@ function Sections({ query, statistic, previous, subject, line, lines, change, at
 }
 
 /** The statistic of the period with its summary and, under it, the chosen view: the detail, the evolution or the line ranking. */
-function Loaded({ query, statistic, previous, subject, line, lines, view, narrow, change, attach }: LoadedProps) {
-    const showRanking = !line && Boolean(lines)
+function Loaded({ query, result, previous, subject, line, lines, view, narrow, change, attach }: LoadedProps) {
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
-        .filter(id => id !== 'lineas' || showRanking)
+        .filter(id => id !== 'lineas' || (result.lines && lines))
         .map(id => ({ id, label: VIEWS[id] }))
     const selected = tabs.some(tab => tab.id === view) ? view : DEFAULT_VIEW
 
-    if (narrow) return <Sections query={query} statistic={statistic} previous={previous} subject={subject} line={line} lines={lines} change={change} attach={attach} />
+    if (narrow) return <Sections query={query} result={result} previous={previous} subject={subject} line={line} lines={lines} change={change} attach={attach} />
 
     return (
         <>
-            <Summary statistic={statistic} subject={subject} previous={previous} compact={false} onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
+            <Summary result={result} subject={subject} previous={previous} compact={false} onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
                 <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, { replace: true })} />
                 <TabPanel tab={selected} className={shared.stack}>
-                    {selected === 'detalle' && <Detail statistic={statistic} hasLine={Boolean(line)} />}
+                    {selected === 'detalle' && <Detail result={result} />}
                     {selected === 'evolucion' && <Trend query={query} onSelect={date => change({ fecha: date }, { reveal: true })} />}
-                    {selected === 'lineas' && lines && <Ranking query={query} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
+                    {selected === 'lineas' && result.lines && lines && <LineRanking statistics={result.lines} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
                 </TabPanel>
             </div>
         </>
     )
 }
 
+/** What the controls of the time say and do; while the days with statistics are not known only the size can be chosen. */
+function timingOf(granularity: Granularity, period: Period | undefined, today: string, loading: boolean, change: Change) {
+    if (!period) {
+        return { period: loading ? 'Cargando…' : 'Sin estadísticas', onGranularity: (size: Granularity) => change({ periodo: PERIOD_PARAMS[size] }) }
+    }
+
+    const { range, start, latest } = period
+    const before = shiftPeriod(granularity, start, -1)
+    const after = shiftPeriod(granularity, start, 1)
+    /** Without a date in the address, the page always opens on the most recent period. */
+    const goTo = (size: Granularity, to: string, options?: ChangeOptions) => {
+        change({ periodo: PERIOD_PARAMS[size], fecha: to === latestPeriod(size, range, today) ? undefined : to }, options)
+    }
+
+    return {
+        period: periodLabel(granularity, start),
+        date: start,
+        minDate: range.firstDay,
+        maxDate: range.lastDay,
+        onPrevious: periodEndOf(granularity, before) >= range.firstDay ? () => goTo(granularity, before) : undefined,
+        onNext: isClosed(granularity, after, range.lastDay) ? () => goTo(granularity, after) : undefined,
+        onDate: (day: string) => goTo(granularity, periodStartOf(granularity, day), { replace: true }),
+        /** From the most recent period one goes to the most recent of the new size; from an older one, to its end. */
+        onGranularity: (size: Granularity) => {
+            goTo(size, latestPeriod(size, range, start === latest ? today : periodEndOf(granularity, start)))
+        },
+    }
+}
+
 export function Statistics() {
-    const { today, granularity, start, view, mapId: chosenMap, lineParam, change, attach } = useView()
+    const { today, granularity, date, view, mapId: chosenMap, lineParam, change, attach } = useView()
     const catalog = useMapSummaries()
     const mapId = chosenMap ?? catalog.data?.[0]?.id
     const detail = useMap(mapId)
     const lines: readonly NetworkLine[] | undefined = detail.data?.lines
     const line = lines?.find(candidate => candidate.id === lineParam)
-    const query: StatisticQuery | undefined = mapId ? { mapId, lineId: line?.id, granularity, date: start } : undefined
-    const subject = line ? `la línea ${line.shortName}` : (detail.data?.name ?? 'el mapa')
+    const days = useStatisticRange(mapId)
+    const period = days.data && periodOf(granularity, date, days.data, today)
+    const query: StatisticQuery | undefined = mapId && period ? { mapId, lineId: line?.id, granularity, date: period.start } : undefined
+    const { subject, context } = namesOf(detail.data?.name, line)
     const narrow = useMediaQuery(NARROW)
-    const period = periodLabel(granularity, start)
-    const canNext = isClosed(granularity, shiftPeriod(granularity, start, 1), today)
-    const onStep = (steps: -1 | 1) => change({ fecha: shiftPeriod(granularity, start, steps) })
+    const timing = timingOf(granularity, period, today, days.loading, change)
     const controls = (
         <StatisticsControls
             catalog={catalog}
@@ -395,14 +453,8 @@ export function Statistics() {
             lineId={line?.id}
             onLine={id => change({ linea: id === undefined ? undefined : String(id) })}
             granularity={granularity}
-            onGranularity={value => change({ periodo: PERIOD_PARAMS[value], fecha: sameDateIn(value, start, today) })}
-            period={period}
-            canNext={canNext}
-            onStep={onStep}
             stepper={!narrow}
-            date={start}
-            maxDate={today}
-            onDate={date => change({ fecha: periodStartOf(granularity, date) }, { replace: true })}
+            {...timing}
         />
     )
 
@@ -411,13 +463,13 @@ export function Statistics() {
             <Heading title="Estadísticas">{narrow ? undefined : 'Cómo se han portado las líneas: cuántas incidencias hubo, cuándo empiezan y por qué.'}</Heading>
 
             {narrow ? (
-                <ContextBar subject={contextSubject(detail.data?.name, line)} period={period} canNext={canNext} onStep={onStep}>
+                <ContextBar subject={context} period={timing.period} onPrevious={timing.onPrevious} onNext={timing.onNext}>
                     {controls}
                 </ContextBar>
             ) : controls}
 
             <div className={shared.stack}>
-                <Content query={query} subject={subject} line={line} lines={lines} today={today} view={view} narrow={narrow} change={change} attach={attach} catalog={catalog} />
+                <Content query={query} subject={subject} line={line} lines={lines} period={period} view={view} narrow={narrow} change={change} attach={attach} catalog={catalog} days={days} />
             </div>
         </>
     )

@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceMetricsTestBuilder.anIncidenceMetrics;
@@ -62,6 +64,17 @@ class StatisticControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].lineId").value(7))
                 .andExpect(jsonPath("$[0].metrics.incidenceCount").value(5));
+    }
+
+    @Test
+    void shouldReadTheDaysWithStatisticsOfAMapWithoutLoggingIn() throws Exception {
+        when(statisticPort.findDaysOfMap(MAP_ID))
+                .thenReturn(Optional.of(new StatisticRange(LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 25))));
+
+        mockMvc.perform(get(URL + "/range").param("mapId", MAP_ID.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstDay").value("2026-12-16"))
+                .andExpect(jsonPath("$.lastDay").value("2026-12-25"));
     }
 
     @Test

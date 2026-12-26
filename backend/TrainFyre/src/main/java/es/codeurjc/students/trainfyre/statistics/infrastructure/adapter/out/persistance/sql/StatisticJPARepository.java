@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -92,5 +94,12 @@ public class StatisticJPARepository implements StatisticPort {
                 .stream()
                 .map(StatisticEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Optional<StatisticRange> findDaysOfMap(UUID mapId) {
+        Objects.requireNonNull(mapId, "map id should not be null");
+
+        return repository.findDays(StatisticTargetType.MAP, mapId, Granularity.DAY);
     }
 }

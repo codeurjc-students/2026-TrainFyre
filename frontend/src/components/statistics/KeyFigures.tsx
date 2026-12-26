@@ -1,16 +1,16 @@
 import { useDisclosure } from '../../hooks/useDisclosure'
-import { compareMetrics, describeChange, formatSeconds, periodReference, shiftPeriod } from '../../model'
+import { affectedLines, compareResults, describeChange, formatSeconds, periodReference, shiftPeriod } from '../../model'
 import { Chevron } from './Chevron'
 import styles from './KeyFigures.module.css'
 
 import type { ReactNode } from 'react'
 
-import type { Change, Statistic } from '../../model'
+import type { Change, PeriodResult } from '../../model'
 
 interface KeyFiguresProps {
-    readonly statistic: Statistic
+    readonly result: PeriodResult
     /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
-    readonly previous: Statistic | null | undefined
+    readonly previous: PeriodResult | null | undefined
     /** On phones only the two figures that matter are in view; the rest, and the notes, are behind «Más datos». */
     readonly compact?: boolean
     /** The notes that go with the figures; in compact mode they are kept behind «Más datos». */
@@ -26,8 +26,29 @@ interface Figure {
     readonly pending?: boolean
 }
 
-function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
-    const { metrics, granularity } = statistic
+/** How much the incidences affected: a map by its lines, a line by its time. */
+function affectedFigure({ statistic, lines }: PeriodResult, change: Change | undefined): Figure {
+    if (lines) {
+        const { affected, total } = affectedLines(lines)
+
+        return {
+            label: 'Líneas afectadas',
+            value: `${affected} de ${total}`,
+            pending: true,
+            change: change && describeChange(change.affected, String),
+        }
+    }
+
+    return {
+        label: 'Tiempo afectado',
+        value: formatSeconds(statistic.metrics.affectedSeconds),
+        pending: true,
+        change: change && describeChange(change.affected, formatSeconds),
+    }
+}
+
+function figuresOf(result: PeriodResult, change: Change | undefined): Figure[] {
+    const { metrics, granularity } = result.statistic
 
     return [
         {
@@ -36,16 +57,11 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
             pending: true,
             change: change && describeChange(change.incidences, String),
         },
-        {
-            label: 'Tiempo afectado',
-            value: formatSeconds(metrics.affectedSeconds),
-            pending: true,
-            change: change && describeChange(change.affectedSeconds, formatSeconds),
-        },
-        {
+        affectedFigure(result, change),
+        ...(result.lines ? [] : [{
             label: granularity === 'DAY' ? 'La más larga' : 'Máximo en un día',
             value: formatSeconds(metrics.longestSeconds),
-        },
+        }]),
         {
             label: 'Afectaron al servicio',
             value: `${metrics.lastingIncidenceCount} de ${metrics.incidenceCount}`,
@@ -55,7 +71,7 @@ function figuresOf(statistic: Statistic, change: Change | undefined): Figure[] {
 
 interface FigureListProps {
     readonly figures: readonly Figure[]
-    readonly previous: Statistic | null | undefined
+    readonly previous: PeriodResult | null | undefined
     readonly reference: string
 }
 
@@ -92,7 +108,7 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
                 {open && (
                     <div className={`${styles.moreBody} reveal`}>
                         <FigureList figures={figures} previous={previous} reference={reference} />
-                        <p className={styles.gloss}>Las incidencias informativas se cuentan, pero no suman tiempo afectado.</p>
+                        <p className={styles.gloss}>Las incidencias informativas se cuentan, pero no afectan al servicio.</p>
                         {children}
                     </div>
                 )}
@@ -102,10 +118,11 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
 }
 
 /** The figures that matter most in the period, side by side, with what changed against the previous period. */
-export function KeyFigures({ statistic, previous, compact = false, children }: KeyFiguresProps) {
-    const change = previous ? compareMetrics(statistic.metrics, previous.metrics) : undefined
-    const reference = periodReference(statistic.granularity, shiftPeriod(statistic.granularity, statistic.periodStart, -1))
-    const figures = figuresOf(statistic, change)
+export function KeyFigures({ result, previous, compact = false, children }: KeyFiguresProps) {
+    const { granularity, periodStart } = result.statistic
+    const change = previous ? compareResults(result, previous) : undefined
+    const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
+    const figures = figuresOf(result, change)
 
     if (!compact) return <FigureList figures={figures} previous={previous} reference={reference} />
 

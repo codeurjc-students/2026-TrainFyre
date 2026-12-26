@@ -58,11 +58,11 @@ function startOf(granularity: string, date: string): string {
     return date
 }
 
-/** Periods that exist: nothing before 2025-11, and nothing from December 2026 on. */
-function exists(granularity: string, start: string): boolean {
-    if (granularity === 'DAY') return start >= '2026-12-01' && start < '2026-12-16'
+const RANGE = { firstDay: '2025-11-01', lastDay: '2026-12-15' }
 
-    return start >= '2025-11-01' && start < '2026-12-01' && start !== '2026-07-01'
+/** Periods that exist: the ones that are over between the first and the last day, except July. */
+function exists(granularity: string, start: string): boolean {
+    return periodEnd(granularity, start) >= RANGE.firstDay && periodEnd(granularity, start) <= RANGE.lastDay && start !== '2026-07-01'
 }
 
 function statistic(granularity: string, date: string, lineId: number | null) {
@@ -83,6 +83,8 @@ export async function stubStatistics(page: Page): Promise<void> {
     await page.route(`${API}/**`, async route => {
         const url = new URL(route.request().url())
         const respond = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) })
+
+        if (url.pathname === '/api/v2/statistics/range') return respond(200, RANGE)
 
         if (url.pathname === '/api/v2/statistics/lines') {
             const granularity = url.searchParams.get('granularity') ?? 'MONTH'

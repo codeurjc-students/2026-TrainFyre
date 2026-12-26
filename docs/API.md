@@ -91,6 +91,7 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | --- | --- | --- | --- | --- |
 | GET | `/api/v2/statistics` | Public | 200 | The statistic of a map, or of one line with `lineId` |
 | GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
+| GET | `/api/v2/statistics/range` | Public | 200 | The first and the last day with statistics of a map; 404 while it has none |
 
 Outside `/api`, `GET /actuator/health` tells whether the application is working and `GET /actuator/info` its version.
 

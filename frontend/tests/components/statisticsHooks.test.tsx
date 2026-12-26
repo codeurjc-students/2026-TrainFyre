@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getLineStatistics, getStatistic } from '../../src/api/statistics'
-import { useLineStatistics, useStatistic, useStatisticSeries } from '../../src/hooks/useStatistics'
+import { getLineStatistics, getStatistic, getStatisticRange } from '../../src/api/statistics'
+import { useLineStatistics, usePeriodResult, useStatistic, useStatisticRange, useStatisticSeries } from '../../src/hooks/useStatistics'
 
 import type { Statistic } from '../../src/model'
 
 vi.mock('../../src/api/statistics', () => ({
     getStatistic: vi.fn(),
     getLineStatistics: vi.fn(),
+    getStatisticRange: vi.fn(),
 }))
 
 const MAP_ID = '00000000-0000-4000-8000-000000000001'
@@ -49,6 +50,74 @@ describe('useStatistic', () => {
         await waitFor(() => expect(result.current.loading).toBe(false))
 
         expect(result.current.data).toBeNull()
+    })
+})
+
+describe('useStatisticRange', () => {
+    it('requests nothing while the map is not known', async () => {
+        const { result } = renderHook(() => useStatisticRange(undefined))
+
+        await waitFor(() => expect(result.current.loading).toBe(false))
+
+        expect(result.current.data).toBeUndefined()
+        expect(getStatisticRange).not.toHaveBeenCalled()
+    })
+
+    it('requests the days with statistics of the map', async () => {
+        const range = { firstDay: '2026-12-16', lastDay: '2026-12-25' }
+        vi.mocked(getStatisticRange).mockResolvedValue(range)
+
+        const { result } = renderHook(() => useStatisticRange(MAP_ID))
+
+        await waitFor(() => expect(result.current.data).toEqual(range))
+    })
+})
+
+describe('usePeriodResult', () => {
+    const day = { mapId: MAP_ID, granularity: 'DAY', date: '2026-12-24' } as const
+    const affected = { ...found, metrics: { affectedSeconds: 600 } } as Statistic
+    const quiet = { ...found, metrics: { affectedSeconds: 0 } } as Statistic
+
+    it('joins the statistic of a map with the ones of its lines', async () => {
+        vi.mocked(getStatistic).mockResolvedValue(found)
+        vi.mocked(getLineStatistics).mockResolvedValue([affected, quiet])
+
+        const { result } = renderHook(() => usePeriodResult(day))
+
+        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: [affected, quiet] }))
+    })
+
+    it('does not request the lines when it is about one of them', async () => {
+        vi.mocked(getStatistic).mockResolvedValue(found)
+
+        const { result } = renderHook(() => usePeriodResult({ ...day, lineId: 3 }))
+
+        await waitFor(() => expect(result.current.data).toEqual({ statistic: found }))
+
+        expect(getLineStatistics).not.toHaveBeenCalled()
+    })
+
+    it('is null when the period has no statistic', async () => {
+        vi.mocked(getStatistic).mockResolvedValue(null)
+        vi.mocked(getLineStatistics).mockResolvedValue([])
+
+        const { result } = renderHook(() => usePeriodResult(day))
+
+        await waitFor(() => expect(result.current.data).toBeNull())
+    })
+
+    it('fails if the lines fail, and requests both again on retrying', async () => {
+        vi.mocked(getStatistic).mockResolvedValue(found)
+        vi.mocked(getLineStatistics).mockRejectedValueOnce(new Error('No llegaron las líneas.')).mockResolvedValue([affected])
+
+        const { result } = renderHook(() => usePeriodResult(day))
+
+        await waitFor(() => expect(result.current.error).toBe('No llegaron las líneas.'))
+
+        act(() => result.current.reload())
+
+        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: [affected] }))
+        expect(getStatistic).toHaveBeenCalledTimes(2)
     })
 })
 

@@ -192,6 +192,16 @@ describe('Statistics page', () => {
         expect(screen.queryByText(/que enero de 2026/)).not.toBeInTheDocument()
     })
 
+    it('tells of a line in a day how long the longest incidence was', () => {
+        provide()
+
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
+
+        expect(sentence('El 22 de marzo de 2026, la línea L2 sumó').textContent)
+            .toBe('El 22 de marzo de 2026, la línea L2 sumó 5 incidencias, con 1 h 30 min de servicio afectado; la más larga duró 1 h.')
+        expect(screen.getByText('La más larga')).toBeInTheDocument()
+    })
+
     it('tells of a map how many lines were affected and not the time, which is almost always all of it', () => {
         provide()
 

@@ -1,0 +1,18 @@
+# Accounts (module users).
+databaseChangeLog:
+  # A session is not renewed if it signed in before the password changed. The accounts that already exist have had the
+  # password they registered with, as far as it is known. The default lets version 0.2.1 write if it is installed again.
+  - changeSet:
+      id: 0.2.2-user-password-changed-at
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column: { name: password_changed_at, type: "timestamp(6) with time zone" }
+        - update:
+            tableName: users
+            columns:
+              - column: { name: password_changed_at, valueComputed: registered_at }
+        - addDefaultValue: { tableName: users, columnName: password_changed_at, defaultValueComputed: current_timestamp }
+        - addNotNullConstraint: { tableName: users, columnName: password_changed_at }

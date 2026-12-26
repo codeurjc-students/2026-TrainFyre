@@ -49,6 +49,9 @@ public class UserEntity {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "password_changed_at", nullable = false)
+    private Instant passwordChangedAt;
+
     @Column(name = "registered_at", nullable = false, updatable = false)
     private Instant registeredAt;
 
@@ -92,6 +95,7 @@ public class UserEntity {
         this.version = user.getVersion();
         this.email = user.getEmail().value();
         this.password = user.getPassword().hash();
+        this.passwordChangedAt = user.getPassword().changedAt();
         this.roles = new HashSet<>(user.getRoles());
         setVerification(user.getVerification());
 
@@ -111,7 +115,7 @@ public class UserEntity {
                 id,
                 version,
                 new EmailAddress(email),
-                new Password(password, registeredAt),
+                new Password(password, passwordChangedAt),
                 roles,
                 subscriptions,
                 verification()

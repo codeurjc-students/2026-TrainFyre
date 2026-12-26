@@ -107,12 +107,20 @@ public class User {
     }
 
     public void changePassword(String newPasswordHash, Instant now){
-        password = new Password(newPasswordHash, password.changedAt());
+        password = new Password(newPasswordHash, now);
     }
 
-    /** Whether a session that signed in at {@code signedInAt} can go on at {@code now} without asking for the password. */
+    /**
+     * Whether a session that signed in at {@code signedInAt} can go on at {@code now} without asking for the password:
+     * during {@link #SESSION_PERIOD}, unless the password has changed since.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
     public boolean canRenewSession(Instant signedInAt, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(signedInAt, "signedInAt should not be null");
+        Objects.requireNonNull(now, "now should not be null");
+
+        return now.isBefore(signedInAt.plus(SESSION_PERIOD)) && !password.isChangedAfter(signedInAt);
     }
 
 

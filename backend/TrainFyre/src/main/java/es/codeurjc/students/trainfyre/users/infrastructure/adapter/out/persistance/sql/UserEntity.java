@@ -111,7 +111,7 @@ public class UserEntity {
                 id,
                 version,
                 new EmailAddress(email),
-                new Password(password),
+                new Password(password, registeredAt),
                 roles,
                 subscriptions,
                 verification()

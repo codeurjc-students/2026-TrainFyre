@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,9 @@ import java.util.UUID;
 @AggregateRoot
 @Getter
 public class User {
+
+    /** How long a session can be renewed since the account signed in. */
+    public static final Duration SESSION_PERIOD = Duration.ofHours(12);
 
     @Identity
     private final UUID id;
@@ -50,7 +54,7 @@ public class User {
         Objects.requireNonNull(tokenHash, "tokenHash should not be null");
         Objects.requireNonNull(now, "now should not be null");
 
-        return new User(UUID.randomUUID(), null, email, new Password(passwordHash), Set.of(Role.USER), new ArrayList<>(),
+        return new User(UUID.randomUUID(), null, email, new Password(passwordHash, now), Set.of(Role.USER), new ArrayList<>(),
                 EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
@@ -60,7 +64,7 @@ public class User {
      * @throws NullPointerException if any argument is {@code null}
      */
     public static User createAdministrator(EmailAddress email, String passwordHash, Instant now) {
-        return reconstitute(UUID.randomUUID(), null, email, new Password(passwordHash), Set.of(Role.ADMIN), List.of(),
+        return reconstitute(UUID.randomUUID(), null, email, new Password(passwordHash, now), Set.of(Role.ADMIN), List.of(),
                 EmailVerification.confirmedSince(now));
     }
 
@@ -102,8 +106,13 @@ public class User {
         }
     }
 
-    public void changePassword(String newPasswordHash){
-        password = new Password(newPasswordHash);
+    public void changePassword(String newPasswordHash, Instant now){
+        password = new Password(newPasswordHash, password.changedAt());
+    }
+
+    /** Whether a session that signed in at {@code signedInAt} can go on at {@code now} without asking for the password. */
+    public boolean canRenewSession(Instant signedInAt, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
 

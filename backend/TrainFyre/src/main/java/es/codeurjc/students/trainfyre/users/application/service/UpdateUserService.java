@@ -40,7 +40,7 @@ public class UpdateUserService implements UpdateUserUseCase {
 
         if (input.password() != null) {
             String passwordHash = passwordEncoder.encode(input.password());
-            user.changePassword(passwordHash);
+            user.changePassword(passwordHash, clock.instant());
         }
 
         var subscriptionsToAdd = input.alertSubscriptionListToAdd();

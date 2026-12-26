@@ -136,7 +136,7 @@ class UserJPARepositoryIntegrationTest {
             case "updated credentials" -> {
                 existingUser.requestEmailChange(new EmailAddress("updated@trainfyre.test"),
                         LinkToken.hashOf("token"), REGISTERED_AT);
-                existingUser.changePassword("updated-encoded-password");
+                existingUser.changePassword("updated-encoded-password", REGISTERED_AT);
             }
             case "added subscription" -> existingUser.addAlertSubscription(
                     anAlertSubscription().withLines(3L).withDays(DayOfWeek.FRIDAY).build()
@@ -595,6 +595,18 @@ class UserJPARepositoryIntegrationTest {
         var persisted = adapter.findById(user.getId(), User.class);
         assertEquals(user.getEmail(), persisted.getEmail());
         assertEquals(user.getVerification(), persisted.getVerification());
+    }
+
+    @Test
+    void saveShouldKeepWhenThePasswordChanged() {
+        var user = newTestUser();
+        user.changePassword("new-encoded-password", REGISTERED_AT.plusSeconds(60));
+
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(user.getPassword(), adapter.findById(user.getId(), User.class).getPassword());
     }
 
     @Test

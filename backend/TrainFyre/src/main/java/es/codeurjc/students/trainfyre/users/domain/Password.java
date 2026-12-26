@@ -2,15 +2,16 @@ package es.codeurjc.students.trainfyre.users.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import java.time.Instant;
 import java.util.Objects;
 
 /**
- * The password of an account, of which only the {@code hash} is known.
+ * The password of an account, of which only the {@code hash} is known, chosen at {@code changedAt}.
  *
- * @throws NullPointerException if {@code hash} is {@code null}
+ * @throws NullPointerException if any value is {@code null}
  */
 @ValueObject
-public record Password(String hash) {
+public record Password(String hash, Instant changedAt) {
 
     public Password {
         Objects.requireNonNull(hash, "hash should not be null");
@@ -18,6 +19,6 @@ public record Password(String hash) {
 
     @Override
     public String toString() {
-        return "Password[hash=****]";
+        return "Password[hash=****, changedAt=" + changedAt + "]";
     }
 }

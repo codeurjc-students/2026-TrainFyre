@@ -5,8 +5,10 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -51,7 +53,7 @@ class UserTest {
 
         assertThrows(
                 NullPointerException.class,
-                () -> user.changePassword(null)
+                () -> user.changePassword(null, LATER)
         );
     }
 
@@ -59,9 +61,9 @@ class UserTest {
     void changePasswordShouldUpdatePassword() {
         var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
-        user.changePassword("new-password");
+        user.changePassword("new-password", LATER);
 
-        assertEquals("new-password", user.getPassword().hash());
+        assertEquals(new Password("new-password", LATER), user.getPassword());
     }
 
     @Test
@@ -244,7 +246,7 @@ class UserTest {
                 () -> assertNotNull(user.getId()),
                 () -> assertNull(user.getVersion()),
                 () -> assertEquals(PABLO, user.getEmail()),
-                () -> assertEquals("password-hash", user.getPassword().hash()),
+                () -> assertEquals(new Password("password-hash", NOW), user.getPassword()),
                 () -> assertEquals(Set.of(Role.USER), user.getRoles()),
                 () -> assertTrue(user.getAlertSubscriptions().isEmpty()),
                 () -> assertEquals(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW), user.getVerification()),
@@ -365,5 +367,46 @@ class UserTest {
     private static User confirmedUser() {
         return User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER),
                 List.of(), EmailVerification.confirmedSince(NOW.minusSeconds(86_400)));
+    }
+
+    private static final Instant LATER = NOW.plusSeconds(3600);
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @CsvSource({
+            "just signed in,                                       2026-12-21T10:00:00Z, 2026-12-21T10:00:00Z, true",
+            "just before the 12 hours,                             2026-12-21T10:00:00Z, 2026-12-21T21:59:59Z, true",
+            "12 hours after signing in,                            2026-12-21T10:00:00Z, 2026-12-21T22:00:00Z, false",
+            "signed in before the password changed,                2026-12-21T09:59:59Z, 2026-12-21T10:05:00Z, false",
+            "signed in after the password changed,                 2026-12-21T10:00:01Z, 2026-12-21T10:05:00Z, true"
+    })
+    void shouldRenewASessionFor12HoursUnlessThePasswordChangedSinceItSignedIn(String scenario, Instant signedInAt, Instant now,
+                                                                             boolean renewable) {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertEquals(renewable, user.canRenewSession(signedInAt, now));
+    }
+
+    /** The token of a session only knows the second it signed in. */
+    @Test
+    void shouldRenewASessionThatSignedInTheSameSecondThePasswordChanged() {
+        var user = accountWithThePasswordChangedAt(NOW.plusMillis(700));
+
+        assertTrue(user.canRenewSession(NOW, LATER));
+    }
+
+    @Test
+    void shouldRejectNullInstantsWhenAskedToRenewASession() {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertAll(
+                () -> assertThrows(NullPointerException.class, () -> user.canRenewSession(null, NOW)),
+                () -> assertThrows(NullPointerException.class, () -> user.canRenewSession(NOW, null))
+        );
+    }
+
+    private static User accountWithThePasswordChangedAt(Instant changedAt) {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW.minus(Duration.ofDays(1)));
+        user.changePassword("new-password", changedAt);
+        return user;
     }
 }

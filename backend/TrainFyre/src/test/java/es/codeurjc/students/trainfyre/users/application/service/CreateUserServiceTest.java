@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
@@ -38,7 +39,7 @@ class CreateUserServiceTest {
 
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final String PASSWORD_HASH = "encoded-password-for-test";
-    private static final CreateUserCommand COMMAND = new CreateUserCommand(PABLO, "valid-password");
+    private static final CreateUserCommand COMMAND = new CreateUserCommand(PABLO, "valid-password", CLIENT);
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);

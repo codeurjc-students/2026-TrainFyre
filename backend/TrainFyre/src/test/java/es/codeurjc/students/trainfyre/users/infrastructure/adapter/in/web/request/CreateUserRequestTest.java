@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.EMAIL_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MIN_LENGTH;
@@ -47,7 +48,7 @@ class CreateUserRequestTest {
     void shouldRejectAMalformedEmailWhenBuildingTheCommand() {
         CreateUserRequest request = new CreateUserRequest("not-an-email", PASSWORD);
 
-        assertThatThrownBy(request::toCommand).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> request.toCommand(CLIENT)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -69,8 +70,8 @@ class CreateUserRequestTest {
 
     @Test
     void shouldBuildTheCommandWithTheCredentials() {
-        assertThat(new CreateUserRequest(EMAIL, PASSWORD).toCommand())
-                .isEqualTo(new CreateUserCommand(new EmailAddress(EMAIL), PASSWORD));
+        assertThat(new CreateUserRequest(EMAIL, PASSWORD).toCommand(CLIENT))
+                .isEqualTo(new CreateUserCommand(new EmailAddress(EMAIL), PASSWORD, CLIENT));
     }
 
     @Test

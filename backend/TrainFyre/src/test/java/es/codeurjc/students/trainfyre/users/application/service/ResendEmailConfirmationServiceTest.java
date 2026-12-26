@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
@@ -40,7 +41,7 @@ class ResendEmailConfirmationServiceTest {
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final AuthenticatedUser REQUESTER = new AuthenticatedUser(USER_ID, Set.of(Role.USER));
-    private static final ResendEmailConfirmationCommand COMMAND = new ResendEmailConfirmationCommand(REQUESTER, USER_ID);
+    private static final ResendEmailConfirmationCommand COMMAND = new ResendEmailConfirmationCommand(REQUESTER, USER_ID, CLIENT);
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
     private static final String OLD_TOKEN_HASH = LinkToken.hashOf("old-token");
@@ -95,7 +96,7 @@ class ResendEmailConfirmationServiceTest {
     void shouldRejectAnotherUserWithoutLookingTheAccountUp() {
         var another = new AuthenticatedUser(UUID.randomUUID(), Set.of(Role.USER));
 
-        assertThatThrownBy(() -> service.execute(new ResendEmailConfirmationCommand(another, USER_ID)))
+        assertThatThrownBy(() -> service.execute(new ResendEmailConfirmationCommand(another, USER_ID, CLIENT)))
                 .isInstanceOf(UserAccessDeniedException.class);
 
         verifyNoInteractions(userPort, mailPort);

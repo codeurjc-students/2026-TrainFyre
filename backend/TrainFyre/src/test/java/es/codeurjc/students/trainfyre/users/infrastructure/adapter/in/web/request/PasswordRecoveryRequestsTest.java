@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.EMAIL_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.PASSWORD_MIN_LENGTH;
@@ -43,8 +44,8 @@ class PasswordRecoveryRequestsTest {
 
     @Test
     void shouldBuildTheCommands() {
-        assertThat(new RequestPasswordRecoveryRequest("pablo@trainfyre.test").toCommand())
-                .isEqualTo(new RequestPasswordRecoveryCommand(new EmailAddress("pablo@trainfyre.test")));
+        assertThat(new RequestPasswordRecoveryRequest("pablo@trainfyre.test").toCommand(CLIENT))
+                .isEqualTo(new RequestPasswordRecoveryCommand(new EmailAddress("pablo@trainfyre.test"), CLIENT));
         assertThat(new ResetPasswordRequest(TOKEN, PASSWORD).toCommand()).isEqualTo(new ResetPasswordCommand(TOKEN, PASSWORD));
     }
 

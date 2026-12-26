@@ -30,6 +30,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
@@ -90,7 +91,7 @@ class UpdateUserServiceTest {
         }
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, email, password, CURRENT_PASSWORD, null, null
+                REQUESTER, USER_ID, email, password, CURRENT_PASSWORD, null, null, CLIENT
         );
 
         // When
@@ -118,7 +119,7 @@ class UpdateUserServiceTest {
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, List.of(), List.of()
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, List.of(), List.of(), CLIENT
         );
 
         // When
@@ -148,7 +149,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 List.of(firstToAdd, secondToAdd),
-                null
+                null, CLIENT
         );
 
         // When
@@ -182,7 +183,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 null,
-                List.of(firstToDelete, secondToDelete)
+                List.of(firstToDelete, secondToDelete), CLIENT
         );
 
         // When
@@ -214,7 +215,7 @@ class UpdateUserServiceTest {
                 NEW_RAW_PASSWORD,
                 CURRENT_PASSWORD,
                 List.of(toAdd),
-                List.of(toDelete)
+                List.of(toDelete), CLIENT
         );
 
         // When
@@ -241,7 +242,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 List.of(subscription(1L)),
-                null
+                null, CLIENT
         );
 
         // When
@@ -267,7 +268,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 null,
-                List.of(subscription(2L))
+                List.of(subscription(2L)), CLIENT
         );
 
         // When
@@ -290,7 +291,7 @@ class UpdateUserServiceTest {
                 .thenThrow(retrievalFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT
         );
 
         // When
@@ -319,7 +320,7 @@ class UpdateUserServiceTest {
                 .save(any(User.class));
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT
         );
 
         // When
@@ -346,7 +347,7 @@ class UpdateUserServiceTest {
                 .thenThrow(encodingFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null
+                REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null, CLIENT
         );
 
         // When
@@ -438,7 +439,7 @@ class UpdateUserServiceTest {
     void shouldWaitForTheNewAddressOfAConfirmedAccountAndEmailItTheLink() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT));
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userPort).save(saved.capture());
@@ -456,7 +457,7 @@ class UpdateUserServiceTest {
                 new ArrayList<>(), EmailVerification.forNewAccount(PABLO, "old-token-hash", NOW.minusSeconds(60)));
         when(userPort.findById(USER_ID, User.class)).thenReturn(unconfirmed);
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT));
 
         assertEquals(NEW_EMAIL, unconfirmed.getEmail());
         assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().token().hash());
@@ -467,7 +468,7 @@ class UpdateUserServiceTest {
     void shouldRejectAnAddressAnotherAccountHasWithoutSavingOrSending() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
         when(userPort.existsByEmail(NEW_EMAIL)).thenReturn(true);
-        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null);
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
 
         assertThrows(EmailAlreadyRegisteredException.class, () -> service.execute(command));
 
@@ -479,7 +480,7 @@ class UpdateUserServiceTest {
     @MethodSource("credentialUpdates")
     void shouldRejectChangingTheEmailOrThePasswordWithAnotherCurrentPassword(EmailAddress email, String password) {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
-        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, email, password, "another-password", null, null);
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, email, password, "another-password", null, null, CLIENT);
 
         assertThrows(WrongCurrentPasswordException.class, () -> service.execute(command));
 
@@ -491,7 +492,7 @@ class UpdateUserServiceTest {
     void shouldChangeTheAlertsWithoutThePassword() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, List.of(subscription(1L)), null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, List.of(subscription(1L)), null, CLIENT));
 
         assertSavedUser(PABLO, ORIGINAL_PASSWORD_HASH, List.of(subscription(1L)));
         verifyNoInteractions(passwordEncoder);
@@ -502,7 +503,7 @@ class UpdateUserServiceTest {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
         when(passwordEncoder.encode(NEW_RAW_PASSWORD)).thenReturn(NEW_PASSWORD_HASH);
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null, CLIENT));
 
         verifyNoInteractions(tokenPort, mailPort);
     }

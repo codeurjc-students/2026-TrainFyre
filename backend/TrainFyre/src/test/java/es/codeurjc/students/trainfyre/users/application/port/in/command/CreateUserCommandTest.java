@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CreateUserCommandTest {
@@ -21,7 +22,7 @@ class CreateUserCommandTest {
     ) {
         assertThrows(
                 NullPointerException.class,
-                () -> new CreateUserCommand(email, password)
+                () -> new CreateUserCommand(email, password, CLIENT)
         );
     }
 

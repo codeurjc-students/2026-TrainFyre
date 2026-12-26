@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.when;
 class RequestPasswordRecoveryServiceTest {
 
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
-    private static final RequestPasswordRecoveryCommand COMMAND = new RequestPasswordRecoveryCommand(PABLO);
+    private static final RequestPasswordRecoveryCommand COMMAND = new RequestPasswordRecoveryCommand(PABLO, CLIENT);
 
     private final UserPort userPort = mock(UserPort.class);
     private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);

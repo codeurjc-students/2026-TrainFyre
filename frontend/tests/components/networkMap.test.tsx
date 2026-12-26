@@ -8,6 +8,7 @@ import NetworkMap from '../../src/components/network/NetworkMap'
 import { MapPlate } from '../../src/components/network/MapPlate'
 import { useMediaQuery } from '../../src/hooks/useMediaQuery'
 
+import { SPAIN_COVERAGE } from '../../src/model'
 import type { LineFeatureCollection, LineStatus, NetworkLine, TransportMap } from '../../src/model'
 
 // A fake map library that remembers what is asked of it: there is no WebGL here.
@@ -362,7 +363,7 @@ describe('bounds of the map', () => {
         renderMap({ bounds: { south: 40.6, west: 0.45, north: 42.46, east: 3.16 } })
         await load()
 
-        expect(lib.map.setMaxBounds).toHaveBeenCalledWith([[-9.6, 35.8], [4.6, 44]])
+        expect(lib.map.setMaxBounds).toHaveBeenCalledWith(SPAIN_COVERAGE)
     })
 
     it('sets no bounds if the network goes beyond what the base map covers', async () => {

@@ -21,6 +21,7 @@ import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.TokenResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -82,6 +83,8 @@ class AuthControllerIntegrationTest {
     private MockMvc mockMvc;
     @Autowired
     private JsonMapper jsonMapper;
+    @Value("${trainfyre.security.cors.allowed-origins}")
+    private List<String> corsOrigins;
     @Autowired
     private AccessTokenIssuer accessTokenIssuer;
     @Autowired
@@ -176,6 +179,15 @@ class AuthControllerIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("[1-9]\\d*")))
                 .andExpect(jsonPath("$.detail").value("Too many attempts"));
+    }
+
+    /** A browser hides the headers of another origin, as the one of the development client, unless they are exposed. */
+    @Test
+    void theTimeToWaitShouldBeReadableFromTheClientOfAnotherOrigin() throws Exception {
+        String origin = corsOrigins.getFirst();
+
+        mockMvc.perform(post("/api/v2/auth/refresh").header(HttpHeaders.ORIGIN, origin))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.RETRY_AFTER));
     }
 
     private ResultActions send(String action, String body) throws Exception {

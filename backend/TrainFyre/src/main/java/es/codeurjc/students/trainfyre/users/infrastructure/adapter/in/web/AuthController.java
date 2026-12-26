@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
+import es.codeurjc.students.trainfyre.security.domain.ClientAddress;
 import es.codeurjc.students.trainfyre.users.application.port.in.LoginUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.RenewSessionUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.RequestPasswordRecoveryUseCase;
@@ -10,6 +11,7 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reques
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.RequestPasswordRecoveryRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.ResetPasswordRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.TokenResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -36,8 +38,8 @@ public class AuthController {
     private final ResetPasswordUseCase resetPasswordUseCase;
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        return TokenResponse.from(loginUseCase.execute(request.toCommand()));
+    public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest connection) {
+        return TokenResponse.from(loginUseCase.execute(request.toCommand(ClientAddress.of(connection.getRemoteAddr()))));
     }
 
     /** A new token for a session whose token has not expired yet, so whoever is using the application stays signed in. */
@@ -50,8 +52,9 @@ public class AuthController {
     /** Sends a link to choose another password. The answer is the same when no account has the address. */
     @PostMapping("/password-recovery")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public Void requestPasswordRecovery(@Valid @RequestBody RequestPasswordRecoveryRequest request) {
-        return requestPasswordRecoveryUseCase.execute(request.toCommand());
+    public Void requestPasswordRecovery(@Valid @RequestBody RequestPasswordRecoveryRequest request,
+                                        HttpServletRequest connection) {
+        return requestPasswordRecoveryUseCase.execute(request.toCommand(ClientAddress.of(connection.getRemoteAddr())));
     }
 
     /** Changes a forgotten password with the token of the link; it does not need a session. */

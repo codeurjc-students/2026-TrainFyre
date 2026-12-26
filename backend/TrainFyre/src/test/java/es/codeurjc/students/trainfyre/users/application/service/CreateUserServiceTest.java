@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
+import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.CreateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
@@ -16,9 +17,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
@@ -37,16 +40,18 @@ import static org.mockito.Mockito.when;
 class CreateUserServiceTest {
 
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
+    private static final TooManyAttemptsException TOO_MANY = new TooManyAttemptsException(Duration.ofMinutes(5));
     private static final String PASSWORD_HASH = "encoded-password-for-test";
-    private static final CreateUserCommand COMMAND = new CreateUserCommand(PABLO, "valid-password");
+    private static final CreateUserCommand COMMAND = new CreateUserCommand(PABLO, "valid-password", CLIENT);
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
+    private final AccountAttemptLimits limits = mock(AccountAttemptLimits.class);
 
     private final CreateUserService service =
-            new CreateUserService(userPort, passwordEncoder, tokenPort, mailPort, CLOCK);
+            new CreateUserService(userPort, passwordEncoder, tokenPort, mailPort, limits, CLOCK);
 
     @BeforeEach
     void setUp() {
@@ -84,6 +89,27 @@ class CreateUserServiceTest {
         when(userPort.existsByEmail(PABLO)).thenReturn(true);
 
         assertThatThrownBy(() -> service.execute(COMMAND)).isInstanceOf(EmailAlreadyRegisteredException.class);
+
+        verify(limits).countEmailRequest(CLIENT);
+        verify(limits, never()).countConfirmationTo(any());
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
+    }
+
+    @Test
+    void shouldNotTellWhetherTheAddressHasAnAccountToAConnectionThatAsksTooMuch() {
+        doThrow(TOO_MANY).when(limits).countEmailRequest(CLIENT);
+
+        assertThatThrownBy(() -> service.execute(COMMAND)).isSameAs(TOO_MANY);
+
+        verifyNoInteractions(userPort, passwordEncoder, mailPort);
+    }
+
+    @Test
+    void shouldNotRegisterAnAddressThatHasReceivedTooManyLinks() {
+        doThrow(TOO_MANY).when(limits).countConfirmationTo(PABLO);
+
+        assertThatThrownBy(() -> service.execute(COMMAND)).isSameAs(TOO_MANY);
 
         verify(userPort, never()).save(any(User.class));
         verifyNoInteractions(mailPort);

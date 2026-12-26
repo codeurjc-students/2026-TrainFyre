@@ -3,7 +3,10 @@ import { checkSession, getAuthState, logout } from './session'
 
 const REQUEST_TIMEOUT_MS = 25_000
 const HTTP_UNAUTHORIZED = 401
+const HTTP_TOO_MANY_REQUESTS = 429
 const HTTP_SERVER_ERROR = 500
+const HTTP_UNAVAILABLE = 503
+const SECONDS_PER_MINUTE = 60
 
 const HTTP_MESSAGES = new Map<number, string>([
     [400, 'Revisa los datos e inténtalo de nuevo.'],
@@ -13,7 +16,7 @@ const HTTP_MESSAGES = new Map<number, string>([
     [409, 'Eso ya existe. Revisa los datos e inténtalo de nuevo.'],
     [413, 'El archivo es demasiado grande.'],
     [415, 'Ese formato de archivo no se admite.'],
-    [429, 'Demasiadas solicitudes. Espera antes de volver a intentarlo.'],
+    [429, 'Demasiados intentos. Espera un rato antes de volver a probar.'],
 ])
 
 export class ApiError extends Error {
@@ -27,6 +30,20 @@ export class ApiError extends Error {
         this.status = status
         this.detail = detail
     }
+}
+
+/** What to say when the server tells in how many seconds to try again, with the header Retry-After. */
+function waitMessage(status: number, seconds: number): string | undefined {
+    if (Number.isNaN(seconds) || seconds <= 0) return undefined
+    if (status === HTTP_UNAVAILABLE) return 'Hay mucha gente entrando ahora mismo. Vuelve a probar en unos segundos.'
+    if (status !== HTTP_TOO_MANY_REQUESTS) return undefined
+
+    // The server adds a second so as not to fall short: a whole hour is 60 minutes and not 61.
+    const minutes = Math.ceil((seconds - 1) / SECONDS_PER_MINUTE)
+
+    const wait = minutes > 1 ? `${minutes} minutos` : 'un minuto'
+
+    return `Demasiados intentos. Vuelve a probar en ${wait}.`
 }
 
 function httpMessage(status: number): string {
@@ -115,7 +132,7 @@ function detailOf(data: unknown): string | undefined {
     return typeof data.detail === 'string' ? data.detail : undefined
 }
 
-function failure(status: number, token: string | undefined, data: unknown): ApiError {
+function failure({ status, headers }: Response, token: string | undefined, data: unknown): ApiError {
     if (
         status === HTTP_UNAUTHORIZED &&
         token &&
@@ -124,7 +141,7 @@ function failure(status: number, token: string | undefined, data: unknown): ApiE
         logout('Tu sesión ya no es válida. Vuelve a iniciar sesión.')
     }
 
-    return new ApiError(status, httpMessage(status), detailOf(data))
+    return new ApiError(status, waitMessage(status, Number(headers.get('Retry-After'))) ?? httpMessage(status), detailOf(data))
 }
 
 function networkFailure(timedOut: boolean): ApiError {
@@ -164,7 +181,7 @@ export async function request<T>(
 
         const data = await readBody(response, options.responseType)
 
-        if (!response.ok) throw failure(response.status, token, data)
+        if (!response.ok) throw failure(response, token, data)
 
         return data as T
     } catch (error) {

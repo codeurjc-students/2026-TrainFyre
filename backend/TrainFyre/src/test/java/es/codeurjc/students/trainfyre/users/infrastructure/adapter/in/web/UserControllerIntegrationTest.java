@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.Aut
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
+import es.codeurjc.students.trainfyre.users.application.service.AccountAttemptLimits;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.AlertSubscriptionRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
@@ -91,6 +92,8 @@ class UserControllerIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @MockitoBean
+    private AccountAttemptLimits limits;
     @MockitoBean
     private UserPort userPort;
 

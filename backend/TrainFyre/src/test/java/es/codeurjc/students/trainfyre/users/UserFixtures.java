@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users;
 
+import es.codeurjc.students.trainfyre.security.domain.ClientAddress;
 import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.Password;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
@@ -32,6 +33,9 @@ public final class UserFixtures {
 
     /** The password that whoever changes an account writes to prove that it is theirs. */
     public static final String CURRENT_PASSWORD = "current-password";
+
+    /** The connection that the requests of the tests come from. */
+    public static final ClientAddress CLIENT = ClientAddress.of("203.0.113.7");
 
     /** The password of an account with {@code hash}, the one it has had since it was registered. */
     public static Password passwordOf(String hash) {

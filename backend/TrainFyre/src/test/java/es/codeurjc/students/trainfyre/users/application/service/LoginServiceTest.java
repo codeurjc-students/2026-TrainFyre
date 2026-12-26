@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.security.domain.AccessToken;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
+import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.LoginCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
@@ -22,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
@@ -29,6 +31,8 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -50,12 +54,15 @@ class LoginServiceTest {
     @Mock
     private AccessTokenIssuer accessTokenIssuer;
 
+    @Mock
+    private AccountAttemptLimits limits;
+
     private LoginService service;
 
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn(DUMMY_HASH);
-        service = new LoginService(userPort, passwordEncoder, accessTokenIssuer, CLOCK);
+        service = new LoginService(userPort, passwordEncoder, accessTokenIssuer, limits, CLOCK);
     }
 
     @Test
@@ -68,7 +75,19 @@ class LoginServiceTest {
         when(passwordEncoder.matches("correct-password", "stored-hash")).thenReturn(true);
         when(accessTokenIssuer.issue(new AuthenticatedUser(id, Set.of(Role.USER)), NOW)).thenReturn(token);
 
-        assertThat(service.execute(new LoginCommand(ALICE, "correct-password"))).isEqualTo(token);
+        assertThat(service.execute(new LoginCommand(ALICE, "correct-password", CLIENT))).isEqualTo(token);
+        verify(limits, never()).countFailedSignIn(any(), any());
+    }
+
+    @Test
+    void rejectsWithoutCheckingThePasswordWhenThereAreTooManyFailures() {
+        TooManyAttemptsException tooMany = new TooManyAttemptsException(Duration.ofMinutes(5));
+        doThrow(tooMany).when(limits).assertCanSignIn(ALICE, CLIENT);
+
+        assertThatThrownBy(() -> service.execute(new LoginCommand(ALICE, "correct-password", CLIENT))).isSameAs(tooMany);
+
+        verify(passwordEncoder, never()).matches(any(), any());
+        verifyNoInteractions(userPort, accessTokenIssuer);
     }
 
     @Test
@@ -78,9 +97,10 @@ class LoginServiceTest {
         when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "stored-hash")).thenReturn(false);
 
-        assertThatThrownBy(() -> service.execute(new LoginCommand(ALICE, "wrong-password")))
+        assertThatThrownBy(() -> service.execute(new LoginCommand(ALICE, "wrong-password", CLIENT)))
                 .isInstanceOf(InvalidCredentialsException.class);
 
+        verify(limits).countFailedSignIn(ALICE, CLIENT);
         verifyNoInteractions(accessTokenIssuer);
     }
 
@@ -88,9 +108,10 @@ class LoginServiceTest {
     void rejectsUnknownUserAfterHashingAgainstDummyHash() {
         when(userPort.findByEmail(GHOST)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.execute(new LoginCommand(GHOST, "any-password")))
+        assertThatThrownBy(() -> service.execute(new LoginCommand(GHOST, "any-password", CLIENT)))
                 .isInstanceOf(InvalidCredentialsException.class);
 
+        verify(limits).countFailedSignIn(GHOST, CLIENT);
         verify(passwordEncoder).matches("any-password", DUMMY_HASH);
         verifyNoInteractions(accessTokenIssuer);
     }

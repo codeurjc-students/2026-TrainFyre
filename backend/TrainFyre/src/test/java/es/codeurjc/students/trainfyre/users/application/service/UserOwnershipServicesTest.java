@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
 import static org.mockito.Mockito.mock;
@@ -52,8 +53,8 @@ class UserOwnershipServicesTest {
     @Test
     void updateIsDeniedForAnotherUser() {
         var service = new UpdateUserService(userPort, passwordEncoder, mock(LinkTokenPort.class),
-                mock(AccountMailPort.class), CLOCK);
-        var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, CURRENT_PASSWORD, null, null);
+                mock(AccountMailPort.class), mock(AccountAttemptLimits.class), CLOCK);
+        var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
 
         assertThatThrownBy(() -> service.execute(command))
                 .isInstanceOf(UserAccessDeniedException.class);

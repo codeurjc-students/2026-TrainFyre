@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
@@ -60,7 +61,7 @@ class UpdateUserRequestTest {
     void shouldRejectAMalformedEmailWhenBuildingTheCommand() {
         UpdateUserRequest request = new UpdateUserRequest("not-an-email", null, CURRENT_PASSWORD, null, null);
 
-        assertThatThrownBy(() -> request.toCommand(REQUESTER, ID)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> request.toCommand(REQUESTER, ID, CLIENT)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -99,13 +100,13 @@ class UpdateUserRequestTest {
         UpdateUserRequest request = new UpdateUserRequest(EMAIL, PASSWORD, CURRENT_PASSWORD, List.of(SUBSCRIPTION),
                 List.of(SUBSCRIPTION));
 
-        assertThat(request.toCommand(REQUESTER, ID)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, new EmailAddress(EMAIL), PASSWORD, CURRENT_PASSWORD,
-                List.of(DOMAIN_SUBSCRIPTION), List.of(DOMAIN_SUBSCRIPTION)));
+        assertThat(request.toCommand(REQUESTER, ID, CLIENT)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, new EmailAddress(EMAIL), PASSWORD, CURRENT_PASSWORD,
+                List.of(DOMAIN_SUBSCRIPTION), List.of(DOMAIN_SUBSCRIPTION), CLIENT));
     }
 
     @Test
     void shouldKeepAbsentSubscriptionListsAsNullInTheCommand() {
-        UpdateUserCommand command = new UpdateUserRequest(EMAIL, null, CURRENT_PASSWORD, null, null).toCommand(REQUESTER, ID);
+        UpdateUserCommand command = new UpdateUserRequest(EMAIL, null, CURRENT_PASSWORD, null, null).toCommand(REQUESTER, ID, CLIENT);
 
         assertThat(command.alertSubscriptionListToAdd()).isNull();
         assertThat(command.alertSubscriptionListToDelete()).isNull();

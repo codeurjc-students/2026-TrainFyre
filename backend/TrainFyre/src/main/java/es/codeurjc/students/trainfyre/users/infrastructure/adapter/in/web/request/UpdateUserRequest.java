@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reque
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
+import es.codeurjc.students.trainfyre.security.domain.ClientAddress;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import jakarta.validation.Valid;
@@ -42,7 +43,7 @@ public record UpdateUserRequest(
         return currentPassword != null || (email == null && password == null);
     }
 
-    public UpdateUserCommand toCommand(AuthenticatedUser requester, UUID id) {
+    public UpdateUserCommand toCommand(AuthenticatedUser requester, UUID id, ClientAddress client) {
         return new UpdateUserCommand(
                 requester,
                 id,
@@ -50,7 +51,8 @@ public record UpdateUserRequest(
                 password,
                 currentPassword,
                 toDomain(alertSubscriptionListToAdd),
-                toDomain(alertSubscriptionListToDelete)
+                toDomain(alertSubscriptionListToDelete),
+                client
         );
     }
 

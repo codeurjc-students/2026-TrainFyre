@@ -39,7 +39,7 @@ public class UpdateUserService implements UpdateUserUseCase {
         User user = userPort.findById(input.id(), User.class);
         if (input.currentPassword() != null) assertCurrentPassword(user, input.currentPassword());
 
-        String token = input.email() == null ? null : requestEmailChange(user, input.email());
+        String token = input.email() == null ? null : requestEmailChange(user, input);
 
         if (input.password() != null) {
             String passwordHash = passwordEncoder.encode(input.password());
@@ -66,14 +66,22 @@ public class UpdateUserService implements UpdateUserUseCase {
     }
 
     private void assertCurrentPassword(User user, String currentPassword) {
-        if (!passwordEncoder.matches(currentPassword, user.getPassword().hash())) throw new WrongCurrentPasswordException();
+        limits.assertCanCheckPassword(user.getId());
+        if (passwordEncoder.matches(currentPassword, user.getPassword().hash())) return;
+
+        limits.countWrongPassword(user.getId());
+        throw new WrongCurrentPasswordException();
     }
 
-    /** Asks to confirm {@code newEmail} and returns the token of its link. */
-    private String requestEmailChange(User user, EmailAddress newEmail) {
+    /** Asks to confirm the new address and returns the token of its link. */
+    private String requestEmailChange(User user, UpdateUserCommand input) {
+        EmailAddress newEmail = input.email();
+        limits.countEmailRequest(input.client());
         if (!newEmail.equals(user.getEmail()) && userPort.existsByEmail(newEmail)) {
             throw new EmailAlreadyRegisteredException();
         }
+        limits.countConfirmationTo(newEmail);
+
         String token = tokenPort.newToken();
         user.requestEmailChange(newEmail, LinkToken.hashOf(token), clock.instant());
         return token;

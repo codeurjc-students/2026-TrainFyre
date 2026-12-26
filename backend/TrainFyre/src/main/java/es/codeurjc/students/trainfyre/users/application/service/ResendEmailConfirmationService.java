@@ -30,10 +30,12 @@ public class ResendEmailConfirmationService implements ResendEmailConfirmationUs
     @Override
     public Void execute(ResendEmailConfirmationCommand input) {
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
+        limits.countEmailRequest(input.client());
 
         User user = userPort.findById(input.id(), User.class);
         String token = tokenPort.newToken();
         EmailAddress to = user.renewEmailConfirmation(LinkToken.hashOf(token), clock.instant());
+        limits.countConfirmationTo(to);
 
         userPort.save(user);
         mailPort.sendEmailConfirmation(to, token, ConfirmationPurpose.forAccount(user.getVerification().confirmed()));

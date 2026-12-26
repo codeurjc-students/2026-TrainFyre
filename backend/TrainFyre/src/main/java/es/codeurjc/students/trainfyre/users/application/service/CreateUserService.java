@@ -31,7 +31,9 @@ public class CreateUserService implements CreateUserUseCase {
     @CommandHandler
     @Override
     public UUID execute(CreateUserCommand input) {
+        limits.countEmailRequest(input.client());
         if (userPort.existsByEmail(input.email())) throw new EmailAlreadyRegisteredException();
+        limits.countConfirmationTo(input.email());
 
         String passwordHash = passwordEncoder.encode(input.password());
         String token = tokenPort.newToken();

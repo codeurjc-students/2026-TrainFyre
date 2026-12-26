@@ -26,6 +26,9 @@ public class RequestPasswordRecoveryService implements RequestPasswordRecoveryUs
     @CommandHandler
     @Override
     public Void execute(RequestPasswordRecoveryCommand input) {
+        limits.countEmailRequest(input.client());
+        limits.countRecoveryOf(input.email());
+
         // Whether the address has an account is never told: anyone can ask.
         userPort.findByEmail(input.email()).ifPresent(this::sendLinkTo);
         return null;

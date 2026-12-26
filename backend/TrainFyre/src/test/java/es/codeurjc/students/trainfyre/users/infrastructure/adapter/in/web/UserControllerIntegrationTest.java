@@ -6,7 +6,6 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
-import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.memory.CaffeineAttemptLimiter;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
 import es.codeurjc.students.trainfyre.users.application.service.AccountAttemptLimits;
@@ -63,8 +62,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @Import({
-        AccountAttemptLimits.class,
-        CaffeineAttemptLimiter.class,
         CreateUserService.class,
         ConfirmEmailService.class,
         ResendEmailConfirmationService.class,
@@ -95,6 +92,8 @@ class UserControllerIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @MockitoBean
+    private AccountAttemptLimits limits;
     @MockitoBean
     private UserPort userPort;
 

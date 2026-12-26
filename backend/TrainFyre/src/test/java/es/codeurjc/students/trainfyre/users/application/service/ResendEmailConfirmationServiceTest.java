@@ -25,6 +25,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -70,7 +71,7 @@ class ResendEmailConfirmationServiceTest {
 
     @Test
     void shouldSendTheNewAddressOfAConfirmedAccountItsLinkAgain() {
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "password-hash", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(), CONFIRMED);
         user.requestEmailChange(NEW_EMAIL, OLD_TOKEN_HASH, NOW.minusSeconds(60));
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
@@ -81,7 +82,7 @@ class ResendEmailConfirmationServiceTest {
 
     @Test
     void shouldRejectAnAccountWithNothingWaitingWithoutSavingOrSending() {
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "password-hash", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(), CONFIRMED);
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         assertThatThrownBy(() -> service.execute(COMMAND)).isInstanceOf(InvalidEmailConfirmationException.class);

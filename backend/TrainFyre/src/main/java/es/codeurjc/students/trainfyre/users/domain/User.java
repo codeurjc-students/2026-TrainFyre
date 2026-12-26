@@ -21,13 +21,13 @@ public class User {
     private final UUID id;
     private final Long version;
     private EmailAddress email;
-    private String password;
+    private Password password;
     private final Set<Role> roles;
     private final List<AlertSubscription> alertSubscriptions;
     private EmailVerification verification;
 
 
-    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
+    private User(UUID id, Long version, EmailAddress email, Password password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         this.id = id;
         this.version = version;
@@ -45,13 +45,12 @@ public class User {
      *
      * @throws NullPointerException if any argument is {@code null}
      */
-    public static User register(EmailAddress email, String password, String tokenHash, Instant now) {
+    public static User register(EmailAddress email, String passwordHash, String tokenHash, Instant now) {
         Objects.requireNonNull(email, "email should not be null");
-        Objects.requireNonNull(password, "password should not be null");
         Objects.requireNonNull(tokenHash, "tokenHash should not be null");
         Objects.requireNonNull(now, "now should not be null");
 
-        return new User(UUID.randomUUID(), null, email, password, Set.of(Role.USER), new ArrayList<>(),
+        return new User(UUID.randomUUID(), null, email, new Password(passwordHash), Set.of(Role.USER), new ArrayList<>(),
                 EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
@@ -60,16 +59,16 @@ public class User {
      *
      * @throws NullPointerException if any argument is {@code null}
      */
-    public static User createAdministrator(EmailAddress email, String password, Instant now) {
-        return reconstitute(UUID.randomUUID(), null, email, password, Set.of(Role.ADMIN), List.of(),
+    public static User createAdministrator(EmailAddress email, String passwordHash, Instant now) {
+        return reconstitute(UUID.randomUUID(), null, email, new Password(passwordHash), Set.of(Role.ADMIN), List.of(),
                 EmailVerification.confirmedSince(now));
     }
 
-    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
+    public static User reconstitute(UUID id, Long version, EmailAddress email, Password password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(email, "email should not be null");
-        Objects.requireNonNull(password, "Password should not be null");
+        Objects.requireNonNull(password, "password should not be null");
         Objects.requireNonNull(roles, "roles should not be null");
         Objects.requireNonNull(alertSubscriptions, "alertSubscriptions should not be null");
         Objects.requireNonNull(verification, "verification should not be null");
@@ -103,9 +102,8 @@ public class User {
         }
     }
 
-    public void changePassword(String newPassword){
-        Objects.requireNonNull(newPassword, "password should not be null");
-        password = newPassword;
+    public void changePassword(String newPasswordHash){
+        password = new Password(newPasswordHash);
     }
 
 

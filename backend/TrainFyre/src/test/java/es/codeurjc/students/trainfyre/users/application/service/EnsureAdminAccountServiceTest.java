@@ -51,7 +51,7 @@ class EnsureAdminAccountServiceTest {
         verify(userPort).save(saved.capture());
         assertThat(created).isTrue();
         assertThat(saved.getValue().getEmail()).isEqualTo(ADMIN);
-        assertThat(saved.getValue().getPassword()).isEqualTo("hash");
+        assertThat(saved.getValue().getPassword().hash()).isEqualTo("hash");
         assertThat(saved.getValue().getRoles()).containsExactly(Role.ADMIN);
         assertThat(saved.getValue().getVerification().confirmed()).isTrue();
         assertThat(saved.getValue().getVerification().registeredAt()).isEqualTo(NOW);

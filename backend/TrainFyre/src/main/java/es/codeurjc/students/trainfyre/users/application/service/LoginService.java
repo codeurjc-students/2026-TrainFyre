@@ -36,7 +36,7 @@ public class LoginService implements LoginUseCase {
 
         Optional<User> candidate = userPort.findByEmail(input.email());
 
-        String storedHash = candidate.map(User::getPassword).orElse(unknownUserPasswordHash);
+        String storedHash = candidate.map(user -> user.getPassword().hash()).orElse(unknownUserPasswordHash);
         boolean passwordMatches = passwordEncoder.matches(input.password(), storedHash);
 
         User user = candidate

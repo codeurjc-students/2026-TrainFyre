@@ -64,7 +64,7 @@ class CreateUserServiceTest {
 
         assertThat(user.getId()).isEqualTo(result);
         assertThat(user.getEmail()).isEqualTo(PABLO);
-        assertThat(user.getPassword()).isEqualTo(PASSWORD_HASH);
+        assertThat(user.getPassword().hash()).isEqualTo(PASSWORD_HASH);
         assertThat(user.getRoles()).isEqualTo(Set.of(Role.USER));
         assertThat(user.getAlertSubscriptions()).isEmpty();
         assertThat(user.getVerification()).isEqualTo(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW));

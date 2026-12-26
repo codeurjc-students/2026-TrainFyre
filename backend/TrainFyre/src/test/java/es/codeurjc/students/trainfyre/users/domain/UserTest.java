@@ -16,6 +16,7 @@ import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserTest {
@@ -60,7 +61,7 @@ class UserTest {
 
         user.changePassword("new-password");
 
-        assertEquals("new-password", user.getPassword());
+        assertEquals("new-password", user.getPassword().hash());
     }
 
     @Test
@@ -121,7 +122,7 @@ class UserTest {
     ) {
         assertThrows(
                 NullPointerException.class,
-                () -> User.reconstitute(id,0L, email, password, Set.of(Role.USER), alertSubscriptions, CONFIRMED)
+                () -> User.reconstitute(id,0L, email, passwordOf(password), Set.of(Role.USER), alertSubscriptions, CONFIRMED)
         );
     }
 
@@ -145,12 +146,12 @@ class UserTest {
         var subscription = anAlertSubscription().build();
         var subscriptions = List.of(subscription);
 
-        var user = User.reconstitute(id,0L, email, password, Set.of(Role.USER), subscriptions, CONFIRMED);
+        var user = User.reconstitute(id,0L, email, passwordOf(password), Set.of(Role.USER), subscriptions, CONFIRMED);
 
         assertNotNull(user);
         assertEquals(id, user.getId());
         assertEquals(email, user.getEmail());
-        assertEquals(password, user.getPassword());
+        assertEquals(password, user.getPassword().hash());
         assertEquals(subscriptions, user.getAlertSubscriptions());
     }
 
@@ -171,7 +172,7 @@ class UserTest {
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 0L,
                 PABLO,
-                "valid-password",
+                passwordOf("valid-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -243,7 +244,7 @@ class UserTest {
                 () -> assertNotNull(user.getId()),
                 () -> assertNull(user.getVersion()),
                 () -> assertEquals(PABLO, user.getEmail()),
-                () -> assertEquals("password-hash", user.getPassword()),
+                () -> assertEquals("password-hash", user.getPassword().hash()),
                 () -> assertEquals(Set.of(Role.USER), user.getRoles()),
                 () -> assertTrue(user.getAlertSubscriptions().isEmpty()),
                 () -> assertEquals(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW), user.getVerification()),
@@ -274,7 +275,7 @@ class UserTest {
         List<AlertSubscription> subscriptions = List.of();
 
         assertThrows(NullPointerException.class,
-                () -> User.reconstitute(id, 0L, PABLO, "password-hash", roles, subscriptions, null));
+                () -> User.reconstitute(id, 0L, PABLO, passwordOf("password-hash"), roles, subscriptions, null));
     }
 
     @Test
@@ -362,7 +363,7 @@ class UserTest {
     }
 
     private static User confirmedUser() {
-        return User.reconstitute(UUID.randomUUID(), 0L, PABLO, "password-hash", Set.of(Role.USER),
+        return User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER),
                 List.of(), EmailVerification.confirmedSince(NOW.minusSeconds(86_400)));
     }
 }

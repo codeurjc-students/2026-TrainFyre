@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import es.codeurjc.students.trainfyre.users.domain.LinkToken;
+import es.codeurjc.students.trainfyre.users.domain.Password;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -90,7 +91,7 @@ public class UserEntity {
         this.id = user.getId();
         this.version = user.getVersion();
         this.email = user.getEmail().value();
-        this.password = user.getPassword();
+        this.password = user.getPassword().hash();
         this.roles = new HashSet<>(user.getRoles());
         setVerification(user.getVerification());
 
@@ -110,7 +111,7 @@ public class UserEntity {
                 id,
                 version,
                 new EmailAddress(email),
-                password,
+                new Password(password),
                 roles,
                 subscriptions,
                 verification()

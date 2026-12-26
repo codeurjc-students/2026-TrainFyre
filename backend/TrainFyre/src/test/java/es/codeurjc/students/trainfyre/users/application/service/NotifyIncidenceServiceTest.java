@@ -32,6 +32,7 @@ import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -125,7 +126,7 @@ class NotifyIncidenceServiceTest {
     }
 
     private static User user(String name, EmailVerification verification, AlertSubscription subscription) {
-        return User.reconstitute(UUID.randomUUID(), 0L, new EmailAddress(name + "@trainfyre.test"), "password-hash",
+        return User.reconstitute(UUID.randomUUID(), 0L, new EmailAddress(name + "@trainfyre.test"), passwordOf("password-hash"),
                 Set.of(Role.USER), List.of(subscription), verification);
     }
 

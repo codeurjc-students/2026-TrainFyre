@@ -48,6 +48,7 @@ import java.util.*;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -137,7 +138,7 @@ class UserControllerIntegrationTest {
         assertThat(returnedId).isNotNull();
         assertThat(savedUser.getId()).isEqualTo(returnedId);
         assertThat(savedUser.getEmail()).isEqualTo(PABLO);
-        assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword().hash())).isTrue();
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getVersion()).isNull();
         assertThat(savedUser.getAlertSubscriptions()).isEmpty();
@@ -158,7 +159,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 PABLO,
-                "encoded-password",
+                passwordOf("encoded-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -218,7 +219,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                "original-password",
+                passwordOf("original-password"),
                 Set.of(Role.USER),
                 List.of(first, second),
                 CONFIRMED
@@ -302,9 +303,9 @@ class UserControllerIntegrationTest {
             assertThat(savedUser.getVerification().pending().email().value()).isEqualTo(email);
         }
         if (password == null) {
-            assertThat(savedUser.getPassword()).isEqualTo(expectedPassword);
+            assertThat(savedUser.getPassword().hash()).isEqualTo(expectedPassword);
         } else {
-            assertThat(passwordEncoder.matches(password, savedUser.getPassword())).isTrue();
+            assertThat(passwordEncoder.matches(password, savedUser.getPassword().hash())).isTrue();
         }
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactlyElementsOf(expectedSubscriptions);
@@ -483,7 +484,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                "original-password",
+                passwordOf("original-password"),
                 Set.of(Role.USER),
                 List.of(subscription),
                 CONFIRMED
@@ -516,7 +517,7 @@ class UserControllerIntegrationTest {
         assertThat(savedUser.getVersion()).isEqualTo(3L);
         assertThat(savedUser.getEmail()).isEqualTo(ORIGINAL_EMAIL);
         assertThat(savedUser.getVerification().pending().email().value()).isEqualTo("updated@trainfyre.test");
-        assertThat(savedUser.getPassword()).isEqualTo("original-password");
+        assertThat(savedUser.getPassword().hash()).isEqualTo("original-password");
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactly(subscription);
@@ -586,7 +587,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 PABLO,
-                "encoded-password",
+                passwordOf("encoded-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED

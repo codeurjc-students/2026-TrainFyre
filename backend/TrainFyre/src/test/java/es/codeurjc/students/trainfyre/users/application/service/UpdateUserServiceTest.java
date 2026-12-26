@@ -34,6 +34,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -351,7 +352,7 @@ class UpdateUserServiceTest {
                 () -> assertSame(encodingFailure, thrown),
                 () -> assertEquals(
                         ORIGINAL_PASSWORD_HASH,
-                        user.getPassword()
+                        user.getPassword().hash()
                 )
         );
         verify(userPort, never()).save(any(User.class));
@@ -374,7 +375,7 @@ class UpdateUserServiceTest {
                 () -> assertEquals(expectedEmail, savedUser.getEmail()),
                 () -> assertEquals(
                         expectedPasswordHash,
-                        savedUser.getPassword()
+                        savedUser.getPassword().hash()
                 ),
                 () -> assertEquals(
                         expectedSubscriptions.size(),
@@ -391,7 +392,7 @@ class UpdateUserServiceTest {
                 USER_ID,
                 0L,
                 PABLO,
-                ORIGINAL_PASSWORD_HASH,
+                passwordOf(ORIGINAL_PASSWORD_HASH),
                 Set.of(Role.USER),
                 new ArrayList<>(List.of(subscriptions)),
                 CONFIRMED
@@ -443,7 +444,7 @@ class UpdateUserServiceTest {
 
     @Test
     void shouldGiveAnAccountNotConfirmedTheNewAddressAndEmailItTheLinkOfANewAccount() {
-        User unconfirmed = User.reconstitute(USER_ID, 0L, PABLO, ORIGINAL_PASSWORD_HASH, Set.of(Role.USER),
+        User unconfirmed = User.reconstitute(USER_ID, 0L, PABLO, passwordOf(ORIGINAL_PASSWORD_HASH), Set.of(Role.USER),
                 new ArrayList<>(), EmailVerification.forNewAccount(PABLO, "old-token-hash", NOW.minusSeconds(60)));
         when(userPort.findById(USER_ID, User.class)).thenReturn(unconfirmed);
 

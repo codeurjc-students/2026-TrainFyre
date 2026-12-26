@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
@@ -83,8 +84,8 @@ class UserJPARepositoryIntegrationTest {
                         persistedUser.getEmail()
                 ),
                 () -> assertEquals(
-                        user.getPassword(),
-                        persistedUser.getPassword()
+                        user.getPassword().hash(),
+                        persistedUser.getPassword().hash()
                 ),
                 () -> assertEquals(
                         List.of(subscription),
@@ -153,7 +154,7 @@ class UserJPARepositoryIntegrationTest {
 
         var expectedId = existingUser.getId();
         var expectedEmail = existingUser.getEmail();
-        var expectedPassword = existingUser.getPassword();
+        var expectedPassword = existingUser.getPassword().hash();
         var expectedSubscriptions = existingUser.getAlertSubscriptions();
 
         adapter.save(existingUser);
@@ -175,7 +176,7 @@ class UserJPARepositoryIntegrationTest {
                 ),
                 () -> assertEquals(
                         expectedPassword,
-                        persistedUser.getPassword()
+                        persistedUser.getPassword().hash()
                 ),
                 () -> assertEquals(
                         expectedSubscriptions,
@@ -251,8 +252,8 @@ class UserJPARepositoryIntegrationTest {
                             persistedUser.getEmail()
                     ),
                     () -> assertEquals(
-                            user.getPassword(),
-                            persistedUser.getPassword()
+                            user.getPassword().hash(),
+                            persistedUser.getPassword().hash()
                     ),
                     () -> assertEquals(
                             expectedSubscriptions,
@@ -413,8 +414,8 @@ class UserJPARepositoryIntegrationTest {
                             persistedUser.getEmail()
                     ),
                     () -> assertEquals(
-                            initialUser.getPassword(),
-                            persistedUser.getPassword()
+                            initialUser.getPassword().hash(),
+                            persistedUser.getPassword().hash()
                     ),
                     () -> assertTrue(
                             persistedUser.getVersion() > initialVersion
@@ -533,8 +534,8 @@ class UserJPARepositoryIntegrationTest {
                             foundUser.getEmail()
                     ),
                     () -> assertEquals(
-                            user.getPassword(),
-                            foundUser.getPassword()
+                            user.getPassword().hash(),
+                            foundUser.getPassword().hash()
                     ),
                     () -> assertEquals(
                             user.getAlertSubscriptions(),
@@ -669,7 +670,7 @@ class UserJPARepositoryIntegrationTest {
     }
 
     private static User confirmedUser(EmailAddress email) {
-        return User.reconstitute(UUID.randomUUID(), null, email, "encoded-password", Set.of(Role.USER),
+        return User.reconstitute(UUID.randomUUID(), null, email, passwordOf("encoded-password"), Set.of(Role.USER),
                 new ArrayList<>(), CONFIRMED);
     }
 
@@ -816,8 +817,8 @@ class UserJPARepositoryIntegrationTest {
                             otherUserAfterDelete.getEmail()
                     ),
                     () -> assertEquals(
-                            otherUserBeforeDelete.getPassword(),
-                            otherUserAfterDelete.getPassword()
+                            otherUserBeforeDelete.getPassword().hash(),
+                            otherUserAfterDelete.getPassword().hash()
                     ),
                     () -> assertEquals(
                             otherUserBeforeDelete.getAlertSubscriptions(),

@@ -172,6 +172,7 @@ describe('coverage of the base map', () => {
         ['Rodalies', [[0.45, 40.6], [3.16, 42.46]]],
         ['Ferrol', [[-8.23, 43.49], [-7.85, 43.69]]],
         ['all Spain, which touches the edge', SPAIN_COVERAGE],
+        ['Catalonia in the narrowest screen with panels, which take what is to the east of it', [[-7.3, 39.6], [7.6, 43.6]]],
     ] as const)('the framing of %s is covered', (_name, extent) => {
         expect(isCovered(extent)).toBe(true)
     })

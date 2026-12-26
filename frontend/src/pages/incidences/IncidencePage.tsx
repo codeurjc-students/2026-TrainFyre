@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { api, loadIncidence, notifySuccess } from '../../api'
@@ -18,6 +18,7 @@ import {
     causeLabels,
     describeNetwork,
     elapsedLabel,
+    incidenceTitle,
     severityLabels,
     startLabel,
     timingLabel,
@@ -50,6 +51,11 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
 
     const { severity } = item.classification
     const instant = item.occurrence.duration === 'PT0S'
+    const title = incidenceTitle(network.lines.map(line => line.label), item.description.name)
+
+    useEffect(() => {
+        if (!namesLoading) document.title = `${title} · TrainFyre`
+    }, [namesLoading, title])
 
     return (
         <div className={shared.stack}>

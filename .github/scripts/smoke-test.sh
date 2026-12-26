@@ -41,11 +41,16 @@ login() {
 wait_until_ready
 expect 308 "HTTP redirects to HTTPS" "${BASE_URL/https:/http:}/"
 expect 200 "health" "$BASE_URL/actuator/health"
-# The client answers 200 to any path that does not exist, so the body is what tells whether the version is there.
 [[ "$(request "$BASE_URL/actuator/info")" == *'"version":"'* ]] || { echo "FAIL the application does not tell its version"; exit 1; }
 echo "ok   version"
 expect 200 "client" "$BASE_URL/"
 expect 200 "client route" "$BASE_URL/incidencias"
+expect 404 "an address that does not exist" "$BASE_URL/no-existe" -H 'Accept: text/html'
+expect 200 "robots.txt" "$BASE_URL/robots.txt"
+expect 200 "sitemap.xml" "$BASE_URL/sitemap.xml"
+expect 200 "image of the shared links" "$BASE_URL/og-image.jpg"
+[[ "$(request "$BASE_URL/")" == *"content=\"$BASE_URL/og-image.jpg\""* ]] || { echo "FAIL the home page does not give the complete address of its preview"; exit 1; }
+echo "ok   preview of the shared links"
 expect 200 "maps" "$BASE_URL/api/v2/maps?page=0&size=10"
 expect 200 "incidences" "$BASE_URL/api/v2/incidences?page=0&size=10"
 expect 401 "accounts need a session" "$BASE_URL/api/v2/users/me"

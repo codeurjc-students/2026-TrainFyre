@@ -73,7 +73,7 @@ export {
     validateEmail,
 } from './validation'
 export { fieldMessage } from './fieldMessage'
-export { pageTitle } from './pageTitle'
+export { incidenceTitle, pageTitle } from './pageTitle'
 export { destinationOf, originOf } from './origin'
 export type { ControlState } from './fieldMessage'
 export {

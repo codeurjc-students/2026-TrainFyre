@@ -64,42 +64,12 @@ function cspMeta(apiBaseUrl: string): Plugin {
     }
 }
 
-/** The URL without the trailing slashes, without a regular expression that can backtrack. */
-function withoutTrailingSlashes(url: string): string {
-    let end = url.length
-
-    while (end > 0 && url[end - 1] === '/') end--
-
-    return url.slice(0, end)
-}
-
-/**
- * The image seen when a link is shared. Social networks ask for an absolute URL: it is taken from `VITE_SITE_URL`
- * (without a trailing slash) and, if it is not given, the relative path is left, which is enough to see the tag but
- * not for the preview.
- */
-function socialImage(siteUrl: string): Plugin {
-    const url = `${withoutTrailingSlashes(siteUrl)}/og-image.png`
-    const tags = [
-        { property: 'og:image', content: url },
-        { property: 'og:image:width', content: '1200' },
-        { property: 'og:image:height', content: '630' },
-        { property: 'og:image:alt', content: 'TrainFyre: información para moverte mejor.' },
-        { name: 'twitter:image', content: url },
-    ]
-
-    return {
-        name: 'trainfyre:social-image',
-        transformIndexHtml: () => tags.map(attrs => ({ tag: 'meta', attrs, injectTo: 'head' as const })),
-    }
-}
-
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE_')
     const apiBaseUrl = env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 
     return {
-        plugins: [react(), cspMeta(apiBaseUrl), socialImage(env.VITE_SITE_URL || '')],
+        plugins: [react(), cspMeta(apiBaseUrl)],
         // MapLibre creates its worker as a module: it is bundled with its dependencies in a single file.
         worker: { format: 'es' as const },
         server: {

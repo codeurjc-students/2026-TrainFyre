@@ -56,6 +56,8 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
 
     public static final String PROVIDER_ID = "renfe";
     public static final String DEFAULT_FEED_URL = "https://gtfsrt.renfe.com/alerts.pb";
+    /** Longer than the names of the other providers: Renfe says which train it is before what happens to it. */
+    private static final int TITLE_MAX_LENGTH = 140;
 
     public RenfeAlertMapping(Clock clock, @Value("${trainfyre.ingest.renfe.alerts-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
         super(PROVIDER_ID, clock, feedUrl);
@@ -74,7 +76,7 @@ public class RenfeAlertMapping extends FeedGtfsAlertMapping {
         Occurrence occurrence = occurrenceOf(window);
         String day = window.start().equals(publishedAt) ? "" : "/" + window.start().toLocalDate();
         Description description = new Description(
-                RenfeText.title(text, classification.severity(), NAME_MAX_LENGTH),
+                RenfeText.title(text, classification.severity(), TITLE_MAX_LENGTH),
                 RenfeText.shorten(text, SUMMARY_MAX_LENGTH));
         boolean severalNuclei = linesByNucleus.size() > 1;
 

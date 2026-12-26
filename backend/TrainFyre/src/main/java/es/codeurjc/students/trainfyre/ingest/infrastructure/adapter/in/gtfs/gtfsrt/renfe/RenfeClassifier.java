@@ -33,6 +33,10 @@ final class RenfeClassifier {
             "servicio por autobús", "plan alternativo", "servicio alternativo por carretera", "no circula");
     /** A train by its departure or its number: "tren con salida a las 14:10h", "tren 35520". */
     private static final Pattern SINGLE_TRAIN = Pattern.compile("\\btren (?:circular )?(?:con salida|\\d{3})");
+    /** What is already over: "ha sido solucionada", "circulación restablecida". */
+    private static final Pattern SOLVED = Pattern.compile(
+            "(?<!no )han? sido (?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)"
+                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)");
     private static final List<String> NOTICE = List.of("nuevos horarios", "entran en vigor");
     private static final List<String> ACCESSIBILITY = List.of(
             "ascensor", "escalera mecánica", "escaleras mecánicas", "accesib", "movilidad reducida", "pmr");
@@ -60,6 +64,7 @@ final class RenfeClassifier {
         if (containsAny(text, NOTICE)) return Severity.INFORMATIONAL;
         if (containsAny(text, ACCESSIBILITY)) return Severity.LOW;
         if (containsAny(text, DELAY)) return delaySeverity(text);
+        if (SOLVED.matcher(text).find()) return Severity.INFORMATIONAL;
         if (containsAny(text, MODIFIED_SERVICE)) return Severity.MODERATE;
         if (cause == Cause.MAINTENANCE) return Severity.LOW;
         return cause == Cause.OTHER ? Severity.INFORMATIONAL : Severity.MODERATE;

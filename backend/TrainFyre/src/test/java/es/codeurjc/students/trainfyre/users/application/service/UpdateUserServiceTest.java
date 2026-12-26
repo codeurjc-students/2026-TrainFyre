@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.application.service;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
+import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
@@ -22,11 +23,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
@@ -61,9 +64,10 @@ class UpdateUserServiceTest {
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
+    private final AccountAttemptLimits limits = mock(AccountAttemptLimits.class);
 
     private final UpdateUserService service =
-            new UpdateUserService(userPort, passwordEncoder, tokenPort, mailPort, CLOCK);
+            new UpdateUserService(userPort, passwordEncoder, tokenPort, mailPort, limits, CLOCK);
 
     @BeforeEach
     void setUp() {
@@ -484,8 +488,39 @@ class UpdateUserServiceTest {
 
         assertThrows(WrongCurrentPasswordException.class, () -> service.execute(command));
 
+        verify(limits).countWrongPassword(USER_ID);
         verify(userPort, never()).save(any(User.class));
         verifyNoInteractions(tokenPort, mailPort);
+    }
+
+    @Test
+    void shouldNotCheckTheCurrentPasswordAfterTooManyWrongOnes() {
+        TooManyAttemptsException tooMany = new TooManyAttemptsException(Duration.ofMinutes(5));
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+        doThrow(tooMany).when(limits).assertCanCheckPassword(USER_ID);
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
+
+        assertSame(tooMany, assertThrows(TooManyAttemptsException.class, () -> service.execute(command)));
+
+        verifyNoInteractions(passwordEncoder, tokenPort, mailPort);
+    }
+
+    @ParameterizedTest
+    @MethodSource("exceededEmailLimits")
+    void shouldNotChangeTheAddressWhenTooManyLinksWereAsked(Consumer<AccountAttemptLimits> exceeded) {
+        TooManyAttemptsException tooMany = new TooManyAttemptsException(Duration.ofMinutes(5));
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+        exceeded.accept(doThrow(tooMany).when(limits));
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
+
+        assertSame(tooMany, assertThrows(TooManyAttemptsException.class, () -> service.execute(command)));
+
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
+    }
+
+    private static Stream<Consumer<AccountAttemptLimits>> exceededEmailLimits() {
+        return Stream.of(limits -> limits.countEmailRequest(CLIENT), limits -> limits.countConfirmationTo(NEW_EMAIL));
     }
 
     @Test
@@ -495,7 +530,7 @@ class UpdateUserServiceTest {
         service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, List.of(subscription(1L)), null, CLIENT));
 
         assertSavedUser(PABLO, ORIGINAL_PASSWORD_HASH, List.of(subscription(1L)));
-        verifyNoInteractions(passwordEncoder);
+        verifyNoInteractions(passwordEncoder, limits);
     }
 
     @Test

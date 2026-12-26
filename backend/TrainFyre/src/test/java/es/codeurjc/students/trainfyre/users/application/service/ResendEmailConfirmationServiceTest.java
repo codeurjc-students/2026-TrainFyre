@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.application.service;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
+import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
@@ -12,13 +13,18 @@ import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
@@ -30,6 +36,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -49,8 +56,9 @@ class ResendEmailConfirmationServiceTest {
     private final UserPort userPort = mock(UserPort.class);
     private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
+    private final AccountAttemptLimits limits = mock(AccountAttemptLimits.class);
     private final ResendEmailConfirmationService service =
-            new ResendEmailConfirmationService(userPort, tokenPort, mailPort, CLOCK);
+            new ResendEmailConfirmationService(userPort, tokenPort, mailPort, limits, CLOCK);
 
     @BeforeEach
     void setUp() {
@@ -90,6 +98,23 @@ class ResendEmailConfirmationServiceTest {
 
         verify(userPort, never()).save(any(User.class));
         verifyNoInteractions(mailPort);
+    }
+
+    @ParameterizedTest
+    @MethodSource("exceededLimits")
+    void shouldKeepTheLastLinkWhenItIsAskedTooManyTimes(Consumer<AccountAttemptLimits> exceeded) {
+        TooManyAttemptsException tooMany = new TooManyAttemptsException(Duration.ofMinutes(5));
+        when(userPort.findById(USER_ID, User.class)).thenReturn(User.register(PABLO, "password-hash", OLD_TOKEN_HASH, NOW));
+        exceeded.accept(doThrow(tooMany).when(limits));
+
+        assertThatThrownBy(() -> service.execute(COMMAND)).isSameAs(tooMany);
+
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(mailPort);
+    }
+
+    private static Stream<Consumer<AccountAttemptLimits>> exceededLimits() {
+        return Stream.of(limits -> limits.countEmailRequest(CLIENT), limits -> limits.countConfirmationTo(PABLO));
     }
 
     @Test

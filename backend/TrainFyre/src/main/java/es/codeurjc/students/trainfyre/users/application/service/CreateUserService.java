@@ -25,6 +25,7 @@ public class CreateUserService implements CreateUserUseCase {
     private final PasswordEncoder passwordEncoder;
     private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
+    private final AccountAttemptLimits limits;
     private final Clock clock;
 
     @CommandHandler

@@ -53,7 +53,7 @@ class UserOwnershipServicesTest {
     @Test
     void updateIsDeniedForAnotherUser() {
         var service = new UpdateUserService(userPort, passwordEncoder, mock(LinkTokenPort.class),
-                mock(AccountMailPort.class), CLOCK);
+                mock(AccountMailPort.class), mock(AccountAttemptLimits.class), CLOCK);
         var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
 
         assertThatThrownBy(() -> service.execute(command))

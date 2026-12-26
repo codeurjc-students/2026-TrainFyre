@@ -22,14 +22,16 @@ public class LoginService implements LoginUseCase {
     private final UserPort userPort;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
+    private final AccountAttemptLimits limits;
     private final Clock clock;
     private final String unknownUserPasswordHash;
 
     public LoginService(UserPort userPort, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokenIssuer,
-                        Clock clock) {
+                        AccountAttemptLimits limits, Clock clock) {
         this.userPort = userPort;
         this.passwordEncoder = passwordEncoder;
         this.accessTokenIssuer = accessTokenIssuer;
+        this.limits = limits;
         this.clock = clock;
         this.unknownUserPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }

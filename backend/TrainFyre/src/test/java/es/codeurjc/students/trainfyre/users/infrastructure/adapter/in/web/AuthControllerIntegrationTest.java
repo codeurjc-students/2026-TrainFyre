@@ -6,11 +6,13 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
+import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.memory.CaffeineAttemptLimiter;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.application.service.AccountAttemptLimits;
 import es.codeurjc.students.trainfyre.users.application.service.LoginService;
 import es.codeurjc.students.trainfyre.users.application.service.RenewSessionService;
 import es.codeurjc.students.trainfyre.users.application.service.RequestPasswordRecoveryService;
@@ -45,16 +47,20 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
 @Import({
+        AccountAttemptLimits.class,
+        CaffeineAttemptLimiter.class,
         LoginService.class,
         RenewSessionService.class,
         RequestPasswordRecoveryService.class,
@@ -159,6 +165,17 @@ class AuthControllerIntegrationTest {
         send("password-reset", "{\"token\": \"unknown\", \"password\": \"a-new-password-123\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("The recovery link is not valid or has expired"));
+    }
+
+    @Test
+    void tooManyFailedSignInsShouldBeToldWithTheTimeToWait() throws Exception {
+        String wrong = "{\"email\": \"tried@trainfyre.test\", \"password\": \"wrong\"}";
+        for (int time = 0; time < 10; time++) send("login", wrong).andExpect(status().isUnauthorized());
+
+        send("login", wrong)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("[1-9]\\d*")))
+                .andExpect(jsonPath("$.detail").value("Too many attempts"));
     }
 
     private ResultActions send(String action, String body) throws Exception {

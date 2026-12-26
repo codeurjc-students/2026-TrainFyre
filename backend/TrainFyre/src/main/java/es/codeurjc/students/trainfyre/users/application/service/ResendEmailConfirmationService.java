@@ -23,6 +23,7 @@ public class ResendEmailConfirmationService implements ResendEmailConfirmationUs
     private final UserPort userPort;
     private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
+    private final AccountAttemptLimits limits;
     private final Clock clock;
 
     @CommandHandler

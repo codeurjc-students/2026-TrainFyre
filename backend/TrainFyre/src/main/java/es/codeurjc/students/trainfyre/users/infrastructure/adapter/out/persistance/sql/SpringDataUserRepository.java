@@ -20,6 +20,9 @@ public interface SpringDataUserRepository extends JpaRepository<UserEntity, UUID
     @Query("select distinct u from UserEntity u join u.alertSubscriptions s join s.lines line where line in :lineIds")
     List<UserEntity> findWithAlertsOnAnyLine(@Param("lineIds") Collection<Long> lineIds);
 
+    @Query("select distinct u from UserEntity u join u.alertSubscriptions s where s.expiration < :instant")
+    List<UserEntity> findWithAlertsExpiredBefore(@Param("instant") Instant instant);
+
     Optional<UserEntity> findByPendingTokenHash(String pendingTokenHash);
 
     Optional<UserEntity> findByRecoveryTokenHash(String recoveryTokenHash);

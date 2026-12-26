@@ -115,7 +115,12 @@ public class UserJPARepository implements UserPort {
     @Override
     @Transactional
     public int deleteAlertsExpiredBefore(Instant instant) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(instant, "instant should not be null");
+
+        // Through the list of each account, not a bulk delete, so the ones that stay keep their positions without gaps.
+        return repository.findWithAlertsExpiredBefore(instant).stream()
+                .mapToInt(user -> user.removeAlertsExpiredBefore(instant))
+                .sum();
     }
 
     @Override

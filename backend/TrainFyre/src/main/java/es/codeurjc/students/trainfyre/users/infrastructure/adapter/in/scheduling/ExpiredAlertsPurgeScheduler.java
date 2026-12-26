@@ -25,6 +25,7 @@ public class ExpiredAlertsPurgeScheduler {
     @Scheduled(fixedDelayString = "${trainfyre.users.purge-interval:PT1H}",
             initialDelayString = "${trainfyre.users.purge-interval:PT1H}")
     public void purge() {
-        throw new UnsupportedOperationException();
+        int deleted = purgeExpiredAlertsUseCase.execute(clock.instant());
+        if (deleted > 0) log.info("Deleted {} alerts that had expired", deleted);
     }
 }

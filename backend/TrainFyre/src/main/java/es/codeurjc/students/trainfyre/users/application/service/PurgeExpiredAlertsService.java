@@ -17,6 +17,6 @@ public class PurgeExpiredAlertsService implements PurgeExpiredAlertsUseCase {
     @CommandHandler
     @Override
     public Integer execute(Instant now) {
-        throw new UnsupportedOperationException();
+        return userPort.deleteAlertsExpiredBefore(now);
     }
 }

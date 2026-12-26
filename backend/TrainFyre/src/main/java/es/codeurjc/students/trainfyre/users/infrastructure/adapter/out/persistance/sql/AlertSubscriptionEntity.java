@@ -96,6 +96,10 @@ public class AlertSubscriptionEntity {
         this.expiration = subscription.expiration();
     }
 
+    boolean expiredBefore(Instant instant) {
+        return expiration.isBefore(instant);
+    }
+
     public AlertSubscription toDomain() {
         EnumSet<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
         days.addAll(daysOfTheWeek);

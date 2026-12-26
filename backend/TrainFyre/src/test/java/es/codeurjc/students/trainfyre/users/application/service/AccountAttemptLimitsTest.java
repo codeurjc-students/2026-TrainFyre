@@ -46,9 +46,9 @@ class AccountAttemptLimitsTest {
     private static Stream<Arguments> limitsOfEachOperation() {
         return Stream.of(
                 limit("sign-ins to an account", 10, QUARTER_OF_AN_HOUR, (limits, time) -> limits.countFailedSignIn(PABLO, CLIENT)),
-                limit("sign-ins to any account", 50, QUARTER_OF_AN_HOUR, (limits, time) -> limits.countFailedSignIn(address(time), CLIENT)),
+                limit("sign-ins to any account", 100, QUARTER_OF_AN_HOUR, (limits, time) -> limits.countFailedSignIn(address(time), CLIENT)),
                 limit("current passwords", 10, QUARTER_OF_AN_HOUR, (limits, time) -> limits.countWrongPassword(ACCOUNT)),
-                limit("emails asked from a connection", 10, HOUR, (limits, time) -> limits.countEmailRequest(CLIENT)),
+                limit("emails asked from a connection", 50, HOUR, (limits, time) -> limits.countEmailRequest(CLIENT)),
                 limit("links to confirm an address", 3, HOUR, (limits, time) -> limits.countConfirmationTo(PABLO)),
                 limit("links to recover an account", 3, HOUR, (limits, time) -> limits.countRecoveryOf(PABLO))
         );
@@ -66,7 +66,7 @@ class AccountAttemptLimitsTest {
 
     @Test
     void shouldNotLetSignInToAnyAccountOnceTheConnectionHasUsedUpItsFailures() {
-        for (int time = 0; time < 50; time++) limits.countFailedSignIn(address(time), CLIENT);
+        for (int time = 0; time < 100; time++) limits.countFailedSignIn(address(time), CLIENT);
 
         assertThatExceptionOfType(TooManyAttemptsException.class).isThrownBy(() -> limits.assertCanSignIn(PABLO, CLIENT));
     }
@@ -92,7 +92,7 @@ class AccountAttemptLimitsTest {
     /** Behind an internal address there can be any number of people: one of them would close the door to the rest. */
     @Test
     void shouldNotLimitAConnectionThatCannotBeToldFromOthers() {
-        for (int time = 0; time < 60; time++) {
+        for (int time = 0; time < 120; time++) {
             limits.countFailedSignIn(address(time), INTERNAL_CLIENT);
             limits.countEmailRequest(INTERNAL_CLIENT);
         }

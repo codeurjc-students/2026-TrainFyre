@@ -13,8 +13,8 @@ import java.util.UUID;
 /**
  * How many times the operations of the accounts that can be abused are accepted. An account is never closed for its
  * failed sign-ins alone, only for the ones of a connection: otherwise anyone could lock its owner out by failing on
- * purpose. The limits of a connection, which many people can share, are higher, and they are left out when it cannot be
- * told from others.
+ * purpose. The limits of a connection, which a whole university or company can share, are much higher, and they are left
+ * out when it cannot be told from others.
  *
  * <p>All the methods throw {@code TooManyAttemptsException} past the limit.
  */
@@ -26,9 +26,9 @@ public class AccountAttemptLimits {
     private static final Duration EMAIL_PERIOD = Duration.ofHours(1);
 
     private static final AttemptLimit SIGN_IN_TO_ACCOUNT = new AttemptLimit("failed sign-ins of an account", 10, PASSWORD_PERIOD);
-    private static final AttemptLimit SIGN_IN_FROM_CONNECTION = new AttemptLimit("failed sign-ins of a connection", 50, PASSWORD_PERIOD);
+    private static final AttemptLimit SIGN_IN_FROM_CONNECTION = new AttemptLimit("failed sign-ins of a connection", 100, PASSWORD_PERIOD);
     private static final AttemptLimit CURRENT_PASSWORD = new AttemptLimit("wrong current passwords", 10, PASSWORD_PERIOD);
-    private static final AttemptLimit EMAILS_OF_CONNECTION = new AttemptLimit("emails of a connection", 10, EMAIL_PERIOD);
+    private static final AttemptLimit EMAILS_OF_CONNECTION = new AttemptLimit("emails of a connection", 50, EMAIL_PERIOD);
     private static final AttemptLimit CONFIRMATIONS = new AttemptLimit("confirmation emails", 3, EMAIL_PERIOD);
     private static final AttemptLimit RECOVERIES = new AttemptLimit("recovery emails", 3, EMAIL_PERIOD);
 

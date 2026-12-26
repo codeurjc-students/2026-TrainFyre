@@ -28,9 +28,9 @@ public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
     /**
      * Deletes the accounts never confirmed that were registered at or before {@code instant}, with their alerts.
      *
-     * @return how many accounts were deleted
+     * @return the ids of the accounts deleted
      */
-    int deleteUnconfirmedRegisteredUpTo(Instant instant);
+    List<UUID> deleteUnconfirmedRegisteredUpTo(Instant instant);
 
     /**
      * Deletes the alert subscriptions of any account that expired before {@code instant}, and nothing else of the account.

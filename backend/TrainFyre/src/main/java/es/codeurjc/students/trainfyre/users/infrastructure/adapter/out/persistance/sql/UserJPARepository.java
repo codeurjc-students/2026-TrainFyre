@@ -103,13 +103,13 @@ public class UserJPARepository implements UserPort {
 
     @Override
     @Transactional
-    public int deleteUnconfirmedRegisteredUpTo(Instant instant) {
+    public List<UUID> deleteUnconfirmedRegisteredUpTo(Instant instant) {
         Objects.requireNonNull(instant, "instant should not be null");
 
         // Entity by entity, not a bulk delete, so their roles and alerts are deleted too.
         var expired = repository.findByEmailConfirmedFalseAndRegisteredAtLessThanEqual(instant);
         repository.deleteAll(expired);
-        return expired.size();
+        return expired.stream().map(UserEntity::getId).toList();
     }
 
     @Override

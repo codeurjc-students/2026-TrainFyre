@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -68,14 +69,16 @@ class IncidencePageControllerTest {
                 containsString("name=\"description\" content=\"Moderada. La parada de Atocha no da servicio.\"")));
     }
 
-    @Test
-    void shouldCutALongNoticeBetweenTwoWords() throws Exception {
-        String notice = "palabra ".repeat(40).strip();
+    @ParameterizedTest
+    @ValueSource(strings = {"palabra ", "palabra, ", "palabra. "})
+    void shouldCutALongNoticeAfterAWordWithoutItsPunctuation(String word) throws Exception {
+        String notice = word.repeat(40).strip();
         answer(new IncidencePreview(List.of("27"), new Description("Obras", notice), Severity.LOW));
 
-        // «Baja. » and the first 18 words: the next one would not fit in 150 characters.
+        // The words that fit in 150 characters after «Baja. ».
+        int words = (150 - "Baja. ".length()) / word.length();
         mvc.perform(get("/incidencias/{id}", ID)).andExpect(content().string(
-                containsString("content=\"Baja. " + "palabra ".repeat(17) + "palabra…\"")));
+                containsString("content=\"Baja. " + word.repeat(words - 1) + "palabra…\"")));
     }
 
     @Test

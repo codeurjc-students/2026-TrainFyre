@@ -78,6 +78,16 @@ export const api = {
         })
     },
 
+    /** Asks for the link that changes a forgotten password. The answer is the same whether or not the account exists. */
+    requestPasswordRecovery(_email: string): Promise<void> {
+        return Promise.reject(new Error('Not implemented'))
+    },
+
+    /** Changes the password with the token of the link; it needs no session. */
+    resetPassword(_token: string, _password: string): Promise<void> {
+        return Promise.reject(new Error('Not implemented'))
+    },
+
     async user(id: string, signal?: AbortSignal) {
         const user = await request<UserDetails>(`${USERS_PATH}/${encode(id)}`, { signal })
 

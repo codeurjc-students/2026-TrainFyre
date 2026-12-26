@@ -228,6 +228,23 @@ The errors of the operations are returned as `application/problem+json`. The req
 | 403 | The role is not enough, the account or avatar belongs to another user, or the current password is wrong |
 | 404 | The user, avatar, map, line, geometry, incidence or statistic does not exist |
 | 409 | The email, map, line or incidence already exists, or someone else changed the map or the incidence at the same time |
+| 429 | Too many attempts (see [Limits](#limits)). The `Retry-After` header says in how many seconds to try again |
+| 503 | Too many passwords are being checked at the same moment. The `Retry-After` header says in how many seconds to try again |
+
+## Limits
+
+The operations that check a password or send an email accept a number of attempts in each period, which begins with the first one:
+
+| What is counted | Limit |
+| --- | --- |
+| Failed sign-ins to an account from a connection | 10 in 15 minutes |
+| Failed sign-ins to any account from a connection | 50 in 15 minutes |
+| Wrong current passwords of an account | 10 in 15 minutes |
+| Confirmation links sent to an address | 3 in an hour |
+| Recovery links asked for an address, whether or not it has an account | 3 in an hour |
+| Registrations, changes of address and links asked from a connection | 10 in an hour |
+
+A connection is a public IPv4 address or the first 64 bits of an IPv6 one. The limits of a connection do not apply to private addresses, such as the ones of a local installation, because any number of people can be behind them. The counters are kept in memory, so they begin again when the application restarts.
 
 ## CORS
 

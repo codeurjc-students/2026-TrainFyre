@@ -12,6 +12,7 @@ import {
     peakIndex,
     periodEndOf,
     periodLabel,
+    ofPeriod,
     periodPhrase,
     periodReference,
     periodsUntil,
@@ -191,6 +192,17 @@ describe('Sentence of the period', () => {
         ['YEAR', '2026-01-01', 'En 2026'],
     ])('starts a sentence about the %s that starts on %s', (granularity, start, expected) => {
         expect(periodPhrase(granularity, start)).toBe(expected)
+    })
+})
+
+describe('Something of a period', () => {
+    it.each<[Granularity, string, string]>([
+        ['DAY', '2026-03-18', 'del 18 de marzo de 2026'],
+        ['WEEK', '2026-03-16', 'de la semana del 16 al 22 de marzo de 2026'],
+        ['MONTH', '2026-03-01', 'de marzo de 2026'],
+        ['YEAR', '2026-01-01', 'de 2026'],
+    ])('joins the preposition with the %s that starts on %s', (granularity, start, expected) => {
+        expect(ofPeriod(granularity, start)).toBe(expected)
     })
 })
 

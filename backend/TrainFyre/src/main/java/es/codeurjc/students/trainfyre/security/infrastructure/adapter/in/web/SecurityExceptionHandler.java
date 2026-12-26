@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class SecurityExceptionHandler {
 
+    private static final String SECONDS_UNTIL_THE_QUEUE_MOVES = "5";
+
     /** The standard header Retry-After says in how many seconds it can be tried again. */
     @ExceptionHandler(TooManyAttemptsException.class)
     public ResponseEntity<ProblemDetail> handleTooManyAttempts(TooManyAttemptsException exception) {
@@ -27,6 +29,8 @@ public class SecurityExceptionHandler {
     /** The server is well, but busy: the turn of the passwords that are waiting takes a few seconds. */
     @ExceptionHandler(PasswordChecksBusyException.class)
     public ResponseEntity<ProblemDetail> handlePasswordChecksBusy() {
-        throw new UnsupportedOperationException();
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, SECONDS_UNTIL_THE_QUEUE_MOVES)
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Too many sign-ins at the same time"));
     }
 }

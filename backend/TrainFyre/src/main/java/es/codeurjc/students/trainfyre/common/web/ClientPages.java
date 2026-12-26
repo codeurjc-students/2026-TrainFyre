@@ -44,7 +44,7 @@ public class ClientPages {
     public String render(String path, PageMetadata page) {
         int start = client.indexOf(START);
         int end = client.indexOf(END);
-        if (start < 0 || end < start) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (start < 0 || end < 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 
         return client.substring(0, start) + head(path, page) + client.substring(end + END.length());
     }
@@ -72,7 +72,7 @@ public class ClientPages {
 
     private static String indexing(String address, PageMetadata page) {
         return page.indexed()
-                ? "<link rel=\"canonical\" href=\"%s\">\n".formatted(address)
+                ? "<link rel=\"canonical\" href=\"" + address + "\">\n"
                 : "<meta name=\"robots\" content=\"noindex\">\n";
     }
 

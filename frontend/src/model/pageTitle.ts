@@ -32,5 +32,7 @@ const NAMED_LINES = 5
 
 /** The title of the page of an incidence, the same one that IncidencePageController writes. */
 export function incidenceTitle(lines: readonly string[], name: string): string {
-    return `${lines.length > NAMED_LINES ? `${lines.length} líneas` : lines.join(', ')}: ${name}`
+    const affected = lines.length > NAMED_LINES ? `${lines.length} líneas` : lines.join(', ')
+
+    return `${affected}: ${name}`
 }

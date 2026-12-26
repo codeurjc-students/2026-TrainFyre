@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,12 +62,13 @@ class IncidencePageControllerTest {
                 arguments(List.of("1", "2", "3", "4", "5", "6"), "6 líneas: Desvío por obras"));
     }
 
-    @Test
-    void shouldDescribeThePageWithTheSeverityAndTheNotice() throws Exception {
-        answer(new IncidencePreview(List.of("27"), WORKS, Severity.MODERATE));
+    @ParameterizedTest
+    @CsvSource({"CRITICAL, Crítica", "HIGH, Alta", "MODERATE, Moderada", "LOW, Baja", "INFORMATIONAL, Informativa"})
+    void shouldDescribeThePageWithTheSeverityAndTheNotice(Severity severity, String name) throws Exception {
+        answer(new IncidencePreview(List.of("27"), WORKS, severity));
 
         mvc.perform(get("/incidencias/{id}", ID)).andExpect(content().string(
-                containsString("name=\"description\" content=\"Moderada. La parada de Atocha no da servicio.\"")));
+                containsString("name=\"description\" content=\"" + name + ". La parada de Atocha no da servicio.\"")));
     }
 
     @ParameterizedTest

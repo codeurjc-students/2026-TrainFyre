@@ -99,6 +99,14 @@ class ClientPagesTest {
         assertThatThrownBy(() -> empty.render("/", LIST)).isInstanceOf(ResponseStatusException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"<title>TrainFyre</title><!-- /page -->", "<!-- page --><title>TrainFyre</title>"})
+    void shouldAnswerNotFoundWhenTheClientHasNoPlaceForTheTexts(String html) throws IOException {
+        ClientPages unmarked = new ClientPages(new ByteArrayResource(html.getBytes(StandardCharsets.UTF_8)), "https://trainfyre.live");
+
+        assertThatThrownBy(() -> unmarked.render("/", LIST)).isInstanceOf(ResponseStatusException.class);
+    }
+
     @Test
     void shouldNotStartWithAPublicAddressThatIsNotOne() {
         assertThatThrownBy(() -> new ClientPages(CLIENT, "https://trainfyre.live\"><script>"))

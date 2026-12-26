@@ -41,6 +41,12 @@
         <logback.version>1.6.6</logback.version>
         <scylla-driver.version>4.19.4.1</scylla-driver.version>
         <aws.sdk.version>2.57.13</aws.sdk.version>
+
+        <!-- The test classes are shared out between processes, in proportion to the processors of each machine. -->
+        <forkCount>0.25C</forkCount>
+        <reuseForks>true</reuseForks>
+        <!-- Processes that last a few minutes: optimising the code as in production costs more than it saves. -->
+        <argLine>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</argLine>
     </properties>
 
     <dependencyManagement>
@@ -296,6 +302,16 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- Several processes run at the same time: 3021 in the first one, 3022 in the second... -->
+                        <test.mail.port>302${surefire.forkNumber}</test.mail.port>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

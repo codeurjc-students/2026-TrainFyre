@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.users.domain.AlertLine;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
 import jakarta.persistence.EntityManager;
@@ -7,11 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.ZoneId;
 import java.util.List;
@@ -21,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({AlertMapJPARepository.class, AlertMapJPARepositoryIntegrationTest.DatabaseConfiguration.class})
+@Import({AlertMapJPARepository.class, PostgresTestConfiguration.class})
 class AlertMapJPARepositoryIntegrationTest {
 
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
@@ -77,15 +74,5 @@ class AlertMapJPARepositoryIntegrationTest {
     private void flushAndClear() {
         entityManager.flush();
         entityManager.clear();
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
     }
 }

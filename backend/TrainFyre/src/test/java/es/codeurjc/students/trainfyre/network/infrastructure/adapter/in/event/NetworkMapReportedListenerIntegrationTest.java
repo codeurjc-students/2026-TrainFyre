@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
@@ -23,11 +24,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
 import java.time.Clock;
@@ -51,7 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         MapChangeAnnouncer.class,
         SpringMapChangePublisher.class,
         NetworkMapReportedListener.class,
-        NetworkMapReportedListenerIntegrationTest.DatabaseConfiguration.class
+        PostgresTestConfiguration.class, NetworkMapReportedListenerIntegrationTest.DatabaseConfiguration.class
 })
 class NetworkMapReportedListenerIntegrationTest {
 
@@ -143,12 +142,6 @@ class NetworkMapReportedListenerIntegrationTest {
 
     @TestConfiguration(proxyBeanMethods = false)
     static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
 
         @Bean
         Clock clock() {

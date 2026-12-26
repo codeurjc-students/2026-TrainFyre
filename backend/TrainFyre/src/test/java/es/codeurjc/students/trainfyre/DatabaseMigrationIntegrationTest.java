@@ -9,12 +9,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -29,18 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * validates it, so the context does not start if a change set is missing for a change of the entities.
  */
 @SpringBootTest(properties = {"spring.liquibase.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"})
-@Import(DatabaseMigrationIntegrationTest.PostgresConfig.class)
+@Import(PostgresTestConfiguration.class)
 class DatabaseMigrationIntegrationTest {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class PostgresConfig {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
-    }
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

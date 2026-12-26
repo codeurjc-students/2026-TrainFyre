@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
@@ -11,11 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.time.ZonedDateTime;
@@ -31,19 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({
         IncidenceJPARepository.class,
         IncidenceCountCache.class,
-        IncidencePostgresIntegrationTest.DatabaseConfiguration.class
+        PostgresTestConfiguration.class
 })
 class IncidencePostgresIntegrationTest {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
-    }
 
     @Autowired
     private IncidenceJPARepository adapter;

@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
 import com.datastax.oss.driver.api.core.CqlSession;
+import com.datastax.oss.driver.api.core.config.DefaultDriverOption;
+import com.datastax.oss.driver.api.core.config.DriverConfigLoader;
 import com.datastax.oss.driver.api.core.cql.Row;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
@@ -55,7 +57,12 @@ class ScyllaIncidenceAdapterIntegrationTest {
 
     @BeforeAll
     static void connect() {
+        // The driver waits a second after each change of the schema, and every adapter of these tests makes three.
+        DriverConfigLoader withoutWaiting = DriverConfigLoader.programmaticBuilder()
+                .withDuration(DefaultDriverOption.METADATA_SCHEMA_WINDOW, Duration.ofMillis(1))
+                .build();
         session = CqlSession.builder()
+                .withConfigLoader(withoutWaiting)
                 .addContactPoint(SCYLLA.getContactPoint())
                 .withLocalDatacenter("datacenter1")
                 .build();

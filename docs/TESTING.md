@@ -20,6 +20,11 @@ This document describes the automated tests and the static analysis applied to T
 | Security | JUnit | JWT issue and verification round trip | `JwtRoundTripTest` |
 | Load | Gatling | Behaviour of the API under load (not part of CI). See `src/test/java/.../load/README.md` | `TrainFyreLoadSimulation` |
 
+The classes run in parallel in several processes, in proportion to the processors of each machine (`forkCount` in `pom.xml`). To use another number: `./mvnw verify -DforkCount=2`. So any two classes can run at the same time, and a new test has to follow these rules:
+
+- No fixed ports. The application uses a random one, and the fake mail server the one of its process (`TestMailServer`).
+- A test that needs PostgreSQL imports `PostgresTestConfiguration`, which gives it an empty database in the server that the process shares. It does not start its own container.
+
 On 2026-12-24 the 3,119 server tests were run in three parts (2,618 without containers, 483 of integration and 18 of the REST API): 0 failures, 0 errors and 4 skipped.
 
 ![Result of the three parts of the server tests](images/20-tests-backend.png)

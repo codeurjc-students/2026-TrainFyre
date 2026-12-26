@@ -2,7 +2,8 @@ package es.codeurjc.students.trainfyre.e2e;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.GreenMailUtil;
-import com.icegreen.greenmail.util.ServerSetupTest;
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.TestMailServer;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisticsCycleUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.RunStatisticsCycleCommand;
 import io.restassured.http.ContentType;
@@ -11,12 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -41,11 +40,10 @@ import static org.hamcrest.Matchers.notNullValue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.liquibase.enabled=true",
         "spring.jpa.hibernate.ddl-auto=validate",
-        "spring.mail.port=3025",
         "trainfyre.admin.email=" + IntermediateFeaturesE2ETest.ADMIN,
         "trainfyre.admin.password=" + IntermediateFeaturesE2ETest.PASSWORD
 })
-@Import(IntermediateFeaturesE2ETest.PostgresConfig.class)
+@Import(PostgresTestConfiguration.class)
 class IntermediateFeaturesE2ETest {
 
     static final String ADMIN = "admin@trainfyre.test";
@@ -55,18 +53,13 @@ class IntermediateFeaturesE2ETest {
     private static final long MAIL_TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
     private static final Pattern TOKEN = Pattern.compile("/(?:confirmar-correo|nueva-contrasena)\\?token=([\\w-]+)");
 
-    @TestConfiguration(proxyBeanMethods = false)
-    static class PostgresConfig {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
-    }
-
     @RegisterExtension
-    static final GreenMailExtension smtp = new GreenMailExtension(ServerSetupTest.SMTP);
+    static final GreenMailExtension smtp = new GreenMailExtension(TestMailServer.SMTP);
+
+    @DynamicPropertySource
+    static void useTheMailServerOfThisProcess(DynamicPropertyRegistry registry) {
+        registry.add("spring.mail.port", () -> TestMailServer.PORT);
+    }
 
     @LocalServerPort
     private int port;

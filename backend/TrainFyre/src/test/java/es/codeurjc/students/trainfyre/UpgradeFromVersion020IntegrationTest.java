@@ -10,11 +10,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.jdbc.autoconfigure.JdbcConnectionDetails;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -25,18 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Updates a database that version 0.2.0 created and filled, as a server does when it installs a new version.
  */
-@Testcontainers
 class UpgradeFromVersion020IntegrationTest {
-
-    @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
 
     private static JdbcTemplate jdbcTemplate;
 
     @BeforeAll
     static void updateADatabaseOfVersion020() throws SQLException, LiquibaseException {
+        JdbcConnectionDetails database = PostgresTestConfiguration.newDatabase();
         DriverManagerDataSource dataSource =
-                new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+                new DriverManagerDataSource(database.getJdbcUrl(), database.getUsername(), database.getPassword());
         jdbcTemplate = new JdbcTemplate(dataSource);
 
         try (Connection connection = dataSource.getConnection()) {

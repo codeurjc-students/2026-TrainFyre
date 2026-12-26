@@ -45,6 +45,7 @@ jobs:
           mvn -B -ntp test
           -Dtest='!*IntegrationTest,!*E2ETest,!TrainFyreApplicationTests'
           -Dsurefire.failIfNoSpecifiedTests=false
+          -DforkCount=0.75C
 
       - name: Upload test reports
         if: failure()

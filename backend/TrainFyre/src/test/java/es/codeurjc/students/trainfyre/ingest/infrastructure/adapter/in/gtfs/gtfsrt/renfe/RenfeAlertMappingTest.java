@@ -190,6 +190,8 @@ class RenfeAlertMappingTest {
                         "Debido a un reajuste del servicio. Tren con salida de Príncipe Pio a las 15:09h hoy, no circula.", Severity.MODERATE, Cause.OTHER),
                 Arguments.of("an interrupted section that also names a train",
                         "Circulación interrumpida entre Altafulla y Sant Vicenç de Calders. El tren con salida a las 14:10h no circula.", Severity.HIGH, Cause.OTHER),
+                Arguments.of("trains that will not run, with the accent as a separate character",
+                        "Los trenes no prestara\u0301n servicio entre Atocha y Sol.", Severity.HIGH, Cause.OTHER),
                 Arguments.of("a line that does not run",
                         "La línea C9 no presta servicio.", Severity.HIGH, Cause.OTHER),
                 Arguments.of("a delay with no minutes given",

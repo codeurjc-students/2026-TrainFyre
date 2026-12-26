@@ -34,6 +34,8 @@ class RenfeTextTest {
                 Arguments.of("an address with two slashes is not a bilingual text",
                         "Más información: https://www.renfe.com/avisos", "Más información: https://www.renfe.com/avisos"),
                 Arguments.of("a trailing mark and repeated spaces", "Estación   cerrada temporalmente(-)", "Estación cerrada temporalmente"),
+                Arguments.of("letters whose accent is a separate character", "Circulacio\u0301n normalizada.", "Circulaci\u00f3n normalizada."),
+                Arguments.of("hard spaces", "Tren\u00a0 con\u00a0retraso.", "Tren con retraso."),
                 Arguments.of("nothing but a symbol", "&#128226;", "")
         );
     }
@@ -94,12 +96,6 @@ class RenfeTextTest {
                 Arguments.of("a circular train without destination",
                         "Tren circular con salida a las 16:01h de la estación de SEVILLA SANTA JUSTA, no presta servicio.",
                         "Tren circular de las 16:01 de SEVILLA SANTA JUSTA, no presta servicio"),
-                Arguments.of("letters whose accent is a separate character",
-                        "Tren con salida a las 15:00h de la estacio\u0301n de CÁDIZ y con destino JEREZ DE LA FRONTERA, efectúa dicha salida con una demora de 7 minutos.",
-                        "Tren de las 15:00 de CÁDIZ a JEREZ DE LA FRONTERA, efectúa dicha salida con una demora de 7 minutos"),
-                Arguments.of("hard spaces between the words",
-                        "Línea C-1\u00a0 Tren con salida a las 15:27h de la estación de\u00a0JEREZ y con destino CÁDIZ, efectúa dicha salida con demora.",
-                        "Tren de las 15:27 de JEREZ a CÁDIZ, efectúa dicha salida con demora"),
                 Arguments.of("a station without its preposition",
                         "Tren con salida prevista a las 06:45h de la estación Murcia del Carmen con destino Alacant-Terminal, circula con retraso.",
                         "Tren de las 06:45 de Murcia del Carmen a Alacant-Terminal, circula con retraso"),

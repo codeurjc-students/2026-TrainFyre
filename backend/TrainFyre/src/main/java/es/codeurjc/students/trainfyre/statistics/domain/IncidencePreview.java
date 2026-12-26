@@ -18,7 +18,8 @@ public record IncidencePreview(List<String> lineCodes, Description description, 
 
     /** What a provider adds to the name: «Afectadas 3 líneas de EMT.», «Afectada línea 105 de EMT.». */
     private static final Pattern LINE_COUNT = Pattern.compile(
-            "afectad[ao]s? (?:todas las líneas|\\d+ líneas?|líneas? \\S+) de [^.]+\\.?", Pattern.CASE_INSENSITIVE);
+            "afectad[ao]s? (?:todas las líneas|\\d+ líneas?|líneas? \\S+) de [^.]+\\.?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.CANON_EQ);
 
     public IncidencePreview {
         lineCodes = List.copyOf(lineCodes);

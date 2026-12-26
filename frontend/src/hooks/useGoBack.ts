@@ -14,5 +14,10 @@ export function useGoBack(): GoBack {
     const navigate = useNavigate()
     const fromApp = cameFromApp(useLocation().state)
 
-    return { fromApp, goBack: fallback => { void (fromApp ? navigate(-1) : navigate(fallback)) } }
+    function goBack(fallback: string) {
+        if (fromApp) navigate(-1)
+        else navigate(fallback)
+    }
+
+    return { fromApp, goBack }
 }

@@ -112,12 +112,19 @@ public class User {
 
     /** Lets whoever has the link with the token of {@code tokenHash} choose another password. */
     public void requestPasswordRecovery(String tokenHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        password = password.recoverableWith(tokenHash, now);
     }
 
-    /** Changes the password with the token of {@code tokenHash}, the one of the last link sent. */
+    /**
+     * Changes the password with the token of {@code tokenHash}, the one of the last link sent. The link arrived at the
+     * address of the account, which is then confirmed, and any other address waiting is forgotten: whoever took the
+     * account over may have asked for it.
+     *
+     * @throws InvalidPasswordRecoveryException if no link was asked for, the token is another or it has expired
+     */
     public void recoverPassword(String tokenHash, String newPasswordHash, Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        password = password.recoverWith(tokenHash, newPasswordHash, now);
+        verification = EmailVerification.confirmedSince(verification.registeredAt());
     }
 
     /**

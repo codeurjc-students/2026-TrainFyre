@@ -16,3 +16,15 @@ databaseChangeLog:
               - column: { name: password_changed_at, valueComputed: registered_at }
         - addDefaultValue: { tableName: users, columnName: password_changed_at, defaultValueComputed: current_timestamp }
         - addNotNullConstraint: { tableName: users, columnName: password_changed_at }
+
+  # The link that lets whoever forgets the password choose another. Only the hash of its token is kept.
+  - changeSet:
+      id: 0.2.2-user-password-recovery
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column: { name: recovery_token_hash, type: "varchar(64)" }
+              - column: { name: recovery_expires_at, type: "timestamp(6) with time zone" }
+        - addUniqueConstraint: { constraintName: uk_users_recovery_token_hash, tableName: users, columnNames: "recovery_token_hash" }

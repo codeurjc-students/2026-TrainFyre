@@ -22,5 +22,7 @@ public interface SpringDataUserRepository extends JpaRepository<UserEntity, UUID
 
     Optional<UserEntity> findByPendingTokenHash(String pendingTokenHash);
 
+    Optional<UserEntity> findByRecoveryTokenHash(String recoveryTokenHash);
+
     List<UserEntity> findByEmailConfirmedFalseAndRegisteredAtLessThanEqual(Instant instant);
 }

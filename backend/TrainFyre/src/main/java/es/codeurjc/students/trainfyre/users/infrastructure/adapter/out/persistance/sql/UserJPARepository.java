@@ -96,7 +96,9 @@ public class UserJPARepository implements UserPort {
     @Override
     @Transactional(readOnly = true)
     public Optional<User> findByRecoveryTokenHash(String tokenHash) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+
+        return repository.findByRecoveryTokenHash(tokenHash).map(UserEntity::toDomain);
     }
 
     @Override

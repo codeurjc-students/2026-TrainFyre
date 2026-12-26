@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -13,6 +15,11 @@ public class SecurityExceptionHandler {
     /** The standard header Retry-After says in how many seconds it can be tried again. */
     @ExceptionHandler(TooManyAttemptsException.class)
     public ResponseEntity<ProblemDetail> handleTooManyAttempts(TooManyAttemptsException exception) {
-        throw new UnsupportedOperationException();
+        // Rounded up: trying again a moment too soon would be rejected.
+        long seconds = exception.getRetryAfter().toSeconds() + 1;
+
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"));
     }
 }

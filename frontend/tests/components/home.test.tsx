@@ -780,6 +780,12 @@ describe('verdict of the detail', () => {
         expect(within(panel).getByText('L6')).toBeInTheDocument()
     })
 
+    it('gives the tab the lines and the name of the incidence', async () => {
+        await detail(delay)
+
+        expect(document.title).toBe('L6: Aviso 01 · TrainFyre')
+    })
+
     it('promises no end time in an instant notice and hides the identifier from whoever does not administer', async () => {
         await detail(notice)
 

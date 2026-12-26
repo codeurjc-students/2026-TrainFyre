@@ -99,7 +99,7 @@ describe('presentation components and public routes', () => {
         expect(focus).toHaveBeenCalledWith({ preventScroll: true })
         focus.mockRestore()
         expect(screen.getByRole('main')).toBeInTheDocument()
-        expect(document.title).toBe('Estado de la red · TrainFyre')
+        expect(document.title).toBe('Incidencias del transporte público hoy · TrainFyre')
         expect(screen.getByRole('link', { name: 'Saltar al contenido' })).toBeInTheDocument()
     })
 

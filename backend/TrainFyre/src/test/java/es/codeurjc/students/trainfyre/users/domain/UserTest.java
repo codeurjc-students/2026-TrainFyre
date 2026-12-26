@@ -231,8 +231,8 @@ class UserTest {
     }
 
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
-    private static final String TOKEN_HASH = EmailConfirmation.hashOf("first-token");
-    private static final String NEW_TOKEN_HASH = EmailConfirmation.hashOf("second-token");
+    private static final String TOKEN_HASH = LinkToken.hashOf("first-token");
+    private static final String NEW_TOKEN_HASH = LinkToken.hashOf("second-token");
     private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
 
     @Test

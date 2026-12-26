@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -121,14 +122,14 @@ public class UserEntity {
         this.emailConfirmed = verification.confirmed();
         EmailConfirmation pending = verification.pending();
         this.pendingEmail = pending == null ? null : pending.email().value();
-        this.pendingTokenHash = pending == null ? null : pending.tokenHash();
-        this.pendingExpiresAt = pending == null ? null : pending.expiresAt();
+        this.pendingTokenHash = pending == null ? null : pending.token().hash();
+        this.pendingExpiresAt = pending == null ? null : pending.token().expiresAt();
     }
 
     private EmailVerification verification() {
         EmailConfirmation pending = pendingEmail == null
                 ? null
-                : new EmailConfirmation(new EmailAddress(pendingEmail), pendingTokenHash, pendingExpiresAt);
+                : new EmailConfirmation(new EmailAddress(pendingEmail), new LinkToken(pendingTokenHash, pendingExpiresAt));
         return new EmailVerification(registeredAt, emailConfirmed, pending);
     }
 }

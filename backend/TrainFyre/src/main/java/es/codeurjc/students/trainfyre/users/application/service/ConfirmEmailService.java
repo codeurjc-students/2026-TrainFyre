@@ -5,7 +5,7 @@ import es.codeurjc.students.trainfyre.users.application.port.in.command.ConfirmE
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import lombok.AllArgsConstructor;
@@ -24,7 +24,7 @@ public class ConfirmEmailService implements ConfirmEmailUseCase {
     @CommandHandler
     @Override
     public Void execute(ConfirmEmailCommand input) {
-        String tokenHash = EmailConfirmation.hashOf(input.token());
+        String tokenHash = LinkToken.hashOf(input.token());
         User user = userPort.findByPendingTokenHash(tokenHash).orElseThrow(InvalidEmailConfirmationException::new);
 
         // Another account may have taken the new address since the change was asked for.

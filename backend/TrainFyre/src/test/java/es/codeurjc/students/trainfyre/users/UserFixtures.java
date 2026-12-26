@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.users;
 
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 
 import java.time.Clock;
@@ -24,7 +24,7 @@ public final class UserFixtures {
 
     /** A confirmation token as the links carry it, and the hash kept of it. */
     public static final String TOKEN = "confirmation-token";
-    public static final String TOKEN_HASH = EmailConfirmation.hashOf(TOKEN);
+    public static final String TOKEN_HASH = LinkToken.hashOf(TOKEN);
 
     private UserFixtures() {
     }

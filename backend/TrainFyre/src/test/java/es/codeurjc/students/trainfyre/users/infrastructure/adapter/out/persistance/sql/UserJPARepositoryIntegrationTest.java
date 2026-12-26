@@ -3,7 +3,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persista
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -134,7 +134,7 @@ class UserJPARepositoryIntegrationTest {
             }
             case "updated credentials" -> {
                 existingUser.requestEmailChange(new EmailAddress("updated@trainfyre.test"),
-                        EmailConfirmation.hashOf("token"), REGISTERED_AT);
+                        LinkToken.hashOf("token"), REGISTERED_AT);
                 existingUser.changePassword("updated-encoded-password");
             }
             case "added subscription" -> existingUser.addAlertSubscription(
@@ -572,7 +572,7 @@ class UserJPARepositoryIntegrationTest {
     @Test
     void saveShouldKeepTheAddressWaitingForConfirmationOfANewAccount() {
         var user = User.register(new EmailAddress("new@trainfyre.test"), "encoded-password",
-                EmailConfirmation.hashOf("token"), REGISTERED_AT);
+                LinkToken.hashOf("token"), REGISTERED_AT);
 
         adapter.save(user);
         entityManager.flush();
@@ -584,7 +584,7 @@ class UserJPARepositoryIntegrationTest {
     @Test
     void saveShouldKeepTheChangeAConfirmedAccountWaitsFor() {
         var user = newTestUser();
-        user.requestEmailChange(new EmailAddress("other@trainfyre.test"), EmailConfirmation.hashOf("token"),
+        user.requestEmailChange(new EmailAddress("other@trainfyre.test"), LinkToken.hashOf("token"),
                 REGISTERED_AT);
 
         adapter.save(user);
@@ -607,13 +607,13 @@ class UserJPARepositoryIntegrationTest {
 
     @Test
     void findByPendingTokenHashShouldFindOnlyTheAccountWaitingWithThatToken() {
-        String tokenHash = EmailConfirmation.hashOf("token-" + UUID.randomUUID());
+        String tokenHash = LinkToken.hashOf("token-" + UUID.randomUUID());
         var user = User.register(new EmailAddress("waiting-" + UUID.randomUUID() + "@trainfyre.test"),
                 "encoded-password", tokenHash, REGISTERED_AT);
         adapter.save(user);
 
         assertEquals(Optional.of(user.getId()), adapter.findByPendingTokenHash(tokenHash).map(User::getId));
-        assertEquals(Optional.empty(), adapter.findByPendingTokenHash(EmailConfirmation.hashOf("unknown")));
+        assertEquals(Optional.empty(), adapter.findByPendingTokenHash(LinkToken.hashOf("unknown")));
     }
 
     @Test
@@ -661,7 +661,7 @@ class UserJPARepositoryIntegrationTest {
 
     private static User unconfirmedUser(Instant registeredAt) {
         return User.register(new EmailAddress("unconfirmed-" + UUID.randomUUID() + "@trainfyre.test"),
-                "encoded-password", EmailConfirmation.hashOf(UUID.randomUUID().toString()), registeredAt);
+                "encoded-password", LinkToken.hashOf(UUID.randomUUID().toString()), registeredAt);
     }
 
     private User newTestUser() {

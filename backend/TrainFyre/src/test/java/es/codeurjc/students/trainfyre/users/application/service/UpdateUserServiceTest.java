@@ -6,7 +6,7 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
@@ -55,7 +55,7 @@ class UpdateUserServiceTest {
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
 
     private final UpdateUserService service =
@@ -450,7 +450,7 @@ class UpdateUserServiceTest {
         service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null));
 
         assertEquals(NEW_EMAIL, unconfirmed.getEmail());
-        assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().tokenHash());
+        assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().token().hash());
         verify(mailPort).sendEmailConfirmation(NEW_EMAIL, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);
     }
 

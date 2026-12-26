@@ -7,7 +7,7 @@ import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUs
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class UserOwnershipServicesTest {
 
     @Test
     void updateIsDeniedForAnotherUser() {
-        var service = new UpdateUserService(userPort, passwordEncoder, mock(ConfirmationTokenPort.class),
+        var service = new UpdateUserService(userPort, passwordEncoder, mock(LinkTokenPort.class),
                 mock(AccountMailPort.class), CLOCK);
         var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, null, null);
 

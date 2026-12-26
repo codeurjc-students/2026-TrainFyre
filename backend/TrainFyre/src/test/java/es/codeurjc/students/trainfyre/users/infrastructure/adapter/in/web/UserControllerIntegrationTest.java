@@ -13,13 +13,13 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reques
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
 import es.codeurjc.students.trainfyre.users.application.service.ConfirmEmailService;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.ResendEmailConfirmationService;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
 import es.codeurjc.students.trainfyre.users.application.service.UpdateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.DeleteUserService;
@@ -92,7 +92,7 @@ class UserControllerIntegrationTest {
     private UserPort userPort;
 
     @MockitoBean
-    private ConfirmationTokenPort tokenPort;
+    private LinkTokenPort tokenPort;
 
     @MockitoBean
     private AccountMailPort mailPort;
@@ -644,9 +644,9 @@ class UserControllerIntegrationTest {
 
     @Test
     void confirmEmailWithoutSessionLetsTheAccountReceiveAlerts() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("link-token"),
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("link-token"),
                 Instant.now().minusSeconds(60));
-        when(userPort.findByPendingTokenHash(EmailConfirmation.hashOf("link-token"))).thenReturn(Optional.of(user));
+        when(userPort.findByPendingTokenHash(LinkToken.hashOf("link-token"))).thenReturn(Optional.of(user));
 
         mockMvc.perform(post("/api/v2/users/email-confirmation")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -691,7 +691,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void resendConfirmationEmailForMeSendsANewLink() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("old-token"),
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("old-token"),
                 Instant.now().minusSeconds(60));
         when(userPort.findById(user.getId(), User.class)).thenReturn(user);
 
@@ -713,7 +713,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void getShowsWhetherTheEmailIsConfirmed() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("token"), Instant.now());
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("token"), Instant.now());
         when(userPort.findById(user.getId(), User.class)).thenReturn(user);
 
         mockMvc.perform(get("/api/v2/users/me").header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))

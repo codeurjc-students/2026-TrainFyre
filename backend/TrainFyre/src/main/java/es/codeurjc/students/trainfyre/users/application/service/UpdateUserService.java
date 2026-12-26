@@ -3,12 +3,12 @@ package es.codeurjc.students.trainfyre.users.application.service;
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
 import lombok.AllArgsConstructor;
@@ -25,7 +25,7 @@ public class UpdateUserService implements UpdateUserUseCase {
     private final UserPort userPort;
 
     private final PasswordEncoder passwordEncoder;
-    private final ConfirmationTokenPort tokenPort;
+    private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
     private final Clock clock;
 
@@ -68,7 +68,7 @@ public class UpdateUserService implements UpdateUserUseCase {
             throw new EmailAlreadyRegisteredException();
         }
         String token = tokenPort.newToken();
-        user.requestEmailChange(newEmail, EmailConfirmation.hashOf(token), clock.instant());
+        user.requestEmailChange(newEmail, LinkToken.hashOf(token), clock.instant());
         return token;
     }
 }

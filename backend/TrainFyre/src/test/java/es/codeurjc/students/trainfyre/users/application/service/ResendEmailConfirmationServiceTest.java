@@ -6,9 +6,9 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
@@ -42,10 +42,10 @@ class ResendEmailConfirmationServiceTest {
     private static final ResendEmailConfirmationCommand COMMAND = new ResendEmailConfirmationCommand(REQUESTER, USER_ID);
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
-    private static final String OLD_TOKEN_HASH = EmailConfirmation.hashOf("old-token");
+    private static final String OLD_TOKEN_HASH = LinkToken.hashOf("old-token");
 
     private final UserPort userPort = mock(UserPort.class);
-    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
     private final ResendEmailConfirmationService service =
             new ResendEmailConfirmationService(userPort, tokenPort, mailPort, CLOCK);
@@ -62,7 +62,7 @@ class ResendEmailConfirmationServiceTest {
 
         service.execute(COMMAND);
 
-        assertThat(user.getVerification().pending().tokenHash()).isEqualTo(TOKEN_HASH);
+        assertThat(user.getVerification().pending().token().hash()).isEqualTo(TOKEN_HASH);
         InOrder order = inOrder(userPort, mailPort);
         order.verify(userPort).save(user);
         order.verify(mailPort).sendEmailConfirmation(PABLO, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);

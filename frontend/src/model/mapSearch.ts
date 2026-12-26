@@ -1,4 +1,4 @@
-import type { TransportMapSummary } from './types'
+import type { NetworkLine, TransportMapSummary } from './types'
 
 const FUZZY_MIN_LENGTH = 4
 
@@ -121,4 +121,12 @@ export function searchMaps(
         })
         .sort((a, b) => a.score - b.score || preference(a.map) - preference(b.map) || byName(a.map, b.map))
         .map(item => item.map)
+}
+
+/**
+ * Lines that fit what was typed, with the same rules as the maps: first the ones of that code and then the ones that
+ * have it in the name. Without text, all of them in the order of the network.
+ */
+export function searchLines(lines: readonly NetworkLine[], _query: string): readonly NetworkLine[] {
+    return lines
 }

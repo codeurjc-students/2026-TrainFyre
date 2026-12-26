@@ -12,6 +12,8 @@ import { MapsAdmin } from './pages/admin/MapsAdmin'
 import { Home } from './pages/Home'
 import { Statistics } from './pages/Statistics'
 import { NotFound } from './pages/NotFound'
+import { RecoverPassword } from './pages/RecoverPassword'
+import { ResetPassword } from './pages/ResetPassword'
 import { UserPage } from './pages/account/UserPage'
 import { IncidenceEditor } from './pages/incidences/IncidenceEditor'
 import { IncidenceList } from './pages/incidences/IncidenceList'
@@ -40,6 +42,8 @@ export function AppRoutes() {
             <Route path="/acceso" element={<Access />} />
             <Route path="/registro" element={<Access register />} />
             <Route path="/confirmar-correo" element={<ConfirmEmail />} />
+            <Route path="/recuperar-contrasena" element={<RecoverPassword />} />
+            <Route path="/nueva-contrasena" element={<ResetPassword />} />
             <Route path="/incidencias" element={<IncidenceList />} />
             <Route path="/estadisticas" element={<Statistics />} />
             <Route path="/incidencias/nueva" element={<NewIncidence />} />

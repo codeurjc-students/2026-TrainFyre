@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.token;
 
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Component;
 
@@ -12,7 +12,7 @@ import java.util.Base64;
  */
 @SecondaryAdapter
 @Component
-public class SecureRandomConfirmationTokenAdapter implements ConfirmationTokenPort {
+public class SecureRandomLinkTokenAdapter implements LinkTokenPort {
 
     private static final int TOKEN_BYTES = 32;
 

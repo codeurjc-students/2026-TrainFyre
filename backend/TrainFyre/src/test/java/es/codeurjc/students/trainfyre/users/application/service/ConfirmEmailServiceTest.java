@@ -20,6 +20,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -91,7 +92,7 @@ class ConfirmEmailServiceTest {
     }
 
     private static User confirmedUserChangingTo(EmailAddress newEmail) {
-        User user = User.reconstitute(UUID.randomUUID(), 0L, PABLO, "password-hash", Set.of(Role.USER), List.of(),
+        User user = User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(),
                 CONFIRMED);
         user.requestEmailChange(newEmail, TOKEN_HASH, NOW.minusSeconds(60));
         return user;

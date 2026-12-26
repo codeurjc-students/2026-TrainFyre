@@ -54,6 +54,8 @@ class UpgradeFromVersion020IntegrationTest {
             insertIncidence(null, "emt-madrid", 0, "now() + interval '2 days'");
             insertIncidence("active-metro", "metro-madrid", 3, "now() + interval '2 days'");
 
+            insertAccount("registered-with-0.2.0@trainfyre.test");
+
             liquibase.update(new Contexts(), new LabelExpression());
         }
     }
@@ -64,6 +66,12 @@ class UpgradeFromVersion020IntegrationTest {
                                        duration, name, summary, severity, cause, ends_at)
                 values (gen_random_uuid(), ?, ?, ?, 'madrid', '{1}', now() - interval '3 days', 0, 'Name', 'Summary', 'LOW', 'OTHER', %s)
                 """.formatted(endsAt), version, externalId, provider);
+    }
+
+    private static void insertAccount(String email) {
+        jdbcTemplate.update("""
+                insert into users (id, version, email, password, registered_at, email_confirmed)
+                values (gen_random_uuid(), 0, ?, 'hash', timestamp with time zone '2026-12-01 10:00:00+00', true)""", email);
     }
 
     private static Map<String, Object> incidence(String externalId) {
@@ -94,8 +102,16 @@ class UpgradeFromVersion020IntegrationTest {
     }
 
     @Test
+    void shouldTakeThePasswordOfTheAccountsAsTheOneTheyRegisteredWith() {
+        assertThat(jdbcTemplate.queryForObject("""
+                select password_changed_at = registered_at from users where email = 'registered-with-0.2.0@trainfyre.test'""",
+                Boolean.class)).isTrue();
+    }
+
+    @Test
     void shouldStillAcceptWhatVersion020WritesSoItCanBeInstalledAgain() {
         insertIncidence("written-by-0.2.0", "adif", 0, "now()");
+        insertAccount("written-by-0.2.0@trainfyre.test");
 
         assertThat(incidence("written-by-0.2.0"))
                 .containsEntry("zone_id", "UTC").containsEntry("open_ended", false).containsEntry("revision", 0L);

@@ -3,7 +3,10 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
+import es.codeurjc.students.trainfyre.users.domain.InvalidPasswordRecoveryException;
+import es.codeurjc.students.trainfyre.users.domain.SessionNotRenewableException;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
+import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +27,17 @@ public class UserExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail handleInvalidCredentials() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+    }
+
+    @ExceptionHandler(SessionNotRenewableException.class)
+    public ProblemDetail handleSessionNotRenewable() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The session can no longer be renewed");
+    }
+
+    /** Not 401: the session is still good, and a client that gets one signs out. */
+    @ExceptionHandler(WrongCurrentPasswordException.class)
+    public ProblemDetail handleWrongCurrentPassword() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The current password is not correct");
     }
 
     @ExceptionHandler(UserAccessDeniedException.class)
@@ -58,6 +72,11 @@ public class UserExceptionHandler {
     @ExceptionHandler(InvalidEmailConfirmationException.class)
     public ProblemDetail handleInvalidEmailConfirmation() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The confirmation link is not valid or has expired");
+    }
+
+    @ExceptionHandler(InvalidPasswordRecoveryException.class)
+    public ProblemDetail handleInvalidPasswordRecovery() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The recovery link is not valid or has expired");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

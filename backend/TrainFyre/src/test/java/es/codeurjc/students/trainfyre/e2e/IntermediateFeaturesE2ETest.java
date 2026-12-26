@@ -53,7 +53,7 @@ class IntermediateFeaturesE2ETest {
 
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final long MAIL_TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
-    private static final Pattern TOKEN = Pattern.compile("/confirmar-correo\\?token=([\\w-]+)");
+    private static final Pattern TOKEN = Pattern.compile("/(?:confirmar-correo|nueva-contrasena)\\?token=([\\w-]+)");
 
     @TestConfiguration(proxyBeanMethods = false)
     static class PostgresConfig {
@@ -129,7 +129,7 @@ class IntermediateFeaturesE2ETest {
         long lineId = api().get("/api/v2/maps/sources/renfe/followed/lines/external/C1").then().extract().jsonPath().getLong("id");
         String rider = register("rider@trainfyre.test");
         assertThat(smtp.waitForIncomingEmail(MAIL_TIMEOUT_MILLIS, 1)).isTrue();
-        String token = confirmationTokenOf(GreenMailUtil.getBody(smtp.getReceivedMessages()[0]));
+        String token = tokenOf(GreenMailUtil.getBody(smtp.getReceivedMessages()[0]));
         as(rider).body(subscriptionTo(lineId)).put("/api/v2/users/me").then().statusCode(204);
 
         api().body("{\"token\": \"" + token + "\"}").post("/api/v2/users/email-confirmation").then().statusCode(204);
@@ -161,6 +161,28 @@ class IntermediateFeaturesE2ETest {
         api().body(credentials("repeated@trainfyre.test")).post("/api/v2/users").then().statusCode(409);
     }
 
+    @Test
+    void shouldLetWhoeverForgotThePasswordChooseAnotherWhichEndsTheSessionsThatWereOpen() throws Exception {
+        String email = "forgetful@trainfyre.test";
+        String session = register(email);
+        String renewed = as(session).post("/api/v2/auth/refresh").then().statusCode(200).extract().path("accessToken");
+        assertThat(smtp.waitForIncomingEmail(MAIL_TIMEOUT_MILLIS, 1)).isTrue();
+
+        api().body("{\"email\": \"" + email + "\"}").post("/api/v2/auth/password-recovery").then().statusCode(202);
+        assertThat(smtp.waitForIncomingEmail(MAIL_TIMEOUT_MILLIS, 2)).isTrue();
+        String reset = "{\"token\": \"" + tokenOf(GreenMailUtil.getBody(smtp.getReceivedMessages()[1]))
+                + "\", \"password\": \"another-long-password\"}";
+        // A session only knows the second it began: the password has to change in a later one.
+        Thread.sleep(Duration.ofSeconds(1));
+        api().body(reset).post("/api/v2/auth/password-reset").then().statusCode(204);
+
+        api().body(reset).post("/api/v2/auth/password-reset").then().statusCode(400);
+        as(renewed).post("/api/v2/auth/refresh").then().statusCode(401);
+        api().body(credentials(email)).post("/api/v2/auth/login").then().statusCode(401);
+        api().body(credentials(email).replace(PASSWORD, "another-long-password")).post("/api/v2/auth/login")
+                .then().statusCode(200);
+    }
+
     private String createMap(String admin, String externalId) {
         return as(admin).body("""
                 {"metadata": {"provider": "renfe", "externalId": "%s", "name": "Cercanías", "timezone": "Europe/Madrid"},
@@ -188,9 +210,9 @@ class IntermediateFeaturesE2ETest {
                 """.formatted(lineId, Instant.now().plus(Duration.ofDays(30)));
     }
 
-    private static String confirmationTokenOf(String email) {
+    private static String tokenOf(String email) {
         Matcher link = TOKEN.matcher(email.replace("=3D", "=").replace("=\r\n", ""));
-        assertThat(link.find()).as("the email has a confirmation link").isTrue();
+        assertThat(link.find()).as("the email has a link").isTrue();
         return link.group(1);
     }
 

@@ -5,8 +5,10 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +18,7 @@ import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UserTest {
@@ -50,7 +53,7 @@ class UserTest {
 
         assertThrows(
                 NullPointerException.class,
-                () -> user.changePassword(null)
+                () -> user.changePassword(null, LATER)
         );
     }
 
@@ -58,9 +61,9 @@ class UserTest {
     void changePasswordShouldUpdatePassword() {
         var user = User.register(PABLO, "valid-password", TOKEN_HASH, NOW);
 
-        user.changePassword("new-password");
+        user.changePassword("new-password", LATER);
 
-        assertEquals("new-password", user.getPassword());
+        assertEquals(Password.chosenAt(LATER, "new-password"), user.getPassword());
     }
 
     @Test
@@ -121,7 +124,7 @@ class UserTest {
     ) {
         assertThrows(
                 NullPointerException.class,
-                () -> User.reconstitute(id,0L, email, password, Set.of(Role.USER), alertSubscriptions, CONFIRMED)
+                () -> User.reconstitute(id,0L, email, passwordOf(password), Set.of(Role.USER), alertSubscriptions, CONFIRMED)
         );
     }
 
@@ -145,12 +148,12 @@ class UserTest {
         var subscription = anAlertSubscription().build();
         var subscriptions = List.of(subscription);
 
-        var user = User.reconstitute(id,0L, email, password, Set.of(Role.USER), subscriptions, CONFIRMED);
+        var user = User.reconstitute(id,0L, email, passwordOf(password), Set.of(Role.USER), subscriptions, CONFIRMED);
 
         assertNotNull(user);
         assertEquals(id, user.getId());
         assertEquals(email, user.getEmail());
-        assertEquals(password, user.getPassword());
+        assertEquals(password, user.getPassword().hash());
         assertEquals(subscriptions, user.getAlertSubscriptions());
     }
 
@@ -171,7 +174,7 @@ class UserTest {
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 0L,
                 PABLO,
-                "valid-password",
+                passwordOf("valid-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -231,8 +234,8 @@ class UserTest {
     }
 
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
-    private static final String TOKEN_HASH = EmailConfirmation.hashOf("first-token");
-    private static final String NEW_TOKEN_HASH = EmailConfirmation.hashOf("second-token");
+    private static final String TOKEN_HASH = LinkToken.hashOf("first-token");
+    private static final String NEW_TOKEN_HASH = LinkToken.hashOf("second-token");
     private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
 
     @Test
@@ -243,7 +246,7 @@ class UserTest {
                 () -> assertNotNull(user.getId()),
                 () -> assertNull(user.getVersion()),
                 () -> assertEquals(PABLO, user.getEmail()),
-                () -> assertEquals("password-hash", user.getPassword()),
+                () -> assertEquals(Password.chosenAt(NOW, "password-hash"), user.getPassword()),
                 () -> assertEquals(Set.of(Role.USER), user.getRoles()),
                 () -> assertTrue(user.getAlertSubscriptions().isEmpty()),
                 () -> assertEquals(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW), user.getVerification()),
@@ -274,7 +277,7 @@ class UserTest {
         List<AlertSubscription> subscriptions = List.of();
 
         assertThrows(NullPointerException.class,
-                () -> User.reconstitute(id, 0L, PABLO, "password-hash", roles, subscriptions, null));
+                () -> User.reconstitute(id, 0L, PABLO, passwordOf("password-hash"), roles, subscriptions, null));
     }
 
     @Test
@@ -362,7 +365,134 @@ class UserTest {
     }
 
     private static User confirmedUser() {
-        return User.reconstitute(UUID.randomUUID(), 0L, PABLO, "password-hash", Set.of(Role.USER),
+        return User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER),
                 List.of(), EmailVerification.confirmedSince(NOW.minusSeconds(86_400)));
+    }
+
+    private static final Instant LATER = NOW.plusSeconds(3600);
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @CsvSource({
+            "just signed in,                                       2026-12-21T10:00:00Z, 2026-12-21T10:00:00Z, true",
+            "just before the 12 hours,                             2026-12-21T10:00:00Z, 2026-12-21T21:59:59Z, true",
+            "12 hours after signing in,                            2026-12-21T10:00:00Z, 2026-12-21T22:00:00Z, false",
+            "signed in before the password changed,                2026-12-21T09:59:59Z, 2026-12-21T10:05:00Z, false",
+            "signed in after the password changed,                 2026-12-21T10:00:01Z, 2026-12-21T10:05:00Z, true"
+    })
+    void shouldRenewASessionFor12HoursUnlessThePasswordChangedSinceItSignedIn(String scenario, Instant signedInAt, Instant now,
+                                                                             boolean renewable) {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertEquals(renewable, user.canRenewSession(signedInAt, now));
+    }
+
+    /** The token of a session only knows the second it signed in. */
+    @Test
+    void shouldRenewASessionThatSignedInTheSameSecondThePasswordChanged() {
+        var user = accountWithThePasswordChangedAt(NOW.plusMillis(700));
+
+        assertTrue(user.canRenewSession(NOW, LATER));
+    }
+
+    @Test
+    void shouldRejectNullInstantsWhenAskedToRenewASession() {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertAll(
+                () -> assertThrows(NullPointerException.class, () -> user.canRenewSession(null, NOW)),
+                () -> assertThrows(NullPointerException.class, () -> user.canRenewSession(NOW, null))
+        );
+    }
+
+    private static User accountWithThePasswordChangedAt(Instant changedAt) {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW.minus(Duration.ofDays(1)));
+        user.changePassword("new-password", changedAt);
+        return user;
+    }
+
+    @Test
+    void shouldChangeAForgottenPasswordWithTheTokenOfTheLinkOnlyOnce() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals(Password.chosenAt(LAST_SECOND, "new-hash"), user.getPassword());
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "other-hash", LAST_SECOND));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRecoveries")
+    void shouldNotChangeThePasswordWithATokenThatIsNotTheLastOneOrHasExpired(String scenario, String tokenHash, Instant now) {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+        user.requestPasswordRecovery(NEW_TOKEN_HASH, NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(tokenHash, "new-hash", now));
+        assertEquals("password-hash", user.getPassword().hash());
+    }
+
+    private static Stream<Arguments> invalidRecoveries() {
+        return Stream.of(
+                Arguments.of("the token of an earlier link", TOKEN_HASH, NOW),
+                Arguments.of("a token never sent", LinkToken.hashOf("invented"), NOW),
+                Arguments.of("30 minutes later", NEW_TOKEN_HASH, NOW.plus(Duration.ofMinutes(30)))
+        );
+    }
+
+    @Test
+    void shouldRecoverThePasswordUntilTheLastSecondOfTheLink() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals("new-hash", user.getPassword().hash());
+    }
+
+    @Test
+    void shouldNotRecoverThePasswordOfAnAccountThatDidNotAskForIt() {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "new-hash", NOW));
+    }
+
+    @Test
+    void shouldForgetTheRecoveryLinkWhenThePasswordChangesInAnotherWay() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.changePassword("new-hash", NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "other-hash", NOW));
+    }
+
+    /** The link arrived at the address of the account, so whoever uses it can read that address. */
+    @Test
+    void shouldConfirmTheAddressOfTheAccountThatRecoversItsPassword() {
+        var user = User.register(PABLO, "password-hash", NEW_TOKEN_HASH, NOW);
+        user.requestPasswordRecovery(TOKEN_HASH, NOW);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertTrue(user.canReceiveAlerts());
+        assertEquals(EmailVerification.confirmedSince(NOW), user.getVerification());
+    }
+
+    /** It may have been asked by whoever took the account over. */
+    @Test
+    void shouldForgetTheChangeOfAddressThatWaitedWhenThePasswordIsRecovered() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+        user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, NOW);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals(PABLO, user.getEmail());
+        assertEquals(CONFIRMED, user.getVerification());
+    }
+
+    private static final Instant LAST_SECOND = NOW.plus(Duration.ofMinutes(30)).minusSeconds(1);
+
+    private static User accountRecoveringItsPassword(String tokenHash) {
+        var user = User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(),
+                CONFIRMED);
+        user.requestPasswordRecovery(tokenHash, NOW);
+        return user;
     }
 }

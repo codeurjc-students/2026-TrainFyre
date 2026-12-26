@@ -5,9 +5,9 @@ import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEm
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
 import lombok.AllArgsConstructor;
@@ -21,7 +21,7 @@ import java.time.Clock;
 public class ResendEmailConfirmationService implements ResendEmailConfirmationUseCase {
 
     private final UserPort userPort;
-    private final ConfirmationTokenPort tokenPort;
+    private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
     private final Clock clock;
 
@@ -32,7 +32,7 @@ public class ResendEmailConfirmationService implements ResendEmailConfirmationUs
 
         User user = userPort.findById(input.id(), User.class);
         String token = tokenPort.newToken();
-        EmailAddress to = user.renewEmailConfirmation(EmailConfirmation.hashOf(token), clock.instant());
+        EmailAddress to = user.renewEmailConfirmation(LinkToken.hashOf(token), clock.instant());
 
         userPort.save(user);
         mailPort.sendEmailConfirmation(to, token, ConfirmationPurpose.forAccount(user.getVerification().confirmed()));

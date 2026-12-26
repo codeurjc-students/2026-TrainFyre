@@ -8,11 +8,11 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class SecureRandomConfirmationTokenAdapterTest {
+class SecureRandomLinkTokenAdapterTest {
 
     private static final int TOKENS = 1_000;
 
-    private final SecureRandomConfirmationTokenAdapter adapter = new SecureRandomConfirmationTokenAdapter();
+    private final SecureRandomLinkTokenAdapter adapter = new SecureRandomLinkTokenAdapter();
 
     @Test
     void shouldMakeTokensOf32BytesSafeToPutInAUrl() {

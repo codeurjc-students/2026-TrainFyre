@@ -185,7 +185,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .put("/api/v2/users/me")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
                         .asJson()
-                        .body(StringBody(session -> updateUserBody(session.getString("createdUsername"))))
+                        .body(StringBody(session -> updateUserBody(
+                                session.getString("createdUsername"), config.newUserPassword())))
                         .check(status().is(204)))
                 .pause(Duration.ofMillis(200))
                 .exec(http("DELETE /api/v2/users/{id} [owner]")
@@ -802,8 +803,9 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 + jsonEscape(password) + "\"}";
     }
 
-    private static String updateUserBody(String username) {
-        return "{\"email\":\"" + jsonEscape("u" + username) + "\"}";
+    private static String updateUserBody(String username, String currentPassword) {
+        return "{\"email\":\"" + jsonEscape("u" + username) + "\",\"currentPassword\":\""
+                + jsonEscape(currentPassword) + "\"}";
     }
 
     private static String createIncidenceBody(String name) {

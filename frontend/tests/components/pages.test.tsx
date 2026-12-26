@@ -161,6 +161,7 @@ describe('account and administration pages', () => {
         const email = screen.getByRole('textbox', { name: 'Correo electrónico' })
         await userEventApi.clear(email)
         await userEventApi.type(email, 'nuevo@trainfyre.test')
+        await userEventApi.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
@@ -178,6 +179,7 @@ describe('account and administration pages', () => {
             </>,
         )
 
+        await userEventApi.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
         expect(await screen.findByRole('alert')).toHaveTextContent(/cambios/)
         await userEventApi.click(screen.getByRole('button', { name: 'Eliminar esta cuenta' }))

@@ -74,6 +74,20 @@ class NotificationAccountMailAdapterTest {
         assertThat(method.isAnnotationPresent(Transactional.class)).isTrue();
     }
 
+    @Test
+    void shouldSendTheLinkToChooseAnotherPasswordAndSayHowLongItLasts() {
+        adapter.sendPasswordRecovery(TO, "a+b/c=");
+
+        ArgumentCaptor<NotificationRequested> event = ArgumentCaptor.forClass(NotificationRequested.class);
+        verify(eventPublisher).publishEvent(event.capture());
+        assertThat(event.getValue().recipients()).isEqualTo(Set.of(TO));
+        assertThat(event.getValue().message().subject()).isEqualTo("Elige una contraseña nueva en TrainFyre");
+        assertThat(event.getValue().message().body())
+                .contains("https://trainfyre.test/nueva-contrasena?token=a%2Bb%2Fc%3D")
+                .contains("30 minutos")
+                .contains("Si no lo has pedido tú, ignora este mensaje: tu contraseña sigue siendo la misma.");
+    }
+
     private NotificationRequested send(NotificationAccountMailAdapter sender, ConfirmationPurpose purpose,
                                        String token) {
         sender.sendEmailConfirmation(TO, token, purpose);

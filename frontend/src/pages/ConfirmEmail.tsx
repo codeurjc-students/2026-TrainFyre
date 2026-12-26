@@ -62,7 +62,7 @@ export function ConfirmEmail() {
             <div className={shared.actions}>
                 {session
                     ? <ButtonLink variant="primary" to="/cuenta">Pedir otro enlace desde mi cuenta</ButtonLink>
-                    : <ButtonLink variant="primary" to="/acceso">Iniciar sesión para pedir otro</ButtonLink>}
+                    : <ButtonLink variant="primary" to="/acceso" state={{ from: '/cuenta' }}>Iniciar sesión para pedir otro</ButtonLink>}
                 <ButtonLink to="/registro">Crear una cuenta</ButtonLink>
             </div>
         </Card>

@@ -8,6 +8,8 @@ describe('title of the tab', () => {
         ['/acceso', 'Iniciar sesión'],
         ['/registro', 'Crear cuenta'],
         ['/confirmar-correo', 'Confirmar correo'],
+        ['/recuperar-contrasena', 'Recuperar contraseña'],
+        ['/nueva-contrasena', 'Elegir contraseña nueva'],
         ['/incidencias', 'Incidencias'],
         ['/incidencias/nueva', 'Nueva incidencia'],
         ['/incidencias/6f0c1f1e-0000-4000-8000-000000000001', 'Incidencia'],

@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UserConstraints.EMAIL_MAX_LENGTH;
@@ -51,23 +52,36 @@ class UpdateUserRequestTest {
 
     @Test
     void shouldRejectEmailLongerThanTheMaximum() {
-        assertThat(violatedPaths(new UpdateUserRequest("a".repeat(EMAIL_MAX_LENGTH + 1), null, null, null)))
+        assertThat(violatedPaths(new UpdateUserRequest("a".repeat(EMAIL_MAX_LENGTH + 1), null, CURRENT_PASSWORD, null, null)))
                 .containsExactly("email");
     }
 
     @Test
     void shouldRejectAMalformedEmailWhenBuildingTheCommand() {
-        UpdateUserRequest request = new UpdateUserRequest("not-an-email", null, null, null);
+        UpdateUserRequest request = new UpdateUserRequest("not-an-email", null, CURRENT_PASSWORD, null, null);
 
         assertThatThrownBy(() -> request.toCommand(REQUESTER, ID)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void shouldRejectPasswordOutsideTheLength() {
-        assertThat(violatedPaths(new UpdateUserRequest(null, "p".repeat(PASSWORD_MIN_LENGTH - 1), null, null)))
+        assertThat(violatedPaths(new UpdateUserRequest(null, "p".repeat(PASSWORD_MIN_LENGTH - 1), CURRENT_PASSWORD, null, null)))
                 .containsExactly("password");
-        assertThat(violatedPaths(new UpdateUserRequest(null, "p".repeat(PASSWORD_MAX_LENGTH + 1), null, null)))
+        assertThat(violatedPaths(new UpdateUserRequest(null, "p".repeat(PASSWORD_MAX_LENGTH + 1), CURRENT_PASSWORD, null, null)))
                 .containsExactly("password");
+    }
+
+    @Test
+    void shouldNeedTheCurrentPasswordToChangeTheEmailOrThePassword() {
+        assertThat(violatedPaths(new UpdateUserRequest(EMAIL, null, null, null, null))).containsExactly("currentPasswordGiven");
+        assertThat(violatedPaths(new UpdateUserRequest(null, PASSWORD, null, null, null)))
+                .containsExactly("currentPasswordGiven");
+    }
+
+    @Test
+    void shouldRejectACurrentPasswordLongerThanAnyPassword() {
+        assertThat(violatedPaths(new UpdateUserRequest(EMAIL, null, "p".repeat(PASSWORD_MAX_LENGTH + 1), null, null)))
+                .containsExactly("currentPassword");
     }
 
     @Test
@@ -75,55 +89,55 @@ class UpdateUserRequestTest {
         AlertSubscriptionRequest invalid = new AlertSubscriptionRequest(Set.of(), SUBSCRIPTION.startTime(),
                 SUBSCRIPTION.endTime(), SUBSCRIPTION.zone(), SUBSCRIPTION.daysOfTheWeek(), SUBSCRIPTION.expiration());
 
-        assertThat(violatedPaths(new UpdateUserRequest(null, null, List.of(invalid), List.of(invalid))))
+        assertThat(violatedPaths(new UpdateUserRequest(null, null, null, List.of(invalid), List.of(invalid))))
                 .containsExactlyInAnyOrder("alertSubscriptionListToAdd[0].lines",
                         "alertSubscriptionListToDelete[0].lines");
     }
 
     @Test
     void shouldBuildTheCommandWithTheRequesterTheIdAndTheDomainSubscriptions() {
-        UpdateUserRequest request = new UpdateUserRequest(EMAIL, PASSWORD, List.of(SUBSCRIPTION),
+        UpdateUserRequest request = new UpdateUserRequest(EMAIL, PASSWORD, CURRENT_PASSWORD, List.of(SUBSCRIPTION),
                 List.of(SUBSCRIPTION));
 
-        assertThat(request.toCommand(REQUESTER, ID)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, new EmailAddress(EMAIL), PASSWORD,
+        assertThat(request.toCommand(REQUESTER, ID)).isEqualTo(new UpdateUserCommand(REQUESTER, ID, new EmailAddress(EMAIL), PASSWORD, CURRENT_PASSWORD,
                 List.of(DOMAIN_SUBSCRIPTION), List.of(DOMAIN_SUBSCRIPTION)));
     }
 
     @Test
     void shouldKeepAbsentSubscriptionListsAsNullInTheCommand() {
-        UpdateUserCommand command = new UpdateUserRequest(EMAIL, null, null, null).toCommand(REQUESTER, ID);
+        UpdateUserCommand command = new UpdateUserRequest(EMAIL, null, CURRENT_PASSWORD, null, null).toCommand(REQUESTER, ID);
 
         assertThat(command.alertSubscriptionListToAdd()).isNull();
         assertThat(command.alertSubscriptionListToDelete()).isNull();
     }
 
     @Test
-    void shouldHideThePasswordWhenPrinted() {
-        assertThat(new UpdateUserRequest(EMAIL, PASSWORD, null, null))
-                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=****"
+    void shouldHideThePasswordsWhenPrinted() {
+        assertThat(new UpdateUserRequest(EMAIL, PASSWORD, CURRENT_PASSWORD, null, null))
+                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=****, currentPassword=****"
                         + PRINTED_WITHOUT_SUBSCRIPTIONS);
     }
 
     @Test
     void shouldPrintAbsentPasswordAsNull() {
-        assertThat(new UpdateUserRequest(EMAIL, null, null, null))
-                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=null"
+        assertThat(new UpdateUserRequest(EMAIL, null, CURRENT_PASSWORD, null, null))
+                .hasToString("UpdateUserRequest[email=" + EMAIL + ", password=null, currentPassword=****"
                         + PRINTED_WITHOUT_SUBSCRIPTIONS);
     }
 
     private static Stream<Arguments> requestsWithAModification() {
         return Stream.of(
-                Arguments.of("email", new UpdateUserRequest(EMAIL, null, null, null)),
-                Arguments.of("password", new UpdateUserRequest(null, PASSWORD, null, null)),
-                Arguments.of("subscription to add", new UpdateUserRequest(null, null, List.of(SUBSCRIPTION), null)),
-                Arguments.of("subscription to delete", new UpdateUserRequest(null, null, null, List.of(SUBSCRIPTION)))
+                Arguments.of("email", new UpdateUserRequest(EMAIL, null, CURRENT_PASSWORD, null, null)),
+                Arguments.of("password", new UpdateUserRequest(null, PASSWORD, CURRENT_PASSWORD, null, null)),
+                Arguments.of("subscription to add", new UpdateUserRequest(null, null, null, List.of(SUBSCRIPTION), null)),
+                Arguments.of("subscription to delete", new UpdateUserRequest(null, null, null, null, List.of(SUBSCRIPTION)))
         );
     }
 
     private static Stream<Arguments> requestsWithoutModifications() {
         return Stream.of(
-                Arguments.of("everything null", new UpdateUserRequest(null, null, null, null)),
-                Arguments.of("empty subscription lists", new UpdateUserRequest(null, null, List.of(), List.of()))
+                Arguments.of("everything null", new UpdateUserRequest(null, null, null, null, null)),
+                Arguments.of("empty subscription lists", new UpdateUserRequest(null, null, null, List.of(), List.of()))
         );
     }
 }

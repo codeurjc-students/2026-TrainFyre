@@ -4,6 +4,7 @@ import { logout } from '../api'
 import { useAuth, useIsAdmin } from '../hooks/useAuth'
 import { useAvatar } from '../hooks/useAvatar'
 import { useScrollHidden } from '../hooks/useScrollHidden'
+import { originOf } from '../model'
 import { Avatar } from './Avatar'
 import { LogoMark } from './Logo'
 import { NavIcon } from './NavIcon'
@@ -30,7 +31,8 @@ export function SiteHeader() {
     const navigate = useNavigate()
     const { session } = useAuth()
     const admin = useIsAdmin()
-    const { pathname } = useLocation()
+    const location = useLocation()
+    const { pathname } = location
     const inAdmin = pathname.startsWith('/admin')
     // On the sign-in page itself, the sign-in button would lead to where one already is.
     const onAccess = pathname === '/acceso' || pathname === '/registro'
@@ -78,7 +80,7 @@ export function SiteHeader() {
                             </Button>
                         </>
                     ) : (
-                        !onAccess && <ButtonLink variant="primary" to="/acceso">Acceder</ButtonLink>
+                        !onAccess && <ButtonLink variant="primary" to="/acceso" state={originOf(location)}>Acceder</ButtonLink>
                     )}
                 </div>
             </div>

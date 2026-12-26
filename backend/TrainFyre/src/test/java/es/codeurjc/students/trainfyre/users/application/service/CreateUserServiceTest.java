@@ -5,7 +5,7 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.CreateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
@@ -42,7 +42,7 @@ class CreateUserServiceTest {
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
 
     private final CreateUserService service =
@@ -64,7 +64,7 @@ class CreateUserServiceTest {
 
         assertThat(user.getId()).isEqualTo(result);
         assertThat(user.getEmail()).isEqualTo(PABLO);
-        assertThat(user.getPassword()).isEqualTo(PASSWORD_HASH);
+        assertThat(user.getPassword().hash()).isEqualTo(PASSWORD_HASH);
         assertThat(user.getRoles()).isEqualTo(Set.of(Role.USER));
         assertThat(user.getAlertSubscriptions()).isEmpty();
         assertThat(user.getVerification()).isEqualTo(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW));

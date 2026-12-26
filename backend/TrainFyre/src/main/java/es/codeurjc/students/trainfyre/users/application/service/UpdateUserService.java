@@ -3,14 +3,15 @@ package es.codeurjc.students.trainfyre.users.application.service;
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
+import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,7 +26,7 @@ public class UpdateUserService implements UpdateUserUseCase {
     private final UserPort userPort;
 
     private final PasswordEncoder passwordEncoder;
-    private final ConfirmationTokenPort tokenPort;
+    private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
     private final Clock clock;
 
@@ -35,12 +36,13 @@ public class UpdateUserService implements UpdateUserUseCase {
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
 
         User user = userPort.findById(input.id(), User.class);
+        if (input.currentPassword() != null) assertCurrentPassword(user, input.currentPassword());
 
         String token = input.email() == null ? null : requestEmailChange(user, input.email());
 
         if (input.password() != null) {
             String passwordHash = passwordEncoder.encode(input.password());
-            user.changePassword(passwordHash);
+            user.changePassword(passwordHash, clock.instant());
         }
 
         var subscriptionsToAdd = input.alertSubscriptionListToAdd();
@@ -62,13 +64,17 @@ public class UpdateUserService implements UpdateUserUseCase {
         return null;
     }
 
+    private void assertCurrentPassword(User user, String currentPassword) {
+        if (!passwordEncoder.matches(currentPassword, user.getPassword().hash())) throw new WrongCurrentPasswordException();
+    }
+
     /** Asks to confirm {@code newEmail} and returns the token of its link. */
     private String requestEmailChange(User user, EmailAddress newEmail) {
         if (!newEmail.equals(user.getEmail()) && userPort.existsByEmail(newEmail)) {
             throw new EmailAlreadyRegisteredException();
         }
         String token = tokenPort.newToken();
-        user.requestEmailChange(newEmail, EmailConfirmation.hashOf(token), clock.instant());
+        user.requestEmailChange(newEmail, LinkToken.hashOf(token), clock.instant());
         return token;
     }
 }

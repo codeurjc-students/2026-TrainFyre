@@ -1,8 +1,9 @@
 import { readIdentity, tokenDeadline } from '../model'
 import { request } from './http'
-import { beginLogin, isCurrentLogin, publishSession } from './session'
+import { beginLogin, isCurrentLogin, publishSession, replaceToken } from './session'
 
 import type { TokenResponse, UserDetails } from '../model'
+import type { Session } from './session'
 
 export function validateUser(user: UserDetails): UserDetails {
     if (
@@ -51,4 +52,11 @@ export async function login(email: string, password: string): Promise<void> {
         deadline,
         user: { ...user, roles: user.roles ?? identity.roles },
     })
+}
+
+/** Asks the server for another token, so `session` goes on without asking for the password. */
+export async function renewSession({ token }: Session): Promise<void> {
+    const response = await request<TokenResponse>('/auth/refresh', { method: 'POST', token })
+
+    replaceToken(token, response.accessToken, tokenDeadline(response))
 }

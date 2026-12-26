@@ -14,7 +14,6 @@ interface AuthState {
     success: boolean
 }
 
-const MAX_TIMER_DELAY = 2_147_483_647
 const SESSION_STORAGE_KEY = 'trainfyre.session'
 
 function storedSession(): Session | null {
@@ -42,7 +41,6 @@ function storeSession(session: Session | null) {
 }
 
 let state: AuthState = { session: storedSession(), notice: '', success: false }
-let expirationTimer: ReturnType<typeof setTimeout> | undefined
 let authGeneration = 0
 
 const listeners = new Set<() => void>()
@@ -74,7 +72,6 @@ export function notifySuccess(notice: string) {
 
 export function logout(notice = 'Has cerrado la sesión.') {
     authGeneration++
-    clearTimeout(expirationTimer)
     storeSession(null)
     emit({ session: null, notice, success: false })
 }
@@ -83,22 +80,6 @@ export function checkSession() {
     if (state.session && Date.now() >= state.session.deadline) {
         logout('Tu sesión ha caducado. Vuelve a iniciar sesión.')
     }
-}
-
-function armExpiration() {
-    clearTimeout(expirationTimer)
-
-    if (!state.session) return
-
-    const delay = Math.min(
-        Math.max(state.session.deadline - Date.now(), 0),
-        MAX_TIMER_DELAY,
-    )
-
-    expirationTimer = setTimeout(() => {
-        checkSession()
-        if (state.session) armExpiration()
-    }, delay)
 }
 
 /** Marks the start of a login. Any later logout invalidates the attempt. */
@@ -113,7 +94,19 @@ export function isCurrentLogin(attempt: number): boolean {
 export function publishSession(session: Session) {
     storeSession(session)
     emit({ notice: '', success: false, session })
-    armExpiration()
+}
+
+/** Changes the session in use, also the copy that is read after reloading the page. */
+function replaceSession(session: Session) {
+    storeSession(session)
+    emit({ ...state, session })
+}
+
+/** Gives its new token to the session that had `previous`, unless it has been closed or changed meanwhile. */
+export function replaceToken(previous: string, token: string, deadline: number) {
+    if (state.session?.token !== previous) return
+
+    replaceSession({ ...state.session, token, deadline })
 }
 
 export function updateCurrentUser(id: string, user: UserDetails) {
@@ -121,11 +114,5 @@ export function updateCurrentUser(id: string, user: UserDetails) {
 
     if (current?.id !== id) return
 
-    emit({
-        ...state,
-        session: {
-            ...current,
-            user: { ...user, roles: user.roles ?? current.user.roles },
-        },
-    })
+    replaceSession({ ...current, user: { ...user, roles: user.roles ?? current.user.roles } })
 }

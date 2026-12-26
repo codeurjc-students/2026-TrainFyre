@@ -38,6 +38,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -120,7 +121,7 @@ class IncidenceAlertDeliveryIntegrationTest {
         events.publishEvent(new TransportMapSynchronized(UUID.randomUUID(), "renfe", mapExternalId, "Cercanías Madrid",
                 ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(lineId, "C1", "C1"))));
         EmailAddress rider = new EmailAddress("rider-" + UUID.randomUUID() + "@trainfyre.test");
-        userPort.save(User.reconstitute(UUID.randomUUID(), null, rider, "password-hash", Set.of(Role.USER),
+        userPort.save(User.reconstitute(UUID.randomUUID(), null, rider, passwordOf("password-hash"), Set.of(Role.USER),
                 List.of(anAlertSubscription().withLines(lineId).withWindow(LocalTime.MIN, LocalTime.of(23, 59))
                         .withDays(DayOfWeek.MONDAY, DayOfWeek.values()).withExpiration(Instant.now().plus(Duration.ofDays(30)))
                         .build()),

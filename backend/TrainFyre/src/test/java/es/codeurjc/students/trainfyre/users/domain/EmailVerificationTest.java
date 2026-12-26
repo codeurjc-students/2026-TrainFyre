@@ -17,8 +17,8 @@ class EmailVerificationTest {
 
     private static final EmailAddress EMAIL = new EmailAddress("pablo@trainfyre.test");
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
-    private static final String HASH = EmailConfirmation.hashOf("first-token");
-    private static final String NEW_HASH = EmailConfirmation.hashOf("second-token");
+    private static final String HASH = LinkToken.hashOf("first-token");
+    private static final String NEW_HASH = LinkToken.hashOf("second-token");
     private static final Instant REGISTERED_AT = Instant.parse("2026-12-21T10:00:00Z");
     private static final Instant DEADLINE = REGISTERED_AT.plus(Duration.ofHours(24));
     private static final Instant LATER = REGISTERED_AT.plus(Duration.ofHours(30));
@@ -29,7 +29,7 @@ class EmailVerificationTest {
     @Test
     void shouldGiveANewAccountTwentyFourHoursToConfirmItsAddress() {
         assertThat(NEW_ACCOUNT).isEqualTo(new EmailVerification(REGISTERED_AT, false,
-                new EmailConfirmation(EMAIL, HASH, DEADLINE)));
+                new EmailConfirmation(EMAIL, new LinkToken(HASH, DEADLINE))));
     }
 
     @Test
@@ -76,7 +76,7 @@ class EmailVerificationTest {
         EmailVerification changing = CONFIRMED.requestChange(NEW_EMAIL, NEW_HASH, LATER);
 
         assertThat(changing).isEqualTo(new EmailVerification(REGISTERED_AT, true,
-                new EmailConfirmation(NEW_EMAIL, NEW_HASH, LATER.plus(Duration.ofHours(24)))));
+                new EmailConfirmation(NEW_EMAIL, new LinkToken(NEW_HASH, LATER.plus(Duration.ofHours(24))))));
     }
 
     @Test
@@ -84,7 +84,7 @@ class EmailVerificationTest {
         EmailVerification changing = NEW_ACCOUNT.requestChange(NEW_EMAIL, NEW_HASH, REGISTERED_AT.plusSeconds(3600));
 
         assertThat(changing).isEqualTo(new EmailVerification(REGISTERED_AT, false,
-                new EmailConfirmation(NEW_EMAIL, NEW_HASH, DEADLINE)));
+                new EmailConfirmation(NEW_EMAIL, new LinkToken(NEW_HASH, DEADLINE))));
     }
 
     @Test
@@ -92,7 +92,7 @@ class EmailVerificationTest {
         EmailVerification renewed = NEW_ACCOUNT.renew(NEW_HASH, REGISTERED_AT.plusSeconds(3600));
 
         assertThat(renewed).isEqualTo(new EmailVerification(REGISTERED_AT, false,
-                new EmailConfirmation(EMAIL, NEW_HASH, DEADLINE)));
+                new EmailConfirmation(EMAIL, new LinkToken(NEW_HASH, DEADLINE))));
     }
 
     @ParameterizedTest(name = "{0}")

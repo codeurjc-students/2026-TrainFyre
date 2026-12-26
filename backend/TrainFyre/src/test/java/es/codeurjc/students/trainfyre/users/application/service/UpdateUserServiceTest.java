@@ -6,12 +6,13 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
 import es.codeurjc.students.trainfyre.users.domain.User;
+import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,9 +32,11 @@ import java.util.stream.Stream;
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -55,7 +58,7 @@ class UpdateUserServiceTest {
 
     private final UserPort userPort = mock(UserPort.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
 
     private final UpdateUserService service =
@@ -64,6 +67,7 @@ class UpdateUserServiceTest {
     @BeforeEach
     void setUp() {
         when(tokenPort.newToken()).thenReturn(TOKEN);
+        when(passwordEncoder.matches(CURRENT_PASSWORD, ORIGINAL_PASSWORD_HASH)).thenReturn(true);
     }
 
     @ParameterizedTest(name = "[{index}] email={0}")
@@ -86,7 +90,7 @@ class UpdateUserServiceTest {
         }
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, email, password, null, null
+                REQUESTER, USER_ID, email, password, CURRENT_PASSWORD, null, null
         );
 
         // When
@@ -101,7 +105,7 @@ class UpdateUserServiceTest {
         );
 
         if (password == null) {
-            verifyNoInteractions(passwordEncoder);
+            verify(passwordEncoder, never()).encode(any());
         }
     }
 
@@ -114,7 +118,7 @@ class UpdateUserServiceTest {
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, List.of(), List.of()
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, List.of(), List.of()
         );
 
         // When
@@ -140,6 +144,7 @@ class UpdateUserServiceTest {
 
         UpdateUserCommand command = new UpdateUserCommand(
                 REQUESTER, USER_ID,
+                null,
                 null,
                 null,
                 List.of(firstToAdd, secondToAdd),
@@ -176,6 +181,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 null,
+                null,
                 List.of(firstToDelete, secondToDelete)
         );
 
@@ -206,6 +212,7 @@ class UpdateUserServiceTest {
                 REQUESTER, USER_ID,
                 NEW_EMAIL,
                 NEW_RAW_PASSWORD,
+                CURRENT_PASSWORD,
                 List.of(toAdd),
                 List.of(toDelete)
         );
@@ -230,6 +237,7 @@ class UpdateUserServiceTest {
 
         UpdateUserCommand command = new UpdateUserCommand(
                 REQUESTER, USER_ID,
+                null,
                 null,
                 null,
                 List.of(subscription(1L)),
@@ -258,6 +266,7 @@ class UpdateUserServiceTest {
                 null,
                 null,
                 null,
+                null,
                 List.of(subscription(2L))
         );
 
@@ -281,7 +290,7 @@ class UpdateUserServiceTest {
                 .thenThrow(retrievalFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null
         );
 
         // When
@@ -310,7 +319,7 @@ class UpdateUserServiceTest {
                 .save(any(User.class));
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, NEW_EMAIL, null, null, null
+                REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null
         );
 
         // When
@@ -337,7 +346,7 @@ class UpdateUserServiceTest {
                 .thenThrow(encodingFailure);
 
         UpdateUserCommand command = new UpdateUserCommand(
-                REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, null, null
+                REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null
         );
 
         // When
@@ -351,7 +360,7 @@ class UpdateUserServiceTest {
                 () -> assertSame(encodingFailure, thrown),
                 () -> assertEquals(
                         ORIGINAL_PASSWORD_HASH,
-                        user.getPassword()
+                        user.getPassword().hash()
                 )
         );
         verify(userPort, never()).save(any(User.class));
@@ -374,7 +383,7 @@ class UpdateUserServiceTest {
                 () -> assertEquals(expectedEmail, savedUser.getEmail()),
                 () -> assertEquals(
                         expectedPasswordHash,
-                        savedUser.getPassword()
+                        savedUser.getPassword().hash()
                 ),
                 () -> assertEquals(
                         expectedSubscriptions.size(),
@@ -391,7 +400,7 @@ class UpdateUserServiceTest {
                 USER_ID,
                 0L,
                 PABLO,
-                ORIGINAL_PASSWORD_HASH,
+                passwordOf(ORIGINAL_PASSWORD_HASH),
                 Set.of(Role.USER),
                 new ArrayList<>(List.of(subscriptions)),
                 CONFIRMED
@@ -429,7 +438,7 @@ class UpdateUserServiceTest {
     void shouldWaitForTheNewAddressOfAConfirmedAccountAndEmailItTheLink() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null));
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userPort).save(saved.capture());
@@ -443,14 +452,14 @@ class UpdateUserServiceTest {
 
     @Test
     void shouldGiveAnAccountNotConfirmedTheNewAddressAndEmailItTheLinkOfANewAccount() {
-        User unconfirmed = User.reconstitute(USER_ID, 0L, PABLO, ORIGINAL_PASSWORD_HASH, Set.of(Role.USER),
+        User unconfirmed = User.reconstitute(USER_ID, 0L, PABLO, passwordOf(ORIGINAL_PASSWORD_HASH), Set.of(Role.USER),
                 new ArrayList<>(), EmailVerification.forNewAccount(PABLO, "old-token-hash", NOW.minusSeconds(60)));
         when(userPort.findById(USER_ID, User.class)).thenReturn(unconfirmed);
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null));
 
         assertEquals(NEW_EMAIL, unconfirmed.getEmail());
-        assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().tokenHash());
+        assertEquals(TOKEN_HASH, unconfirmed.getVerification().pending().token().hash());
         verify(mailPort).sendEmailConfirmation(NEW_EMAIL, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);
     }
 
@@ -458,7 +467,7 @@ class UpdateUserServiceTest {
     void shouldRejectAnAddressAnotherAccountHasWithoutSavingOrSending() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
         when(userPort.existsByEmail(NEW_EMAIL)).thenReturn(true);
-        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null);
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, CURRENT_PASSWORD, null, null);
 
         assertThrows(EmailAlreadyRegisteredException.class, () -> service.execute(command));
 
@@ -466,12 +475,34 @@ class UpdateUserServiceTest {
         verifyNoInteractions(mailPort);
     }
 
+    @ParameterizedTest(name = "[{index}] email={0}, password={1}")
+    @MethodSource("credentialUpdates")
+    void shouldRejectChangingTheEmailOrThePasswordWithAnotherCurrentPassword(EmailAddress email, String password) {
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+        UpdateUserCommand command = new UpdateUserCommand(REQUESTER, USER_ID, email, password, "another-password", null, null);
+
+        assertThrows(WrongCurrentPasswordException.class, () -> service.execute(command));
+
+        verify(userPort, never()).save(any(User.class));
+        verifyNoInteractions(tokenPort, mailPort);
+    }
+
+    @Test
+    void shouldChangeTheAlertsWithoutThePassword() {
+        when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, List.of(subscription(1L)), null));
+
+        assertSavedUser(PABLO, ORIGINAL_PASSWORD_HASH, List.of(subscription(1L)));
+        verifyNoInteractions(passwordEncoder);
+    }
+
     @Test
     void shouldNotSendAnyLinkWhenTheAddressDoesNotChange() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());
         when(passwordEncoder.encode(NEW_RAW_PASSWORD)).thenReturn(NEW_PASSWORD_HASH);
 
-        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, null, null));
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null));
 
         verifyNoInteractions(tokenPort, mailPort);
     }

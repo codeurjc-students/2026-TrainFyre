@@ -21,10 +21,14 @@ import type {
 const encode = encodeURIComponent
 const INCIDENCE_PATH = '/incidences'
 const USERS_PATH = '/users'
+const AUTH_PATH = '/auth'
 const AVATARS_PATH = '/avatars'
 const MAPS_PATH = '/maps'
+const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
 const HTTP_CONFLICT = 409
+/** What tells a wrong current password from an account that is not one's own: both are forbidden. */
+const WRONG_CURRENT_PASSWORD = 'The current password is not correct'
 
 /** The conflict of a sign-up or an email change can only be one: the email already belongs to another account. */
 async function withEmailConflict<T>(pending: Promise<T>, message: string): Promise<T> {
@@ -37,6 +41,15 @@ async function withEmailConflict<T>(pending: Promise<T>, message: string): Promi
 
         throw error
     }
+}
+
+/** A wrong current password does not end the session: whoever is changing the account can type it again. */
+function explainWrongPassword(error: unknown): never {
+    if (error instanceof ApiError && error.status === HTTP_FORBIDDEN && error.detail === WRONG_CURRENT_PASSWORD) {
+        throw new ApiError(HTTP_FORBIDDEN, 'La contraseña actual no es correcta.', error.detail)
+    }
+
+    throw error
 }
 
 export const api = {
@@ -66,6 +79,24 @@ export const api = {
         })
     },
 
+    /** Asks for the link that changes a forgotten password. The answer is the same whether or not the account exists. */
+    requestPasswordRecovery(email: string) {
+        return request<void>(`${AUTH_PATH}/password-recovery`, {
+            method: 'POST',
+            public: true,
+            body: { email },
+        })
+    },
+
+    /** Changes the password with the token of the link; it needs no session. */
+    resetPassword(token: string, password: string) {
+        return request<void>(`${AUTH_PATH}/password-reset`, {
+            method: 'POST',
+            public: true,
+            body: { token, password },
+        })
+    },
+
     async user(id: string, signal?: AbortSignal) {
         const user = await request<UserDetails>(`${USERS_PATH}/${encode(id)}`, { signal })
 
@@ -76,7 +107,7 @@ export const api = {
         return withEmailConflict(request<void>(`${USERS_PATH}/${encode(id)}`, {
             method: 'PUT',
             body,
-        }), 'Ese correo ya lo usa otra cuenta. Escribe otro.')
+        }), 'Ese correo ya lo usa otra cuenta. Escribe otro.').catch(explainWrongPassword)
     },
 
     deleteUser(id: string) {

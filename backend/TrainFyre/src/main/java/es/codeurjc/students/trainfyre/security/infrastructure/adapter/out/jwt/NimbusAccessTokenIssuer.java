@@ -31,7 +31,7 @@ public class NimbusAccessTokenIssuer implements AccessTokenIssuer {
     private final Clock clock;
 
     @Override
-    public AccessToken issue(AuthenticatedUser user) {
+    public AccessToken issue(AuthenticatedUser user, Instant signedInAt) {
         Duration lifetime = properties.jwt().accessTokenTtl();
         Instant issuedAt = clock.instant();
 
@@ -44,6 +44,7 @@ public class NimbusAccessTokenIssuer implements AccessTokenIssuer {
                 .expiresAt(issuedAt.plus(lifetime))
                 .id(UUID.randomUUID().toString())
                 .claim(JwtClaims.ROLES, user.roles().stream().map(Role::name).sorted().toList())
+                .claim(JwtClaims.SIGNED_IN_AT, signedInAt.getEpochSecond())
                 .build();
 
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();

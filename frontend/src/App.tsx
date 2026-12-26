@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
-import { checkSession, notify } from './api'
+import { notify } from './api'
 import { CloseIcon } from './components/CloseIcon'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Notice } from './components/Notice'
@@ -9,24 +9,10 @@ import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
 import { useAuth } from './hooks/useAuth'
 import { useScrollMemory } from './hooks/useScrollMemory'
+import { useSessionWatch } from './hooks/useSessionWatch'
 import { pageTitle } from './model'
 import styles from './App.module.css'
 import { AppRoutes } from './Routes'
-
-/** Revalidates the session when the tab regains focus or becomes visible again. */
-function useSessionWatch() {
-    useEffect(() => {
-        const check = () => checkSession()
-
-        globalThis.addEventListener('focus', check)
-        document.addEventListener('visibilitychange', check)
-
-        return () => {
-            globalThis.removeEventListener('focus', check)
-            document.removeEventListener('visibilitychange', check)
-        }
-    }, [])
-}
 
 export default function App() {
     const { pathname: path, key } = useLocation()

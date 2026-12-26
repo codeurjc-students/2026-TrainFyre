@@ -34,7 +34,7 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
 
     /** A new account, registered at {@code now}, waiting for {@code email} to be confirmed with {@code tokenHash}. */
     public static EmailVerification forNewAccount(EmailAddress email, String tokenHash, Instant now) {
-        return new EmailVerification(now, false, new EmailConfirmation(email, tokenHash, now.plus(CONFIRMATION_PERIOD)));
+        return new EmailVerification(now, false, new EmailConfirmation(email, new LinkToken(tokenHash, now.plus(CONFIRMATION_PERIOD))));
     }
 
     /** An account whose address was confirmed, with nothing waiting. */
@@ -49,15 +49,15 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
      */
     public EmailVerification confirm(String tokenHash, Instant now) {
         Objects.requireNonNull(now, NOW_REQUIRED);
-        if (pending == null || !pending.isConfirmedBy(tokenHash, now)) throw new InvalidEmailConfirmationException();
+        if (pending == null || !pending.token().isOpenedBy(tokenHash, now)) throw new InvalidEmailConfirmationException();
         return confirmedSince(registeredAt);
     }
 
     /** The verification waiting for {@code email} to be confirmed with {@code tokenHash}, replacing what waited. */
     public EmailVerification requestChange(EmailAddress email, String tokenHash, Instant now) {
         Objects.requireNonNull(now, NOW_REQUIRED);
-        Instant expiresAt = confirmed ? now.plus(CONFIRMATION_PERIOD) : pending.expiresAt();
-        return new EmailVerification(registeredAt, confirmed, new EmailConfirmation(email, tokenHash, expiresAt));
+        Instant expiresAt = confirmed ? now.plus(CONFIRMATION_PERIOD) : pending.token().expiresAt();
+        return new EmailVerification(registeredAt, confirmed, new EmailConfirmation(email, new LinkToken(tokenHash, expiresAt)));
     }
 
     /**
@@ -67,13 +67,14 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
      */
     public EmailVerification renew(String tokenHash, Instant now) {
         Objects.requireNonNull(now, NOW_REQUIRED);
-        if (pending == null || pending.isExpiredAt(now)) throw new InvalidEmailConfirmationException();
-        return new EmailVerification(registeredAt, confirmed, pending.withTokenHash(tokenHash));
+        if (pending == null || pending.token().isExpiredAt(now)) throw new InvalidEmailConfirmationException();
+        LinkToken token = new LinkToken(tokenHash, pending.token().expiresAt());
+        return new EmailVerification(registeredAt, confirmed, new EmailConfirmation(pending.email(), token));
     }
 
     /** The new address a confirmed account is waiting to confirm at {@code now}, if any. */
     public Optional<EmailAddress> pendingChange(Instant now) {
-        return confirmed && pending != null && !pending.isExpiredAt(now)
+        return confirmed && pending != null && !pending.token().isExpiredAt(now)
                 ? Optional.of(pending.email())
                 : Optional.empty();
     }

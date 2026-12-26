@@ -51,5 +51,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
         run: |
-          gh release create "$RELEASE" basemap/*.pmtiles --target "$GITHUB_SHA" --latest=false --title "Base map ($RELEASE)" \
+          gh release create "$RELEASE" basemap/*.pmtiles --target "$GITHUB_SHA" --prerelease --title "Base map ($RELEASE)" \
             --notes "Streets of the map of TrainFyre, which its servers download. It is not a version of the application. Data © OpenStreetMap contributors (ODbL), tiles by Protomaps."

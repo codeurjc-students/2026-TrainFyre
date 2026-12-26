@@ -4,12 +4,13 @@ import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
+import es.codeurjc.students.trainfyre.users.domain.Password;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,7 +25,8 @@ import java.util.stream.Collectors;
         name = "users",
         uniqueConstraints = {
                 @UniqueConstraint(name = "uk_users_email", columnNames = "email"),
-                @UniqueConstraint(name = "uk_users_pending_token_hash", columnNames = "pending_token_hash")
+                @UniqueConstraint(name = "uk_users_pending_token_hash", columnNames = "pending_token_hash"),
+                @UniqueConstraint(name = "uk_users_recovery_token_hash", columnNames = "recovery_token_hash")
         },
         indexes = @Index(name = "idx_users_unconfirmed_registered_at", columnList = "email_confirmed, registered_at")
 )
@@ -39,13 +41,20 @@ public class UserEntity {
     @Version
     private Long version;
 
-    @Setter
     @Column(nullable = false, length = 254)
     private String email;
 
-    @Setter
     @Column(nullable = false)
     private String password;
+
+    @Column(name = "password_changed_at", nullable = false)
+    private Instant passwordChangedAt;
+
+    @Column(name = "recovery_token_hash", length = 64)
+    private String recoveryTokenHash;
+
+    @Column(name = "recovery_expires_at")
+    private Instant recoveryExpiresAt;
 
     @Column(name = "registered_at", nullable = false, updatable = false)
     private Instant registeredAt;
@@ -89,7 +98,7 @@ public class UserEntity {
         this.id = user.getId();
         this.version = user.getVersion();
         this.email = user.getEmail().value();
-        this.password = user.getPassword();
+        setPassword(user.getPassword());
         this.roles = new HashSet<>(user.getRoles());
         setVerification(user.getVerification());
 
@@ -109,11 +118,24 @@ public class UserEntity {
                 id,
                 version,
                 new EmailAddress(email),
-                password,
+                password(),
                 roles,
                 subscriptions,
                 verification()
         );
+    }
+
+    private void setPassword(Password password) {
+        this.password = password.hash();
+        this.passwordChangedAt = password.changedAt();
+        LinkToken recovery = password.recovery();
+        this.recoveryTokenHash = recovery == null ? null : recovery.hash();
+        this.recoveryExpiresAt = recovery == null ? null : recovery.expiresAt();
+    }
+
+    private Password password() {
+        LinkToken recovery = recoveryTokenHash == null ? null : new LinkToken(recoveryTokenHash, recoveryExpiresAt);
+        return new Password(password, passwordChangedAt, recovery);
     }
 
     private void setVerification(EmailVerification verification) {
@@ -121,14 +143,14 @@ public class UserEntity {
         this.emailConfirmed = verification.confirmed();
         EmailConfirmation pending = verification.pending();
         this.pendingEmail = pending == null ? null : pending.email().value();
-        this.pendingTokenHash = pending == null ? null : pending.tokenHash();
-        this.pendingExpiresAt = pending == null ? null : pending.expiresAt();
+        this.pendingTokenHash = pending == null ? null : pending.token().hash();
+        this.pendingExpiresAt = pending == null ? null : pending.token().expiresAt();
     }
 
     private EmailVerification verification() {
         EmailConfirmation pending = pendingEmail == null
                 ? null
-                : new EmailConfirmation(new EmailAddress(pendingEmail), pendingTokenHash, pendingExpiresAt);
+                : new EmailConfirmation(new EmailAddress(pendingEmail), new LinkToken(pendingTokenHash, pendingExpiresAt));
         return new EmailVerification(registeredAt, emailConfirmed, pending);
     }
 }

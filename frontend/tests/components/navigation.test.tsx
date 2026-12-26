@@ -90,6 +90,7 @@ describe('navigation after the actions', () => {
 
         render(<><AccountForm id={id} own user={user} onSaved={() => {}} /><Where /></>, { route: '/cuenta' })
         await events.type(document.querySelector('input[name="password"]')!, 'otra-contraseña-segura')
+        await events.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
         await events.click(screen.getByRole('button', { name: /Guardar/ }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/acceso'))
@@ -156,16 +157,55 @@ describe('navigation after the actions', () => {
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/incidencias$/))
     })
 
-    it('enters the account after signing in', async () => {
-        const events = userEvent.setup()
+    async function fillInAndSignIn(events: ReturnType<typeof userEvent.setup>) {
         vi.mocked(login).mockResolvedValue(undefined)
-
-        render(<><Access /><Where /></>, { route: '/acceso' })
         await events.type(screen.getByLabelText('Correo electrónico'), 'pablo@trainfyre.test')
         await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
         await events.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+    }
+
+    it('opens the home page after signing in without coming from another one', async () => {
+        const events = userEvent.setup()
+
+        render(<><Access /><Where /></>, { route: '/acceso' })
+        await fillInAndSignIn(events)
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/))
+    })
+
+    it.each([
+        ['the page that asked for a session', '/cuenta', 'Iniciar sesión'],
+        ['the page where the header was pressed', '/estadisticas', 'Acceder'],
+    ])('goes back to %s after signing in, even after looking at the sign-up', async (_name, route, link) => {
+        const events = userEvent.setup()
+
+        render(<><SiteHeader /><AppRoutes /><Where /></>, { route })
+        await events.click(screen.getByRole('link', { name: link }))
+        await events.click(screen.getByRole('link', { name: 'Regístrate' }))
+        await events.click(screen.getByRole('link', { name: 'Inicia sesión' }))
+        await fillInAndSignIn(events)
+
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(route))
+    })
+
+    it('opens the account, to choose the lines, after signing up', async () => {
+        const events = userEvent.setup()
+        vi.mocked(login).mockResolvedValue(undefined)
+        vi.spyOn(api, 'register').mockResolvedValue(id)
+
+        render(<><Access register /><Where /></>, { route: '/registro' })
+        await events.type(screen.getByLabelText('Correo electrónico'), 'pablo@trainfyre.test')
+        await events.type(document.querySelector('input[name="password"]')!, 'contraseña-segura')
+        await events.type(screen.getByLabelText('Repetir contraseña'), 'contraseña-segura')
+        await events.click(screen.getByRole('button', { name: 'Crear cuenta y entrar' }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/cuenta'))
+    })
+
+    it('tells when the session ends in the terms of who uses it', () => {
+        render(<Access />)
+
+        expect(screen.getByText('Tu sesión se cierra al cerrar esta pestaña o tras un rato sin usar la web.')).toBeInTheDocument()
     })
 
     it('goes back to the home page on signing out from the header', async () => {

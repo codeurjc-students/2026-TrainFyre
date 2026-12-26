@@ -1,4 +1,7 @@
+import { useLocation } from 'react-router'
+
 import { useAuth } from '../hooks/useAuth'
+import { originOf } from '../model'
 import { ButtonLink } from './ui/Button'
 import { Card } from './ui/Card'
 
@@ -15,13 +18,14 @@ interface RequireProps {
  */
 export function Require({ children, admin = false }: RequireProps) {
     const { session } = useAuth()
+    const location = useLocation()
 
     if (!session) {
         return (
             <Card narrow>
                 <h1>Inicia sesión</h1>
                 <p>Necesitas una cuenta para acceder a esta sección.</p>
-                <ButtonLink variant="primary" to="/acceso">Iniciar sesión</ButtonLink>
+                <ButtonLink variant="primary" to="/acceso" state={originOf(location)}>Iniciar sesión</ButtonLink>
             </Card>
         )
     }

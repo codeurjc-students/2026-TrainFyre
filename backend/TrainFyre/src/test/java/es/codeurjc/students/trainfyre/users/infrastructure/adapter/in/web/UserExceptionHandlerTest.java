@@ -24,6 +24,31 @@ class UserExceptionHandlerTest {
     }
 
     @Test
+    void shouldAnswerUnauthorizedWhenTheSessionCannotBeRenewed() {
+        ProblemDetail problem = handler.handleSessionNotRenewable();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(problem.getDetail()).isEqualTo("The session can no longer be renewed");
+    }
+
+    /** Not 401: the session is still good, and a client that gets one signs out. */
+    @Test
+    void shouldAnswerForbiddenWhenTheCurrentPasswordIsNotCorrect() {
+        ProblemDetail problem = handler.handleWrongCurrentPassword();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+        assertThat(problem.getDetail()).isEqualTo("The current password is not correct");
+    }
+
+    @Test
+    void shouldAnswerBadRequestWithoutTellingWhyWhenARecoveryLinkIsNotValid() {
+        ProblemDetail problem = handler.handleInvalidPasswordRecovery();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("The recovery link is not valid or has expired");
+    }
+
+    @Test
     void shouldAnswerForbiddenWithoutLeakingTheIdsWhenAccessIsDenied() {
         ProblemDetail problem = handler.handleAccessDenied(
                 new UserAccessDeniedException(UUID.randomUUID(), UUID.randomUUID()));

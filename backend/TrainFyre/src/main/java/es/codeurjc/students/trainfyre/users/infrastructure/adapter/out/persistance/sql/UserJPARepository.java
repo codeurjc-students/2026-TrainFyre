@@ -94,6 +94,14 @@ public class UserJPARepository implements UserPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByRecoveryTokenHash(String tokenHash) {
+        Objects.requireNonNull(tokenHash, "tokenHash should not be null");
+
+        return repository.findByRecoveryTokenHash(tokenHash).map(UserEntity::toDomain);
+    }
+
+    @Override
     @Transactional
     public int deleteUnconfirmedRegisteredUpTo(Instant instant) {
         Objects.requireNonNull(instant, "instant should not be null");

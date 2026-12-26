@@ -21,6 +21,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -50,7 +51,7 @@ class GetUserByIdServiceTest {
                 USER_ID,
                 0L,
                 PABLO,
-                "stored-password",
+                passwordOf("stored-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -78,7 +79,7 @@ class GetUserByIdServiceTest {
                 USER_ID,
                 0L,
                 PABLO,
-                "stored-password",
+                passwordOf("stored-password"),
                 Set.of(Role.USER),
                 List.of(),
                 CONFIRMED
@@ -121,7 +122,7 @@ class GetUserByIdServiceTest {
     @Test
     void shouldTellAConfirmedAccountAndTheNewAddressItWaitsFor() {
         var newEmail = new EmailAddress("new@trainfyre.test");
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "stored-password", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("stored-password"), Set.of(Role.USER), List.of(), CONFIRMED);
         user.requestEmailChange(newEmail, TOKEN_HASH, NOW);
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
@@ -149,7 +150,7 @@ class GetUserByIdServiceTest {
 
     @Test
     void shouldForgetAChangeThatHasExpired() {
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "stored-password", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("stored-password"), Set.of(Role.USER), List.of(), CONFIRMED);
         user.requestEmailChange(new EmailAddress("new@trainfyre.test"), TOKEN_HASH, NOW.minus(Duration.ofHours(24)));
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 

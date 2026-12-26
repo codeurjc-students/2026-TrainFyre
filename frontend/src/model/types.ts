@@ -62,6 +62,8 @@ export interface UserDetails {
 export interface UpdateUser {
     email?: string
     password?: string
+    /** The one the account has now: without it neither the email nor the password can be changed. */
+    currentPassword?: string
     alertSubscriptionListToAdd?: Subscription[]
     alertSubscriptionListToDelete?: Subscription[]
 }

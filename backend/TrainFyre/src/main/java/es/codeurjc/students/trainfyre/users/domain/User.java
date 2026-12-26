@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,17 +18,20 @@ import java.util.UUID;
 @Getter
 public class User {
 
+    /** How long a session can be renewed since the account signed in. */
+    public static final Duration SESSION_PERIOD = Duration.ofHours(12);
+
     @Identity
     private final UUID id;
     private final Long version;
     private EmailAddress email;
-    private String password;
+    private Password password;
     private final Set<Role> roles;
     private final List<AlertSubscription> alertSubscriptions;
     private EmailVerification verification;
 
 
-    private User(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
+    private User(UUID id, Long version, EmailAddress email, Password password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         this.id = id;
         this.version = version;
@@ -45,13 +49,12 @@ public class User {
      *
      * @throws NullPointerException if any argument is {@code null}
      */
-    public static User register(EmailAddress email, String password, String tokenHash, Instant now) {
+    public static User register(EmailAddress email, String passwordHash, String tokenHash, Instant now) {
         Objects.requireNonNull(email, "email should not be null");
-        Objects.requireNonNull(password, "password should not be null");
         Objects.requireNonNull(tokenHash, "tokenHash should not be null");
         Objects.requireNonNull(now, "now should not be null");
 
-        return new User(UUID.randomUUID(), null, email, password, Set.of(Role.USER), new ArrayList<>(),
+        return new User(UUID.randomUUID(), null, email, Password.chosenAt(now, passwordHash), Set.of(Role.USER), new ArrayList<>(),
                 EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
@@ -60,16 +63,16 @@ public class User {
      *
      * @throws NullPointerException if any argument is {@code null}
      */
-    public static User createAdministrator(EmailAddress email, String password, Instant now) {
-        return reconstitute(UUID.randomUUID(), null, email, password, Set.of(Role.ADMIN), List.of(),
+    public static User createAdministrator(EmailAddress email, String passwordHash, Instant now) {
+        return reconstitute(UUID.randomUUID(), null, email, Password.chosenAt(now, passwordHash), Set.of(Role.ADMIN), List.of(),
                 EmailVerification.confirmedSince(now));
     }
 
-    public static User reconstitute(UUID id, Long version, EmailAddress email, String password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
+    public static User reconstitute(UUID id, Long version, EmailAddress email, Password password, Set<Role> roles, List<AlertSubscription> alertSubscriptions, EmailVerification verification){
 
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(email, "email should not be null");
-        Objects.requireNonNull(password, "Password should not be null");
+        Objects.requireNonNull(password, "password should not be null");
         Objects.requireNonNull(roles, "roles should not be null");
         Objects.requireNonNull(alertSubscriptions, "alertSubscriptions should not be null");
         Objects.requireNonNull(verification, "verification should not be null");
@@ -103,9 +106,38 @@ public class User {
         }
     }
 
-    public void changePassword(String newPassword){
-        Objects.requireNonNull(newPassword, "password should not be null");
-        password = newPassword;
+    public void changePassword(String newPasswordHash, Instant now){
+        password = Password.chosenAt(now, newPasswordHash);
+    }
+
+    /** Lets whoever has the link with the token of {@code tokenHash} choose another password. */
+    public void requestPasswordRecovery(String tokenHash, Instant now) {
+        password = password.recoverableWith(tokenHash, now);
+    }
+
+    /**
+     * Changes the password with the token of {@code tokenHash}, the one of the last link sent. The link arrived at the
+     * address of the account, which is then confirmed, and any other address waiting is forgotten: whoever took the
+     * account over may have asked for it.
+     *
+     * @throws InvalidPasswordRecoveryException if no link was asked for, the token is another or it has expired
+     */
+    public void recoverPassword(String tokenHash, String newPasswordHash, Instant now) {
+        password = password.recoverWith(tokenHash, newPasswordHash, now);
+        verification = EmailVerification.confirmedSince(verification.registeredAt());
+    }
+
+    /**
+     * Whether a session that signed in at {@code signedInAt} can go on at {@code now} without asking for the password:
+     * during {@link #SESSION_PERIOD}, unless the password has changed since.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public boolean canRenewSession(Instant signedInAt, Instant now) {
+        Objects.requireNonNull(signedInAt, "signedInAt should not be null");
+        Objects.requireNonNull(now, "now should not be null");
+
+        return now.isBefore(signedInAt.plus(SESSION_PERIOD)) && !password.isChangedAfter(signedInAt);
     }
 
 

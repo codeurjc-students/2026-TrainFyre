@@ -13,13 +13,13 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reques
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
 import es.codeurjc.students.trainfyre.users.application.service.ConfirmEmailService;
 import es.codeurjc.students.trainfyre.users.application.service.CreateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.ResendEmailConfirmationService;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
 import es.codeurjc.students.trainfyre.users.application.service.UpdateUserService;
 import es.codeurjc.students.trainfyre.users.application.service.DeleteUserService;
@@ -48,8 +48,11 @@ import java.util.*;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -92,7 +95,7 @@ class UserControllerIntegrationTest {
     private UserPort userPort;
 
     @MockitoBean
-    private ConfirmationTokenPort tokenPort;
+    private LinkTokenPort tokenPort;
 
     @MockitoBean
     private AccountMailPort mailPort;
@@ -104,7 +107,7 @@ class UserControllerIntegrationTest {
 
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     @Test
@@ -137,7 +140,7 @@ class UserControllerIntegrationTest {
         assertThat(returnedId).isNotNull();
         assertThat(savedUser.getId()).isEqualTo(returnedId);
         assertThat(savedUser.getEmail()).isEqualTo(PABLO);
-        assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches("test-password-123", savedUser.getPassword().hash())).isTrue();
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getVersion()).isNull();
         assertThat(savedUser.getAlertSubscriptions()).isEmpty();
@@ -158,7 +161,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 PABLO,
-                "encoded-password",
+                passwordOf("encoded-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -218,7 +221,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                "original-password",
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)),
                 Set.of(Role.USER),
                 List.of(first, second),
                 CONFIRMED
@@ -230,7 +233,7 @@ class UserControllerIntegrationTest {
         List<AlertSubscription> subscriptionsToDelete = null;
 
         String expectedEmail = "original@trainfyre.test";
-        String expectedPassword = "original-password";
+        String expectedPassword = CURRENT_PASSWORD;
         List<AlertSubscription> expectedSubscriptions = List.of(first, second);
 
         switch (scenario) {
@@ -274,6 +277,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 email,
                 password,
+                email == null && password == null ? null : CURRENT_PASSWORD,
                 toRequests(subscriptionsToAdd),
                 toRequests(subscriptionsToDelete)
         );
@@ -301,11 +305,7 @@ class UserControllerIntegrationTest {
         if (email != null) {
             assertThat(savedUser.getVerification().pending().email().value()).isEqualTo(email);
         }
-        if (password == null) {
-            assertThat(savedUser.getPassword()).isEqualTo(expectedPassword);
-        } else {
-            assertThat(passwordEncoder.matches(password, savedUser.getPassword())).isTrue();
-        }
+        assertThat(passwordEncoder.matches(expectedPassword, savedUser.getPassword().hash())).isTrue();
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactlyElementsOf(expectedSubscriptions);
     }
@@ -419,7 +419,8 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "email": "hijacked@trainfyre.test"
+                                  "email": "hijacked@trainfyre.test",
+                                  "currentPassword": "current-password"
                                 }
                                 """))
                 .andExpect(status().isForbidden());
@@ -483,7 +484,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                "original-password",
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)),
                 Set.of(Role.USER),
                 List.of(subscription),
                 CONFIRMED
@@ -492,6 +493,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );
@@ -516,10 +518,27 @@ class UserControllerIntegrationTest {
         assertThat(savedUser.getVersion()).isEqualTo(3L);
         assertThat(savedUser.getEmail()).isEqualTo(ORIGINAL_EMAIL);
         assertThat(savedUser.getVerification().pending().email().value()).isEqualTo("updated@trainfyre.test");
-        assertThat(savedUser.getPassword()).isEqualTo("original-password");
+        assertThat(savedUser.getPassword()).isEqualTo(user.getPassword());
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactly(subscription);
+    }
+
+    @Test
+    void updateMeWithAnotherCurrentPasswordIsForbiddenAndChangesNothing() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(userPort.findById(id, User.class)).thenReturn(User.reconstitute(id, 3L, ORIGINAL_EMAIL,
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)), Set.of(Role.USER), List.of(), CONFIRMED));
+
+        mockMvc.perform(put("/api/v2/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password": "a-new-password-123", "currentPassword": "another-password"}"""))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("The current password is not correct"));
+
+        verify(userPort, never()).save(any(User.class));
     }
 
     @Test
@@ -527,6 +546,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );
@@ -544,6 +564,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );
@@ -586,7 +607,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 PABLO,
-                "encoded-password",
+                passwordOf("encoded-password"),
                 Set.of(Role.USER),
                 subscriptions,
                 CONFIRMED
@@ -644,9 +665,9 @@ class UserControllerIntegrationTest {
 
     @Test
     void confirmEmailWithoutSessionLetsTheAccountReceiveAlerts() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("link-token"),
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("link-token"),
                 Instant.now().minusSeconds(60));
-        when(userPort.findByPendingTokenHash(EmailConfirmation.hashOf("link-token"))).thenReturn(Optional.of(user));
+        when(userPort.findByPendingTokenHash(LinkToken.hashOf("link-token"))).thenReturn(Optional.of(user));
 
         mockMvc.perform(post("/api/v2/users/email-confirmation")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -691,7 +712,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void resendConfirmationEmailForMeSendsANewLink() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("old-token"),
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("old-token"),
                 Instant.now().minusSeconds(60));
         when(userPort.findById(user.getId(), User.class)).thenReturn(user);
 
@@ -713,7 +734,7 @@ class UserControllerIntegrationTest {
 
     @Test
     void getShowsWhetherTheEmailIsConfirmed() throws Exception {
-        var user = User.register(PABLO, "encoded-password", EmailConfirmation.hashOf("token"), Instant.now());
+        var user = User.register(PABLO, "encoded-password", LinkToken.hashOf("token"), Instant.now());
         when(userPort.findById(user.getId(), User.class)).thenReturn(user);
 
         mockMvc.perform(get("/api/v2/users/me").header(HttpHeaders.AUTHORIZATION, bearer(user.getId())))

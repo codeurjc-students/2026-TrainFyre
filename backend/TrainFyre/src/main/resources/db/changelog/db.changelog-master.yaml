@@ -7,3 +7,4 @@ databaseChangeLog:
   - include: { file: 0.2.0/events.yaml, relativeToChangelogFile: true }
   - include: { file: 0.2.1/statistics.yaml, relativeToChangelogFile: true }
   - include: { file: 0.2.2/statistics.yaml, relativeToChangelogFile: true }
+  - include: { file: 0.2.2/users.yaml, relativeToChangelogFile: true }

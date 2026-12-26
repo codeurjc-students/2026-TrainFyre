@@ -6,9 +6,9 @@ import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
-import es.codeurjc.students.trainfyre.users.application.port.out.ConfirmationTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
-import es.codeurjc.students.trainfyre.users.domain.EmailConfirmation;
+import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
@@ -25,6 +25,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,10 +43,10 @@ class ResendEmailConfirmationServiceTest {
     private static final ResendEmailConfirmationCommand COMMAND = new ResendEmailConfirmationCommand(REQUESTER, USER_ID);
     private static final EmailAddress PABLO = new EmailAddress("pablo@trainfyre.test");
     private static final EmailAddress NEW_EMAIL = new EmailAddress("new@trainfyre.test");
-    private static final String OLD_TOKEN_HASH = EmailConfirmation.hashOf("old-token");
+    private static final String OLD_TOKEN_HASH = LinkToken.hashOf("old-token");
 
     private final UserPort userPort = mock(UserPort.class);
-    private final ConfirmationTokenPort tokenPort = mock(ConfirmationTokenPort.class);
+    private final LinkTokenPort tokenPort = mock(LinkTokenPort.class);
     private final AccountMailPort mailPort = mock(AccountMailPort.class);
     private final ResendEmailConfirmationService service =
             new ResendEmailConfirmationService(userPort, tokenPort, mailPort, CLOCK);
@@ -62,7 +63,7 @@ class ResendEmailConfirmationServiceTest {
 
         service.execute(COMMAND);
 
-        assertThat(user.getVerification().pending().tokenHash()).isEqualTo(TOKEN_HASH);
+        assertThat(user.getVerification().pending().token().hash()).isEqualTo(TOKEN_HASH);
         InOrder order = inOrder(userPort, mailPort);
         order.verify(userPort).save(user);
         order.verify(mailPort).sendEmailConfirmation(PABLO, TOKEN, ConfirmationPurpose.NEW_ACCOUNT);
@@ -70,7 +71,7 @@ class ResendEmailConfirmationServiceTest {
 
     @Test
     void shouldSendTheNewAddressOfAConfirmedAccountItsLinkAgain() {
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "password-hash", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(), CONFIRMED);
         user.requestEmailChange(NEW_EMAIL, OLD_TOKEN_HASH, NOW.minusSeconds(60));
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
@@ -81,7 +82,7 @@ class ResendEmailConfirmationServiceTest {
 
     @Test
     void shouldRejectAnAccountWithNothingWaitingWithoutSavingOrSending() {
-        User user = User.reconstitute(USER_ID, 0L, PABLO, "password-hash", Set.of(Role.USER), List.of(), CONFIRMED);
+        User user = User.reconstitute(USER_ID, 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(), CONFIRMED);
         when(userPort.findById(USER_ID, User.class)).thenReturn(user);
 
         assertThatThrownBy(() -> service.execute(COMMAND)).isInstanceOf(InvalidEmailConfirmationException.class);

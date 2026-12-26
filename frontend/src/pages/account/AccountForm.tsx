@@ -34,7 +34,7 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
             throw new Error('No hay cambios que guardar.')
         }
 
-        await api.updateUser(id, changes)
+        await api.updateUser(id, { ...changes, currentPassword: text(data, 'currentPassword') })
 
         if (own && password) {
             logout('Contraseña actualizada. Vuelve a iniciar sesión.')
@@ -60,8 +60,17 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
                 minLength={12}
                 maxLength={128}
                 autoComplete="new-password"
-                enterKeyHint="go"
+                enterKeyHint="next"
                 progress="typing"
+            />
+            <PasswordField
+                label="Contraseña actual"
+                hint="Para comprobar que eres tú quien cambia el correo o la contraseña."
+                name="currentPassword"
+                required
+                maxLength={128}
+                autoComplete="current-password"
+                enterKeyHint="go"
             />
         </Form>
     )

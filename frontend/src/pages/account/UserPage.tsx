@@ -79,7 +79,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
     return (
         <div className={shared.stack}>
             <Heading title={own ? 'Mi cuenta' : `Cuenta de ${user.email}`}>
-                Gestiona los datos de acceso y las suscripciones.
+                Gestiona los datos de acceso y las alertas.
             </Heading>
 
             <div className={shared.detailGrid}>

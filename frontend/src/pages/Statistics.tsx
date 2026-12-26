@@ -25,6 +25,7 @@ import {
     lastClosedPeriod,
     whenSummary,
     whySummary,
+    ofPeriod,
     periodLabel,
     periodStartOf,
     shiftPeriod,
@@ -95,7 +96,7 @@ interface SummaryProps {
 function Summary({ statistic, subject, previous, compact, onAll, attach }: SummaryProps) {
     return (
         <section ref={attach} aria-labelledby="statistics-summary" className={`${styles.summary} arrive`}>
-            <h2 id="statistics-summary" className="sr-only">Resumen de {periodLabel(statistic.granularity, statistic.periodStart)}</h2>
+            <h2 id="statistics-summary" className="sr-only">Resumen {ofPeriod(statistic.granularity, statistic.periodStart)}</h2>
             {onAll && <Button compact onClick={onAll}>Ver todo el mapa</Button>}
             <StatisticVerdict subject={subject} statistic={statistic} previous={previous} compact={compact} />
         </section>

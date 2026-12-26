@@ -28,7 +28,7 @@ export function DeleteAccount({ targetId, own }: DeleteAccountProps) {
         <Card as="section" danger>
             <h2>Eliminar cuenta</h2>
             <p>
-                Se eliminará la cuenta y sus suscripciones. Esta acción no se puede deshacer.
+                Se eliminará la cuenta y sus alertas. Esta acción no se puede deshacer.
             </p>
             <HoldButton onConfirm={remove}>
                 {own ? 'Eliminar mi cuenta' : 'Eliminar esta cuenta'}

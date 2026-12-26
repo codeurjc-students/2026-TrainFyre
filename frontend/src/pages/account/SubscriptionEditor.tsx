@@ -55,7 +55,8 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
                     {initial && initial.zone !== LOCAL_ZONE
                         ? `Horas de la zona horaria de esta alerta (${initial.zone}).`
                         : `Horas de tu zona horaria (${LOCAL_ZONE}).`}
-                    {' '}La franja no puede cruzar la medianoche.
+                    {' '}Para una franja nocturna, crea dos alertas: una hasta las 23:59 y otra, el día
+                    siguiente, desde las 00:00.
                 </p>
                 <div className={shared.pair}>
                     <Field label="Desde las">
@@ -83,8 +84,8 @@ export function SubscriptionEditor({ initial, onSave }: SubscriptionEditorProps)
             </fieldset>
 
             <Field
-                label="Expiración opcional"
-                hint={`Si la dejas vacía, se enviará una expiración de 30 días desde el guardado. Se muestra en ${LOCAL_ZONE}.`}
+                label="Dejar de avisarme el (opcional)"
+                hint={`Si no eliges fecha, te avisaremos durante 30 días. Después, la alerta se borra. Hora de ${LOCAL_ZONE}.`}
             >
                 <input
                     name="expiration"

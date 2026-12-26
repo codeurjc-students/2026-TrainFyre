@@ -73,7 +73,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         if (user.alertSubscriptions.some(
             item => item !== editing && sameSubscription(item, next),
         )) {
-            throw new Error('Ya existe una suscripción idéntica.')
+            throw new Error('Ya tienes una alerta igual.')
         }
 
         // Edition in a single request: add the new value and delete the original.
@@ -88,7 +88,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     return (
         <Card as="section">
             <div className={shared.split}>
-                <h2>Suscripciones ({user.alertSubscriptions.length})</h2>
+                <h2>Alertas ({user.alertSubscriptions.length})</h2>
                 {editing && (
                     <Button onClick={() => setEditing(undefined)}>Cancelar edición</Button>
                 )}
@@ -101,7 +101,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
             <div className={styles.subscriptions}>
                 {keyed.map(({ key, subscription }) => (
                     <article className={styles.subscription} key={key}>
-                        <h3 className="sr-only">Alerta de {subscription.lines.length} líneas</h3>
+                        <h3 className="sr-only">Alerta de {subscription.lines.length === 1 ? '1 línea' : `${subscription.lines.length} líneas`}</h3>
                         <div className={styles.tags}>
                             {subscription.lines.map(lineId => {
                                 const line = lineOf(lineId)
@@ -124,7 +124,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
                             {subscription.zone !== LOCAL_ZONE && ` (hora de ${subscription.zone})`}
                         </p>
                         <p>{subscription.daysOfTheWeek.map(day => dayLabels[day]).join(', ')}</p>
-                        <p className={`${shared.muted} ${shared.small}`}>Expira: {displayDate(subscription.expiration)}</p>
+                        <p className={`${shared.muted} ${shared.small}`}>Avisa hasta el {displayDate(subscription.expiration)}</p>
                         <div className={shared.actions}>
                             <Button onClick={() => edit(subscription)}>Editar</Button>
                             <HoldButton onConfirm={() => remove(subscription)}>

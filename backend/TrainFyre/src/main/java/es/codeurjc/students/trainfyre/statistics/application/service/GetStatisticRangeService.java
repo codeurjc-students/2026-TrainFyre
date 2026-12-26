@@ -7,6 +7,8 @@ import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.NoSuchElementException;
+
 /**
  * Reads which days of a map have a stored statistic; it does not compute anything.
  */
@@ -18,6 +20,7 @@ public class GetStatisticRangeService implements GetStatisticRangeUseCase {
 
     @Override
     public StatisticRange execute(GetStatisticRangeQuery input) {
-        throw new UnsupportedOperationException();
+        return statisticPort.findDaysOfMap(input.mapId())
+                .orElseThrow(() -> new NoSuchElementException("The map has no statistics yet: " + input.mapId()));
     }
 }

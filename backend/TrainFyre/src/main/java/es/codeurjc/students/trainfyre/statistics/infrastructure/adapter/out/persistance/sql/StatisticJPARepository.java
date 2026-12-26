@@ -98,6 +98,8 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public Optional<StatisticRange> findDaysOfMap(UUID mapId) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(mapId, "map id should not be null");
+
+        return repository.findDays(StatisticTargetType.MAP, mapId, Granularity.DAY);
     }
 }

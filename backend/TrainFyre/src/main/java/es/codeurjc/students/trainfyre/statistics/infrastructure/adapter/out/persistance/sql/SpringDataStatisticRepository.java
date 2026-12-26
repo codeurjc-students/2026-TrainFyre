@@ -1,12 +1,14 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SpringDataStatisticRepository extends JpaRepository<StatisticEntity, StatisticEntityId> {
@@ -30,4 +32,17 @@ public interface SpringDataStatisticRepository extends JpaRepository<StatisticEn
             @Param("granularity") Granularity granularity,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
+
+    @Query("""
+        SELECT new es.codeurjc.students.trainfyre.statistics.domain.StatisticRange(MIN(s.id.periodStart), MAX(s.id.periodStart))
+        FROM StatisticEntity s
+        WHERE s.id.targetType = :targetType
+          AND s.id.mapId = :mapId
+          AND s.id.granularity = :granularity
+        GROUP BY s.id.mapId
+    """)
+    Optional<StatisticRange> findDays(
+            @Param("targetType") StatisticTargetType targetType,
+            @Param("mapId") UUID mapId,
+            @Param("granularity") Granularity granularity);
 }

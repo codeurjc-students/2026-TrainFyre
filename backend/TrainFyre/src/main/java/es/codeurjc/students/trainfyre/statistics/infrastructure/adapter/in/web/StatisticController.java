@@ -4,12 +4,14 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStat
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticRangeUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticRangeQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.StatisticRangeResponse;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.StatisticResponse;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -35,6 +37,12 @@ public class StatisticController {
     private final GetStatisticUseCase getStatisticUseCase;
     private final GetLineStatisticsUseCase getLineStatisticsUseCase;
     private final GetStatisticRangeUseCase getStatisticRangeUseCase;
+
+    /** The first and the last day that a map has statistics of; not found while it has none. */
+    @GetMapping("/range")
+    public StatisticRangeResponse getStatisticRange(@RequestParam("mapId") UUID mapId) {
+        return StatisticRangeResponse.from(getStatisticRangeUseCase.execute(new GetStatisticRangeQuery(mapId)));
+    }
 
     /**
      * The statistics of every line of a map for the period of the granularity that contains {@code date}. A period

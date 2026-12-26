@@ -59,12 +59,14 @@ public class IncidencePageController {
         return codes.size() > MAX_NAMED_LINES ? codes.size() + " líneas" : String.join(", ", codes);
     }
 
+    /** The words that fit, without a comma or a full stop before the ellipsis. */
     private static String shorten(String text) {
         if (text.length() <= MAX_DESCRIPTION_LENGTH) return text;
 
-        int lastSpace = text.lastIndexOf(' ', MAX_DESCRIPTION_LENGTH);
+        int end = text.lastIndexOf(' ', MAX_DESCRIPTION_LENGTH);
+        while (!Character.isLetterOrDigit(text.charAt(end - 1))) end--;
 
-        return text.substring(0, lastSpace) + "…";
+        return text.substring(0, end) + "…";
     }
 
     private static String nameOf(Severity severity) {

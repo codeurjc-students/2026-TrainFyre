@@ -259,6 +259,7 @@ describe('account and administration pages', () => {
         await userEventApi.click(screen.getByRole('button', { name: 'Quitar la línea #2' }))
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar alerta' }))
 
+        expect(screen.getByRole('heading', { name: 'Alerta de 1 línea' })).toBeInTheDocument()
         expect(await screen.findByText('Ya tienes una alerta igual.')).toBeInTheDocument()
         expect(update).not.toHaveBeenCalled()
     })

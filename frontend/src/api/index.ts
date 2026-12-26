@@ -1,5 +1,5 @@
 export { getAvatarVersion, subscribeAvatar } from './avatarSync'
-export { login, validateUser } from './auth'
+export { login, renewSession, validateUser } from './auth'
 export { api, loadIncidence, loadIncidencePage, loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapSummaryPage } from './client'
 export {
     CACHE_TTL_MS,

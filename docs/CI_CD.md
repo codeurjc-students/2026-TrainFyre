@@ -6,6 +6,7 @@ TrainFyre uses GitHub Actions for continuous integration (quality controls) and 
 | --- | --- | --- | --- |
 | Unit tests | `unit-tests.yml` | Push to any branch except `main` | Basic quality control |
 | Full test suite + SonarQube Cloud | `full-tests.yml` | Pull request to `main` and push to `main` | Complete quality control |
+| Base map | `basemap.yml` | Manual dispatch, with the name of the new release | Builds the streets of the map |
 | Publish Docker artifacts | `publish.yml` | Push to `main`, GitHub release published, manual dispatch | Continuous delivery |
 
 ## Continuous integration
@@ -53,6 +54,18 @@ The image is built with `docker/Dockerfile`:
 3. The runtime stage is `eclipse-temurin:27-jre-alpine`, runs with a non-root user (`10001`), has a health check and activates the profile it was built for. The published version listens on HTTP port 8080, behind the HTTPS proxy, and the development one on HTTPS port 443.
 
 On a release, the workflow verifies before publishing that the version of the tag, the `version` in `backend/TrainFyre/pom.xml` and the `version` in `frontend/package.json` are the same, and fails otherwise. After publishing, it checks that Docker Compose accepts the Compose artifact.
+
+## Base map (`basemap.yml`)
+
+The streets of the map come from OpenStreetMap, through the daily build of [Protomaps](https://docs.protomaps.com/). Building them takes several minutes and tools that the application does not need, so a workflow does it once and publishes the two files as a GitHub release (`basemap-1`), which the servers download. It is run by hand, when Renfe adds a network or the streets are too old:
+
+1. In **Actions**, run *Base map* with the next name, for example `basemap-2`.
+2. Write that name in `RELEASE`, in `scripts/basemap.sh`. Each server downloads the new files when it is updated to that version.
+
+`scripts/basemap-build` decides what the files hold, so they weigh about 250 MB instead of 885:
+
+- all Spain has a general view (zoom 10), each network with a margin of 30 km has its main streets (zoom 12), and only what is within 10 km of a line, and the region of Madrid, has every street (zoom 14);
+- only the layers and the attributes that the map draws are kept, without names or shops. It also reduces by a third to a half what each visitor downloads.
 
 ## Continuous deployment
 

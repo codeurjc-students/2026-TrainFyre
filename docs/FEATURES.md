@@ -37,7 +37,7 @@ The list can be filtered by:
 
 The table shows 10 incidences per page. It can be reloaded with the *Actualizar* button.
 
-Selecting an incidence opens its detail page (`/incidencias/<id>`), which shows its description, severity, cause, date, duration and affected map and lines. With more than 24 lines, a button shows the rest.
+Selecting an incidence opens its detail page (`/incidencias/<id>`), which shows its whole description, with the links of the provider, severity, cause, date, duration and affected map and lines. With more than 24 lines, a button shows the rest.
 
 ![Incidence detail](images/04-incidencia-detalle.png)
 
@@ -130,4 +130,4 @@ The interface adapts to narrow screens.
 
 When the operator has not said when an incidence ends, the web shows the end that the application calculates, about two hours ahead, without saying that it is an estimation. The emails do say it ([#97](https://github.com/codeurjc-students/2026-TrainFyre/issues/97)).
 
-Renfe publishes the incidences of every *Cercanías* network of Spain and all of them are listed, but only the map of Madrid is imported, so the others show the number of their network instead of its name. Metro de Madrid network maps and lines are imported from GTFS static data, but Metro de Madrid incidence ingestion is not implemented. Uploading a map diagram or logos for a map and its lines is also not available. See [Detailed functionalities](FUNCTIONALITIES.md) for the status of every functionality.
+Metro de Madrid network maps and lines are imported from GTFS static data, but Metro de Madrid incidence ingestion is not implemented. Uploading a map diagram or logos for a map and its lines is also not available. See [Detailed functionalities](FUNCTIONALITIES.md) for the status of every functionality.

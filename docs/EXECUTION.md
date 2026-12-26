@@ -25,7 +25,7 @@ Ports 80 and 443 must be free. The limits of memory of the published version add
 | Data | Kept in Docker volumes. Real maps and incidences, no accounts | Rebuilt on every start. Real maps and incidences, 3 sample accounts and sample statistics |
 | Emails | Sent through the configured SMTP server | Caught by Mailpit, at <http://localhost:8025> |
 
-In both versions the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid are downloaded from their public GTFS sources about 20 seconds after the start, and the incidences of EMT Madrid and Renfe about 45 seconds after it and then every minute. An Internet connection is needed for them.
+In both versions the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain are downloaded from their public GTFS sources about 20 seconds after the start, and the incidences of EMT Madrid and Renfe about 45 seconds after it and then every minute. An Internet connection is needed for them.
 
 ## Run the published version
 
@@ -136,7 +136,7 @@ The first build can take several minutes. Then open <https://localhost> and acce
 
 ### 4. Streets of the map (optional)
 
-The development version does not download the base map by itself. `scripts/basemap.sh` generates it in the folder `basemap` of the repository; without it the map shows the lines without streets.
+The development version does not download the base map by itself. `scripts/basemap.sh` downloads it (about 250 MB) in the folder `basemap` of the repository; without it the map shows the lines without streets.
 
 ### Sample data
 
@@ -297,7 +297,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |
 | `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
-| `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. The files that it already has are not downloaded |
+| `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. It is only downloaded again when a version of TrainFyre brings other streets |
 | `TRAINFYRE_BACKUP_DIR` | published | Folder of the host for the copies of the database, instead of a Docker volume |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars instead of Garage |
 | `INCIDENCE_STORE`, `COMPOSE_PROFILES` | published | `scylla` in both to store the incidences in ScyllaDB (`postgres`) |

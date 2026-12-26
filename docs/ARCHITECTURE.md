@@ -41,7 +41,7 @@ flowchart LR
 | `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
 | `db-backup` | Saves a copy of the database before each update, then exits. `app` only starts if it ends well. See [Copies of the database](EXECUTION.md#copies-of-the-database). |
 | `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
-| `basemap` | Downloads the streets of the map into a volume the first time, with the image of the application, then exits. `app` does not wait for it. |
+| `basemap` | Downloads the streets of the map into a volume the first time, and when a version brings other streets, with the image of the application, then exits. `app` does not wait for it. |
 | `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
 | `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 

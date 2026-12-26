@@ -47,7 +47,7 @@ TrainFyre is designed as a maintainable and extensible monolithic application wi
 
 They were not in the definition of Phase 1, and version 0.2 includes them:
 
-- **Real data**: the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, and the incidences of EMT Madrid and Renfe, are imported from their public GTFS sources.
+- **Real data**: the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain, and the incidences of EMT Madrid and Renfe, are imported from their public GTFS sources.
 - **Deployment on a server**: HTTPS with a Let's Encrypt certificate, installation with one command and a copy of the database before each update.
 - **Continuous deployment**: publishing a release updates the production server, and the previous version is deployed again if the new one does not work.
 - **Small server**: the application was [measured and optimized](OPTIMIZATIONS.md) to work on a machine of 2 cores.

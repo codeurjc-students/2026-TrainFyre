@@ -43,7 +43,7 @@ Status legend:
 | Filter incidents by map, line, or time window | Implemented | Filters include map, line, severity, cause, date range and free text. |
 | Display charts related to incident statistics and usage trends | Partial | The public statistics page shows map or line incidence statistics by day, week, month or year, including causes, severity, trends and line rankings. It does not show usage statistics. |
 | View summaries of transport alerts in a user-friendly interface | Implemented | The incidence detail page shows its description, severity, cause, date, duration and affected network. The home page also groups current incidences by severity. The end that the application calculates when the operator gives none is shown as any other. |
-| Import network maps, lines and their geographic paths | Implemented | GTFS static feeds provide network data and available geographic paths for EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid. |
+| Import network maps, lines and their geographic paths | Implemented | GTFS static feeds provide network data and available geographic paths for EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain, each one with its own map. |
 | Import incidences from EMT Madrid | Implemented | The application reads EMT Madrid GTFS-Realtime alerts every minute. A notice repeated for many lines is one incidence with all of them. |
 | Import incidences from Metro de Madrid | Pending | Metro de Madrid map and line data are imported from GTFS static data, but there is no Metro GTFS-Realtime incidence mapping. |
 | Import incidences from Renfe | Implemented | The application reads Renfe GTFS-Realtime alerts every minute. Each time window that a notice announces is an incidence. |

@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
  * Deduces the severity and the cause of a Renfe alert from the words of its text, because Renfe fills neither.
  * The severity is, in this order:
  * <ul>
+ *   <li>{@code MODERATE} if it is a single train that does not run, because the line still does;</li>
  *   <li>{@code HIGH} if the trains do not run or a bus replaces them;</li>
  *   <li>{@code INFORMATIONAL} for a notice of new timetables;</li>
  *   <li>{@code LOW} for a lift, an escalator or an accessibility problem, and for a delay of less than fifteen
@@ -28,8 +29,10 @@ final class RenfeClassifier {
     private static final Pattern DELAY_MINUTES = Pattern.compile("(?<!\\d)(\\d{1,6})\\s{0,3}min");
 
     private static final List<String> INTERRUPTION = List.of(
-            "no prestarán servicio", "no prestan servicio", "suspendid", "interrump", "interrupci", "sin servicio",
+            "no prestarán servicio", "no prestan servicio", "no presta servicio", "suspendid", "interrump", "interrupci", "sin servicio",
             "servicio por autobús", "plan alternativo", "servicio alternativo por carretera", "no circula");
+    /** A train by its departure or its number: "tren con salida a las 14:10h", "tren 35520". */
+    private static final Pattern SINGLE_TRAIN = Pattern.compile("\\btren (?:circular )?(?:con salida|\\d{3})");
     private static final List<String> NOTICE = List.of("nuevos horarios", "entran en vigor");
     private static final List<String> ACCESSIBILITY = List.of(
             "ascensor", "escalera mecánica", "escaleras mecánicas", "accesib", "movilidad reducida", "pmr");
@@ -53,13 +56,20 @@ final class RenfeClassifier {
     }
 
     private static Severity severityOf(String text, Cause cause) {
-        if (containsAny(text, INTERRUPTION)) return Severity.HIGH;
+        if (containsAny(text, INTERRUPTION)) return isAboutASingleTrain(text) ? Severity.MODERATE : Severity.HIGH;
         if (containsAny(text, NOTICE)) return Severity.INFORMATIONAL;
         if (containsAny(text, ACCESSIBILITY)) return Severity.LOW;
         if (containsAny(text, DELAY)) return delaySeverity(text);
         if (containsAny(text, MODIFIED_SERVICE)) return Severity.MODERATE;
         if (cause == Cause.MAINTENANCE) return Severity.LOW;
         return cause == Cause.OTHER ? Severity.INFORMATIONAL : Severity.MODERATE;
+    }
+
+    /** An interruption is of a single train if the text names the train before anything that does not run. */
+    private static boolean isAboutASingleTrain(String text) {
+        Matcher train = SINGLE_TRAIN.matcher(text);
+
+        return train.find() && !containsAny(text.substring(0, train.start()), INTERRUPTION);
     }
 
     private static Severity delaySeverity(String text) {

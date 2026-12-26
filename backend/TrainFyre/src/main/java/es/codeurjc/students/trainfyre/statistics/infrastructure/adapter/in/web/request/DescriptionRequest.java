@@ -13,7 +13,7 @@ public record DescriptionRequest(
         String name,
 
         @NotBlank
-        @Size(max = IncidenceConstraints.TEXT_MAX_LENGTH)
+        @Size(max = IncidenceConstraints.SUMMARY_MAX_LENGTH)
         String summary
 ) {
 

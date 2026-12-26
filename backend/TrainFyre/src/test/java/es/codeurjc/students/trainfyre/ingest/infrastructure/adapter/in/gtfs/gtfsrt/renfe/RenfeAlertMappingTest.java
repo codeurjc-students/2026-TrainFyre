@@ -132,6 +132,11 @@ class RenfeAlertMappingTest {
     }
 
     @Test
+    void shouldReportNothingWhenTheAlertIsATestOfTheProvider() {
+        assertThat(mapping.toReports("AVISO_1", alert("Prueba", "10T0017C5").build())).isEmpty();
+    }
+
+    @Test
     void shouldTakeTheFirstTranslationOfTheDescription() {
         Alert.Builder alert = alert("Texto en castellano", "10T0017C5");
         alert.getDescriptionTextBuilder().addTranslation(
@@ -193,6 +198,18 @@ class RenfeAlertMappingTest {
                         "Circulación ferroviaria entre Lleida y Manresa. El tramo entre Manresa y Terrassa se realiza mediante los servicios de la línea R4.", Severity.MODERATE, Cause.OTHER),
                 Arguments.of("a modified service because of works",
                         "Por obras de Adif, se modifica temporalmente el servicio de la línea R2.", Severity.MODERATE, Cause.MAINTENANCE),
+                Arguments.of("a failure that has been solved is only a notice",
+                        "Línea C3# Avería de la infraestructura entre Loriguilla y Cheste ha sido solucionada.", Severity.INFORMATIONAL, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a circulation that is back to normal",
+                        "Circulación normalizada.", Severity.INFORMATIONAL, Cause.OTHER),
+                Arguments.of("a circulation restored after the weather",
+                        "Circulación ferroviaria restablecida entre Ripoll y Puigcerdà, una vez resuelta la avería por el temporal.", Severity.INFORMATIONAL, Cause.WEATHER),
+                Arguments.of("a solved failure that still delays the trains",
+                        "Subsanada la avería, algunos trenes circularán con retraso.", Severity.LOW, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a solved section while another one is still interrupted",
+                        "Circulación restablecida entre Ripoll y Vic. Sigue interrumpida entre Vic y Manlleu.", Severity.HIGH, Cause.OTHER),
+                Arguments.of("a failure that has not been solved yet",
+                        "La avería en la señalización aún no ha sido solucionada.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
                 Arguments.of("new timetables are only a notice",
                         "Entran en vigor nuevos horarios a partir del 30 de noviembre.", Severity.INFORMATIONAL, Cause.OTHER),
                 Arguments.of("a notice with no known cause",
@@ -263,7 +280,7 @@ class RenfeAlertMappingTest {
 
         IncidenceReported report = single(alert(longText, "10T0017C5"));
 
-        assertThat(report.description().name()).hasSizeLessThanOrEqualTo(100).endsWith("…");
+        assertThat(report.description().name()).hasSizeBetween(130, 140).endsWith("…");
         assertThat(report.description().summary()).hasSizeBetween(1990, 2000).endsWith("…");
     }
 

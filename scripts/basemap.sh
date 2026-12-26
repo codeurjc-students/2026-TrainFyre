@@ -31,7 +31,7 @@ download() {
         wget -q -O "$OUT/$1.part" "$SOURCE/$1"
     fi || {
         rm -f "$OUT/$1.part"
-        echo "Base map: the download failed. The map will show the lines without streets." >&2
+        echo "Base map: the download failed. The map keeps the streets it had, or shows the lines alone." >&2
         exit 1
     }
     chmod 644 "$OUT/$1.part"

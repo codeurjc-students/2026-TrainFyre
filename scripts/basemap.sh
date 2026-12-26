@@ -1,66 +1,48 @@
 #!/usr/bin/env sh
-# Generates the PMTiles files of the self-hosted base map:
+# Downloads the two PMTiles files of the self-hosted base map:
 #   world.pmtiles   the whole world at low zoom, as context
-#   madrid.pmtiles  the region of Madrid with street detail
-# They are extracts of the daily Protomaps build of OpenStreetMap, so only the needed byte ranges are downloaded. A file
-# that already exists is kept: delete it to download a newer one.
+#   spain.pmtiles   Spain, with street detail near the lines
+# They are built by the workflow "Base map" (scripts/basemap-build), which publishes them as a release of the repository.
+# They are only downloaded once: again when this script asks for another release, and then they replace the previous ones.
 #
-# The published Compose file runs it by itself the first time. For the development version, run it by hand; it needs the
-# `pmtiles` command line tool (https://github.com/protomaps/go-pmtiles/releases) and wget or curl:
+# The published Compose file runs it by itself. For the development version, run it by hand; it needs curl or wget:
 #
-#   scripts/basemap.sh                 world and Madrid, in ./basemap (ignored by git)
+#   scripts/basemap.sh                 in ./basemap (ignored by git)
 #   BASEMAP_DIR=/data scripts/basemap.sh
 set -eu
 
+RELEASE="basemap-1"
+SOURCE="${BASEMAP_SOURCE:-https://github.com/codeurjc-students/2026-TrainFyre/releases/download/$RELEASE}"
 OUT="${BASEMAP_DIR:-$(dirname "$0")/../basemap}"
-WORLD_MAX_ZOOM="${WORLD_MAX_ZOOM:-5}"
-MADRID_MAX_ZOOM="${MADRID_MAX_ZOOM:-15}"
-# west,south,east,north: the community of Madrid with some margin, which covers every nucleus of Renfe.
-# frontend/src/model/mapView.ts (MADRID_COVERAGE) keeps the map inside this rectangle: change both together.
-MADRID_BBOX="${MADRID_BBOX:--4.6,39.8,-3.0,41.0}"
+# What is in the folder, written when everything has arrived.
+INSTALLED="$OUT/release"
 
-fail() {
-    echo "Base map: $1. The map will show the lines without streets." >&2
-    exit 1
-}
-
-exists() {
-    address="$1"
-    if command -v curl >/dev/null 2>&1; then curl -fsI "$address" >/dev/null 2>&1; else wget -q --spider "$address" 2>/dev/null; fi
-}
-
-# The day some days ago, for the date commands of GNU, BusyBox (seconds with @) and macOS (-r).
-day_before() {
-    seconds=$(($(date +%s) - $1 * 86400))
-    date -u -d "@$seconds" +%Y%m%d 2>/dev/null || date -u -r "$seconds" +%Y%m%d
-}
-
-# extract <file> <pmtiles options>: a file that is not complete never has its final name.
-extract() {
-    file="$OUT/$1"
-    shift
-    pmtiles extract "$SOURCE" "$file.part" "$@" || { rm -f "$file.part"; fail "the download failed"; }
-    chmod 644 "$file.part"
-    mv "$file.part" "$file"
-}
-
-if [ -s "$OUT/world.pmtiles" ] && [ -s "$OUT/madrid.pmtiles" ]; then
-    echo "Base map: the files already exist"
+if [ -f "$INSTALLED" ] && [ "$(cat "$INSTALLED")" = "$RELEASE" ]; then
+    echo "Base map: $RELEASE is already here"
     exit 0
 fi
-command -v pmtiles >/dev/null 2>&1 || fail "the pmtiles tool is missing (https://github.com/protomaps/go-pmtiles/releases)"
 
-# The newest daily build that exists, looking back up to a week.
-SOURCE=""
-for days in 0 1 2 3 4 5 6 7; do
-    url="https://build.protomaps.com/$(day_before "$days").pmtiles"
-    if exists "$url"; then SOURCE="$url"; break; fi
-done
-[ -n "$SOURCE" ] || fail "no Protomaps build of the last week can be reached"
+# download <file>: a file that is not complete never has its final name.
+download() {
+    echo "Base map: downloading $1 from $SOURCE"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --retry 3 -o "$OUT/$1.part" "$SOURCE/$1"
+    else
+        wget -q -O "$OUT/$1.part" "$SOURCE/$1"
+    fi || {
+        rm -f "$OUT/$1.part"
+        echo "Base map: the download failed. The map will show the lines without streets." >&2
+        exit 1
+    }
+    chmod 644 "$OUT/$1.part"
+    mv "$OUT/$1.part" "$OUT/$1"
+}
 
 mkdir -p "$OUT"
-echo "Base map: extracting from $SOURCE"
-[ -s "$OUT/world.pmtiles" ] || extract world.pmtiles --maxzoom="$WORLD_MAX_ZOOM"
-[ -s "$OUT/madrid.pmtiles" ] || extract madrid.pmtiles --bbox="$MADRID_BBOX" --maxzoom="$MADRID_MAX_ZOOM"
+download world.pmtiles
+download spain.pmtiles
+# Until version 0.2.1 there was only detail of Madrid.
+rm -f "$OUT/madrid.pmtiles"
+echo "$RELEASE" > "$INSTALLED"
 ls -lh "$OUT"/*.pmtiles
 echo "Base map: done. Data © OpenStreetMap contributors, tiles by Protomaps (ODbL)."

@@ -8,8 +8,10 @@
     min-height: 4.75rem;
     margin: 0 auto;
     display: flex;
+    /* With large text the account goes to a second row instead of leaving the screen. */
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-6);
+    gap: 0 var(--space-6);
 }
 
 .brand {
@@ -59,7 +61,7 @@
  * highlight does not flicker when going from one to another), but the background does not paint it and the separation
  * is still seen.
  */
-@media (min-width: 721px) {
+@media (min-width: 721px), (min-width: 560px) and (max-height: 480px) {
     .nav { gap: 0; }
     .nav a + a { border-left: var(--space-1) solid transparent; background-clip: padding-box; }
 }
@@ -68,17 +70,20 @@
 .nav a:focus-visible { outline-offset: -6px; }
 .nav a[aria-current="page"]:focus-visible { outline-color: var(--surface); }
 
+/* The basis is the least it needs: with that room it stays in the row, and what is left over is for the name. */
 .account {
-    margin-left: auto;
+    flex: 1 1 8.5rem;
+    min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-3);
 }
 
+/* A block, because the ellipsis does not work on a flex container: the height of the line centers it. */
 .user {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target);
+    display: block;
+    line-height: var(--target);
     min-width: 0;
     max-width: 10rem;
     overflow: hidden;
@@ -88,10 +93,24 @@
     font-weight: 700;
 }
 
-/* On phones the navigation moves to a bottom bar, within reach of the thumb. */
-@media (max-width: 720px) {
-    .inner { gap: var(--space-3); min-height: 4rem; width: calc(100% - 2 * var(--space-4)); }
+@media (max-width: 900px) {
+    .inner { column-gap: var(--space-4); }
+}
 
+@media (max-width: 720px) {
+    .inner { column-gap: var(--space-3); min-height: 4rem; width: calc(100% - 2 * var(--space-4)); }
+    .user { max-width: 6rem; }
+}
+
+/* A phone on its side has little height: a single bar, with the sections in it, and only what fits. */
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 480px) {
+    .inner { min-height: 3rem; }
+    .brand span, .account img { display: none; }
+    .nav a { min-height: var(--target); padding: 0 var(--space-3); font-size: var(--text-sm); }
+}
+
+/* On the other phones the navigation moves to a bottom bar, within reach of the thumb. */
+@media (max-width: 559px), (max-width: 720px) and (min-height: 481px) {
     .nav {
         position: fixed;
         inset: auto 0 0 0;
@@ -124,12 +143,17 @@
         position: relative;
         z-index: 1;
         flex: 1;
+        min-width: 0;
         flex-direction: column;
         justify-content: center;
         gap: 2px;
         padding: 0;
         min-height: 3.5rem;
         font-size: var(--text-xs);
+        /* With large text a long word breaks instead of covering the one next to it. */
+        text-align: center;
+        overflow-wrap: anywhere;
+        hyphens: auto;
         transition: color var(--duration-fast) var(--ease-out);
     }
 
@@ -138,15 +162,14 @@
     /* The sliding block already paints the background of the active section. */
     .nav a[aria-current="page"] { background: transparent; color: var(--surface); }
     .nav a:hover, .nav a:active { background: transparent; }
-    .user { max-width: 6rem; }
 }
 
 /* On very narrow screens the header gives up space without overflowing: the avatar is decorative. */
 @media (max-width: 420px) {
-    .inner { gap: var(--space-2); }
+    .inner { column-gap: var(--space-2); }
     .brand { font-size: var(--text-lg); }
     .brand svg { width: 2.25rem; height: 2.25rem; }
-    .account { gap: var(--space-2); min-width: 0; }
+    .account { gap: var(--space-2); }
     .account img { display: none; }
     .user { max-width: 4.5rem; }
 }

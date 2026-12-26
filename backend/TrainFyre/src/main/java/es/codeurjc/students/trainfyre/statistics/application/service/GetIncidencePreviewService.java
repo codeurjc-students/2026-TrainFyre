@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * A line that the map does not have, or has no longer, is named with the external id of the provider.
+ * The lines of a map that is not known are named with the external ids of the provider.
  */
 @Service
 @AllArgsConstructor
@@ -34,7 +34,7 @@ public class GetIncidencePreviewService implements GetIncidencePreviewUseCase {
 
     private List<String> codesOf(AffectedNetwork network) {
         return trackedMapPort.findActiveBySource(network.provider(), network.mapExternalId())
-                .map(map -> network.lineExternalIds().stream().map(id -> map.codeOf(id).orElse(id)).toList())
+                .map(map -> map.codesOf(network.lineExternalIds()))
                 .orElse(network.lineExternalIds());
     }
 }

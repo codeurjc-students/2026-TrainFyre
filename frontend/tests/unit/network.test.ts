@@ -233,7 +233,7 @@ describe('summary of the lines', () => {
     const codes = (count: number) => Array.from({ length: count }, (_, index) => String(index + 1))
 
     it.each([
-        ['a single one', codes(1), 'Líneas 1'],
+        ['a single one', codes(1), 'Línea 1'],
         ['eight, the most that are named', codes(8), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8'],
         ['nine', codes(9), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8 y 1 más'],
         ['the whole network', codes(217), 'Líneas 1, 2, 3, 4, 5, 6, 7, 8 y 209 más'],
@@ -252,6 +252,15 @@ describe('names of the affected network', () => {
         expect(described.mapName).toBe('Metro')
         expect(described.lines.map(item => item.label)).toEqual(['L1', 'L3'])
         expect(described.lines[0].line?.id).toBe(1)
+    })
+
+    it('gives the lines in the order of the map, and after them the ones that the map does not have', () => {
+        const described = describeNetwork(
+            { provider: 'seed', mapExternalId: '1', lineExternalIds: ['999', '103', '998', '101'] },
+            [map],
+        )
+
+        expect(described.lines.map(item => item.label)).toEqual(['L1', 'L3', '999', '998'])
     })
 
     it.each([
@@ -286,6 +295,7 @@ describe('displayName', () => {
         ['Obras: Marianistas. Afectadas 3 líneas de EMT.', 'Obras: Marianistas'],
         ['Obras: Calle Ciclón. Afectada línea 105 de EMT.', 'Obras: Calle Ciclón'],
         ['Gran Vía. Afectadas 12 líneas de EMT', 'Gran Vía'],
+        ['Huelga. Afectadas todas las líneas de EMT.', 'Huelga'],
     ])('removes the count that the provider adds at the end of %s', (name, expected) => {
         expect(displayName(name)).toBe(expected)
     })

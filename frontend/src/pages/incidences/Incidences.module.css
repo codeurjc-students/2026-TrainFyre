@@ -74,30 +74,10 @@
 .empty { padding: var(--space-7) var(--space-5); text-align: center; color: var(--muted); }
 .empty h3 { color: var(--ink); }
 
-.more {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    font-size: var(--text-sm);
-}
-
-.pagination {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
-    font-size: var(--text-sm);
-}
-
 /*
  * On phones each incidence is a compact card, not five stacked «label and value» blocks (about 560 px each one): the
- * title at the top; the severity and the date in a row; the network and the duration below. The severity and the date
- * have no label (the severity already has its word and a date is recognized by itself); the network and the duration
- * keep theirs, inline.
+ * title at the top, then the severity, which has no label because it already has its word, and the network and the two
+ * dates with theirs, inline.
  */
 @media (max-width: 720px) {
     .table thead {
@@ -112,14 +92,9 @@
 
     .table tr {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas:
-            "title title"
-            "severity date"
-            "network network"
-            "duration duration";
-        align-items: center;
-        gap: var(--space-2) var(--space-3);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "title" "severity" "network" "from" "until";
+        gap: var(--space-2);
         padding: var(--space-4);
         border-bottom: 2px solid var(--line);
     }
@@ -129,10 +104,10 @@
     .table td:nth-child(1) { grid-area: title; font-size: var(--text-base); margin-bottom: var(--space-2); }
     .table td:nth-child(2) { grid-area: network; }
     .table td:nth-child(3) { grid-area: severity; }
-    .table td:nth-child(4) { grid-area: duration; }
-    .table td:nth-child(5) { grid-area: date; justify-self: end; color: var(--muted); text-align: right; }
+    .table td:nth-child(4) { grid-area: from; }
+    .table td:nth-child(5) { grid-area: until; }
 
-    .table td:nth-child(2)::before, .table td:nth-child(4)::before {
+    .table td:nth-child(2)::before, .table td:nth-child(n + 4)::before {
         content: attr(data-label) ": ";
         color: var(--muted);
         font-weight: 700;
@@ -204,7 +179,19 @@
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
-.back { display: inline-block; margin-bottom: var(--space-4); }
+/* A link to the list or a button that goes back: both look like a link and are as tall as a finger needs. */
+.back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    margin-bottom: var(--space-2);
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--signal);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+}
 
 @media (max-width: 720px) {
     .facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }

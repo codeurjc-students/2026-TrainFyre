@@ -1,6 +1,5 @@
-import { Link } from 'react-router'
-
 import { displayName, routeName, severityLabels, timingLabel } from '../../model'
+import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
@@ -75,9 +74,9 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
             <SeverityMark kind={tone} size={compact ? 28 : 36} />
 
             {incidence && (
-                <Link className={styles.link} to={`/incidencias/${incidence.id}`}>
+                <IncidenceLink id={incidence.id} className={styles.link}>
                     Ver incidencia{' '}<span className="sr-only">de la línea {line.shortName}</span>
-                </Link>
+                </IncidenceLink>
             )}
 
             <Locate line={line} onLocate={onLocate} row={compact && !incidence} />

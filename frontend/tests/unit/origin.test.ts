@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { destinationOf, originOf } from '../../src/model'
+import { FROM_APP, cameFromApp, destinationOf, originOf } from '../../src/model'
 
 describe('where signing in comes from', () => {
     it.each([
@@ -22,5 +22,19 @@ describe('where signing in comes from', () => {
         ['the home page if the state has no origin', {}, '/'],
     ])('goes back to %s', (_name, state, destination) => {
         expect(destinationOf(state)).toBe(destination)
+    })
+})
+
+describe('where a page was opened from', () => {
+    it('is another page of the app when its link says so', () => {
+        expect(cameFromApp(FROM_APP)).toBe(true)
+    })
+
+    it.each([
+        ['a shared link', null],
+        ['the sign-in page', { from: '/incidencias' }],
+        ['a state that is not ours', 'from-app'],
+    ])('is not known when it was opened from %s', (_case, state) => {
+        expect(cameFromApp(state)).toBe(false)
     })
 })

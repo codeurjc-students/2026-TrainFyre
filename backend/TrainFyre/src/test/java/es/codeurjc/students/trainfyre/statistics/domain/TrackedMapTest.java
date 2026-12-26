@@ -99,11 +99,17 @@ class TrackedMapTest {
     }
 
     @Test
-    void shouldFindTheCodeOfALineByItsExternalId() {
+    void shouldNameTheLinesWithTheirCodesInTheOrderOfTheMap() {
         TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, SECOND));
 
-        assertThat(map.codeOf("C2")).contains("Ramal");
-        assertThat(map.codeOf("C9")).isEmpty();
+        assertThat(map.codesOf(List.of("C2", "C1"))).containsExactly(FIRST.code(), "Ramal");
+    }
+
+    @Test
+    void shouldNameTheLinesItDoesNotHaveWithTheirExternalIdAfterTheRest() {
+        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, SECOND));
+
+        assertThat(map.codesOf(List.of("C9", "C2", "C8"))).containsExactly("Ramal", "C9", "C8");
     }
 
     @Test
@@ -111,7 +117,7 @@ class TrackedMapTest {
         TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST));
 
         assertThatThrownBy(() -> map.lineIdOf(null)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> map.codeOf(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> map.codesOf(null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test

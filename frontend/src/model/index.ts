@@ -74,7 +74,7 @@ export {
 } from './validation'
 export { fieldMessage } from './fieldMessage'
 export { incidenceTitle, pageTitle } from './pageTitle'
-export { destinationOf, originOf } from './origin'
+export { FROM_APP, cameFromApp, destinationOf, originOf } from './origin'
 export type { ControlState } from './fieldMessage'
 export {
     ageLabel,
@@ -128,6 +128,7 @@ export {
     isActive,
     lineStatuses,
     startLabel,
+    untilLabel,
     timingLabel,
     displayName,
     withoutFinalStop,

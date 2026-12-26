@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { dayPhrase, displayDate, elapsedLabel, endLabel, incidenceZone, localInput, localToIso, startLabel, timeLabel, timingLabel, zoneNote } from '../../src/model'
+import { dayPhrase, displayDate, elapsedLabel, endLabel, incidenceZone, localInput, localToIso, startLabel, timeLabel, timingLabel, untilLabel, zoneNote } from '../../src/model'
 
 import type { Incidence, TransportMap } from '../../src/model'
 
@@ -125,6 +125,15 @@ describe('when an incidence happens, seen from another zone', () => {
         expect(startLabel(incidence('2026-12-25T09:00:00Z'), undefined)).toBe('25 dic 2026, 09:00 (hora de tu dispositivo)')
     })
 
+    it('ends at the hour of the place, and says so', () => {
+        expect(untilLabel(incidence('2026-12-25T09:00:00Z', 'PT2H'), map, now)).toBe('25 dic 2026, 12:00 (hora de Madrid)')
+        expect(untilLabel(incidence('2026-12-25T23:00:00Z', 'PT2H'), map, now)).toBe('26 dic 2026, 02:00 (hora de Madrid)')
+    })
+
+    it('has no known end if it is only an instant', () => {
+        expect(untilLabel(incidence('2026-12-25T09:00:00Z', 'PT0S'), map, now)).toBe('Sin fecha de fin prevista')
+    })
+
     it('says nothing about the zone to whoever is there', () => {
         vi.stubEnv('TZ', MADRID)
 
@@ -159,6 +168,14 @@ describe('an incidence whose end nobody has announced', () => {
         ['but already over', '2026-12-24T14:54:00Z', 'PT2H6M', '2 h 6 min'],
     ])('says how long it has been going on: %s', (_case, start, duration, label) => {
         expect(elapsedLabel(openEnded(start, duration), map, now)).toBe(label)
+    })
+
+    it.each([
+        ['in progress', '2026-12-24T09:00:00Z', 'PT28H', 'Sin fecha de fin prevista'],
+        ['not started yet', '2026-12-28T05:00:00Z', 'PT2H', 'Sin fecha de fin prevista'],
+        ['already over', '2026-12-24T14:54:00Z', 'PT2H6M', '24 dic 2026, 18:00 (hora de Madrid)'],
+    ])('has a date of end only once it is over: %s', (_case, start, duration, label) => {
+        expect(untilLabel(openEnded(start, duration), map, now)).toBe(label)
     })
 
     it('does not change the duration of the ones with a known end', () => {

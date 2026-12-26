@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
+import { useRef } from 'react'
 
+import { IncidenceLink } from '../../components/IncidenceLink'
+import { MoreRows } from '../../components/MoreRows'
 import { Badge, SeverityBadge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import shared from '../../styles/shared.module.css'
-import { causeLabels, describeNetwork, elapsedLabel, linesLabel, startLabel } from '../../model'
+import { causeLabels, describeNetwork, displayName, linesLabel, startLabel, untilLabel } from '../../model'
 import styles from './Incidences.module.css'
 
 import type { Incidence, TransportMap } from '../../model'
@@ -75,15 +75,6 @@ export function IncidenceTable({
     current = false,
 }: IncidenceTableProps) {
     const body = useRef<HTMLTableSectionElement>(null)
-    /** The first of the rows just asked for: the focus goes there, because the button moves down or disappears. */
-    const firstNew = useRef<number>(undefined)
-
-    useEffect(() => {
-        if (firstNew.current === undefined) return
-
-        body.current?.rows[firstNew.current]?.querySelector('a')?.focus({ preventScroll: true })
-        firstNew.current = undefined
-    }, [rows.length])
 
     return (
         <Card flush>
@@ -111,8 +102,8 @@ export function IncidenceTable({
                                     <th scope="col">Incidencia</th>
                                     <th scope="col">Red afectada</th>
                                     <th scope="col">Gravedad</th>
-                                    <th scope="col">Duración / retraso</th>
-                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Desde</th>
+                                    <th scope="col">Hasta</th>
                                 </tr>
                             </thead>
                             <tbody ref={body}>
@@ -122,9 +113,9 @@ export function IncidenceTable({
                                     return (
                                     <tr key={row.id}>
                                         <td data-label="Incidencia">
-                                            <Link className={styles.name} to={`/incidencias/${row.id}`} onClick={onOpen}>
-                                                {row.description.name}
-                                            </Link>
+                                            <IncidenceLink id={row.id} className={styles.name} onClick={onOpen}>
+                                                {displayName(row.description.name)}
+                                            </IncidenceLink>
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>
                                         <td data-label="Red afectada">
@@ -134,8 +125,8 @@ export function IncidenceTable({
                                         <td data-label="Gravedad">
                                             <SeverityBadge severity={row.classification.severity} />
                                         </td>
-                                        <td data-label="Duración / retraso">{elapsedLabel(row, network.map)}</td>
-                                        <td data-label="Fecha" className={styles.date}>{startLabel(row, network.map)}</td>
+                                        <td data-label="Desde" className={styles.date}>{startLabel(row, network.map)}</td>
+                                        <td data-label="Hasta" className={styles.date}>{untilLabel(row, network.map)}</td>
                                     </tr>
                                     )
                                 })}
@@ -143,12 +134,7 @@ export function IncidenceTable({
                         </table>
                     </div>
 
-                    {rows.length < filteredCount && (
-                        <div className={styles.more}>
-                            <span>Mostrando {rows.length} de {filteredCount}</span>
-                            <Button onClick={() => { firstNew.current = rows.length; onMore() }}>Más resultados</Button>
-                        </div>
-                    )}
+                    <MoreRows body={body} shown={rows.length} total={filteredCount} onMore={onMore} />
                 </>
             )}
         </Card>

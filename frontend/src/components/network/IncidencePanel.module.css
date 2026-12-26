@@ -62,6 +62,6 @@
 
 .compact :global(h3) { font-size: var(--text-base); }
 
-.compact .actions { gap: 0 var(--space-3); }
+.compact .actions { gap: var(--space-2) var(--space-3); }
 
 .compact .actions > a { min-height: var(--target); margin-top: 0; }

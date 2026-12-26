@@ -407,7 +407,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
         return (
             <details id={STAGE_ID} className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
                 <summary className={classNames(shared.disclosure, styles.foldSummary)}>
-                    <span>Mapa de la red{affected > 0 && ` · ${affectedLabel(affected)}`}</span>
+                    <span>Mapa de la red{affected > 0 && <span className={styles.foldCount}>{` · ${affectedLabel(affected)}`}</span>}</span>
                 </summary>
                 <div className={styles.foldBody}>{!folded && content}</div>
             </details>

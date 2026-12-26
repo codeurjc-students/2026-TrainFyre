@@ -20,3 +20,11 @@ export function destinationOf(state: unknown): string {
 
     return typeof from === 'string' ? from : HOME
 }
+
+/** What a link carries when the page it opens can go back to the one it is in. */
+export const FROM_APP = { fromApp: true } as const
+
+/** Whether the page was opened with a link of the app: if so, the previous page of the history is one of ours. */
+export function cameFromApp(state: unknown): boolean {
+    return (state as Partial<typeof FROM_APP> | null)?.fromApp === true
+}

@@ -418,7 +418,7 @@ describe('incidence pages', () => {
         render(<IncidencePage id={id} />)
 
         expect(screen.getByRole('alert')).toHaveTextContent('no existe')
-        expect(screen.getByRole('link', { name: 'Volver a incidencias' })).toHaveAttribute('href', '/incidencias')
+        expect(screen.getByRole('link', { name: 'Ver todas las incidencias' })).toHaveAttribute('href', '/incidencias')
         expect(screen.queryByRole('button', { name: 'Volver a cargar' })).not.toBeInTheDocument()
     })
 

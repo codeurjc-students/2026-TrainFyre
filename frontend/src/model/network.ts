@@ -133,20 +133,25 @@ export interface NetworkDescription {
 
 /**
  * Translates the external identifiers of an incidence to readable names with the catalogue. What the catalogue does
- * not know is shown with its identifier: a name is never made up.
+ * not know is shown with its identifier: a name is never made up. The lines go in the order of the map, as in the home
+ * page, whatever the one of the provider is.
  */
 export function describeNetwork(network: IncidenceDetails['affectedNetwork'], maps: TransportMap[]): NetworkDescription {
     const map = maps.find(candidate => candidate.provider === network.provider
         && candidate.externalId === network.mapExternalId)
 
+    const affected = new Set(network.lineExternalIds)
+    const known = (map?.lines ?? []).filter(line => affected.has(line.externalId))
+
+    for (const { externalId } of known) affected.delete(externalId)
+
     return {
         map,
         mapName: map?.name ?? `Mapa ${network.mapExternalId}`,
-        lines: network.lineExternalIds.map(externalId => {
-            const line = map?.lines.find(candidate => candidate.externalId === externalId)
-
-            return { externalId, label: line?.shortName ?? externalId, line }
-        }),
+        lines: [
+            ...known.map(line => ({ externalId: line.externalId, label: line.shortName, line })),
+            ...[...affected].map(externalId => ({ externalId, label: externalId })),
+        ],
     }
 }
 
@@ -155,7 +160,7 @@ const NAMED_LINES = 8
 
 /** The lines in one sentence: a notice can affect a whole network of buses, so only the first ones are named. */
 export function linesLabel(labels: readonly string[]): string {
-    const named = `Líneas ${labels.slice(0, NAMED_LINES).join(', ')}`
+    const named = `${labels.length === 1 ? 'Línea' : 'Líneas'} ${labels.slice(0, NAMED_LINES).join(', ')}`
 
     return labels.length > NAMED_LINES ? `${named} y ${labels.length - NAMED_LINES} más` : named
 }
@@ -188,7 +193,7 @@ export function displayName(name: string): string {
 }
 
 /** What the provider adds: «Afectadas 3 líneas de EMT.» or «Afectada línea 105 de EMT.», in a single sentence. */
-const COUNT_TAIL = /^afectad[ao]s? (?:\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
+const COUNT_TAIL = /^afectad[ao]s? (?:todas las líneas|\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
 
 /** The text without spaces or periods at the end. */
 export function withoutFinalStop(text: string): string {
@@ -275,6 +280,18 @@ export function startLabel(incidence: Incidence, map: TransportMap | undefined):
     const zone = incidenceZone(incidence, map)
 
     return displayDate(timestamp, zone) + zoneNote(new Date(stripZone(timestamp)), zone)
+}
+
+/** The day and the hour an incidence ends, with the same clocks, or that nobody has said it. */
+export function untilLabel(incidence: Incidence, map: TransportMap | undefined, now = new Date()): string {
+    const { duration, openEnded } = incidence.occurrence
+    const end = incidenceEnd(incidence)
+
+    if (duration === 'PT0S' || (openEnded && end > now)) return UNKNOWN_END
+
+    const zone = incidenceZone(incidence, map)
+
+    return displayDate(end.toISOString(), zone) + zoneNote(end, zone)
 }
 
 /**

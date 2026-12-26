@@ -1,6 +1,5 @@
-import { Link } from 'react-router'
-
 import { displayName, severityLabels } from '../../model'
+import { IncidenceLink } from '../IncidenceLink'
 import shared from '../../styles/shared.module.css'
 import { classNames } from '../../styles/classNames'
 import styles from './MoreIncidences.module.css'
@@ -23,10 +22,10 @@ export function MoreIncidences({ incidences }: { readonly incidences: readonly I
             <ul className={styles.list}>
                 {incidences.map(({ id, classification: { severity }, description }) => (
                     <li key={id}>
-                        <Link className={styles.item} to={`/incidencias/${id}`}>
+                        <IncidenceLink id={id} className={styles.item}>
                             <SeverityMark kind={severity} size={20} />
                             <span><strong>{severityLabels[severity]}.</strong>{' '}{displayName(description.name)}</span>
-                        </Link>
+                        </IncidenceLink>
                     </li>
                 ))}
             </ul>

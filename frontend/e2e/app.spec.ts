@@ -234,7 +234,8 @@ test('an administrator checks their account and publishes an incidence', async (
         })
     })
 
-    await page.goto('/acceso')
+    await page.goto('/cuenta')
+    await page.getByRole('link', { name: 'Iniciar sesión' }).click()
     await page.locator('input[name="email"]').fill('admin@trainfyre.test')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()
@@ -656,7 +657,8 @@ test('an administrator creates, edits and deletes a map with its lines', async (
         return route.fulfill(reply(404, {}))
     })
 
-    await page.goto('/acceso')
+    await page.goto('/cuenta')
+    await page.getByRole('link', { name: 'Iniciar sesión' }).click()
     await page.locator('input[name="email"]').fill('admin@trainfyre.test')
     await page.locator('input[name="password"]').fill('contraseña-segura')
     await page.getByRole('button', { name: 'Iniciar sesión' }).click()

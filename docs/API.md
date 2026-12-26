@@ -141,6 +141,8 @@ Content-Type: application/json
 }
 ```
 
+A window starts and ends on the same day, so a night window needs two subscriptions. A subscription is deleted within the hour after its `expiration`.
+
 **List incidences.** The list is paginated with `page` (default `0`) and `size` (default `300`):
 
 ```http

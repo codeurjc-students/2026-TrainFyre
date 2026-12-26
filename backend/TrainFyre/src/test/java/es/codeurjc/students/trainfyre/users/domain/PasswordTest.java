@@ -13,13 +13,13 @@ class PasswordTest {
 
     @Test
     void shouldRejectNullValues() {
-        assertThatThrownBy(() -> new Password(null, CHANGED_AT)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new Password("hash", null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new Password(null, CHANGED_AT, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new Password("hash", null, null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void shouldHideTheHashWhenPrinted() {
-        assertThat(new Password("secret-hash", CHANGED_AT))
-                .hasToString("Password[hash=****, changedAt=2026-12-21T10:00:00Z]");
+        assertThat(Password.chosenAt(CHANGED_AT, "secret-hash"))
+                .hasToString("Password[hash=****, changedAt=2026-12-21T10:00:00Z, recovery=null]");
     }
 }

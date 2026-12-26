@@ -94,6 +94,12 @@ public class UserJPARepository implements UserPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<User> findByRecoveryTokenHash(String tokenHash) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @Override
     @Transactional
     public int deleteUnconfirmedRegisteredUpTo(Instant instant) {
         Objects.requireNonNull(instant, "instant should not be null");

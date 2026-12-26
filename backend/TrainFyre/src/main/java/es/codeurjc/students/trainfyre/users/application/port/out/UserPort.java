@@ -22,6 +22,9 @@ public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
     /** The account waiting for an address to be confirmed with the token of {@code tokenHash}, if any. */
     Optional<User> findByPendingTokenHash(String tokenHash);
 
+    /** The account whose password can be recovered with the token of {@code tokenHash}, if any. */
+    Optional<User> findByRecoveryTokenHash(String tokenHash);
+
     /**
      * Deletes the accounts never confirmed that were registered at or before {@code instant}, with their alerts.
      *

@@ -54,7 +54,7 @@ public class User {
         Objects.requireNonNull(tokenHash, "tokenHash should not be null");
         Objects.requireNonNull(now, "now should not be null");
 
-        return new User(UUID.randomUUID(), null, email, new Password(passwordHash, now), Set.of(Role.USER), new ArrayList<>(),
+        return new User(UUID.randomUUID(), null, email, Password.chosenAt(now, passwordHash), Set.of(Role.USER), new ArrayList<>(),
                 EmailVerification.forNewAccount(email, tokenHash, now));
     }
 
@@ -64,7 +64,7 @@ public class User {
      * @throws NullPointerException if any argument is {@code null}
      */
     public static User createAdministrator(EmailAddress email, String passwordHash, Instant now) {
-        return reconstitute(UUID.randomUUID(), null, email, new Password(passwordHash, now), Set.of(Role.ADMIN), List.of(),
+        return reconstitute(UUID.randomUUID(), null, email, Password.chosenAt(now, passwordHash), Set.of(Role.ADMIN), List.of(),
                 EmailVerification.confirmedSince(now));
     }
 
@@ -107,7 +107,17 @@ public class User {
     }
 
     public void changePassword(String newPasswordHash, Instant now){
-        password = new Password(newPasswordHash, now);
+        password = Password.chosenAt(now, newPasswordHash);
+    }
+
+    /** Lets whoever has the link with the token of {@code tokenHash} choose another password. */
+    public void requestPasswordRecovery(String tokenHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    /** Changes the password with the token of {@code tokenHash}, the one of the last link sent. */
+    public void recoverPassword(String tokenHash, String newPasswordHash, Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     /**

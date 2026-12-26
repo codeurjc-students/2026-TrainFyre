@@ -610,6 +610,22 @@ class UserJPARepositoryIntegrationTest {
     }
 
     @Test
+    void findByRecoveryTokenHashShouldFindOnlyTheAccountThatAskedForThatLink() {
+        String tokenHash = LinkToken.hashOf("recovery-" + UUID.randomUUID());
+        var user = newTestUser();
+        user.requestPasswordRecovery(tokenHash, REGISTERED_AT);
+        adapter.save(user);
+        entityManager.flush();
+        entityManager.clear();
+
+        var found = adapter.findByRecoveryTokenHash(tokenHash).orElseThrow();
+
+        assertEquals(user.getId(), found.getId());
+        assertEquals(user.getPassword(), found.getPassword());
+        assertEquals(Optional.empty(), adapter.findByRecoveryTokenHash(LinkToken.hashOf("unknown")));
+    }
+
+    @Test
     void existsByEmailShouldTellWhetherAnAccountHasTheAddress() {
         var user = newTestUser();
         adapter.save(user);

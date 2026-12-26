@@ -63,7 +63,7 @@ class UserTest {
 
         user.changePassword("new-password", LATER);
 
-        assertEquals(new Password("new-password", LATER), user.getPassword());
+        assertEquals(Password.chosenAt(LATER, "new-password"), user.getPassword());
     }
 
     @Test
@@ -246,7 +246,7 @@ class UserTest {
                 () -> assertNotNull(user.getId()),
                 () -> assertNull(user.getVersion()),
                 () -> assertEquals(PABLO, user.getEmail()),
-                () -> assertEquals(new Password("password-hash", NOW), user.getPassword()),
+                () -> assertEquals(Password.chosenAt(NOW, "password-hash"), user.getPassword()),
                 () -> assertEquals(Set.of(Role.USER), user.getRoles()),
                 () -> assertTrue(user.getAlertSubscriptions().isEmpty()),
                 () -> assertEquals(EmailVerification.forNewAccount(PABLO, TOKEN_HASH, NOW), user.getVerification()),
@@ -407,6 +407,92 @@ class UserTest {
     private static User accountWithThePasswordChangedAt(Instant changedAt) {
         var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW.minus(Duration.ofDays(1)));
         user.changePassword("new-password", changedAt);
+        return user;
+    }
+
+    @Test
+    void shouldChangeAForgottenPasswordWithTheTokenOfTheLinkOnlyOnce() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals(Password.chosenAt(LAST_SECOND, "new-hash"), user.getPassword());
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "other-hash", LAST_SECOND));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidRecoveries")
+    void shouldNotChangeThePasswordWithATokenThatIsNotTheLastOneOrHasExpired(String scenario, String tokenHash, Instant now) {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+        user.requestPasswordRecovery(NEW_TOKEN_HASH, NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(tokenHash, "new-hash", now));
+        assertEquals("password-hash", user.getPassword().hash());
+    }
+
+    private static Stream<Arguments> invalidRecoveries() {
+        return Stream.of(
+                Arguments.of("the token of an earlier link", TOKEN_HASH, NOW),
+                Arguments.of("a token never sent", LinkToken.hashOf("invented"), NOW),
+                Arguments.of("30 minutes later", NEW_TOKEN_HASH, NOW.plus(Duration.ofMinutes(30)))
+        );
+    }
+
+    @Test
+    void shouldRecoverThePasswordUntilTheLastSecondOfTheLink() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals("new-hash", user.getPassword().hash());
+    }
+
+    @Test
+    void shouldNotRecoverThePasswordOfAnAccountThatDidNotAskForIt() {
+        var user = accountWithThePasswordChangedAt(NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "new-hash", NOW));
+    }
+
+    @Test
+    void shouldForgetTheRecoveryLinkWhenThePasswordChangesInAnotherWay() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+
+        user.changePassword("new-hash", NOW);
+
+        assertThrows(InvalidPasswordRecoveryException.class, () -> user.recoverPassword(TOKEN_HASH, "other-hash", NOW));
+    }
+
+    /** The link arrived at the address of the account, so whoever uses it can read that address. */
+    @Test
+    void shouldConfirmTheAddressOfTheAccountThatRecoversItsPassword() {
+        var user = User.register(PABLO, "password-hash", NEW_TOKEN_HASH, NOW);
+        user.requestPasswordRecovery(TOKEN_HASH, NOW);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertTrue(user.canReceiveAlerts());
+        assertEquals(EmailVerification.confirmedSince(NOW), user.getVerification());
+    }
+
+    /** It may have been asked by whoever took the account over. */
+    @Test
+    void shouldForgetTheChangeOfAddressThatWaitedWhenThePasswordIsRecovered() {
+        var user = accountRecoveringItsPassword(TOKEN_HASH);
+        user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, NOW);
+
+        user.recoverPassword(TOKEN_HASH, "new-hash", LAST_SECOND);
+
+        assertEquals(PABLO, user.getEmail());
+        assertEquals(CONFIRMED, user.getVerification());
+    }
+
+    private static final Instant LAST_SECOND = NOW.plus(Duration.ofMinutes(30)).minusSeconds(1);
+
+    private static User accountRecoveringItsPassword(String tokenHash) {
+        var user = User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(),
+                CONFIRMED);
+        user.requestPasswordRecovery(tokenHash, NOW);
         return user;
     }
 }

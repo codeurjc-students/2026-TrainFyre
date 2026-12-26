@@ -35,7 +35,7 @@ public final class UserFixtures {
 
     /** The password of an account with {@code hash}, the one it has had since it was registered. */
     public static Password passwordOf(String hash) {
-        return new Password(hash, REGISTERED_AT);
+        return Password.chosenAt(REGISTERED_AT, hash);
     }
 
     private UserFixtures() {

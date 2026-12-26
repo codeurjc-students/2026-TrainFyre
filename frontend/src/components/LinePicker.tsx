@@ -85,6 +85,7 @@ export function LinePicker({ selected }: LinePickerProps) {
                             <MapStatus mapId={mapId} resource={map} />
                             {map.data && (
                                 <LineChoice
+                                    key={map.data.id}
                                     lines={map.data.lines}
                                     label={`Líneas de ${map.data.name}`}
                                     isSelected={line => ids.includes(line.id)}

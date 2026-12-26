@@ -1,11 +1,17 @@
-import { plateColors, routeName } from '../model'
+import { useId, useState } from 'react'
+
+import { plateColors, routeName, searchLines } from '../model'
 import { CloseIcon } from './CloseIcon'
+import { Field } from './Field'
 import { Button } from './ui/Button'
 import styles from './LineChoice.module.css'
 
 import type { CSSProperties } from 'react'
 
 import type { NetworkLine } from '../model'
+
+/** The most lines shown at first: a map of buses has more than 200, which on a phone are many screens. */
+const FIRST_LINES = 24
 
 interface LineChoiceProps {
     readonly lines: readonly NetworkLine[]
@@ -24,20 +30,54 @@ export function LinePlate({ line }: { readonly line: NetworkLine }) {
     return <span className={styles.code} style={style}>{line.shortName}</span>
 }
 
-/** The lines of a map as plates that are checked or unchecked. */
+/** What the search found, in words. */
+function foundLabel(query: string, count: number): string {
+    if (!query.trim()) return ''
+    if (!count) return `Ninguna línea coincide con «${query.trim()}».`
+
+    return count === 1 ? '1 línea encontrada.' : `${count} líneas encontradas.`
+}
+
+/**
+ * The lines of a map as plates that are checked or unchecked. If there are many, they can be searched and only the
+ * first ones and the checked ones are shown until the rest are asked for.
+ */
 export function LineChoice({ lines, label, isSelected, onToggle, onToggleAll }: LineChoiceProps) {
+    const [query, setQuery] = useState('')
+    const [open, setOpen] = useState(false)
+    const listId = useId()
     const all = lines.every(line => isSelected(line))
+    const found = searchLines(lines, query)
+    const visible = open ? found : found.filter((line, index) => index < FIRST_LINES || isSelected(line))
 
     return (
         <div className={styles.choice}>
-            {onToggleAll && lines.length > 1 && (
+            {lines.length > FIRST_LINES && (
+                <div className={styles.search}>
+                    <Field label="Buscar línea">
+                        <input
+                            type="text"
+                            autoComplete="off"
+                            placeholder="Por su código o su nombre"
+                            value={query}
+                            onChange={event => setQuery(event.target.value)}
+                            // The lines are already filtered while typing: Enter must not send the form around it.
+                            onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }}
+                        />
+                    </Field>
+                    <output className={styles.found}>{foundLabel(query, found.length)}</output>
+                </div>
+            )}
+
+            {/* With a search it would be unclear whether it checks the map or what was found. */}
+            {onToggleAll && lines.length > 1 && !query.trim() && (
                 <Button onClick={() => onToggleAll(!all)}>
                     {all ? 'Quitar todas las líneas' : 'Marcar todas las líneas'}
                 </Button>
             )}
 
-            <fieldset className={styles.options} aria-label={label}>
-                {lines.map(line => (
+            <fieldset id={listId} className={styles.options} aria-label={label}>
+                {visible.map(line => (
                     <label className={styles.option} key={line.id}>
                         <input type="checkbox" checked={isSelected(line)} onChange={() => onToggle(line)} />
                         <LinePlate line={line} />
@@ -45,6 +85,12 @@ export function LineChoice({ lines, label, isSelected, onToggle, onToggleAll }: 
                     </label>
                 ))}
             </fieldset>
+
+            {found.length > FIRST_LINES && (
+                <Button aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+                    {open ? 'Ver menos líneas' : `Ver las ${found.length} líneas`}
+                </Button>
+            )}
         </div>
     )
 }

@@ -63,6 +63,7 @@ export function NetworkFilter({ filters, onChange }: NetworkFilterProps) {
                                     : 'Sin líneas marcadas: se muestran todas las del mapa.'}
                             </p>
                             <LineChoice
+                                key={detail.data.id}
                                 lines={detail.data.lines}
                                 label={`Líneas de ${detail.data.name}`}
                                 isSelected={line => filters.line.includes(line.externalId)}

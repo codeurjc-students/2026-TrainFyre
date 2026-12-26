@@ -15,7 +15,7 @@ const LINES: NetworkLine[] = Array.from({ length: 30 }, (_, index) => ({
     id: index + 1, externalId: String(index + 1), shortName: String(index + 1), longName: `Parada ${index + 1} - Plaza`, type: 'BUS', color: '004B8D', textColor: 'FFFFFF',
 }))
 
-const box = (code: number) => screen.queryByRole('checkbox', { name: new RegExp(`^${code} `) })
+const box = (code: number) => screen.queryByRole('checkbox', { name: new RegExp(`^${code}\\s?Parada`) })
 const boxes = () => screen.getAllByRole('checkbox')
 
 function Choice({ lines = LINES, initial = [] }: { readonly lines?: NetworkLine[], readonly initial?: number[] }) {

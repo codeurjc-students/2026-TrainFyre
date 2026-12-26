@@ -98,6 +98,7 @@ function PickerFields({ maps, loadingMore, mapId, lineIds, onMap, onLines, notic
                 <div className={shared.block}>
                     <h2>Líneas de {detail.data.name}</h2>
                     <LineChoice
+                        key={detail.data.id}
                         lines={detail.data.lines}
                         label={`Líneas de ${detail.data.name}`}
                         isSelected={line => lineIds.includes(line.externalId)}

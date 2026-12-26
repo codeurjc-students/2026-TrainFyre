@@ -7,8 +7,7 @@
 //   node regions.mjs <shapes.txt> <output folder>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-
-const [, , shapesFile, output] = process.argv
+import { pathToFileURL } from 'node:url'
 
 /** frontend/src/model/mapView.ts (SPAIN_COVERAGE) keeps the map inside this rectangle: change both together. */
 const SPAIN = [-9.6, 35.8, 7.7, 44]
@@ -28,40 +27,47 @@ function widened([west, south, east, north], margin) {
     return [west - margin, south - margin, east + margin, north + margin]
 }
 
-const cells = new Set()
-const networks = new Map()
-
-for (const row of readFileSync(shapesFile, 'utf8').split('\n').slice(1)) {
-    const [shape, latitude, longitude] = row.split(',')
-    if (!longitude) continue
-
-    // The id of a shape starts with its network: 10_C5
-    const network = shape.trim().split('_')[0]
-    const [lon, lat] = [Number(longitude), Number(latitude)]
-    const [west, south, east, north] = networks.get(network) ?? [lon, lat, lon, lat]
-
-    networks.set(network, [Math.min(west, lon), Math.min(south, lat), Math.max(east, lon), Math.max(north, lat)])
-    cells.add(`${Math.floor(lon / CELL)},${Math.floor(lat / CELL)}`)
-}
-
-if (networks.size === 0) throw new Error(`${shapesFile} has no lines`)
-
-const nearLines = [...cells].map(cell => {
+function nearCell(cell) {
     const [west, south] = cell.split(',').map(index => index * CELL)
     const latitudeMargin = LINE_MARGIN_KM / KM_PER_DEGREE
     const longitudeMargin = latitudeMargin / Math.cos(south * Math.PI / 180)
 
     return [west - longitudeMargin, south - latitudeMargin, west + CELL + longitudeMargin, south + CELL + latitudeMargin]
-})
-
-const regions = {
-    spain: [SPAIN],
-    networks: [...networks.values()].map(network => widened(network, NETWORK_MARGIN)),
-    lines: [...nearLines, MADRID],
 }
 
-for (const [name, rectangles] of Object.entries(regions)) {
-    writeFileSync(join(output, `${name}.json`), JSON.stringify({ type: 'MultiPolygon', coordinates: rectangles.map(rectangle) }))
+/** The rectangles ([west, south, east, north]) of each region, from the content of shapes.txt. */
+export function regionsOf(shapes) {
+    const cells = new Set()
+    const networks = new Map()
+
+    for (const row of shapes.split('\n').slice(1)) {
+        const [shape, latitude, longitude] = row.split(',')
+        if (!longitude) continue
+
+        // The id of a shape starts with its network: 10_C5
+        const network = shape.trim().split('_')[0]
+        const [lon, lat] = [Number(longitude), Number(latitude)]
+        const [west, south, east, north] = networks.get(network) ?? [lon, lat, lon, lat]
+
+        networks.set(network, [Math.min(west, lon), Math.min(south, lat), Math.max(east, lon), Math.max(north, lat)])
+        cells.add(`${Math.floor(lon / CELL)},${Math.floor(lat / CELL)}`)
+    }
+
+    if (networks.size === 0) throw new Error('there are no lines in the shapes')
+
+    return {
+        spain: [SPAIN],
+        networks: [...networks.values()].map(network => widened(network, NETWORK_MARGIN)),
+        lines: [...[...cells].map(nearCell), MADRID],
+    }
 }
 
-console.log(`Base map: ${networks.size} networks, ${cells.size} squares with lines`)
+/** Writes each region as the GeoJSON that `pmtiles extract --region` reads. */
+export function writeRegions(shapesFile, output) {
+    for (const [name, rectangles] of Object.entries(regionsOf(readFileSync(shapesFile, 'utf8')))) {
+        writeFileSync(join(output, `${name}.json`), JSON.stringify({ type: 'MultiPolygon', coordinates: rectangles.map(rectangle) }))
+        console.log(`Base map: ${rectangles.length} rectangles in ${name}`)
+    }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) writeRegions(process.argv[2], process.argv[3])

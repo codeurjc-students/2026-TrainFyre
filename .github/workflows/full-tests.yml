@@ -125,6 +125,14 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
+      - name: Tests of the scripts with coverage
+        working-directory: .
+        run: >
+          node --test --experimental-test-coverage --test-coverage-exclude='**/*.test.mjs'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=frontend/coverage/scripts.info
+          'scripts/**/*.test.mjs'
+
       - name: Upload coverage for Sonar
         if: always()
         uses: actions/upload-artifact@v4

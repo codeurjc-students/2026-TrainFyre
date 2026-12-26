@@ -81,3 +81,7 @@ jobs:
 
       - name: Run unit tests
         run: npm run test:unit
+
+      - name: Run the tests of the scripts
+        working-directory: .
+        run: node --test 'scripts/**/*.test.mjs'

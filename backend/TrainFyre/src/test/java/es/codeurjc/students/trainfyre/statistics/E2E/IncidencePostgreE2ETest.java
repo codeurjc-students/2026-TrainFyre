@@ -14,6 +14,8 @@ import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.r
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -31,6 +33,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -79,6 +82,26 @@ class IncidencePostgreE2ETest {
                 .statusCode(200)
                 .body("description.name", equalTo("Avería"))
                 .body("description.summary", equalTo("Interrupción del servicio"));
+    }
+
+    @Test
+    void shouldServeThePageOfAnIncidenceWithItsOwnTitleAndEscapedTexts() throws Exception {
+        UUID id = createIncidence("Avería <b>grave</b>", "Interrupción del servicio");
+
+        given().port(port).accept(ContentType.HTML)
+                .when().get("/incidencias/{id}", id)
+                .then().statusCode(200).contentType(ContentType.HTML)
+                .body(containsString("Avería &lt;b&gt;grave&lt;/b&gt; · TrainFyre</title>"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/no-existe", "/no-existe.txt", "/incidencias/00000000-0000-0000-0000-000000000009"})
+    void shouldShowThePageOfTheClientWithNotFoundWhenABrowserAsksForSomethingThatDoesNotExist(String path) {
+        given().port(port).accept(ContentType.HTML)
+                .when().get(path)
+                .then().statusCode(404).contentType(ContentType.HTML)
+                .body(containsString("<title>Página no encontrada · TrainFyre</title>"))
+                .body(containsString("<div id=\"root\">"));
     }
 
     @Test

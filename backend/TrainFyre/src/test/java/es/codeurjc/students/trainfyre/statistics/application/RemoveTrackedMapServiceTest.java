@@ -28,7 +28,7 @@ class RemoveTrackedMapServiceTest {
 
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final TrackedMap MAP = TrackedMap.of(
-            MAP_ID, "renfe", "madrid", ZoneId.of("Europe/Madrid"), List.of(new TrackedLine(1L, "C1")));
+            MAP_ID, "renfe", "madrid", ZoneId.of("Europe/Madrid"), List.of(new TrackedLine(1L, "C1", "C1")));
 
     @Mock
     private TrackedMapPort trackedMapPort;

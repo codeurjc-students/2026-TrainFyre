@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
 import { notify } from './api'
@@ -26,6 +26,10 @@ export default function App() {
     useEffect(() => {
         // Focus goes to the content for screen readers, but without scrolling the page: it stays at the top.
         main.current?.focus({ preventScroll: true })
+    }, [path])
+
+    // Before the effects of the page, which can give a better title once it knows its data.
+    useLayoutEffect(() => {
         document.title = `${pageTitle(path)} · TrainFyre`
     }, [path])
 

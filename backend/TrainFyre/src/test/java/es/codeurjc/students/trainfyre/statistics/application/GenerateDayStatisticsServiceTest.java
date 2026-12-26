@@ -51,7 +51,7 @@ class GenerateDayStatisticsServiceTest {
     private static final LocalDate DAY = LocalDate.of(2026, 3, 18);
     private static final ZonedDateTime END_OF_DAY = ZonedDateTime.of(2026, 3, 19, 0, 0, 0, 0, MADRID);
     private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID,
-            List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")));
+            List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "C2")));
     private static final StatisticKey MAP_KEY = new StatisticKey(new MapTarget(MAP_ID), Granularity.DAY, DAY);
     private static final StatisticKey FIRST_LINE_KEY = new StatisticKey(new LineTarget(MAP_ID, 1L), Granularity.DAY, DAY);
     private static final StatisticKey SECOND_LINE_KEY = new StatisticKey(new LineTarget(MAP_ID, 2L), Granularity.DAY, DAY);

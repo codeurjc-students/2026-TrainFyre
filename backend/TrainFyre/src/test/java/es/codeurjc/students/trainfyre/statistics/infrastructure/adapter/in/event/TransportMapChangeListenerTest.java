@@ -44,10 +44,10 @@ class TransportMapChangeListenerTest {
     @Test
     void shouldSynchronizeTheTrackedMapWithTheMapAndTheLinesOfTheEvent() {
         listener.onTransportMapSynchronized(new TransportMapSynchronized(
-                MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "C2"))));
+                MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "Ramal"))));
 
         verify(synchronizeTrackedMapUseCase).execute(new SynchronizeTrackedMapCommand(TrackedMap.of(
-                MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")))));
+                MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")))));
     }
 
     @Test

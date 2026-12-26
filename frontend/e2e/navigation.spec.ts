@@ -142,7 +142,7 @@ test('with the text twice as big nothing leaves the screen and the sections do n
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/incidencias')
-    await page.addStyleTag({ content: ':root { font-size: 200%; }' })
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
 
     const { sections } = await menu(page)
     const texts = await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link').locator('span')

@@ -230,13 +230,13 @@ describe('phones: "Ver en el mapa" unfolds the map', () => {
     it('the heading of the map says how many lines have incidences', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
-        expect(await screen.findByText('Mapa de la red · 1 línea con incidencia')).toBeInTheDocument()
+        expect((await screen.findByText(/^Mapa de la red/)).closest('summary')).toHaveTextContent(/^Mapa de la red · 1 línea con incidencia$/)
     })
 
     it('the heading of the map is a single element: the summary is flex and splitting the text lost the space after the period', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
 
-        const heading = await screen.findByText('Mapa de la red · 1 línea con incidencia')
+        const heading = await screen.findByText(/^Mapa de la red/)
 
         expect(heading.tagName).toBe('SPAN')
         expect(heading.parentElement?.tagName).toBe('SUMMARY')

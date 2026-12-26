@@ -28,8 +28,11 @@ main:focus { outline: none; }
 
 .skip-link {
     position: fixed;
-    top: -100px;
+    top: 0;
+    /* Out of view by its own height, which grows with the text. */
+    transform: translateY(-110%);
     left: var(--space-4);
+    max-width: calc(100% - 2 * var(--space-4));
     z-index: 20;
     padding: var(--space-3) var(--space-4);
     background: var(--warning);
@@ -39,7 +42,7 @@ main:focus { outline: none; }
     border-radius: var(--radius-control);
 }
 
-.skip-link:focus { top: var(--space-3); }
+.skip-link:focus { top: var(--space-3); transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -60,15 +63,16 @@ main:focus { outline: none; }
 /*
  * What folds and unfolds (filters, quiet lines, values of a chart) grows and shrinks instead of appearing all at once:
  * one sees where it comes from. Native CSS; where the browser cannot do it, it opens as always, and with reduced
- * motion there is no transition. The clip margin lets the focus rings of the edge be seen.
+ * motion there is no transition. The clip margin, which only works when both axes are clipped, lets the borders and the
+ * focus rings of the edge be seen.
  */
 @media (prefers-reduced-motion: no-preference) {
     :root { interpolate-size: allow-keywords; }
 
     details::details-content {
         block-size: 0;
-        overflow-y: clip;
-        overflow-clip-margin: var(--space-1);
+        overflow: clip;
+        overflow-clip-margin: var(--space-2);
         transition: block-size var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete;
     }
 
@@ -109,6 +113,9 @@ textarea {
     border: 2px solid var(--control-border);
     border-radius: var(--radius-control);
 }
+
+/* The browser gives the text of a date more height than the one of a list: without this one, the field would be taller. */
+input:not([type="checkbox"]):not([type="radio"]):is([type="date"], [type="time"], [type="datetime-local"]) { padding-block: 0; }
 
 input:disabled,
 select:disabled,

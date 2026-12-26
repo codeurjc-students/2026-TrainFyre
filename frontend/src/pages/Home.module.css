@@ -173,6 +173,9 @@
     border-bottom: 2px solid var(--line-strong);
 }
 
+/* In the font of the text: the one of the titles leaves the dot against the number. */
+.foldCount { font-family: var(--font-text); font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+
 /* A block of incidences by severity: the most serious one open and the others folded. */
 .section { margin-top: var(--space-1); }
 .section .list { margin-top: var(--space-3); }

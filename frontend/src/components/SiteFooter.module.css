@@ -35,7 +35,7 @@
 .links { margin: 0; padding: 0; list-style: none; }
 
 /* A list of links is tapped with the finger: each one has the height of a touch target. */
-.links li { display: flex; align-items: center; min-height: var(--target); }
+.links li, .links a { display: flex; align-items: center; min-height: var(--target); }
 
 .legal { grid-column: 1 / -1; padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .inner .legal { margin: 0; max-width: none; }

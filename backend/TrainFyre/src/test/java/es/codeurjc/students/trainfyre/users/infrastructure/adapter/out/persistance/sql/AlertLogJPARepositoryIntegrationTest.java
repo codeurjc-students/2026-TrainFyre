@@ -1,15 +1,12 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.util.List;
 import java.util.Set;
@@ -19,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({AlertLogJPARepository.class, AlertLogJPARepositoryIntegrationTest.DatabaseConfiguration.class})
+@Import({AlertLogJPARepository.class, PostgresTestConfiguration.class})
 class AlertLogJPARepositoryIntegrationTest {
 
     private static final UUID INCIDENCE = UUID.randomUUID();
@@ -46,15 +43,5 @@ class AlertLogJPARepositoryIntegrationTest {
     @Test
     void shouldAnswerNobodyWhenAskedAboutNobody() {
         assertThat(adapter.alreadyAlerted(INCIDENCE, 0L, List.of())).isEmpty();
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
     }
 }

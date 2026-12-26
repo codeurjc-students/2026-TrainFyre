@@ -4,6 +4,7 @@ import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.EntitySelector;
 import com.google.transit.realtime.GtfsRealtime.TimeRange;
 import com.google.transit.realtime.GtfsRealtime.TranslatedString;
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe.RenfeAlertMapping;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
@@ -25,11 +26,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -44,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** From the feed to the statistics: a Renfe notice of several days is read while its days go by. */
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
-@Import(RenfeWindowsStatisticsIntegrationTest.DatabaseConfiguration.class)
+@Import(PostgresTestConfiguration.class)
 class RenfeWindowsStatisticsIntegrationTest {
 
     private static final String NUCLEUS = "10";
@@ -96,15 +93,5 @@ class RenfeWindowsStatisticsIntegrationTest {
 
         return getStatisticUseCase.execute(new GetStatisticQuery(
                 new StatisticKey(new MapTarget(mapId), Granularity.DAY, LocalDate.of(2026, 3, day)))).metrics();
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
     }
 }

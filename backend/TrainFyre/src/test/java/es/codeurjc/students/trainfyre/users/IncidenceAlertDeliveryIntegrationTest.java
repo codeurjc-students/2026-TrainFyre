@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.users;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
-import com.icegreen.greenmail.util.ServerSetupTest;
+import es.codeurjc.students.trainfyre.TestMailServer;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -46,13 +48,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  * module publishes a change of an incidence on one of its lines inside its transaction, and the rider with an alert
  * on that line receives one email through a real SMTP server held in memory by GreenMail.
  */
-@SpringBootTest(properties = "spring.mail.port=3025")
+@SpringBootTest
 class IncidenceAlertDeliveryIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
 
     @RegisterExtension
-    static final GreenMailExtension smtp = new GreenMailExtension(ServerSetupTest.SMTP);
+    static final GreenMailExtension smtp = new GreenMailExtension(TestMailServer.SMTP);
+
+    @DynamicPropertySource
+    static void useTheMailServerOfThisProcess(DynamicPropertyRegistry registry) {
+        registry.add("spring.mail.port", () -> TestMailServer.PORT);
+    }
 
     @Autowired
     private ApplicationEventPublisher events;

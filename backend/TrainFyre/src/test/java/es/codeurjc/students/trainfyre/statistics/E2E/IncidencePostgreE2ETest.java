@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.E2E;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
@@ -15,13 +16,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,18 +39,8 @@ import static org.hamcrest.Matchers.not;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.jpa.hibernate.ddl-auto=create-drop"
 )
-@Import(IncidencePostgreE2ETest.PostgresConfig.class)
+@Import(PostgresTestConfiguration.class)
 class IncidencePostgreE2ETest {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class PostgresConfig {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:16-alpine");
-        }
-    }
 
     @LocalServerPort
     int port;

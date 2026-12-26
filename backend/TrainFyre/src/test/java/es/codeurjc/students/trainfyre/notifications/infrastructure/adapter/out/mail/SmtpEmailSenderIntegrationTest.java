@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.notifications.infrastructure.adapter.out.mail;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
-import com.icegreen.greenmail.util.ServerSetupTest;
+import es.codeurjc.students.trainfyre.TestMailServer;
 import es.codeurjc.students.trainfyre.notifications.application.port.out.EmailDeliveryException;
 import es.codeurjc.students.trainfyre.notifications.domain.Email;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
@@ -27,7 +27,7 @@ class SmtpEmailSenderIntegrationTest {
     private static final String BODY = "Avería en la línea 27.\r\nRetraso estimado: 20 minutos.";
 
     @RegisterExtension
-    static final GreenMailExtension smtp = new GreenMailExtension(ServerSetupTest.SMTP);
+    static final GreenMailExtension smtp = new GreenMailExtension(TestMailServer.SMTP);
 
     private static JavaMailSenderImpl mailSenderOn(int port) {
         JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
@@ -53,8 +53,8 @@ class SmtpEmailSenderIntegrationTest {
 
     @Test
     void shouldReportAsUndeliverableWhenTheMailServiceCannotBeReached() {
-        int closedPort = smtp.getSmtp().getPort() + 1;
-        SmtpEmailSender sender = new SmtpEmailSender(mailSenderOn(closedPort), FROM);
+        smtp.stop();
+        SmtpEmailSender sender = new SmtpEmailSender(mailSenderOn(TestMailServer.PORT), FROM);
         Email email = new Email(new EmailAddress("ana@example.com"), new Message(SUBJECT, BODY));
 
         assertThatThrownBy(() -> sender.send(email)).isInstanceOf(EmailDeliveryException.class);

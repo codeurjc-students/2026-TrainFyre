@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
@@ -30,11 +31,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -50,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * event, incidences are stored, and the cycle turns them into the statistics of the days and of the week.
  */
 @SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=create-drop")
-@Import(StatisticsCycleIntegrationTest.DatabaseConfiguration.class)
+@Import(PostgresTestConfiguration.class)
 class StatisticsCycleIntegrationTest {
 
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
@@ -124,15 +121,5 @@ class StatisticsCycleIntegrationTest {
 
     private IncidenceMetrics metricsOf(StatisticTarget target, Granularity granularity, LocalDate day) {
         return getStatisticUseCase.execute(new GetStatisticQuery(new StatisticKey(target, granularity, day))).metrics();
-    }
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class DatabaseConfiguration {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:18-alpine");
-        }
     }
 }

@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.notifications;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
-import com.icegreen.greenmail.util.ServerSetupTest;
+import es.codeurjc.students.trainfyre.TestMailServer;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.notifications.domain.Message;
 import es.codeurjc.students.trainfyre.notifications.domain.NotificationRequested;
@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -24,14 +26,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  * the real event publication registry and a real SMTP server held in memory by GreenMail. Only the port of the SMTP
  * server comes from the test; the rest is the default configuration of the application.
  */
-@SpringBootTest(properties = "spring.mail.port=3025")
+@SpringBootTest
 class NotificationDeliveryIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = Duration.ofSeconds(10).toMillis();
     private static final Message MESSAGE = new Message("Incidencia en la línea 27", "Avería en la línea 27.");
 
     @RegisterExtension
-    static final GreenMailExtension smtp = new GreenMailExtension(ServerSetupTest.SMTP);
+    static final GreenMailExtension smtp = new GreenMailExtension(TestMailServer.SMTP);
+
+    @DynamicPropertySource
+    static void useTheMailServerOfThisProcess(DynamicPropertyRegistry registry) {
+        registry.add("spring.mail.port", () -> TestMailServer.PORT);
+    }
 
     @Autowired
     private ApplicationEventPublisher events;

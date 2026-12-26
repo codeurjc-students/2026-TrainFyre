@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticRangeUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
@@ -33,6 +34,7 @@ public class StatisticController {
 
     private final GetStatisticUseCase getStatisticUseCase;
     private final GetLineStatisticsUseCase getLineStatisticsUseCase;
+    private final GetStatisticRangeUseCase getStatisticRangeUseCase;
 
     /**
      * The statistics of every line of a map for the period of the granularity that contains {@code date}. A period

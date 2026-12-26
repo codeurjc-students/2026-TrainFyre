@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticRange;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.StatisticJPARepository;
 import jakarta.persistence.EntityManager;
@@ -204,6 +205,27 @@ class StatisticPersistenceIntegrationTest {
         assertThat(adapter.findAllByTargetAndGranularityBetween(MAP, Granularity.DAY, MARCH_FIRST, MARCH_LAST)).isEmpty();
     }
 
+    @Test
+    void shouldFindTheFirstAndTheLastDayWithAStatisticOfTheMapWithoutTheRest() {
+        adapter.save(day(MAP, MARCH_FIRST.plusDays(3)));
+        adapter.save(day(MAP, MARCH_FIRST.plusDays(9)));
+        adapter.save(day(MAP, MARCH_FIRST.plusDays(5)));
+        adapter.save(day(LINE, MARCH_FIRST));
+        adapter.save(day(new MapTarget(OTHER_MAP_ID), MARCH_LAST));
+        adapter.save(new Statistic(new StatisticKey(MAP, Granularity.MONTH, MARCH_FIRST), anIncidenceMetrics().build()));
+        flushAndClear();
+
+        assertThat(adapter.findDaysOfMap(MAP_ID)).contains(new StatisticRange(MARCH_FIRST.plusDays(3), MARCH_FIRST.plusDays(9)));
+    }
+
+    @Test
+    void shouldFindNoDaysWhenTheMapHasNoStatisticOfAnyDay() {
+        adapter.save(day(new MapTarget(OTHER_MAP_ID), MARCH_FIRST));
+        flushAndClear();
+
+        assertThat(adapter.findDaysOfMap(MAP_ID)).isEmpty();
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("nullArguments")
     void shouldThrowNullPointerExceptionWhenAnArgumentIsNull(String name, Consumer<StatisticJPARepository> call) {
@@ -214,6 +236,7 @@ class StatisticPersistenceIntegrationTest {
         return Stream.of(
                 Arguments.of("save null", (Consumer<StatisticJPARepository>) repository -> repository.save(null)),
                 Arguments.of("findById null", (Consumer<StatisticJPARepository>) repository -> repository.findById(null, Statistic.class)),
+                Arguments.of("findDaysOfMap null", (Consumer<StatisticJPARepository>) repository -> repository.findDaysOfMap(null)),
                 Arguments.of("range without target", (Consumer<StatisticJPARepository>) repository ->
                         repository.findAllByTargetAndGranularityBetween(null, Granularity.DAY, MARCH_FIRST, MARCH_LAST)),
                 Arguments.of("range without granularity", (Consumer<StatisticJPARepository>) repository ->

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.security.domain.PasswordChecksBusyException;
 import es.codeurjc.students.trainfyre.security.domain.TooManyAttemptsException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,5 +22,11 @@ public class SecurityExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts"));
+    }
+
+    /** The server is well, but busy: the turn of the passwords that are waiting takes a few seconds. */
+    @ExceptionHandler(PasswordChecksBusyException.class)
+    public ResponseEntity<ProblemDetail> handlePasswordChecksBusy() {
+        throw new UnsupportedOperationException();
     }
 }

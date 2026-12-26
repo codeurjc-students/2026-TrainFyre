@@ -32,6 +32,9 @@ import java.util.List;
 @EnableConfigurationProperties(SecurityProperties.class)
 public class SecurityConfiguration {
 
+    /** Fewer than the threads of the server, so that a wave of sign-ins always leaves some for the rest of the web. */
+    private static final int MAX_PASSWORDS_WAITING = 20;
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -104,7 +107,8 @@ public class SecurityConfiguration {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new ConcurrencyLimitedPasswordEncoder(
-                Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(), Runtime.getRuntime().availableProcessors());
+                Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8(), Runtime.getRuntime().availableProcessors(),
+                MAX_PASSWORDS_WAITING);
     }
 
 

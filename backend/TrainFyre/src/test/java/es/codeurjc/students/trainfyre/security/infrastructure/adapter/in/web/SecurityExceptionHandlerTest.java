@@ -23,4 +23,13 @@ class SecurityExceptionHandlerTest {
         assertThat(answer.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("2");
         assertThat(answer.getBody()).isNotNull().extracting(ProblemDetail::getDetail).isEqualTo("Too many attempts");
     }
+
+    @Test
+    void shouldAskToTryAgainInAFewSecondsWhenThereAreTooManyPasswordsWaiting() {
+        ResponseEntity<ProblemDetail> answer = handler.handlePasswordChecksBusy();
+
+        assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(answer.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
+        assertThat(answer.getBody()).isNotNull().extracting(ProblemDetail::getDetail).isEqualTo("Too many sign-ins at the same time");
+    }
 }

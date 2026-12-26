@@ -16,9 +16,11 @@ public class ConcurrencyLimitedPasswordEncoder implements PasswordEncoder {
     private final Semaphore places;
 
     /**
-     * @throws IllegalArgumentException if {@code limit} is not positive
+     * @param limit how many passwords are hashed at once
+     * @param maxWaiting how many more can wait for their turn
+     * @throws IllegalArgumentException if {@code limit} is not positive or {@code maxWaiting} is negative
      */
-    public ConcurrencyLimitedPasswordEncoder(PasswordEncoder delegate, int limit) {
+    public ConcurrencyLimitedPasswordEncoder(PasswordEncoder delegate, int limit, int maxWaiting) {
         if (limit <= 0) throw new IllegalArgumentException("limit should be positive");
         this.delegate = delegate;
         this.places = new Semaphore(limit);

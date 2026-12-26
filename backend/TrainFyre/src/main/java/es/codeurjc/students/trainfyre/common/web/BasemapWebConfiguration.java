@@ -2,10 +2,13 @@ package es.codeurjc.students.trainfyre.common.web;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 
@@ -30,6 +33,16 @@ public class BasemapWebConfiguration implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/basemap/**")
                 .addResourceLocations(directory.toUri().toString())
-                .setCacheControl(CacheControl.maxAge(MAX_AGE).cachePublic());
+                .setCacheControl(CacheControl.maxAge(MAX_AGE).cachePublic())
+                .setEtagGenerator(BasemapWebConfiguration::identityOf);
+    }
+
+    /** Changes when the file is replaced: the reader of the browser then discards the pieces it had. */
+    private static String identityOf(Resource file) {
+        try {
+            return "\"" + file.lastModified() + "-" + file.contentLength() + "\"";
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 }

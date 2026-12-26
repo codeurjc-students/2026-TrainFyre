@@ -113,6 +113,12 @@ public class UserJPARepository implements UserPort {
     }
 
     @Override
+    @Transactional
+    public int deleteAlertsExpiredBefore(Instant instant) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<User> findWithAlertsOnAnyLine(Set<Long> lineIds) {
         Objects.requireNonNull(lineIds, "lineIds should not be null");

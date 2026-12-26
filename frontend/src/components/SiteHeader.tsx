@@ -56,7 +56,7 @@ export function SiteHeader() {
                     data-active={activeIndex >= 0}
                     style={{ '--count': sections.length, '--index': Math.max(activeIndex, 0) } as CSSProperties}
                 >
-                    <NavLink to="/" end><NavIcon name="network" /><span>Mi red</span></NavLink>
+                    <NavLink to="/" end><NavIcon name="network" /><span>Inicio</span></NavLink>
                     <NavLink to="/incidencias"><NavIcon name="incidences" /><span>Incidencias</span></NavLink>
                     <NavLink to="/estadisticas"><NavIcon name="statistics" /><span>Estadísticas</span></NavLink>
                     {admin && (

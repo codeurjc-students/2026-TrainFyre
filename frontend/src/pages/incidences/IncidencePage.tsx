@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 
 import { api, loadIncidence, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
@@ -12,16 +12,20 @@ import { Button, ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { IncidenceDetailSkeleton, InlineSkeleton, Loading } from '../../components/ui/Skeleton'
 import { useIsAdmin } from '../../hooks/useAuth'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
     describeNetwork,
+    displayName,
     elapsedLabel,
+    FROM_APP,
     incidenceTitle,
     severityLabels,
     startLabel,
     timingLabel,
+    untilLabel,
 } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { IncidenceEditor } from './IncidenceEditor'
@@ -51,7 +55,8 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
 
     const { severity } = item.classification
     const instant = item.occurrence.duration === 'PT0S'
-    const title = incidenceTitle(network.lines.map(line => line.label), item.description.name)
+    const name = displayName(item.description.name)
+    const title = incidenceTitle(network.lines.map(line => line.label), name)
 
     useEffect(() => {
         if (!namesLoading) document.title = `${title} · TrainFyre`
@@ -64,7 +69,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                 <div className={styles.verdictText}>
                     <h1>
                         <span className={styles.severity}>{severityLabels[severity]}.</span>{' '}
-                        {item.description.name}
+                        {name}
                     </h1>
                     {!instant && <p className={styles.until}>{timingLabel(item, network.map)}</p>}
                 </div>
@@ -79,8 +84,9 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
                     <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>
                     <dt>Causa</dt><dd>{causeLabels[item.classification.cause]}</dd>
-                    <dt>Fecha</dt><dd>{startLabel(item, network.map)}</dd>
-                    <dt>Duración / retraso previsto</dt><dd>{elapsedLabel(item, network.map)}</dd>
+                    <dt>Desde</dt><dd>{startLabel(item, network.map)}</dd>
+                    <dt>Hasta</dt><dd>{untilLabel(item, network.map)}</dd>
+                    <dt>Duración</dt><dd>{elapsedLabel(item, network.map)}</dd>
                 </dl>
             </Card>
         </div>
@@ -131,8 +137,10 @@ function AffectedLine({ label, line, loading }: AffectedLineProps) {
     return <span className={styles.lineTag}>{`Línea ${label}`}</span>
 }
 
+const LIST = '/incidencias'
+
 export function IncidencePage({ id, edit = false }: IncidencePageProps) {
-    const navigate = useNavigate()
+    const { fromApp, goBack } = useGoBack()
     const admin = useIsAdmin()
     const resource = useResource(`incidence:${id}`, signal => loadIncidence(id, signal))
     const network = useNetworksOf(resource.data ? [resource.data.affectedNetwork] : [])
@@ -146,7 +154,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     }
 
     if (resource.error) {
-        return <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: '/incidencias', label: 'Volver a incidencias' }} />
+        return <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: LIST, label: 'Ver todas las incidencias' }} />
     }
     if (!resource.data) return null
 
@@ -155,12 +163,14 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     async function remove() {
         await api.deleteIncidence(id)
         notifySuccess('Incidencia eliminada.')
-        navigate('/incidencias')
+        goBack(LIST)
     }
 
     return (
         <>
-            <Link className={styles.back} to="/incidencias">← Volver a incidencias</Link>
+            {fromApp
+                ? <button type="button" className={styles.back} onClick={() => goBack(LIST)}>← Volver</button>
+                : <Link className={styles.back} to={LIST}>← Ver todas las incidencias</Link>}
 
             {edit ? (
                 <>
@@ -175,7 +185,7 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
                     identifier={admin ? id : undefined}
                     actions={admin ? (
                         <>
-                            <ButtonLink variant="primary" to={`/incidencias/${id}/editar`}>Editar</ButtonLink>
+                            <ButtonLink variant="primary" to={`/incidencias/${id}/editar`} state={FROM_APP}>Editar</ButtonLink>
                             <HoldButton onConfirm={remove}>Eliminar</HoldButton>
                         </>
                     ) : undefined}

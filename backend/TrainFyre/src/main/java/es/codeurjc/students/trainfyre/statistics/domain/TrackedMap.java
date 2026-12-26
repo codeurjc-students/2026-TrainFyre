@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * A map of the network module that statistics are made for, with the ids that module gave to the map and its lines
@@ -54,12 +55,17 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
     }
 
     /**
-     * The code riders know the line by, from the external id of the provider.
+     * The codes riders know the lines by, in the order of the map. After them go the lines that the map does not have,
+     * or has no longer, with the external id of the provider.
      *
-     * @throws NullPointerException if the external id is {@code null}
+     * @throws NullPointerException if the external ids are {@code null}
      */
-    public Optional<String> codeOf(String lineExternalId) {
-        return lineOf(lineExternalId).map(TrackedLine::code);
+    public List<String> codesOf(List<String> lineExternalIds) {
+        Objects.requireNonNull(lineExternalIds, "line external ids should not be null");
+
+        return Stream.concat(
+                lines.stream().filter(line -> lineExternalIds.contains(line.externalId())).map(TrackedLine::code),
+                lineExternalIds.stream().filter(id -> lineOf(id).isEmpty())).toList();
     }
 
     /** The same map, inactive and without lines. */

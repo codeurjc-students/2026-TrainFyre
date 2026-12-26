@@ -1,6 +1,5 @@
-import { Link } from 'react-router'
-
 import { displayName, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
+import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
 import { classNames } from '../../styles/classNames'
@@ -68,9 +67,9 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
             </ul>
 
             <div className={styles.actions}>
-                <Link className={linePanel.link} to={`/incidencias/${incidence.id}`}>
+                <IncidenceLink id={incidence.id} className={linePanel.link}>
                     Ver incidencia{' '}<span className="sr-only">{title}</span>
-                </Link>
+                </IncidenceLink>
 
                 {locatable && (
                     <button type="button" className={linePanel.locate} onClick={() => onLocate(lines.map(line => line.id))}>

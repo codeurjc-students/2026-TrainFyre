@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { Heading } from '../../components/Heading'
 import { MapSearch } from '../../components/MapSearch'
+import { MoreRows } from '../../components/MoreRows'
 import { Notice } from '../../components/Notice'
 import { Retry } from '../../components/Retry'
 import { Badge } from '../../components/ui/Badge'
-import { Button, ButtonLink } from '../../components/ui/Button'
+import { ButtonLink } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import { useMapSummaries } from '../../hooks/useMapCatalog'
@@ -18,16 +19,15 @@ import styles from './Admin.module.css'
 
 const PAGE_LENGTH = 10
 
-/** List of maps to administer: a search field to open one and the table of all of them, by pages. */
+/** List of maps to administer: a search field to open one and the table of all of them, ten by ten. */
 export function MapsAdmin() {
     const navigate = useNavigate()
     const catalog = useMapSummaries()
     const { countries } = useGeoOptions()
-    const [page, setPage] = useState(0)
+    const [limit, setLimit] = useState(PAGE_LENGTH)
+    const list = useRef<HTMLTableSectionElement>(null)
     const maps = catalog.data ?? []
-    const lastPage = Math.max(0, Math.ceil(maps.length / PAGE_LENGTH) - 1)
-    const current = Math.min(page, lastPage)
-    const rows = maps.slice(current * PAGE_LENGTH, (current + 1) * PAGE_LENGTH)
+    const rows = maps.slice(0, limit)
 
     function body() {
         if (catalog.loading) {
@@ -63,7 +63,7 @@ export function MapsAdmin() {
                                 <th scope="col">Zona horaria</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody ref={list}>
                             {rows.map(map => (
                                 <tr key={map.id}>
                                     <td data-label="Nombre">
@@ -82,11 +82,7 @@ export function MapsAdmin() {
                     <output className={incidences.note}>Cargando más mapas… ({maps.length} hasta ahora)</output>
                 )}
 
-                <nav className={incidences.pagination} aria-label="Paginación">
-                    <Button disabled={current === 0} onClick={() => setPage(current - 1)}>Anterior</Button>
-                    <span>Página {current + 1} de {lastPage + 1}</span>
-                    <Button disabled={current === lastPage} onClick={() => setPage(current + 1)}>Siguiente</Button>
-                </nav>
+                <MoreRows body={list} shown={rows.length} total={maps.length} onMore={() => setLimit(limit + PAGE_LENGTH)} />
             </>
         )
     }

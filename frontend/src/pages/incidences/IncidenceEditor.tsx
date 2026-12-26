@@ -5,6 +5,7 @@ import { api, notifySuccess } from '../../api'
 import { Field } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Card } from '../../components/ui/Card'
+import { useGoBack } from '../../hooks/useGoBack'
 import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { LOCAL_ZONE } from '../../lib/browser'
 import {
@@ -45,6 +46,7 @@ function defaultsOf(initial?: Incidence) {
 
 export function IncidenceEditor({ initial }: IncidenceEditorProps) {
     const navigate = useNavigate()
+    const { goBack } = useGoBack()
     // They are calculated only once: a later render must not alter the form.
     const [defaults] = useState(() => defaultsOf(initial))
     const [severity, setSeverity] = useState<Severity>(
@@ -68,7 +70,7 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
         if (initial) {
             await api.updateIncidence(initial.id, payload)
             notifySuccess('Incidencia actualizada.')
-            navigate(`/incidencias/${initial.id}`)
+            goBack(`/incidencias/${initial.id}`)
             return
         }
 

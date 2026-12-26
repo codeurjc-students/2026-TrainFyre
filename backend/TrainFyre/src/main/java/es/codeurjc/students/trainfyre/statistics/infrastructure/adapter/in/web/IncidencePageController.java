@@ -51,7 +51,7 @@ public class IncidencePageController {
 
     private static PageMetadata describe(IncidencePreview incidence) {
         return PageMetadata.hidden(
-                linesOf(incidence.lineCodes()) + ": " + incidence.description().name(),
+                linesOf(incidence.lineCodes()) + ": " + incidence.title(),
                 shorten(nameOf(incidence.severity()) + ". " + incidence.description().summary()));
     }
 

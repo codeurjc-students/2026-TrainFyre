@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, logout, publishSession } from '../../src/api'
+import { api, logout } from '../../src/api'
+import { publishSession } from '../../src/api/session'
 import { IncidenceLink } from '../../src/components/IncidenceLink'
 import { useResource } from '../../src/hooks/useResource'
 import { FROM_APP } from '../../src/model'
@@ -64,7 +65,7 @@ describe('going back from an incidence', () => {
         open(LIST, inside(DETAIL))
         await userEvent.click(screen.getByRole('button', { name: '← Volver' }))
 
-        await waitFor(() => expect(where()).toHaveTextContent(LIST))
+        await waitFor(() => expect(where().textContent).toBe(LIST))
         expect(screen.queryByRole('link', { name: '← Ver todas las incidencias' })).not.toBeInTheDocument()
     })
 
@@ -80,7 +81,7 @@ describe('going back from an incidence', () => {
         await userEvent.click(screen.getByRole('link', { name: 'Abrir' }))
         await userEvent.click(screen.getByRole('button', { name: '← Volver' }))
 
-        await waitFor(() => expect(where()).toHaveTextContent('/no-existe'))
+        await waitFor(() => expect(where().textContent).toBe('/no-existe'))
     })
 
     it('after saving returns to the incidence, from which one still goes back to the list', async () => {
@@ -89,10 +90,10 @@ describe('going back from an incidence', () => {
         open(LIST, inside(DETAIL))
         await userEvent.click(screen.getByRole('link', { name: 'Editar' }))
         await userEvent.click(screen.getByRole('button', { name: 'Guardar incidencia' }))
-        await waitFor(() => expect(where()).toHaveTextContent(DETAIL))
+        await waitFor(() => expect(where().textContent).toBe(DETAIL))
         await userEvent.click(await screen.findByRole('button', { name: '← Volver' }))
 
-        await waitFor(() => expect(where()).toHaveTextContent(LIST))
+        await waitFor(() => expect(where().textContent).toBe(LIST))
     })
 
     it('after deleting it returns to where it was opened from', async () => {
@@ -101,7 +102,7 @@ describe('going back from an incidence', () => {
         open('/no-existe', inside(DETAIL))
         await userEvent.dblClick(screen.getByRole('button', { name: 'Eliminar' }))
 
-        await waitFor(() => expect(where()).toHaveTextContent('/no-existe'))
+        await waitFor(() => expect(where().textContent).toBe('/no-existe'))
     })
 
     it('after saving a form opened by its address goes to the incidence', async () => {
@@ -110,7 +111,6 @@ describe('going back from an incidence', () => {
         open(EDIT)
         await userEvent.click(screen.getByRole('button', { name: 'Guardar incidencia' }))
 
-        await waitFor(() => expect(where()).toHaveTextContent(DETAIL))
-        expect(where()).not.toHaveTextContent('editar')
+        await waitFor(() => expect(where().textContent).toBe(DETAIL))
     })
 })

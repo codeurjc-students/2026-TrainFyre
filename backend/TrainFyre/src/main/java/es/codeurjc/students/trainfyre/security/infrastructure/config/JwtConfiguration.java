@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.security.infrastructure.config;
 
+import es.codeurjc.students.trainfyre.security.infrastructure.JwtClaims;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.RSAKey;
@@ -30,6 +31,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
@@ -92,7 +94,8 @@ public class JwtConfiguration {
                 new JwtClaimValidator<String>(
                         JwtClaimNames.JTI,
                         jti -> jti != null && !jti.isBlank()
-                )
+                ),
+                new JwtClaimValidator<>(JwtClaims.SIGNED_IN_AT, Objects::nonNull)
         );
     }
 

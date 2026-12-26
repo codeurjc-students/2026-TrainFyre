@@ -44,6 +44,7 @@ public class NimbusAccessTokenIssuer implements AccessTokenIssuer {
                 .expiresAt(issuedAt.plus(lifetime))
                 .id(UUID.randomUUID().toString())
                 .claim(JwtClaims.ROLES, user.roles().stream().map(Role::name).sorted().toList())
+                .claim(JwtClaims.SIGNED_IN_AT, signedInAt.getEpochSecond())
                 .build();
 
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();

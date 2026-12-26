@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
+import es.codeurjc.students.trainfyre.users.domain.SessionNotRenewableException;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,8 +27,9 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
+    @ExceptionHandler(SessionNotRenewableException.class)
     public ProblemDetail handleSessionNotRenewable() {
-        return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The session can no longer be renewed");
     }
 
     @ExceptionHandler(UserAccessDeniedException.class)

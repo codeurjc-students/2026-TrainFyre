@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt;
 
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
+import es.codeurjc.students.trainfyre.security.infrastructure.JwtClaims;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -33,7 +34,7 @@ public class AuthenticatedUserAuthentication extends AbstractAuthenticationToken
 
     /** When the session of this token began, by signing in; renewing it does not change it. */
     public Instant getSignedInAt() {
-        return null;
+        return credentials.getClaimAsInstant(JwtClaims.SIGNED_IN_AT);
     }
 
     @Override

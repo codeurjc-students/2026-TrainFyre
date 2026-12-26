@@ -647,7 +647,7 @@
       },
       {
         "name": "The Muted Context Rule",
-        "body": "Where a map's line colours do not tell lines apart (fewer than four distinct colours, as in EMT), lines that carry no news are one muted tone (#6f869d), thin and without casing; colour, casing, halo and plate go only to the rider's lines, the affected ones and the chosen one. When nothing stands out, nothing recedes.",
+        "body": "Where a map's line colours do not tell lines apart (fewer than four distinct colours that several lines share, as in EMT; a small network whose lines have a colour each keeps them), lines that carry no news are one muted tone (#6f869d), thin and without casing; colour, casing, halo and plate go only to the rider's lines, the affected ones and the chosen one. When nothing stands out, nothing recedes.",
         "section": "components"
       },
       {

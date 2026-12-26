@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, clearStatisticsCache, getLineStatistics, getStatistic } from '../../src/api'
+import { ApiError, clearStatisticsCache, getLineStatistics, getStatistic, getStatisticRange } from '../../src/api'
 
 import type { StatisticResponse } from '../../src/model'
 
@@ -103,6 +103,24 @@ describe('getStatistic', () => {
         fetchMock.mockResolvedValueOnce(json({ ...body(), granularity: 'DECADE' }))
 
         await expect(getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).rejects.toThrow('estadística no válida')
+    })
+})
+
+describe('getStatisticRange', () => {
+    it('requests the first and the last day with statistics of a map without sending credentials', async () => {
+        fetchMock.mockResolvedValueOnce(json({ firstDay: '2026-12-16', lastDay: '2026-12-25' }))
+
+        expect(await getStatisticRange(MAP_ID)).toEqual({ firstDay: '2026-12-16', lastDay: '2026-12-25' })
+
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+        expect(url).toContain(`/statistics/range?mapId=${MAP_ID}`)
+        expect(new Headers(init.headers).has('Authorization')).toBe(false)
+    })
+
+    it('says with a 404 that the map has no statistics yet', async () => {
+        fetchMock.mockResolvedValueOnce(json({}, 404))
+
+        await expect(getStatisticRange(MAP_ID)).rejects.toMatchObject({ status: 404 })
     })
 })
 

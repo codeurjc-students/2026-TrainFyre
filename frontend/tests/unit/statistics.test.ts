@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-    compareMetrics,
+    affectedLines,
+    closestDay,
+    compareResults,
     describeChange,
     formatSeconds,
     formatSecondsShort,
     hourLabel,
     incidencesText,
     isClosed,
-    lastClosedPeriod,
+    latestPeriod,
     peakIndex,
     periodEndOf,
     periodLabel,
@@ -133,15 +135,33 @@ describe('Periods', () => {
         expect(shiftPeriod(granularity, start, steps)).toBe(expected)
     })
 
+    it.each([
+        ['the last one when the device goes right', '2026-12-26', '2026-12-25'],
+        ['the last one when the device is ahead', '2030-01-01', '2026-12-25'],
+        ['its own day when it has statistics', '2026-12-20', '2026-12-20'],
+        ['the first one when the device is behind', '2026-03-03', '2026-12-16'],
+        ['the first one when the date cannot be read', 'NaN-NaN-NaN', '2026-12-16'],
+    ])('the closest day with statistics is %s', (_name, day, expected) => {
+        expect(closestDay({ firstDay: '2026-12-16', lastDay: '2026-12-25' }, day)).toBe(expected)
+    })
+
     it.each<[Granularity, string, string]>([
-        ['DAY', '2026-03-23', '2026-03-22'],
-        ['WEEK', '2026-03-23', '2026-03-16'],
-        ['WEEK', '2026-03-22', '2026-03-09'],
-        ['MONTH', '2026-04-01', '2026-03-01'],
-        ['MONTH', '2026-03-31', '2026-02-01'],
-        ['YEAR', '2026-01-01', '2025-01-01'],
-    ])('the last %s closed on %s starts on %s', (granularity, today, expected) => {
-        expect(lastClosedPeriod(granularity, today)).toBe(expected)
+        ['DAY', '2026-12-26', '2026-12-25'],
+        ['WEEK', '2026-12-26', '2026-12-14'],
+        ['MONTH', '2026-12-26', '2026-11-01'],
+        ['YEAR', '2026-12-26', '2025-01-01'],
+        ['WEEK', '2026-08-31', '2026-08-31'],
+        ['MONTH', '2026-08-31', '2026-08-01'],
+        ['WEEK', '2024-01-01', '2024-09-30'],
+    ])('the latest %s that is over seen from %s starts on %s', (granularity, day, expected) => {
+        expect(latestPeriod(granularity, { firstDay: '2024-10-02', lastDay: '2026-12-25' }, day)).toBe(expected)
+    })
+
+    it.each<[Granularity, string]>([
+        ['MONTH', '2026-12-01'],
+        ['YEAR', '2026-01-01'],
+    ])('while no %s with statistics is over, the latest one is the first, still in progress', (granularity, expected) => {
+        expect(latestPeriod(granularity, { firstDay: '2026-12-16', lastDay: '2026-12-25' }, '2026-12-26')).toBe(expected)
     })
 
     it('lists the periods that end in one, from the oldest to the most recent', () => {
@@ -149,11 +169,11 @@ describe('Periods', () => {
         expect(periodsUntil('DAY', '2026-03-01', 1)).toEqual(['2026-03-01'])
     })
 
-    it('knows whether a period ended before today', () => {
-        expect(isClosed('MONTH', '2026-03-01', '2026-04-01')).toBe(true)
-        expect(isClosed('MONTH', '2026-03-01', '2026-03-31')).toBe(false)
-        expect(isClosed('DAY', '2026-03-22', '2026-03-23')).toBe(true)
-        expect(isClosed('DAY', '2026-03-23', '2026-03-23')).toBe(false)
+    it('knows whether every day of a period has statistics already', () => {
+        expect(isClosed('MONTH', '2026-03-01', '2026-03-31')).toBe(true)
+        expect(isClosed('MONTH', '2026-03-01', '2026-03-30')).toBe(false)
+        expect(isClosed('DAY', '2026-03-22', '2026-03-22')).toBe(true)
+        expect(isClosed('DAY', '2026-03-23', '2026-03-22')).toBe(false)
     })
 
     it('rejects a date that is not ISO', () => {
@@ -254,8 +274,20 @@ describe('Format', () => {
 })
 
 describe('Comparison', () => {
-    it('subtracts the previous period', () => {
-        expect(compareMetrics(metrics(5, 7200), metrics(3, 9000))).toEqual({ incidences: 2, affectedSeconds: -1800 })
+    it('subtracts the previous period, by the time that a line was affected', () => {
+        expect(compareResults({ statistic: line(1, 5, 7200) }, { statistic: line(1, 3, 9000) })).toEqual({ incidences: 2, affected: -1800 })
+    })
+
+    it('subtracts the previous period, by the lines of a map that were affected', () => {
+        const day = line(1, 9, 86_400)
+
+        expect(compareResults({ statistic: day, lines: { affected: 231, total: 239 } }, { statistic: day, lines: { affected: 16, total: 239 } }))
+            .toEqual({ incidences: 0, affected: 215 })
+    })
+
+    it('counts as affected only the lines with time affected', () => {
+        expect(affectedLines([line(1, 2, 600), line(2, 1, 0), line(3, 0, 0)])).toEqual({ affected: 1, total: 3 })
+        expect(affectedLines([])).toEqual({ affected: 0, total: 0 })
     })
 
     it.each([
@@ -269,13 +301,14 @@ describe('Comparison', () => {
 
 describe('Headline of the comparison', () => {
     it.each([
-        [metrics(9, 600), metrics(5, 6000), 'Menos tiempo afectado que'],
-        [metrics(5, 6000), metrics(9, 600), 'Más tiempo afectado que'],
-        [metrics(3, 600), metrics(5, 600), 'Menos incidencias que'],
-        [metrics(8, 600), metrics(5, 600), 'Más incidencias que'],
-        [metrics(5, 600), metrics(5, 600), 'Igual que'],
-    ])('says what is compared and gives %#: %s', (current, previous, expected) => {
-        expect(comparisonHeadline(current, previous)).toBe(expected)
+        [{ incidences: 4, affected: -5400 }, 'tiempo afectado', 'Menos tiempo afectado que'],
+        [{ incidences: -4, affected: 5400 }, 'tiempo afectado', 'Más tiempo afectado que'],
+        [{ incidences: -7, affected: 215 }, 'líneas afectadas', 'Más líneas afectadas que'],
+        [{ incidences: -2, affected: 0 }, 'líneas afectadas', 'Menos incidencias que'],
+        [{ incidences: 3, affected: 0 }, 'tiempo afectado', 'Más incidencias que'],
+        [{ incidences: 0, affected: 0 }, 'tiempo afectado', 'Igual que'],
+    ])('of %j in %s says «%s»', (change, measure, expected) => {
+        expect(comparisonHeadline(change, measure)).toBe(expected)
     })
 })
 
@@ -287,8 +320,7 @@ describe('Part of the day', () => {
         [{ 7: 2, 11: 3, 13: 1 }, 'la mañana', 'de 6 a 12 h', 5],
         [{ 12: 2, 17: 2, 18: 1 }, 'la tarde', 'de 12 a 18 h', 4],
         [{ 18: 1, 23: 4 }, 'la noche', 'de 18 a 24 h', 5],
-        [{ 3: 2, 9: 2 }, 'la madrugada', 'de 0 a 6 h', 2],
-    ])('gives the part with most incidences in %j', (counts, name, range, count) => {
+    ])('gives the part when more than half of them start in %j', (counts, name, range, count) => {
         expect(peakDaypart(hours(counts))).toMatchObject({ name, hours: range, count })
     })
 
@@ -298,8 +330,12 @@ describe('Part of the day', () => {
         ])
     })
 
-    it('gives no part if no incidence started', () => {
-        expect(peakDaypart(hours({}))).toBeUndefined()
+    it.each([
+        ['no incidence started', {}],
+        ['there are fewer than five', { 20: 4 }],
+        ['none has more than half', { 3: 3, 9: 3 }],
+    ])('gives no part if %s', (_name, counts) => {
+        expect(peakDaypart(hours(counts))).toBeUndefined()
     })
 })
 
@@ -357,10 +393,21 @@ describe('Main cause and summaries', () => {
         expect(whySummary({ ...metrics(5, 600), countByCause: causes({ MAINTENANCE: 3, WEATHER: 2 }) })).toBe('Mantenimiento: 3 de 5')
     })
 
+    it.each([
+        [[1], 'Empezó 1: muy pocas para ver un patrón'],
+        [[1, 3], 'Empezaron 4: muy pocas para ver un patrón'],
+        [[3, 0, 3], 'Repartidas a lo largo del día'],
+        [[0, 0, 3, 6], 'Sobre todo por la noche: 6 de 9'],
+    ])('draws conclusions only with enough incidences: %j is «%s»', (parts, expected) => {
+        const hours = Array.from({ length: 24 }, (_, hour) => (hour % 6 === 0 ? parts[hour / 6] ?? 0 : 0))
+
+        expect(whenSummary({ ...metrics(9, 600), countByStartHour: hours })).toBe(expected)
+    })
+
     it('says that there is no data when there was nothing', () => {
         const none = { ...metrics(0, 0), countByStartHour: Array.from({ length: 24 }, () => 0), countByCause: causes() }
 
-        expect(whenSummary(none)).toBe('Ninguna empezó con duración')
+        expect(whenSummary(none)).toBe('Ninguna empezó en este periodo')
         expect(whySummary(none)).toBe('No hubo incidencias')
     })
 })

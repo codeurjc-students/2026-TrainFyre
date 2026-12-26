@@ -16,7 +16,7 @@ import java.util.Set;
 
 /**
  * Writes the account emails in Spanish and hands them to the notifications module as a
- * {@code NotificationRequested} event. The link points at the confirmation page of the app under
+ * {@code NotificationRequested} event. The links point at the pages of the app under
  * {@code trainfyre.public-url}. The event is published in a transaction, so it is delivered once it commits.
  */
 @SecondaryAdapter
@@ -24,6 +24,7 @@ import java.util.Set;
 public class NotificationAccountMailAdapter implements AccountMailPort {
 
     private static final String CONFIRMATION_PAGE = "/confirmar-correo?token=";
+    private static final String RECOVERY_PAGE = "/nueva-contrasena?token=";
 
     private static final String NEW_ACCOUNT_BODY = """
             Hola:
@@ -54,6 +55,21 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
             TrainFyre
             """;
 
+    private static final String PASSWORD_RECOVERY_BODY = """
+            Hola:
+
+            Has pedido recuperar tu contraseña de TrainFyre. Elige una nueva con este enlace:
+
+            %s
+
+            El enlace caduca en 30 minutos y solo se puede usar una vez. Al cambiar la contraseña se cierran las \
+            sesiones que tengas abiertas.
+
+            Si no lo has pedido tú, ignora este mensaje: tu contraseña sigue siendo la misma.
+
+            TrainFyre
+            """;
+
     private final ApplicationEventPublisher eventPublisher;
     private final String publicUrl;
 
@@ -66,7 +82,7 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
     @Override
     @Transactional
     public void sendEmailConfirmation(EmailAddress to, String token, ConfirmationPurpose purpose) {
-        String link = publicUrl + CONFIRMATION_PAGE + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        String link = link(CONFIRMATION_PAGE, token);
         Message message = switch (purpose) {
             case NEW_ACCOUNT -> new Message("Confirma tu correo en TrainFyre", NEW_ACCOUNT_BODY.formatted(link));
             case EMAIL_CHANGE -> new Message("Confirma tu nuevo correo en TrainFyre", EMAIL_CHANGE_BODY.formatted(link));
@@ -77,6 +93,11 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
     @Override
     @Transactional
     public void sendPasswordRecovery(EmailAddress to, String token) {
-        throw new UnsupportedOperationException("not implemented yet");
+        String body = PASSWORD_RECOVERY_BODY.formatted(link(RECOVERY_PAGE, token));
+        eventPublisher.publishEvent(new NotificationRequested(Set.of(to), new Message("Elige una contraseña nueva en TrainFyre", body)));
+    }
+
+    private String link(String page, String token) {
+        return publicUrl + page + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 }

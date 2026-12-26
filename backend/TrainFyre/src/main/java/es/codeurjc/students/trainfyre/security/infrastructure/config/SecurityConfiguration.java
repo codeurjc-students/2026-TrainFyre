@@ -52,7 +52,8 @@ public class SecurityConfiguration {
                                 "/favicon.ico"
                         ).permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v2/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v2/auth/login", "/api/v2/auth/password-recovery",
+                                "/api/v2/auth/password-reset").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v2/users", "/api/v2/users/email-confirmation").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v2/incidences", "/api/v2/incidences/{id}").permitAll()
                         .requestMatchers("/api/v2/incidences/**").hasRole(Role.ADMIN.name())

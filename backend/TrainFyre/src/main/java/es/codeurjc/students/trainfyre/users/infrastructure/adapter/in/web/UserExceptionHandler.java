@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web;
 import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
+import es.codeurjc.students.trainfyre.users.domain.InvalidPasswordRecoveryException;
 import es.codeurjc.students.trainfyre.users.domain.SessionNotRenewableException;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
 import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
@@ -73,8 +74,9 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The confirmation link is not valid or has expired");
     }
 
+    @ExceptionHandler(InvalidPasswordRecoveryException.class)
     public ProblemDetail handleInvalidPasswordRecovery() {
-        return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The recovery link is not valid or has expired");
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

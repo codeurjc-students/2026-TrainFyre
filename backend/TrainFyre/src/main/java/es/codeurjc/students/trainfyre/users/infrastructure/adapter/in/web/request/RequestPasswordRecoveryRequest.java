@@ -2,11 +2,13 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reque
 
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.RequestPasswordRecoveryCommand;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * The address of whoever has forgotten the password.
  */
-public record RequestPasswordRecoveryRequest(String email) {
+public record RequestPasswordRecoveryRequest(@NotBlank @Size(max = UserConstraints.EMAIL_MAX_LENGTH) String email) {
 
     public RequestPasswordRecoveryCommand toCommand() {
         return new RequestPasswordRecoveryCommand(new EmailAddress(email));

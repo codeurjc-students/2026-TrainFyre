@@ -90,6 +90,7 @@ describe('navigation after the actions', () => {
 
         render(<><AccountForm id={id} own user={user} onSaved={() => {}} /><Where /></>, { route: '/cuenta' })
         await events.type(document.querySelector('input[name="password"]')!, 'otra-contraseña-segura')
+        await events.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
         await events.click(screen.getByRole('button', { name: /Guardar/ }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/acceso'))

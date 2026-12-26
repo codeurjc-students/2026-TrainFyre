@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, ApiError, logout } from '../../src/api'
+import { api, ApiError, getAuthState, logout } from '../../src/api'
 import { publishSession } from '../../src/api/session'
 
 const USER_ID = '00000000-0000-4000-8000-000000000001'
@@ -69,6 +69,18 @@ describe('email conflicts', () => {
 
         await expect(api.updateUser(USER_ID, { email: 'otro@trainfyre.test' }))
             .rejects.toThrow('Ese correo ya lo usa otra cuenta. Escribe otro.')
+    })
+
+    it.each([
+        ['the current password is wrong', 'The current password is not correct', 'La contraseña actual no es correcta.'],
+        ['the account is of someone else', 'Access denied', 'Tu cuenta no tiene permiso para hacer esto.'],
+    ])('explains that a change was refused because %s, and the session goes on', async (_reason, detail, message) => {
+        publishSession({ id: USER_ID, token: 'token', deadline: Date.now() + 60_000, user: { email: 'pablo@trainfyre.test', alertSubscriptions: [] } })
+        fetchMock.mockResolvedValueOnce(Response.json({ detail }, { status: 403 }))
+
+        await expect(api.updateUser(USER_ID, { password: 'una-contraseña-larga', currentPassword: 'otra' })).rejects.toThrow(message)
+
+        expect(getAuthState().session).not.toBeNull()
     })
 
     it('a server failure on signing up is not presented as a conflict', async () => {

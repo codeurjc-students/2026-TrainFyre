@@ -142,11 +142,23 @@ describe('status of the email in the account', () => {
 })
 
 describe('change of email from the account', () => {
+    it('is not sent without the current password', async () => {
+        const update = vi.spyOn(api, 'updateUser')
+        const user = userEvent.setup()
+        render(<AccountForm id={id} own user={confirmed} onSaved={vi.fn()} />)
+
+        await user.type(screen.getByLabelText('Nueva contraseña'), 'una-contraseña-larga')
+        await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+        expect(screen.getByLabelText('Contraseña actual')).toBeInvalid()
+        expect(update).not.toHaveBeenCalled()
+    })
+
     it.each([
-        ['a new email', 'nuevo@trainfyre.test', 'Te hemos enviado un enlace a nuevo@trainfyre.test para confirmarlo. Hasta entonces seguimos usando tu correo actual.'],
-        ['only the password', 'pablo@trainfyre.test', 'Datos de la cuenta actualizados.'],
-    ])('on saving %s it says so', async (_case, email, notice) => {
-        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        ['a new email', 'nuevo@trainfyre.test', { email: 'nuevo@trainfyre.test' }, 'Te hemos enviado un enlace a nuevo@trainfyre.test para confirmarlo. Hasta entonces seguimos usando tu correo actual.'],
+        ['only the password', 'pablo@trainfyre.test', { password: 'una-contraseña-larga' }, 'Datos de la cuenta actualizados.'],
+    ])('on saving %s it sends the current password too and says so', async (_case, email, changes, notice) => {
+        const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const user = userEvent.setup()
         render(<AccountForm id={id} own={false} user={confirmed} onSaved={vi.fn()} />)
 
@@ -154,8 +166,10 @@ describe('change of email from the account', () => {
         await user.clear(field)
         await user.type(field, email)
         if (email === confirmed.email) await user.type(screen.getByLabelText('Nueva contraseña'), 'una-contraseña-larga')
+        await user.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
         await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(getAuthState().notice).toBe(notice))
+        expect(update).toHaveBeenCalledWith(id, { ...changes, currentPassword: 'la-de-siempre' })
     })
 })

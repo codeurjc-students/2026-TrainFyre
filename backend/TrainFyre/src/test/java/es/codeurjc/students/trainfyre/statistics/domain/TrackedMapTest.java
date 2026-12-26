@@ -21,8 +21,8 @@ class TrackedMapTest {
 
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
-    private static final TrackedLine FIRST = new TrackedLine(1L, "C1");
-    private static final TrackedLine SECOND = new TrackedLine(2L, "C2");
+    private static final TrackedLine FIRST = new TrackedLine(1L, "C1", "C1");
+    private static final TrackedLine SECOND = new TrackedLine(2L, "C2", "Ramal");
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("nullArguments")
@@ -49,9 +49,9 @@ class TrackedMapTest {
 
     @Test
     void shouldThrowIllegalArgumentExceptionWhenTwoLinesShareTheLineIdOrTheExternalId() {
-        assertThatThrownBy(() -> TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, new TrackedLine(1L, "C9"))))
+        assertThatThrownBy(() -> TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, new TrackedLine(1L, "C9", "C9"))))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, new TrackedLine(9L, "C1"))))
+        assertThatThrownBy(() -> TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, new TrackedLine(9L, "C1", "C1"))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -99,10 +99,19 @@ class TrackedMapTest {
     }
 
     @Test
+    void shouldFindTheCodeOfALineByItsExternalId() {
+        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, SECOND));
+
+        assertThat(map.codeOf("C2")).contains("Ramal");
+        assertThat(map.codeOf("C9")).isEmpty();
+    }
+
+    @Test
     void shouldThrowNullPointerExceptionWhenLookingForANullExternalId() {
         TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST));
 
         assertThatThrownBy(() -> map.lineIdOf(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> map.codeOf(null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test

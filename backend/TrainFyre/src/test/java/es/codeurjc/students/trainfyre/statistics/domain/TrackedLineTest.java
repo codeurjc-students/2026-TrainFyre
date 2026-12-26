@@ -11,25 +11,37 @@ class TrackedLineTest {
 
     @Test
     void shouldThrowNullPointerExceptionWhenLineIdIsNull() {
-        assertThatThrownBy(() -> new TrackedLine(null, "C1")).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new TrackedLine(null, "C1", "C1")).isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void shouldThrowNullPointerExceptionWhenExternalIdIsNull() {
-        assertThatThrownBy(() -> new TrackedLine(1L, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new TrackedLine(1L, null, "C1")).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "\t"})
     void shouldThrowIllegalArgumentExceptionWhenExternalIdIsBlank(String externalId) {
-        assertThatThrownBy(() -> new TrackedLine(1L, externalId)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TrackedLine(1L, externalId, "C1")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void shouldKeepTheLineIdAndTheExternalId() {
-        TrackedLine line = new TrackedLine(7L, "C1");
+    void shouldThrowNullPointerExceptionWhenTheCodeIsNull() {
+        assertThatThrownBy(() -> new TrackedLine(1L, "C1", null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t"})
+    void shouldThrowIllegalArgumentExceptionWhenTheCodeIsBlank(String code) {
+        assertThatThrownBy(() -> new TrackedLine(1L, "C1", code)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldKeepTheLineIdTheExternalIdAndTheCode() {
+        TrackedLine line = new TrackedLine(7L, "C1", "C-1");
 
         assertThat(line.lineId()).isEqualTo(7L);
         assertThat(line.externalId()).isEqualTo("C1");
+        assertThat(line.code()).isEqualTo("C-1");
     }
 }

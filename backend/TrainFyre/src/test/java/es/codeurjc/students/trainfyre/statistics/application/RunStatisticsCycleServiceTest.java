@@ -57,7 +57,7 @@ class RunStatisticsCycleServiceTest {
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final ZoneId CANARY = ZoneId.of("Atlantic/Canary");
     private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID,
-            List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")));
+            List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "C2")));
     private static final StatisticTarget MAP_TARGET = new MapTarget(MAP_ID);
     private static final StatisticTarget FIRST_LINE = new LineTarget(MAP_ID, 1L);
     private static final StatisticTarget SECOND_LINE = new LineTarget(MAP_ID, 2L);

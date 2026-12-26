@@ -52,7 +52,7 @@ class TrackedMapPersistenceIntegrationTest {
     }
 
     static Stream<Arguments> maps() {
-        TrackedMap withLines = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1"), new TrackedLine(2L, "C2")));
+        TrackedMap withLines = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")));
         return Stream.of(
                 Arguments.of("a map with lines", withLines),
                 Arguments.of("a map without lines", TrackedMap.of(MAP_ID, "renfe", "madrid", CANARIAS, List.of())),
@@ -60,10 +60,20 @@ class TrackedMapPersistenceIntegrationTest {
     }
 
     @Test
-    void shouldReplaceTheStoredMapWhenSavingOneWithTheSameId() {
-        adapter.save(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1"))));
+    void shouldUseTheExternalIdAsTheCodeOfALineThatWasStoredWithoutOne() {
+        adapter.save(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "Ramal"))));
         flushAndClear();
-        TrackedMap changed = TrackedMap.of(MAP_ID, "renfe", "madrid", CANARIAS, List.of(new TrackedLine(2L, "C2")));
+        entityManager.createNativeQuery("UPDATE tracked_map SET lines = '[{\"lineId\": 1, \"externalId\": \"C1\"}]'").executeUpdate();
+
+        assertThat(adapter.findById(MAP_ID)).get().extracting(TrackedMap::lines)
+                .isEqualTo(List.of(new TrackedLine(1L, "C1", "C1")));
+    }
+
+    @Test
+    void shouldReplaceTheStoredMapWhenSavingOneWithTheSameId() {
+        adapter.save(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1"))));
+        flushAndClear();
+        TrackedMap changed = TrackedMap.of(MAP_ID, "renfe", "madrid", CANARIAS, List.of(new TrackedLine(2L, "C2", "C2")));
 
         adapter.save(changed);
         flushAndClear();
@@ -78,7 +88,7 @@ class TrackedMapPersistenceIntegrationTest {
 
     @Test
     void shouldFindTheActiveMapOfASource() {
-        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1")));
+        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
         adapter.save(map);
         adapter.save(TrackedMap.of(OTHER_MAP_ID, "renfe", "barcelona", MADRID, List.of()));
         flushAndClear();
@@ -88,8 +98,8 @@ class TrackedMapPersistenceIntegrationTest {
 
     @Test
     void shouldNotFindARemovedMapBySourceButFindTheNewOneWithTheSameSource() {
-        TrackedMap old = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1")));
-        TrackedMap recreated = TrackedMap.of(OTHER_MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(5L, "C1")));
+        TrackedMap old = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
+        TrackedMap recreated = TrackedMap.of(OTHER_MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(5L, "C1", "C1")));
         adapter.save(old.removed());
         flushAndClear();
 
@@ -103,7 +113,7 @@ class TrackedMapPersistenceIntegrationTest {
 
     @Test
     void shouldFindOnlyTheActiveMaps() {
-        TrackedMap active = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1")));
+        TrackedMap active = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
         adapter.save(active);
         adapter.save(TrackedMap.of(OTHER_MAP_ID, "metro", "madrid", MADRID, List.of()).removed());
         flushAndClear();

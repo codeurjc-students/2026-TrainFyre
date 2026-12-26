@@ -27,7 +27,7 @@ class SynchronizeTrackedMapServiceTest {
 
     private static final TrackedMap MAP = TrackedMap.of(
             UUID.fromString("00000000-0000-0000-0000-000000000001"), "renfe", "madrid", ZoneId.of("Europe/Madrid"),
-            List.of(new TrackedLine(1L, "C1")));
+            List.of(new TrackedLine(1L, "C1", "C1")));
 
     @Mock
     private TrackedMapPort trackedMapPort;

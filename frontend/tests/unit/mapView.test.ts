@@ -180,7 +180,7 @@ describe('coverage of the base map', () => {
     it.each([
         ['goes out to the west', [[-10, 40], [-3.5, 40.5]]],
         ['goes out to the south', [[-4, 35], [-3.5, 40.5]]],
-        ['goes out to the east', [[-4, 40], [5, 40.5]]],
+        ['goes out to the east', [[-4, 40], [8, 40.5]]],
         ['goes out to the north', [[-4, 40], [-3.5, 45]]],
     ] as const)('a framing that %s is not', (_name, extent) => {
         expect(isCovered(extent)).toBe(false)

@@ -219,9 +219,10 @@ export function declutter(
 
 /**
  * What the base map of Spain covers (the same rectangle as `scripts/basemap-build/regions.mjs`: west, south, east, north).
- * Outside it there is only a low-resolution world, which next to the detail looks like a cut.
+ * Outside it there is only a low-resolution world, which next to the detail looks like a cut. To the east it goes beyond
+ * Spain, so the network of Catalonia can be framed beside the panel that covers the right of the map.
  */
-export const SPAIN_COVERAGE: Extent = [[-9.6, 35.8], [4.6, 44]]
+export const SPAIN_COVERAGE: Extent = [[-9.6, 35.8], [7.7, 44]]
 
 /** Whether the whole framing fits inside what the base map covers. */
 export function isCovered(extent: Extent | undefined, coverage: Extent = SPAIN_COVERAGE): boolean {

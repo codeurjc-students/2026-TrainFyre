@@ -11,7 +11,7 @@ import { join } from 'node:path'
 const [, , shapesFile, output] = process.argv
 
 /** frontend/src/model/mapView.ts (SPAIN_COVERAGE) keeps the map inside this rectangle: change both together. */
-const SPAIN = [-9.6, 35.8, 4.6, 44]
+const SPAIN = [-9.6, 35.8, 7.7, 44]
 const MADRID = [-4.6, 39.8, -3, 41]
 /** In degrees: about 30 km, what a wide screen shows around a line at the first of the zooms that use it. */
 const NETWORK_MARGIN = 0.3

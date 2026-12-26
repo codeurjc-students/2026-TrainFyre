@@ -220,10 +220,18 @@ describe('dimmed lines', () => {
         expect(result.features.some(item => item.properties.muted)).toBe(false)
     })
 
-    it('with one color fewer than the minimum they are dimmed', () => {
-        const result = decorate(manyColors(MIN_DISTINCT_COLORS - 1), [], new Set(), true)
+    it('with one color fewer than the minimum they are dimmed if some lines share it', () => {
+        const colors = manyColors(MIN_DISTINCT_COLORS - 1)
+        const result = decorate({ ...colors, features: [...colors.features, ...colors.features] }, [], new Set(), true)
 
         expect(result.features.every(item => item.properties.muted)).toBe(true)
+    })
+
+    it.each([1, 2, 3])('a small network of %i lines, each one with its own color, is not dimmed', count => {
+        const result = decorate(manyColors(count), [], new Set(), true)
+
+        expect(result.features.some(item => item.properties.muted)).toBe(false)
+        expect(platesOf(result)).toHaveLength(count)
     })
 })
 

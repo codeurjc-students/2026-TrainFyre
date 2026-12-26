@@ -64,6 +64,15 @@ class EmtMadridMapMappingTest {
     }
 
     @Test
+    void shouldStartWithACapitalLetterTheSecondOfTwoPlacesJoinedByASlash() {
+        GtfsStaticFeed feed = new GtfsStaticFeed(List.of(
+                new GtfsRoute("005", "5", "Puerta del Sol/sevilla - Estacion de Chamartin", "3", "0178BC", "FFFFFF")));
+
+        assertThat(mapping.toReports(feed).getFirst().lines().getFirst().name())
+                .isEqualTo(new LineName("5", "Puerta del Sol/Sevilla - Estacion de Chamartin"));
+    }
+
+    @Test
     void shouldReportNothingWhenTheFeedHasNoRoutesSoAnEmptyOrBrokenFeedNeverReplacesTheMap() {
         assertThat(mapping.toReports(new GtfsStaticFeed(List.of()))).isEmpty();
     }

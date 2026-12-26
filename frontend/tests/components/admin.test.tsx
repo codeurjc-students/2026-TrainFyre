@@ -241,24 +241,20 @@ describe('list of maps', () => {
         expect(within(screen.getByRole('table')).getAllByRole('cell')[1]).toHaveTextContent('—')
     })
 
-    it('pages ten by ten', async () => {
+    it('shows ten and adds more under what was being read, where the focus goes', async () => {
         const events = userEvent.setup()
 
         provide({ 'map-summaries': maps })
         render(<MapsAdmin />)
 
-        expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Anterior' })).toBeDisabled()
+        expect(screen.getByText(`Mostrando 10 de ${maps.length}`)).toBeInTheDocument()
+        expect(screen.queryByRole('link', { name: 'Mapa 11' })).not.toBeInTheDocument()
 
-        await events.click(screen.getByRole('button', { name: 'Siguiente' }))
+        await events.click(screen.getByRole('button', { name: 'Más resultados' }))
 
-        expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
-        expect(screen.getByRole('link', { name: 'Mapa 11' })).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
-
-        await events.click(screen.getByRole('button', { name: 'Anterior' }))
-
-        expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Mapa 1' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Mapa 11' })).toHaveFocus()
+        expect(screen.queryByRole('button', { name: 'Más resultados' })).not.toBeInTheDocument()
     })
 
     it('the search opens the chosen map', async () => {

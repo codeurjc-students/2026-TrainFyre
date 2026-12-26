@@ -48,14 +48,14 @@ class GetIncidencePreviewServiceTest {
     }
 
     @Test
-    void shouldNameTheLinesWithTheCodeThatRidersKnow() {
+    void shouldNameTheLinesWithTheCodeThatRidersKnowInTheOrderOfTheMap() {
         when(incidencePort.findById(INCIDENCE.getId(), Incidence.class)).thenReturn(INCIDENCE);
         when(trackedMapPort.findActiveBySource("emt-madrid", "madrid")).thenReturn(Optional.of(TrackedMap.of(
                 UUID.randomUUID(), "emt-madrid", "madrid", ZoneId.of("Europe/Madrid"),
                 List.of(new TrackedLine(1L, "027", "27"), new TrackedLine(2L, "045", "45")))));
 
         assertThat(service.execute(QUERY)).isEqualTo(new IncidencePreview(
-                List.of("45", "27"), INCIDENCE.getDescription(), INCIDENCE.getClassification().severity()));
+                List.of("27", "45"), INCIDENCE.getDescription(), INCIDENCE.getClassification().severity()));
     }
 
     @Test

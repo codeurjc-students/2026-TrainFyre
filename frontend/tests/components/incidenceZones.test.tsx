@@ -71,6 +71,8 @@ describe('the times of an incidence, seen from another zone', () => {
 
         expect(screen.getByText('25 dic 2026, 10:00 (hora de Madrid)')).toBeInTheDocument()
         expect(screen.getByText('Hasta las 12:00 (hora de Madrid)')).toBeInTheDocument()
+        expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['Red', 'Causa', 'Desde', 'Hasta', 'Duración'])
+        expect(screen.getByText('25 dic 2026, 12:00 (hora de Madrid)')).toBeInTheDocument()
     })
 
     it('are the ones of its network in the list, and the ones of the device if there is no map', () => {
@@ -123,7 +125,8 @@ describe('an incidence whose end nobody has announced', () => {
         provide([madrid], openEnded)
         render(<IncidencePage id={incidence.id} />)
 
-        expect(screen.getByText('Sin fecha de fin prevista')).toBeInTheDocument()
+        // In the verdict and next to «Hasta».
+        expect(screen.getAllByText('Sin fecha de fin prevista')).toHaveLength(2)
         expect(screen.getByText('En curso desde hoy')).toBeInTheDocument()
         expect(screen.queryByText(/^Hasta /)).not.toBeInTheDocument()
     })
@@ -133,8 +136,7 @@ describe('an incidence whose end nobody has announced', () => {
 
         render(<><IncidenceTable rows={[openEnded]} total={1} filteredCount={1} page={0} lastPage={0} onPageChange={vi.fn()} maps={[madrid]} /><LinePanel status={status} /></>)
 
-        expect(screen.getByText('En curso desde hoy')).toBeInTheDocument()
-        expect(screen.getByText('Sin fecha de fin prevista')).toBeInTheDocument()
+        expect(screen.getAllByText('Sin fecha de fin prevista')).toHaveLength(2)
     })
 })
 

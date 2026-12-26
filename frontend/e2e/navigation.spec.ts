@@ -44,7 +44,8 @@ test('on coming back from an incidence, the list keeps its filters and its posit
     // A new page starts at the top.
     await expect.poll(() => page.evaluate(() => globalThis.scrollY)).toBe(0)
 
-    await page.goBack()
+    await page.getByRole('button', { name: '← Volver' }).click()
+    await expect(page).toHaveURL(/\?gravedad=MODERATE$/)
 
     // It comes back with the filters in view, and says how many there are.
     await expect(page.getByLabel('Gravedad')).toHaveValue('MODERATE')
@@ -113,4 +114,50 @@ test.describe('with reduced motion', () => {
 
         expect(heights.filter(height => height > closed + 10 && height < open - 10)).toEqual([])
     })
+})
+
+/** The boxes of the sections of the menu and the one of the header. */
+async function menu(page: import('@playwright/test').Page) {
+    const links = await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link').all()
+    const boxes = await Promise.all(links.map(link => link.boundingBox()))
+
+    return { sections: boxes.map(box => box!), header: (await page.getByRole('banner').boundingBox())! }
+}
+
+const overflow = (page: import('@playwright/test').Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+test('on a small phone on its side there is a single bar, with the sections in it', async ({ page }) => {
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
+    await page.setViewportSize({ width: 667, height: 375 })
+    await page.goto('/incidencias')
+
+    const { sections, header } = await menu(page)
+
+    for (const section of sections) expect(section.y + section.height).toBeLessThanOrEqual(header.y + header.height)
+    expect(header.height).toBeLessThan(80)
+    expect(await overflow(page)).toBe(0)
+})
+
+test('with the text twice as big nothing leaves the screen and the sections do not overlap', async ({ page }) => {
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/incidencias')
+    await page.addStyleTag({ content: ':root { font-size: 200%; }' })
+
+    const { sections } = await menu(page)
+    const texts = await page.getByRole('navigation', { name: 'Navegación principal' }).getByRole('link').locator('span')
+        .evaluateAll(spans => spans.map(span => ({ needs: span.scrollWidth, has: span.parentElement!.clientWidth })))
+
+    expect(await overflow(page)).toBe(0)
+    sections.slice(1).forEach((section, index) => expect(section.x).toBeGreaterThanOrEqual(sections[index].x + sections[index].width - 1))
+    for (const { needs, has } of texts) expect(needs).toBeLessThanOrEqual(has)
+})
+
+test('the links of the footer are as tall as a finger needs', async ({ page }) => {
+    await page.route(`${API}/incidences?**`, route => route.fulfill(reply({ content: [], page: 0, size: 100, totalElements: 0 })))
+    await page.goto('/incidencias')
+
+    for (const link of await page.getByRole('contentinfo').getByRole('listitem').getByRole('link').all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
 })

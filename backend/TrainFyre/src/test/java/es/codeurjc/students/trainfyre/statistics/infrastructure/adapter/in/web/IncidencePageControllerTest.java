@@ -62,6 +62,15 @@ class IncidencePageControllerTest {
                 arguments(List.of("1", "2", "3", "4", "5", "6"), "6 líneas: Desvío por obras"));
     }
 
+    @Test
+    void shouldNotRepeatInTheTitleTheLinesThatTheProviderCounts() throws Exception {
+        Description counted = new Description("Obras: Marianistas. Afectadas 2 líneas de EMT.", "Desvío.");
+        answer(new IncidencePreview(List.of("27", "45"), counted, Severity.LOW));
+
+        mvc.perform(get("/incidencias/{id}", ID))
+                .andExpect(content().string(containsString("<title>27, 45: Obras: Marianistas · TrainFyre</title>")));
+    }
+
     @ParameterizedTest
     @CsvSource({"CRITICAL, Crítica", "HIGH, Alta", "MODERATE, Moderada", "LOW, Baja", "INFORMATIONAL, Informativa"})
     void shouldDescribeThePageWithTheSeverityAndTheNotice(Severity severity, String name) throws Exception {

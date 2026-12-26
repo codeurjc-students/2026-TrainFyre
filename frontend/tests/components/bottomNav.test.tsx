@@ -41,7 +41,7 @@ describe('navigation bar', () => {
 
         expect(icons).toHaveLength(3)
         expect([...icons].every(icon => icon.getAttribute('aria-hidden') === 'true')).toBe(true)
-        expect(screen.getByRole('link', { name: 'Mi red' })).toBeInTheDocument()
+        expect(screen.getByRole('link', { name: 'Inicio' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Incidencias' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Estadísticas' })).toBeInTheDocument()
     })

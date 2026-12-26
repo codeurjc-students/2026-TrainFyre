@@ -13,6 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -26,6 +27,9 @@ import java.util.List;
 @Profile({"dev", "prod"})
 @PrimaryAdapter
 public class GtfsRealtimeAlertsPoller implements IncidencePoller {
+
+    /** Short, because the next reading is only a minute away. */
+    private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
     private final ReportIncidenceUseCase reportIncidenceUseCase;
     private final GtfsFeedReader feedReader;
@@ -49,7 +53,7 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
     private void poll(GtfsAlertMapping mapping) {
         FeedMessage feed;
         try {
-            feed = FeedMessage.parseFrom(feedReader.read(mapping.feedUri()));
+            feed = FeedMessage.parseFrom(feedReader.read(mapping.feedUri(), TIMEOUT));
         } catch (IOException e) {
             log.warn("The {} alerts could not be read from {}", mapping.provider(), mapping.feedUri(), e);
             return;

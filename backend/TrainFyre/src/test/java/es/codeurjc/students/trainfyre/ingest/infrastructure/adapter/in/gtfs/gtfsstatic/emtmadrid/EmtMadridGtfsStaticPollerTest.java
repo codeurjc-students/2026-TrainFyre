@@ -42,7 +42,7 @@ class EmtMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         EmtMadridMapMapping mapping = new EmtMadridMapMapping(EmtMadridMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, uri -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test

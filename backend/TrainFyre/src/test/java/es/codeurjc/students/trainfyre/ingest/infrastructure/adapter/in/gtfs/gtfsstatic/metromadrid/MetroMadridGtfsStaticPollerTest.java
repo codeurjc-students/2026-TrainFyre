@@ -45,7 +45,7 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, uri -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test
@@ -68,7 +68,7 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
                 "trips.txt", "route_id,service_id,trip_id,shape_id\n4__1___,S,T1,SH1\n",
                 "shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,40.00,-3.10,1\nSH1,40.01,-3.00,2\n"));
         ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
-        new GtfsStaticMapsPoller(useCase, uri -> zip, List.of(new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL))).poll();
+        new GtfsStaticMapsPoller(useCase, (uri, timeout) -> zip, List.of(new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL))).poll();
 
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
         verify(useCase).execute(captor.capture());

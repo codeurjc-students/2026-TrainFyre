@@ -44,7 +44,7 @@ class RenfeGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         RenfeMapMapping mapping = new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, uri -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test

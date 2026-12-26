@@ -11,6 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +28,9 @@ import java.util.Set;
 @Profile({"dev", "prod"})
 @PrimaryAdapter
 public class GtfsStaticMapsPoller implements NetworkMapPoller {
+
+    /** A map is big, some providers are slow, and it is not read again for hours. */
+    private static final Duration TIMEOUT = Duration.ofMinutes(1);
 
     private final ReportNetworkMapUseCase reportNetworkMapUseCase;
     private final GtfsFeedReader feedReader;
@@ -58,7 +62,7 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
 
     private List<NetworkMapReported> reportsOf(GtfsStaticMapMapping mapping) {
         try {
-            byte[] zip = feedReader.read(mapping.feedUri());
+            byte[] zip = feedReader.read(mapping.feedUri(), TIMEOUT);
             GtfsStaticFeed feed = mapping.readsGeometry() ? GtfsStaticFeed.readWithGeometry(zip) : GtfsStaticFeed.read(zip);
             return mapping.toReports(feed);
         } catch (IOException e) {

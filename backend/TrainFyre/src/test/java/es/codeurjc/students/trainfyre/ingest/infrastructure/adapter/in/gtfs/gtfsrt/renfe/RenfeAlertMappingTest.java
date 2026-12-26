@@ -132,6 +132,11 @@ class RenfeAlertMappingTest {
     }
 
     @Test
+    void shouldReportNothingWhenTheAlertIsATestOfTheProvider() {
+        assertThat(mapping.toReports("AVISO_1", alert("Prueba", "10T0017C5").build())).isEmpty();
+    }
+
+    @Test
     void shouldTakeTheFirstTranslationOfTheDescription() {
         Alert.Builder alert = alert("Texto en castellano", "10T0017C5");
         alert.getDescriptionTextBuilder().addTranslation(
@@ -173,12 +178,40 @@ class RenfeAlertMappingTest {
                         "Tren con salida a las 15:03h circula con una demora de 17 minutos por avería.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
                 Arguments.of("a short delay of a train",
                         "Tren con salida a las 15:32h con 10 minutos de retraso. Incidencia causada por el tren precedente.", Severity.LOW, Cause.OTHER),
+                Arguments.of("a single train that does not run",
+                        "Tren con salida prevista a las 12:50h de la estación de València Nord con destino Castelló, hoy no circula. Incidencia operativa.", Severity.MODERATE, Cause.OTHER),
+                Arguments.of("a single train said with other words",
+                        "Línea C-2 Tren con salida a las 18:38h de la estación de ÁLORA no presta servicio. Viajeros encaminados a la siguiente circulación.", Severity.MODERATE, Cause.OTHER),
+                Arguments.of("a single train in part of its route",
+                        "Tren circular con salida a las 16:01h no presta servicio entre las estaciones de BRENES y UTRERA. Avería técnica.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a single train given by its number and replaced by a bus",
+                        "Tren 35520 Puigcerdà 07:51 - La Garriga 10:36 hoy no circula. Se establece transporte alternativo por carretera.", Severity.MODERATE, Cause.OTHER),
+                Arguments.of("a single train after its reason",
+                        "Debido a un reajuste del servicio. Tren con salida de Príncipe Pio a las 15:09h hoy, no circula.", Severity.MODERATE, Cause.OTHER),
+                Arguments.of("an interrupted section that also names a train",
+                        "Circulación interrumpida entre Altafulla y Sant Vicenç de Calders. El tren con salida a las 14:10h no circula.", Severity.HIGH, Cause.OTHER),
+                Arguments.of("trains that will not run, with the accent as a separate character",
+                        "Los trenes no prestara\u0301n servicio entre Atocha y Sol.", Severity.HIGH, Cause.OTHER),
+                Arguments.of("a line that does not run",
+                        "La línea C9 no presta servicio.", Severity.HIGH, Cause.OTHER),
                 Arguments.of("a delay with no minutes given",
                         "Tren con salida a las 15:30h efectuará su salida con unos minutos de demora.", Severity.LOW, Cause.OTHER),
                 Arguments.of("a section served by another line",
                         "Circulación ferroviaria entre Lleida y Manresa. El tramo entre Manresa y Terrassa se realiza mediante los servicios de la línea R4.", Severity.MODERATE, Cause.OTHER),
                 Arguments.of("a modified service because of works",
                         "Por obras de Adif, se modifica temporalmente el servicio de la línea R2.", Severity.MODERATE, Cause.MAINTENANCE),
+                Arguments.of("a failure that has been solved is only a notice",
+                        "Línea C3# Avería de la infraestructura entre Loriguilla y Cheste ha sido solucionada.", Severity.INFORMATIONAL, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a circulation that is back to normal",
+                        "Circulación normalizada.", Severity.INFORMATIONAL, Cause.OTHER),
+                Arguments.of("a circulation restored after the weather",
+                        "Circulación ferroviaria restablecida entre Ripoll y Puigcerdà, una vez resuelta la avería por el temporal.", Severity.INFORMATIONAL, Cause.WEATHER),
+                Arguments.of("a solved failure that still delays the trains",
+                        "Subsanada la avería, algunos trenes circularán con retraso.", Severity.LOW, Cause.TECHNICAL_PROBLEM),
+                Arguments.of("a solved section while another one is still interrupted",
+                        "Circulación restablecida entre Ripoll y Vic. Sigue interrumpida entre Vic y Manlleu.", Severity.HIGH, Cause.OTHER),
+                Arguments.of("a failure that has not been solved yet",
+                        "La avería en la señalización aún no ha sido solucionada.", Severity.MODERATE, Cause.TECHNICAL_PROBLEM),
                 Arguments.of("new timetables are only a notice",
                         "Entran en vigor nuevos horarios a partir del 30 de noviembre.", Severity.INFORMATIONAL, Cause.OTHER),
                 Arguments.of("a notice with no known cause",
@@ -245,12 +278,20 @@ class RenfeAlertMappingTest {
 
     @Test
     void shouldShortenTheNameAndTheSummaryToWhatTheStorageAccepts() {
-        String longText = "Servicio suspendido " + "por obras ".repeat(60);
+        String longText = "Servicio suspendido " + "por obras ".repeat(300);
 
         IncidenceReported report = single(alert(longText, "10T0017C5"));
 
-        assertThat(report.description().name()).hasSizeLessThanOrEqualTo(100).endsWith("…");
-        assertThat(report.description().summary()).hasSizeLessThanOrEqualTo(255).endsWith("…");
+        assertThat(report.description().name()).hasSizeBetween(130, 140).endsWith("…");
+        assertThat(report.description().summary()).hasSizeBetween(1990, 2000).endsWith("…");
+    }
+
+    @Test
+    void shouldKeepTheWholeTextWithItsLinkEvenWhenItIsLong() {
+        String text = "Plan alternativo de transporte por carretera. " + "Consulte los horarios en su estación. ".repeat(18)
+                + "Más información: https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-obras";
+
+        assertThat(single(alert(text, "10T0017C5")).description().summary()).isEqualTo(text);
     }
 
     private static final String C3_TEXT = "#MadC3 Por obras de mejora en la infraestructura, del 5 al 8 de diciembre desde inicio de servicio hasta las 08:00h, "

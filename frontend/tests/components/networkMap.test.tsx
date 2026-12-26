@@ -8,6 +8,7 @@ import NetworkMap from '../../src/components/network/NetworkMap'
 import { MapPlate } from '../../src/components/network/MapPlate'
 import { useMediaQuery } from '../../src/hooks/useMediaQuery'
 
+import { SPAIN_COVERAGE } from '../../src/model'
 import type { LineFeatureCollection, LineStatus, NetworkLine, TransportMap } from '../../src/model'
 
 // A fake map library that remembers what is asked of it: there is no WebGL here.
@@ -99,7 +100,7 @@ describe('NetworkMap', () => {
 
         const options = lib.Map.mock.calls[0][0]
 
-        expect(options.style.sources.madrid.url).toBe(`pmtiles://${globalThis.location.origin}/basemap/madrid.pmtiles`)
+        expect(options.style.sources.spain.url).toBe(`pmtiles://${globalThis.location.origin}/basemap/spain.pmtiles`)
         expect(options).toMatchObject({ attributionControl: false, dragRotate: false, touchPitch: false })
         expect(options.locale['NavigationControl.ZoomIn']).toBe('Acercar')
         expect(lib.addProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function))
@@ -359,14 +360,14 @@ describe('plates that cover each other', () => {
 
 describe('bounds of the map', () => {
     it('does not allow leaving what the base map covers when the network fits inside', async () => {
-        renderMap({ bounds: { south: 40, west: -4, north: 41, east: -3.5 } })
+        renderMap({ bounds: { south: 40.6, west: 0.45, north: 42.46, east: 3.16 } })
         await load()
 
-        expect(lib.map.setMaxBounds).toHaveBeenCalledWith([[-4.6, 39.8], [-3, 41]])
+        expect(lib.map.setMaxBounds).toHaveBeenCalledWith(SPAIN_COVERAGE)
     })
 
     it('sets no bounds if the network goes beyond what the base map covers', async () => {
-        renderMap({ bounds: { south: 30, west: -10, north: 50, east: 5 } })
+        renderMap({ bounds: { south: 36, west: -10, north: 43, east: -6 } })
         await load()
 
         expect(lib.map.setMaxBounds).toHaveBeenCalledWith(null)

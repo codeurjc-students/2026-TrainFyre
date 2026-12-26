@@ -159,12 +159,12 @@ class EmtMadridAlertMappingTest {
 
     @Test
     void shouldShortenAtAWordTheNameAndTheSummaryThatAreTooLong() {
-        String longText = "Desvío ".repeat(60).strip();
+        String longText = "Desvío ".repeat(400).strip();
 
         IncidenceReported report = single(alert("006").setHeaderText(translated(longText)).setDescriptionText(translated(longText)));
 
         assertThat(report.description().name()).hasSizeLessThanOrEqualTo(100).endsWith("…");
-        assertThat(report.description().summary()).hasSizeLessThanOrEqualTo(255).endsWith("…");
+        assertThat(report.description().summary()).hasSizeBetween(1990, 2000).endsWith("…");
     }
 
     @Test

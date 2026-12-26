@@ -10,7 +10,7 @@ import type { PlateColors } from './color'
 import type { GeoPath, LineFeature, LineFeatureCollection, LineFeatureProperties, MapBounds, Severity } from './types'
 import type { LineStatus } from './network'
 
-/** With fewer distinct colors than these, the color of the lines is no use to tell them apart. */
+/** With fewer distinct colors than these, and lines that share them, the color of the lines is no use to tell them apart. */
 export const MIN_DISTINCT_COLORS = 4
 
 /** With more affected lines than these and none of the rider, the strong emphasis of all of them no longer tells any apart. */
@@ -91,8 +91,10 @@ export function decorate(
             : feature))
         : standing
     // If almost every line shares a color, the color does not tell one from another: the ones that do not stand out are
-    // drawn in a single muted tone and the color only appears where there is something to say.
-    const colorless = new Set(collection.features.map(feature => feature.properties.color)).size < MIN_DISTINCT_COLORS
+    // drawn in a single muted tone and the color only appears where there is something to say. In a small network each
+    // line may have its own color, and then it does tell them apart.
+    const distinctColors = new Set(collection.features.map(feature => feature.properties.color)).size
+    const colorless = distinctColors < Math.min(MIN_DISTINCT_COLORS, collection.features.length)
 
     return {
         type: 'FeatureCollection',
@@ -218,13 +220,14 @@ export function declutter(
 }
 
 /**
- * What the base map of Madrid covers (the same rectangle as `scripts/basemap.sh`: west, south, east, north). Outside
- * it there is only a low-resolution world, which next to the detail looks like a cut.
+ * What the base map of Spain covers (the same rectangle as `scripts/basemap-build/regions.mjs`: west, south, east, north).
+ * Outside it there is only a low-resolution world, which next to the detail looks like a cut. To the east it goes beyond
+ * Spain, so the network of Catalonia can be framed beside the panel that covers the right of the map.
  */
-export const MADRID_COVERAGE: Extent = [[-4.6, 39.8], [-3, 41]]
+export const SPAIN_COVERAGE: Extent = [[-9.6, 35.8], [7.7, 44]]
 
 /** Whether the whole framing fits inside what the base map covers. */
-export function isCovered(extent: Extent | undefined, coverage: Extent = MADRID_COVERAGE): boolean {
+export function isCovered(extent: Extent | undefined, coverage: Extent = SPAIN_COVERAGE): boolean {
     return extent !== undefined
         && extent[0][0] >= coverage[0][0] && extent[0][1] >= coverage[0][1]
         && extent[1][0] <= coverage[1][0] && extent[1][1] <= coverage[1][1]

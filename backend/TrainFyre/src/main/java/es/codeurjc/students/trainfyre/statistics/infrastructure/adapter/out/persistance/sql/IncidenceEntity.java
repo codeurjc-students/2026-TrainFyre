@@ -63,6 +63,7 @@ public class IncidenceEntity {
     @ColumnDefault("false")
     private boolean openEnded;
     private String name;
+    @Column(length = 2000)
     private String summary;
 
     @Enumerated(EnumType.STRING)

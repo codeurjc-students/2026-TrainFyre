@@ -52,7 +52,7 @@ class RenfeGtfsRealtimePollerTest extends IncidencePollerContractTest {
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, byte[] feed) {
         RenfeAlertMapping mapping = new RenfeAlertMapping(CLOCK, RenfeAlertMapping.DEFAULT_FEED_URL);
 
-        return new GtfsRealtimeAlertsPoller(useCase, uri -> feed, List.of(mapping));
+        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> feed, List.of(mapping));
     }
 
     private static List<IncidenceReported> reportedFrom(byte[] feed) {

@@ -71,6 +71,13 @@ class DatabaseMigrationIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("select count(*) from users", Integer.class)).isZero();
     }
 
+    @Test
+    void shouldStoreTheWholeTextOfAnIncidence() {
+        assertThat(jdbcTemplate.queryForObject("""
+                select character_maximum_length from information_schema.columns
+                where table_name = 'incidence' and column_name = 'summary'""", Integer.class)).isEqualTo(2000);
+    }
+
     static Stream<Arguments> storedIncidencesAndWhetherTheirEndIsUnknown() {
         String works = "Desde el 21 de diciembre a fin de obras, la línea 39 traslada su parada.";
         String notice = "Entran en vigor nuevos horarios.";

@@ -66,7 +66,7 @@ class EmtMadridGtfsRealtimePollerTest extends IncidencePollerContractTest {
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, byte[] feed) {
         EmtMadridAlertMapping mapping = new EmtMadridAlertMapping(CLOCK, EmtMadridAlertMapping.DEFAULT_FEED_URL);
 
-        return new GtfsRealtimeAlertsPoller(useCase, uri -> feed, List.of(mapping));
+        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> feed, List.of(mapping));
     }
 
     @Test

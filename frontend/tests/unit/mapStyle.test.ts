@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MADRID_SOURCE, MUTED_COLOR, selectedFilter, WORLD_SOURCE } from '../../src/model/mapStyle'
+import { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MUTED_COLOR, selectedFilter, SPAIN_SOURCE, WORLD_SOURCE } from '../../src/model/mapStyle'
 
 const style = mapStyle('https://localhost')
 
@@ -9,7 +9,7 @@ describe('style of the map', () => {
         const urls = Object.values(style.sources).flatMap(source => ('url' in source && source.url ? [source.url] : []))
 
         expect(style.sprite).toBeUndefined()
-        expect(urls).toEqual(['pmtiles://https://localhost/basemap/world.pmtiles', 'pmtiles://https://localhost/basemap/madrid.pmtiles'])
+        expect(urls).toEqual(['pmtiles://https://localhost/basemap/world.pmtiles', 'pmtiles://https://localhost/basemap/spain.pmtiles'])
     })
 
     it('has no text labels, so it needs no fonts', () => {
@@ -25,21 +25,21 @@ describe('style of the map', () => {
         expect(sources.every(source => source in style.sources)).toBe(true)
     })
 
-    it('draws the world under Madrid and the lines on top of everything, with the touch band at the end', () => {
+    it('draws the world under Spain and the lines on top of everything, with the touch band at the end', () => {
         const ids = style.layers.map(layer => layer.id)
 
         expect(ids[0]).toBe('background')
-        expect(ids.findIndex(id => id.startsWith(`${WORLD_SOURCE}-`))).toBeLessThan(ids.findIndex(id => id.startsWith(`${MADRID_SOURCE}-`)))
+        expect(ids.findIndex(id => id.startsWith(`${WORLD_SOURCE}-`))).toBeLessThan(ids.findIndex(id => id.startsWith(`${SPAIN_SOURCE}-`)))
         expect(ids.slice(-Object.keys(LINE_LAYERS).length)).toEqual(Object.values(LINE_LAYERS))
         expect(ids.at(-1)).toBe(LINE_LAYERS.hit)
     })
 
-    it('removes the world on zooming in and does not limit the detail of Madrid', () => {
+    it('removes the world on zooming in and does not limit the detail of Spain', () => {
         const world = style.layers.filter(layer => 'source' in layer && layer.source === WORLD_SOURCE)
-        const madrid = style.layers.filter(layer => 'source' in layer && layer.source === MADRID_SOURCE)
+        const spain = style.layers.filter(layer => 'source' in layer && layer.source === SPAIN_SOURCE)
 
         expect(world.every(layer => layer.maxzoom === 8 || layer.id.endsWith('boundaries'))).toBe(true)
-        expect(madrid.some(layer => layer.maxzoom === 8)).toBe(false)
+        expect(spain.some(layer => layer.maxzoom === 8)).toBe(false)
     })
 
     it('only fills polygons: a river is a line and, when filled, becomes a blue blot', () => {
@@ -53,14 +53,14 @@ describe('style of the map', () => {
 
     it('draws the rivers as lines of the color of the water, under the streets', () => {
         const ids = style.layers.map(layer => layer.id)
-        const rivers = style.layers.find(layer => layer.id === `${MADRID_SOURCE}-waterways`)
+        const rivers = style.layers.find(layer => layer.id === `${SPAIN_SOURCE}-waterways`)
 
         expect(rivers).toMatchObject({ type: 'line', 'source-layer': 'water', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#b7cde0' } })
-        expect(ids.indexOf(`${MADRID_SOURCE}-waterways`)).toBeLessThan(ids.indexOf(`${MADRID_SOURCE}-minor_road-casing`))
+        expect(ids.indexOf(`${SPAIN_SOURCE}-waterways`)).toBeLessThan(ids.indexOf(`${SPAIN_SOURCE}-minor_road-casing`))
     })
 
     it('draws the railways, which help to find the way in a transport application', () => {
-        expect(style.layers.find(layer => layer.id === `${MADRID_SOURCE}-rail`))
+        expect(style.layers.find(layer => layer.id === `${SPAIN_SOURCE}-rail`))
             .toMatchObject({ type: 'line', 'source-layer': 'roads', filter: ['==', ['get', 'kind'], 'rail'] })
     })
 

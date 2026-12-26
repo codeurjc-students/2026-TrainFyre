@@ -85,7 +85,7 @@ services:
     restart: unless-stopped
     logging: *logging
 
-  # Downloads the streets of the map (about 130 MB) the first time and ends. The application does not wait for it, so
+  # Downloads the streets of the map (about 250 MB) the first time, or when a version brings other streets, and ends. The application does not wait for it, so
   # it starts even if the download fails, and the map has streets as soon as it finishes.
   basemap:
     image: *app-image

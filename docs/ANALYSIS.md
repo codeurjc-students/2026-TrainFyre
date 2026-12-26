@@ -74,7 +74,7 @@ flowchart LR
 | `Incidence` | Start, duration, name, summary, severity, cause | Affects one or more lines of a map |
 | `Statistic` | Period, number of incidences, their durations, and their distribution by severity, cause, start hour and weekday | Refers to a map or to one of its lines |
 
-An incidence refers to its map and lines by the identifiers of their provider, because not every map is imported: Renfe publishes the incidences of all its *Cercanías* networks. The complete model and its tables are in [Architecture](ARCHITECTURE.md#domain-model).
+An incidence refers to its map and lines by the identifiers of their provider, because an incidence can arrive before its map, or when its provider does not publish it. The complete model and its tables are in [Architecture](ARCHITECTURE.md#domain-model).
 
 ## Permissions and roles
 
@@ -106,7 +106,7 @@ Every chart also shows its values as text. The home page represents the status o
 ## Complementary technology
 
 - **Email**: confirmation of the address of an account, and alerts to the users subscribed to the lines that an incidence affects. It is sent through SMTP.
-- **External data sources**: the maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid (GTFS) are read every 12 hours, and the incidences of EMT Madrid and Renfe (GTFS-Realtime), every minute.
+- **External data sources**: the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain (GTFS) are read every 12 hours, and the incidences of EMT Madrid and Renfe (GTFS-Realtime), every minute.
 - **Geographic map**: MapLibre draws the paths of the lines over a map of OpenStreetMap that the application serves itself.
 
 ## Advanced algorithm or query
@@ -115,7 +115,8 @@ The application processes its data beyond creating, reading, updating and deleti
 
 - **Statistics of the incidences.** `IncidenceMetricsCalculator` cuts each incidence to the part that falls inside a day of the time zone of its map, which lasts 23 or 25 hours when the clocks change. It counts the time of several incidences at once only once. The days are then compacted into weeks, months and years, so the statistics remain when the [incidences are deleted](ARCHITECTURE.md#storage-of-the-incidences).
 - **Users affected by an incidence.** `AlertSubscription` decides if the part of the incidence that has not finished overlaps a time window of the subscribed days, in the time zone of the subscription and before it expires. Each user is told [once about each real change](ARCHITECTURE.md#changes-of-the-incidences-and-their-alerts).
-- **Normalization of the notices.** Each provider publishes them in its own way. A notice that EMT Madrid repeats for many lines becomes one incidence with all of them, and Renfe only gives a text, from which the severity, the cause and the dates are deduced. Each time window that it announces is an incidence, created when it is the current or the next one.
+- **One map for each *Cercanías* network.** Renfe publishes all of them in the same file and they are not connected to each other, so each one is a map, whose identifier is the number of the network that its incidences also use. A network that Renfe adds is imported without changing the code, named by its first line until it is given a name; one that the file no longer holds keeps its map, so an incomplete file deletes nothing.
+- **Normalization of the notices.** Each provider publishes them in its own way. A notice that EMT Madrid repeats for many lines becomes one incidence with all of them, and Renfe only gives a text, from which the severity, the cause and the dates are deduced. A single train that does not run is moderate, because its line still runs; high is for a line or a section without service. Renfe says that a problem is solved with another notice, which only informs; the one of the problem keeps its own duration. Each time window that it announces is an incidence, created when it is the current or the next one.
 - **Simplification of the paths.** `GeometrySimplifier` applies the Douglas-Peucker algorithm to the paths of the lines, so they need fewer points to be drawn.
 
 An impact value, a reliability score, the punctuality of the trains and the probability of an incidence are [planned for version 1.0](FUNCTIONALITIES.md#advanced-functionality).

@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
+import static es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.IncidenceConstraints.SUMMARY_MAX_LENGTH;
 import static es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.IncidenceConstraints.TEXT_MAX_LENGTH;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,7 +21,7 @@ class DescriptionRequestTest {
     @Test
     void shouldAcceptNameAndSummaryWithinTheLimit() {
         assertThat(violatedPaths(new DescriptionRequest(NAME, SUMMARY))).isEmpty();
-        assertThat(violatedPaths(new DescriptionRequest("n".repeat(TEXT_MAX_LENGTH), "s".repeat(TEXT_MAX_LENGTH))))
+        assertThat(violatedPaths(new DescriptionRequest("n".repeat(TEXT_MAX_LENGTH), "s".repeat(SUMMARY_MAX_LENGTH))))
                 .isEmpty();
     }
 
@@ -41,7 +42,7 @@ class DescriptionRequestTest {
     @Test
     void shouldRejectNameAndSummaryLongerThanTheLimit() {
         DescriptionRequest request = new DescriptionRequest("n".repeat(TEXT_MAX_LENGTH + 1),
-                "s".repeat(TEXT_MAX_LENGTH + 1));
+                "s".repeat(SUMMARY_MAX_LENGTH + 1));
 
         assertThat(violatedPaths(request)).isEqualTo(Set.of("name", "summary"));
     }

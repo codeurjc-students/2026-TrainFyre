@@ -167,7 +167,8 @@
 
 .verdict > svg { grid-area: mark; color: var(--panel-fg); margin-top: var(--space-1); }
 .verdictText { grid-area: text; min-width: 0; }
-.verdictText h1 { margin: var(--space-1) 0; font-size: var(--text-3xl); }
+/* The title is a whole sentence: on a phone it is smaller, so what follows is also seen. */
+.verdictText h1 { margin: var(--space-1) 0; font-size: clamp(var(--text-xl), 4vw, 2.75rem); }
 .severity { font-weight: 800; }
 .until { margin: 0; font-size: var(--text-lg); font-weight: 800; }
 /* Each button with its height: «Editar» does not stretch to the one of the hold hint. */

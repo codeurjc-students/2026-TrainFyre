@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, CROWD_THRESHOLD, declutter, decorate, isCovered, lineExtent, linesExtent, MADRID_COVERAGE, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO } from '../../src/model/mapView'
+import { anchorOf, CROWD_THRESHOLD, declutter, decorate, isCovered, lineExtent, linesExtent, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -167,16 +167,21 @@ describe('declutter', () => {
 })
 
 describe('coverage of the base map', () => {
-    it('a framing inside Madrid is covered, also if it touches the edge', () => {
-        expect(isCovered([[-4, 40], [-3.5, 40.5]])).toBe(true)
-        expect(isCovered(MADRID_COVERAGE)).toBe(true)
+    it.each([
+        ['Madrid', [[-4.27, 40.03], [-3.18, 40.82]]],
+        ['Rodalies', [[0.45, 40.6], [3.16, 42.46]]],
+        ['Ferrol', [[-8.23, 43.49], [-7.85, 43.69]]],
+        ['all Spain, which touches the edge', SPAIN_COVERAGE],
+        ['Catalonia in the narrowest screen with panels, which take what is to the east of it', [[-7.3, 39.6], [7.6, 43.6]]],
+    ] as const)('the framing of %s is covered', (_name, extent) => {
+        expect(isCovered(extent)).toBe(true)
     })
 
     it.each([
-        ['goes out to the west', [[-5, 40], [-3.5, 40.5]]],
-        ['goes out to the south', [[-4, 39], [-3.5, 40.5]]],
-        ['goes out to the east', [[-4, 40], [-2, 40.5]]],
-        ['goes out to the north', [[-4, 40], [-3.5, 42]]],
+        ['goes out to the west', [[-10, 40], [-3.5, 40.5]]],
+        ['goes out to the south', [[-4, 35], [-3.5, 40.5]]],
+        ['goes out to the east', [[-4, 40], [8, 40.5]]],
+        ['goes out to the north', [[-4, 40], [-3.5, 45]]],
     ] as const)('a framing that %s is not', (_name, extent) => {
         expect(isCovered(extent)).toBe(false)
     })
@@ -215,10 +220,18 @@ describe('dimmed lines', () => {
         expect(result.features.some(item => item.properties.muted)).toBe(false)
     })
 
-    it('with one color fewer than the minimum they are dimmed', () => {
-        const result = decorate(manyColors(MIN_DISTINCT_COLORS - 1), [], new Set(), true)
+    it('with one color fewer than the minimum they are dimmed if some lines share it', () => {
+        const colors = manyColors(MIN_DISTINCT_COLORS - 1)
+        const result = decorate({ ...colors, features: [...colors.features, ...colors.features] }, [], new Set(), true)
 
         expect(result.features.every(item => item.properties.muted)).toBe(true)
+    })
+
+    it.each([1, 2, 3])('a small network of %i lines, each one with its own color, is not dimmed', count => {
+        const result = decorate(manyColors(count), [], new Set(), true)
+
+        expect(result.features.some(item => item.properties.muted)).toBe(false)
+        expect(platesOf(result)).toHaveLength(count)
     })
 })
 

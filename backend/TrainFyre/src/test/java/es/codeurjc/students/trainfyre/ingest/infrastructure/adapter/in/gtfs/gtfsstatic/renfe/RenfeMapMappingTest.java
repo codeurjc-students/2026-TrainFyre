@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
 import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
+import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
@@ -13,6 +14,8 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.annotation.Profile;
 
 import java.net.URI;
@@ -31,6 +34,7 @@ class RenfeMapMappingTest {
     private static final GtfsRoute C4A = new GtfsRoute("10T0013C4a", "C4a", "Alcobendas-S.Sebast. de los Reyes       -Parla", "2", "2C2A86", "FFFFFF");
     private static final GtfsRoute C4B = new GtfsRoute("10T0015C4b", "C4b", "Colmenar Viejo                          -Parla", "2", "2C2A86", "FFFFFF");
     private static final GtfsRoute BARCELONA_R1 = new GtfsRoute("51T0001R1", "R1", "Molins de Rei-L'Hospitalet", "2", "70B3E0", "FFFFFF");
+    private static final GtfsRoute BILBAO_C1 = new GtfsRoute("60T0001C1", "C1", "Abando                                  -Santurtzi", "2", "D7001E", "FFFFFF");
 
     private final RenfeMapMapping mapping = new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL);
 
@@ -50,23 +54,61 @@ class RenfeMapMappingTest {
     }
 
     @Test
-    void shouldReportOneMapOfTheMadridNucleusDescribedAsTheCercaniasMadridNetwork() {
-        NetworkMapReported report = mapping.toReports(feedOf(C1)).getFirst();
+    void shouldReportOneMapForEachNucleusOfTheZipWithOnlyItsOwnLines() {
+        List<NetworkMapReported> reports = mapping.toReports(feedOf(C1, BILBAO_C1, BARCELONA_R1, C4));
 
-        assertThat(report.provider()).isEqualTo("renfe");
-        assertThat(report.externalId()).isEqualTo("10");
-        assertThat(report.description().name()).isEqualTo("Renfe Cercanías Madrid");
-        assertThat(report.description().timezone()).isEqualTo(ZoneId.of("Europe/Madrid"));
-        assertThat(report.description().country()).isEqualTo("ES");
-        assertThat(report.description().website()).isEqualTo(URI.create("https://www.renfe.com/es/es/cercanias"));
+        assertThat(reports).extracting(NetworkMapReported::provider).containsOnly("renfe");
+        assertThat(reports).extracting(NetworkMapReported::externalId).containsExactly("10", "60", "51");
+        assertThat(reports).extracting(report -> report.lines().stream().map(line -> line.name().longName()).toList()).containsExactly(
+                List.of("Principe Pio - Aeropuerto-T4", "Chamartín - Clara Campoamor - Parla"),
+                List.of("Abando - Santurtzi"),
+                List.of("Molins de Rei-L'Hospitalet"));
     }
 
     @Test
-    void shouldReportOnlyTheRoutesOfTheMadridNucleusBecauseTheZipHoldsEveryNucleusOfSpain() {
-        List<NetworkMapReported> reports = mapping.toReports(feedOf(BARCELONA_R1, C1));
+    void shouldDescribeTheMapOfANucleusAsASpanishNetworkOfRenfe() {
+        NetworkMapReported report = mapping.toReports(feedOf(C1)).getFirst();
 
-        assertThat(reports).hasSize(1);
-        assertThat(reports.getFirst().lines()).extracting(ReportedLine::externalId).containsExactly("C1");
+        assertThat(report.description()).isEqualTo(new MapDescription(
+                "Renfe Cercanías Madrid", ZoneId.of("Europe/Madrid"), "ES", URI.create("https://www.renfe.com/es/es/cercanias")));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({
+            "10, Renfe Cercanías Madrid", "20, Renfe Cercanías Asturias", "30, Renfe Cercanías Sevilla", "31, Renfe Cercanías Cádiz",
+            "32, Renfe Cercanías Málaga", "40, Renfe Cercanías Valencia", "41, Renfe Cercanías Murcia/Alicante",
+            "45, Renfe Cercanías Cartagena", "46, Renfe Cercanías Ferrol", "47, Renfe Cercanías León", "51, Rodalies de Catalunya",
+            "60, Renfe Cercanías Bilbao", "61, Renfe Cercanías San Sebastián", "62, Renfe Cercanías Santander", "70, Renfe Cercanías Zaragoza"})
+    void shouldNameTheMapOfEachKnownNucleusAsRidersKnowIt(String nucleus, String name) {
+        GtfsRoute route = new GtfsRoute(nucleus + "T0001C1", "C1", "Norte -Sur", "2", "D7001E", "FFFFFF");
+
+        assertThat(mapping.toReports(feedOf(route)).getFirst().description().name()).isEqualTo(name);
+    }
+
+    @Test
+    void shouldAlsoReportANucleusThatRenfeAddsLaterNamedByItsFirstLineBecauseTheZipDoesNotNameTheNuclei() {
+        GtfsRoute added = new GtfsRoute("99T0001C1", "C1", "Valladolid                              -Palencia", "2", "D7001E", "FFFFFF");
+
+        NetworkMapReported report = mapping.toReports(feedOf(added)).getFirst();
+
+        assertThat(report.externalId()).isEqualTo("99");
+        assertThat(report.description().name()).isEqualTo("Renfe Cercanías Valladolid - Palencia");
+    }
+
+    @Test
+    void shouldLeaveOutTheCodesOfTheZipThatAreNotLinesForARider() {
+        GtfsRoute replacementBus = new GtfsRoute("47T0009BUS", "BUS", "León                                    -Asunción-Universidad", "3", "D7001E", "FFFFFF");
+        GtfsRoute unnamed = new GtfsRoute("40T0057ER24", "ER24", "                                        -Xativa", "3", "FFFFFF", "FFFFFF");
+
+        assertThat(mapping.toReports(feedOf(replacementBus, unnamed))).isEmpty();
+    }
+
+    @Test
+    void shouldKeepALineThatRunsByBusForNowBecauseItsRidersStillKnowItByItsCode() {
+        GtfsRoute murciaC2 = new GtfsRoute("41T0026C2", "C2", "Murcia del Carmen                       -Lorca-Sutullena", "3", "E93CAC", "FFFFFF");
+
+        assertThat(mapping.toReports(feedOf(murciaC2)).getFirst().lines()).containsExactly(
+                new ReportedLine("C2", new LineName("C2", "Murcia del Carmen - Lorca-Sutullena"), TransportMode.BUS, new LineColors("E93CAC", "FFFFFF")));
     }
 
     @Test
@@ -86,9 +128,9 @@ class RenfeMapMappingTest {
     }
 
     @Test
-    void shouldReportNothingWhenTheFeedHasNoRoutesOfTheMadridNucleusSoAnEmptyOrBrokenFeedNeverReplacesTheMap() {
+    void shouldReportNothingAboutANucleusThatTheFeedDoesNotHoldSoAnEmptyOrPartialFeedNeverReplacesItsMap() {
         assertThat(mapping.toReports(new GtfsStaticFeed(List.of()))).isEmpty();
-        assertThat(mapping.toReports(feedOf(BARCELONA_R1))).isEmpty();
+        assertThat(mapping.toReports(feedOf(BARCELONA_R1))).extracting(NetworkMapReported::externalId).containsExactly("51");
     }
 
     @Test
@@ -131,14 +173,13 @@ class RenfeMapMappingTest {
     }
 
     @Test
-    void shouldIgnoreTheShapesOfOtherNucleiAndBoundTheMapByTheMadridLinesOnly() {
+    void shouldBoundEachMapByTheLinesOfItsOwnNucleusOnly() {
         GtfsStaticFeed feed = feedWith(Map.of(
                 "10T0011C4", new LineGeometry(List.of(SIDE)),
                 "51T0001R1", new LineGeometry(List.of(FAR))), C4, BARCELONA_R1);
 
-        NetworkMapReported report = mapping.toReports(feed).getFirst();
-
-        assertThat(report.bounds()).isEqualTo(new MapBounds(SOUTH_WEST, EAST));
+        assertThat(mapping.toReports(feed)).extracting(NetworkMapReported::bounds)
+                .containsExactly(new MapBounds(SOUTH_WEST, EAST), new MapBounds(new GeoPoint(41.0, -4.1), new GeoPoint(41.1, -4.0)));
     }
 
     @Test

@@ -125,12 +125,22 @@ jobs:
       - name: Unit tests with coverage
         run: npm run test:coverage
 
+      - name: Tests of the scripts with coverage
+        working-directory: .
+        run: >
+          node --test --experimental-test-coverage --test-coverage-exclude='**/*.test.mjs'
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=frontend/coverage/scripts.info
+          'scripts/**/*.test.mjs'
+
       - name: Upload coverage for Sonar
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage
-          path: frontend/coverage/lcov.info
+          path: |
+            frontend/coverage/lcov.info
+            frontend/coverage/scripts.info
           retention-days: 1
 
       - name: Generate ephemeral credentials for CI
@@ -240,7 +250,7 @@ jobs:
         run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
 
       - name: Install it with the script that is used on a server
-        # Without the streets of the map: they are 130 MB from an external service and the application starts without them
+        # Without the streets of the map: they are 250 MB and the application starts without them
         run: scripts/deploy.sh localhost "$TRAINFYRE_ADMIN_EMAIL" --scale basemap=0
 
       - name: Check HTTPS, the client, the API and the administrator, before and after a restart

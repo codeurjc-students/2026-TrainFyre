@@ -19,7 +19,7 @@ public abstract class FeedGtfsAlertMapping implements GtfsAlertMapping {
     protected static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
     protected static final String SPANISH = "es";
     protected static final int NAME_MAX_LENGTH = 100;
-    protected static final int SUMMARY_MAX_LENGTH = 255;
+    protected static final int SUMMARY_MAX_LENGTH = 2000;
     private static final Duration ACTIVE_UNTIL_AFTER_THE_HOUR = Duration.ofHours(2);
 
     protected final Clock clock;

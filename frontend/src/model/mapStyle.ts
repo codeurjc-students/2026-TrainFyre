@@ -8,7 +8,7 @@ import { SEVERITY_HALO } from './mapView'
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
 
 export const WORLD_SOURCE = 'world'
-export const MADRID_SOURCE = 'madrid'
+export const SPAIN_SOURCE = 'spain'
 export const LINES_SOURCE = 'lines'
 
 export const LINE_LAYERS = {
@@ -220,7 +220,7 @@ export function hoverFilter(lineId: number | undefined): FilterSpecification {
 }
 
 /**
- * The complete style: base map (world and Madrid) and the empty source of the lines, which is filled when the geometry
+ * The complete style: base map (world and Spain) and the empty source of the lines, which is filled when the geometry
  * arrives. `origin` is the one of the server that serves `/basemap`; `dark` chooses the dark palette.
  */
 export function mapStyle(origin: string, dark = false): StyleSpecification {
@@ -230,13 +230,13 @@ export function mapStyle(origin: string, dark = false): StyleSpecification {
         version: 8,
         sources: {
             [WORLD_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/world.pmtiles` },
-            [MADRID_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/madrid.pmtiles` },
+            [SPAIN_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/spain.pmtiles` },
             [LINES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
         layers: [
             { id: 'background', type: 'background', paint: { 'background-color': colors.land } },
             ...basemapLayers(WORLD_SOURCE, colors, WORLD_MAX_ZOOM),
-            ...basemapLayers(MADRID_SOURCE, colors),
+            ...basemapLayers(SPAIN_SOURCE, colors),
             ...lineLayers(colors.outline),
         ],
     }

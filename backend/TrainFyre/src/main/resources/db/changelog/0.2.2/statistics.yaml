@@ -1,5 +1,12 @@
 # Incidences (module statistics).
 databaseChangeLog:
+  # The providers write texts of up to 750 characters, some with a link at the end, and 255 cut them.
+  - changeSet:
+      id: 0.2.2-incidence-whole-summary
+      author: psainz
+      changes:
+        - modifyDataType: { tableName: incidence, columnName: summary, newDataType: "varchar(2000)" }
+
   # Until now an EMT notice "a fin de obras" was stored with the made up end of its period, and a notice that does not say
   # until when, without duration. Both are now open ended: marked here, the next poll finds them as it reports them and
   # does not take it for a change worth another email. That poll also calculates their end.

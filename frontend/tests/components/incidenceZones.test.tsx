@@ -93,6 +93,27 @@ describe('the times of an incidence, seen from another zone', () => {
     })
 })
 
+describe('the text of an incidence', () => {
+    it('can be followed to the page it links to', () => {
+        const plan = 'https://www.renfe.com/es/es/avisos/plan-alternativo'
+        provide([madrid], { ...incidence, description: { name: 'Plan alternativo', summary: `Consulte los horarios: ${plan}.` } })
+        render(<IncidencePage id={incidence.id} />)
+
+        const link = screen.getByRole('link', { name: plan })
+
+        expect(link).toHaveAttribute('href', plan)
+        expect(link).toHaveAttribute('rel', 'noreferrer noopener')
+        expect(link.closest('p')).toHaveTextContent(`Consulte los horarios: ${plan}.`)
+    })
+
+    it('is limited in its form to what the server accepts', () => {
+        render(<IncidenceEditor initial={incidence} />)
+
+        expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveAttribute('maxlength', '255')
+        expect(screen.getByRole('textbox', { name: 'Descripción' })).toHaveAttribute('maxlength', '2000')
+    })
+})
+
 describe('an incidence whose end nobody has announced', () => {
     const openEnded: Incidence = { ...incidence, occurrence: { ...incidence.occurrence, openEnded: true } }
 

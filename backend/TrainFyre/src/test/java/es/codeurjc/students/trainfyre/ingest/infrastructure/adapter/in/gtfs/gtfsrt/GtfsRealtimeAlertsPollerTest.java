@@ -91,7 +91,7 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
     }
 
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {
-        return new GtfsRealtimeAlertsPoller(useCase, uri -> {
+        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;

@@ -24,7 +24,9 @@ import org.springframework.context.annotation.Profile;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -89,7 +91,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     }
 
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
-        return new GtfsStaticMapsPoller(useCase, uri -> {
+        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
@@ -103,6 +105,17 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
         verify(useCase, atLeast(0)).execute(captor.capture());
         return captor.getAllValues();
+    }
+
+    @Test
+    void shouldWaitAMinuteForAMapBecauseItIsBigAndNotReadAgainForHours() {
+        List<Duration> timeouts = new ArrayList<>();
+        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), (uri, timeout) -> {
+            timeouts.add(timeout);
+            return TWO_ROUTES;
+        }, List.of(FIRST)).poll();
+
+        assertThat(timeouts).containsExactly(Duration.ofMinutes(1));
     }
 
     @Test

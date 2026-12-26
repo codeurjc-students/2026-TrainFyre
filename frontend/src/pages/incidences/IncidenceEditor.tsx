@@ -82,11 +82,11 @@ export function IncidenceEditor({ initial }: IncidenceEditorProps) {
         <Card>
             <Form label={initial ? 'Guardar incidencia' : 'Crear incidencia'} onSubmit={submit}>
                 <Field label="Nombre">
-                    <input name="name" required defaultValue={defaults.name} />
+                    <input name="name" required maxLength={255} defaultValue={defaults.name} />
                 </Field>
 
                 <Field label="Descripción">
-                    <textarea name="summary" required rows={5} defaultValue={defaults.summary} />
+                    <textarea name="summary" required rows={5} maxLength={2000} defaultValue={defaults.summary} />
                 </Field>
 
                 <NetworkFields initial={initial?.affectedNetwork} onMap={chosen => setChoice({ map: chosen })} />

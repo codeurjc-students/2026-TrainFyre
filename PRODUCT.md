@@ -26,7 +26,7 @@ A global standard for network status: a single normalized model (provider, map, 
 
 - Single-page React app served by a Spring Boot backend (HTTPS); REST API under `/api/v2` (incidences, users, avatars, maps, lines, statistics).
 - Roles: anonymous visitor, authenticated user, ADMIN. Authorization is enforced by the backend; the UI only hides what a role cannot do.
-- Maps and lines carry an external id and a provider. Incidences reference them by those external ids. The maps of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid, and the incidences of EMT Madrid and Renfe, are real and imported from their public GTFS sources.
+- Maps and lines carry an external id and a provider. Incidences reference them by those external ids. The maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain, and the incidences of EMT Madrid and Renfe, are real and imported from their public GTFS sources.
 - Mobile use is the main real-world scenario; desktop is equally supported.
 
 ## Capabilities and Constraints

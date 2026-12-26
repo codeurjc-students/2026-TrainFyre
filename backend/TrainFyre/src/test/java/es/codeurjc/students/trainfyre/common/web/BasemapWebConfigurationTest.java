@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -36,7 +37,7 @@ class BasemapWebConfigurationTest {
     private static Path createDirectory() {
         try {
             Path directory = Files.createTempDirectory("basemap");
-            Files.writeString(directory.resolve("madrid.pmtiles"), CONTENT);
+            Files.writeString(directory.resolve("spain.pmtiles"), CONTENT);
             Files.writeString(directory.resolve("..secret.txt"), "secret");
             return directory;
         } catch (IOException e) {
@@ -54,7 +55,7 @@ class BasemapWebConfigurationTest {
 
     @Test
     void shouldServeAFileOfTheBasemapDirectory() throws Exception {
-        mvc.perform(get("/basemap/madrid.pmtiles"))
+        mvc.perform(get("/basemap/spain.pmtiles"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(CONTENT))
                 .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"));
@@ -62,7 +63,7 @@ class BasemapWebConfigurationTest {
 
     @Test
     void shouldAnswerARangeRequestWithOnlyThoseBytesBecauseThatIsHowPmtilesAreRead() throws Exception {
-        mvc.perform(get("/basemap/madrid.pmtiles").header(HttpHeaders.RANGE, "bytes=0-6"))
+        mvc.perform(get("/basemap/spain.pmtiles").header(HttpHeaders.RANGE, "bytes=0-6"))
                 .andExpect(status().isPartialContent())
                 .andExpect(content().string(CONTENT.substring(0, 7)))
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 0-6/" + CONTENT.length()));
@@ -70,8 +71,19 @@ class BasemapWebConfigurationTest {
 
     @Test
     void shouldAllowTheBrowserToKeepTheFileForAWhile() throws Exception {
-        mvc.perform(get("/basemap/madrid.pmtiles"))
+        mvc.perform(get("/basemap/spain.pmtiles"))
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("max-age=")));
+    }
+
+    @Test
+    void shouldChangeTheIdentityOfTheFileWhenItIsReplacedSoTheBrowserDoesNotMixPiecesOfBoth() throws Exception {
+        String before = mvc.perform(get("/basemap/spain.pmtiles")).andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+        String same = mvc.perform(get("/basemap/spain.pmtiles").header(HttpHeaders.RANGE, "bytes=0-6")).andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+        Files.writeString(DIRECTORY.resolve("spain.pmtiles"), CONTENT + "-of-another-release");
+        String after = mvc.perform(get("/basemap/spain.pmtiles")).andReturn().getResponse().getHeader(HttpHeaders.ETAG);
+        Files.writeString(DIRECTORY.resolve("spain.pmtiles"), CONTENT);
+
+        assertThat(before).isNotBlank().isEqualTo(same).isNotEqualTo(after);
     }
 
     @Test

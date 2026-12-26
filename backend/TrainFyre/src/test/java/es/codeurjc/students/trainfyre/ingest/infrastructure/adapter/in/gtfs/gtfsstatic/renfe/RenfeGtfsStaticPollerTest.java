@@ -14,6 +14,7 @@ import java.util.Optional;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /** The generic poller with the Renfe strategy, over a zip like the one Renfe publishes: padded values, every nucleus and two routes for each line. */
@@ -43,20 +44,21 @@ class RenfeGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         RenfeMapMapping mapping = new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, uri -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test
-    void shouldReportTheMadridMapWithOneLineForEachLineCodeOfTheZip() {
+    void shouldReportTheMapOfEachNucleusOfTheZipWithOneLineForEachLineCode() {
         ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
         pollerOver(useCase, ROUTES).poll();
 
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
-        verify(useCase).execute(captor.capture());
+        verify(useCase, times(2)).execute(captor.capture());
+        NetworkMapReported madrid = captor.getAllValues().getFirst();
 
-        assertThat(captor.getValue().provider()).isEqualTo("renfe");
-        assertThat(captor.getValue().externalId()).isEqualTo("10");
-        assertThat(captor.getValue().lines()).extracting(line -> line.externalId()).containsExactly("C1", "C4");
-        assertThat(captor.getValue().lines().getFirst().name().longName()).isEqualTo("Principe Pio - Aeropuerto-T4");
+        assertThat(captor.getAllValues()).extracting(NetworkMapReported::externalId).containsExactly("10", "51");
+        assertThat(madrid.provider()).isEqualTo("renfe");
+        assertThat(madrid.lines()).extracting(line -> line.externalId()).containsExactly("C1", "C4");
+        assertThat(madrid.lines().getFirst().name().longName()).isEqualTo("Principe Pio - Aeropuerto-T4");
     }
 }

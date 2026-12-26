@@ -5,6 +5,7 @@ import { api, loadIncidence, notifySuccess } from '../../api'
 import { HoldButton } from '../../components/HoldButton'
 import { Heading } from '../../components/Heading'
 import { LinePlate } from '../../components/LineChoice'
+import { LinkedText } from '../../components/LinkedText'
 import { Retry } from '../../components/Retry'
 import { SeverityMark } from '../../components/network/SeverityMark'
 import { Button, ButtonLink } from '../../components/ui/Button'
@@ -67,7 +68,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
 
             <Card as="article">
                 <h2>Qué está ocurriendo</h2>
-                <p className={shared.preserve}>{item.description.summary}</p>
+                <p className={shared.preserve}><LinkedText>{item.description.summary}</LinkedText></p>
                 <dl className={styles.facts}>
                     {identifier && <><dt>Identificador</dt><dd>{identifier}</dd></>}
                     <dt>Red</dt><dd>{namesLoading ? <InlineSkeleton /> : network.mapName}</dd>

@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,6 +17,13 @@ function Where() {
     const location = useLocation()
 
     return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
+}
+
+/** Mounts the pages again in the same entry of the history, as the browser does on reloading. */
+function Reloadable() {
+    const [times, setTimes] = useState(0)
+
+    return <><AppRoutes key={times} /><button onClick={() => setTimes(times + 1)}>reload</button></>
 }
 
 function open(route: string) {
@@ -54,7 +62,7 @@ describe('forgotten password', () => {
         await user.type(screen.getByLabelText('Correo electrónico'), ' Pablo@trainfyre.test')
         await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
 
-        expect(await screen.findByRole('status')).toHaveTextContent('Si hay una cuenta con pablo@trainfyre.test, te hemos enviado un enlace. Dura 30 minutos y sirve una sola vez.')
+        expect(await screen.findByText(/Si hay una cuenta con pablo@trainfyre\.test, te hemos enviado un enlace\. Dura 30 minutos y sirve una sola vez\./)).toHaveAttribute('role', 'status')
         expect(request).toHaveBeenCalledWith('pablo@trainfyre.test')
         expect(screen.getByRole('button', { name: 'Enviar otro enlace' })).toBeEnabled()
         expect(screen.getByLabelText('Correo electrónico')).toBeEnabled()
@@ -68,7 +76,7 @@ describe('forgotten password', () => {
         await user.click(screen.getByRole('button', { name: 'Enviar enlace' }))
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión.')
-        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+        expect(screen.queryByText(/te hemos enviado un enlace/)).not.toBeInTheDocument()
     })
 })
 
@@ -123,6 +131,18 @@ describe('link of the recovery email', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Algo ha fallado.')
         expect(screen.getByLabelText('Nueva contraseña')).toHaveValue(PASSWORD)
+    })
+
+    it('goes on after reloading the page, although the token is no longer in the address', async () => {
+        const reset = vi.spyOn(api, 'resetPassword').mockResolvedValue(undefined)
+        const user = userEvent.setup()
+        render(<><Reloadable /><Where /></>, { route: LINK })
+        await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/nueva-contrasena$/))
+
+        await user.click(screen.getByRole('button', { name: 'reload' }))
+        await choose(user)
+
+        await waitFor(() => expect(reset).toHaveBeenCalledWith('abc_DEF-123', PASSWORD))
     })
 
     it('without a token is not valid either', () => {

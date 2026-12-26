@@ -6,6 +6,8 @@ const TITLES: readonly (readonly [RegExp, string])[] = [
     [/^\/acceso$/, 'Iniciar sesión'],
     [/^\/registro$/, 'Crear cuenta'],
     [/^\/confirmar-correo$/, 'Confirmar correo'],
+    [/^\/recuperar-contrasena$/, 'Recuperar contraseña'],
+    [/^\/nueva-contrasena$/, 'Elegir contraseña nueva'],
     [/^\/incidencias$/, 'Incidencias'],
     [/^\/incidencias\/nueva$/, 'Nueva incidencia'],
     [new RegExp(`^/incidencias/${ID}/editar$`), 'Editar incidencia'],

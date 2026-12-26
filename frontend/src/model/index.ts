@@ -53,6 +53,7 @@ export {
     parseIds,
     text,
     validateNewCredentials,
+    validateNewPassword,
     validatePassword,
     validateEmail,
 } from './validation'

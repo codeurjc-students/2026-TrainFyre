@@ -21,6 +21,7 @@ import type {
 const encode = encodeURIComponent
 const INCIDENCE_PATH = '/incidences'
 const USERS_PATH = '/users'
+const AUTH_PATH = '/auth'
 const AVATARS_PATH = '/avatars'
 const MAPS_PATH = '/maps'
 const HTTP_FORBIDDEN = 403
@@ -79,13 +80,21 @@ export const api = {
     },
 
     /** Asks for the link that changes a forgotten password. The answer is the same whether or not the account exists. */
-    requestPasswordRecovery(_email: string): Promise<void> {
-        return Promise.reject(new Error('Not implemented'))
+    requestPasswordRecovery(email: string) {
+        return request<void>(`${AUTH_PATH}/password-recovery`, {
+            method: 'POST',
+            public: true,
+            body: { email },
+        })
     },
 
     /** Changes the password with the token of the link; it needs no session. */
-    resetPassword(_token: string, _password: string): Promise<void> {
-        return Promise.reject(new Error('Not implemented'))
+    resetPassword(token: string, password: string) {
+        return request<void>(`${AUTH_PATH}/password-reset`, {
+            method: 'POST',
+            public: true,
+            body: { token, password },
+        })
     },
 
     async user(id: string, signal?: AbortSignal) {

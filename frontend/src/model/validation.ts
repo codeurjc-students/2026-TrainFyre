@@ -73,13 +73,17 @@ export function validatePassword(value: string): string {
     return value
 }
 
-export function validateNewCredentials(data: FormData): { email: string; password: string } {
-    const email = validateEmail(text(data, 'email'))
+/** The password chosen in a form that asks for it twice. */
+export function validateNewPassword(data: FormData): string {
     const password = validatePassword(text(data, 'password'))
 
     if (password !== text(data, 'confirmation')) {
         throw new Error(PASSWORD_MISMATCH)
     }
 
-    return { email, password }
+    return password
+}
+
+export function validateNewCredentials(data: FormData): { email: string; password: string } {
+    return { email: validateEmail(text(data, 'email')), password: validateNewPassword(data) }
 }

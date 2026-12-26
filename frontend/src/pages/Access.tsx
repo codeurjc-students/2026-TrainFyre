@@ -138,6 +138,8 @@ export function Access({ register = false }: AccessProps) {
                     <AccessFields creating={creating} />
                 </Form>
 
+                {!register && <p><Link to="/recuperar-contrasena">¿Has olvidado tu contraseña?</Link></p>}
+
                 <p className={shared.muted}>
                     {register ? '¿Ya tienes una cuenta? ' : '¿Todavía no tienes cuenta? '}
                     <Link to={register ? '/acceso' : '/registro'} state={state}>

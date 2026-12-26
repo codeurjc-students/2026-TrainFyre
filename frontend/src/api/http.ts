@@ -34,7 +34,7 @@ export class ApiError extends Error {
 
 /** What to say when the server tells in how many seconds to try again, with the header Retry-After. */
 function waitMessage(status: number, seconds: number): string | undefined {
-    if (!(seconds > 0)) return undefined
+    if (Number.isNaN(seconds) || seconds <= 0) return undefined
     if (status === HTTP_UNAVAILABLE) return 'Hay mucha gente entrando ahora mismo. Vuelve a probar en unos segundos.'
     if (status !== HTTP_TOO_MANY_REQUESTS) return undefined
 

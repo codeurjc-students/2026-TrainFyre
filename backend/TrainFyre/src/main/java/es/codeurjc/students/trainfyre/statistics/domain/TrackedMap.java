@@ -50,17 +50,29 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
      * @throws NullPointerException if the external id is {@code null}
      */
     public Optional<Long> lineIdOf(String lineExternalId) {
-        Objects.requireNonNull(lineExternalId, "line external id should not be null");
+        return lineOf(lineExternalId).map(TrackedLine::lineId);
+    }
 
-        return lines.stream()
-                .filter(line -> line.externalId().equals(lineExternalId))
-                .map(TrackedLine::lineId)
-                .findFirst();
+    /**
+     * The code riders know the line by, from the external id of the provider.
+     *
+     * @throws NullPointerException if the external id is {@code null}
+     */
+    public Optional<String> codeOf(String lineExternalId) {
+        return lineOf(lineExternalId).map(TrackedLine::code);
     }
 
     /** The same map, inactive and without lines. */
     public TrackedMap removed() {
         return new TrackedMap(mapId, provider, externalId, timezone, List.of(), false);
+    }
+
+    private Optional<TrackedLine> lineOf(String lineExternalId) {
+        Objects.requireNonNull(lineExternalId, "line external id should not be null");
+
+        return lines.stream()
+                .filter(line -> line.externalId().equals(lineExternalId))
+                .findFirst();
     }
 
     private static void requireDistinctLines(List<TrackedLine> lines) {

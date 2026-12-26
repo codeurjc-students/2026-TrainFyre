@@ -1,6 +1,5 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
-import es.codeurjc.students.trainfyre.statistics.domain.TrackedLine;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,7 +50,7 @@ public class TrackedMapEntity {
         this.provider = map.provider();
         this.externalId = map.externalId();
         this.timezone = map.timezone().getId();
-        this.lines = map.lines().stream().map(line -> new TrackedLineJson(line.lineId(), line.externalId())).toList();
+        this.lines = map.lines().stream().map(TrackedLineJson::from).toList();
         this.active = map.active();
     }
 
@@ -61,7 +60,7 @@ public class TrackedMapEntity {
                 provider,
                 externalId,
                 ZoneId.of(timezone),
-                lines.stream().map(line -> new TrackedLine(line.lineId(), line.externalId())).toList(),
+                lines.stream().map(TrackedLineJson::toDomain).toList(),
                 active);
     }
 }

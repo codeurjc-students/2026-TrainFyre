@@ -8,6 +8,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,7 +20,11 @@ class ClientPagesTest {
             "<head><!-- page --><title>TrainFyre</title><!-- /page --></head><body>App</body>".getBytes(StandardCharsets.UTF_8));
     private static final PageMetadata LIST = PageMetadata.indexed("Lista de incidencias", "Las incidencias de hoy.");
 
-    private final ClientPages pages = new ClientPages(CLIENT, "https://trainfyre.live");
+    private final ClientPages pages;
+
+    ClientPagesTest() throws IOException {
+        pages = new ClientPages(CLIENT, "https://trainfyre.live");
+    }
 
     @Test
     void shouldWriteTheTitleTheDescriptionAndThePreviewOfThePageInTheClient() {
@@ -45,7 +50,7 @@ class ClientPagesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"https://trainfyre.live", "https://trainfyre.live/"})
-    void shouldGiveCompleteAddressesFromThePublicOne(String publicUrl) {
+    void shouldGiveCompleteAddressesFromThePublicOne(String publicUrl) throws IOException {
         String html = new ClientPages(CLIENT, publicUrl).render("/incidencias", LIST);
 
         assertThat(html)
@@ -88,7 +93,7 @@ class ClientPagesTest {
     }
 
     @Test
-    void shouldAnswerNotFoundWhenTheServerRunsWithoutTheClient() {
+    void shouldAnswerNotFoundWhenTheServerRunsWithoutTheClient() throws IOException {
         ClientPages empty = new ClientPages(new ClassPathResource("static/none.html"), "https://trainfyre.live");
 
         assertThatThrownBy(() -> empty.render("/", LIST)).isInstanceOf(ResponseStatusException.class);

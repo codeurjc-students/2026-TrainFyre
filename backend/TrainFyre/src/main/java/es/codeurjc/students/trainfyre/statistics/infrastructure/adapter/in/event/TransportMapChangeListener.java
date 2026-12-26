@@ -32,7 +32,7 @@ public class TransportMapChangeListener {
                 event.provider(),
                 event.externalId(),
                 event.timezone(),
-                event.lines().stream().map(line -> new TrackedLine(line.lineId(), line.externalId())).toList());
+                event.lines().stream().map(line -> new TrackedLine(line.lineId(), line.externalId(), line.code())).toList());
 
         synchronizeTrackedMapUseCase.execute(new SynchronizeTrackedMapCommand(map));
     }

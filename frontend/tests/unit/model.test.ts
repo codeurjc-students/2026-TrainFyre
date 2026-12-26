@@ -74,6 +74,17 @@ describe('Identifiers and credentials', () => {
     })
 })
 
+describe('Two alerts that are the same', () => {
+    const alert: Subscription = { ...subscription, expiration: '2099-12-03T10:00:00Z' }
+
+    it.each([
+        ['2099-12-03T10:00:00.000Z', true],
+        ['2099-12-03T10:00:01Z', false],
+    ])('compares the instant of the date and not how it is written: %s', (expiration, expected) => {
+        expect(sameSubscription(alert, { ...alert, expiration })).toBe(expected)
+    })
+})
+
 describe('Durations', () => {
     it('reads the format of java.time.Duration', () => {
         expect(durationSeconds('PT0S')).toBe(0)

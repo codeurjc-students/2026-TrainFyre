@@ -15,6 +15,7 @@ export {
     peakIndex,
     periodEndOf,
     periodLabel,
+    ofPeriod,
     periodPhrase,
     periodReference,
     periodsUntil,
@@ -125,7 +126,7 @@ export {
 export type { IncidenceGroup, LineStatus, NetworkDescription, SeveritySection } from './network'
 export { contrastRatio, plateColors } from './color'
 export type { PlateColors } from './color'
-export { normalizeText, searchMaps } from './mapSearch'
+export { normalizeText, searchLines, searchMaps } from './mapSearch'
 export { countryLabel, countryOptions, findCountry, orderZones, suggestedTimeZone, timeZoneOptions, zonesForCountry } from './countries'
 export type { CountryOption } from './countries'
 export { networkErrorMessage } from './networkErrors'

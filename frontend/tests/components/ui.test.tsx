@@ -153,6 +153,16 @@ describe('line picker', () => {
         expect(submitted(container, 'lines')).toEqual(['6', '99'])
     })
 
+    it('lets the load of the maps be retried', async () => {
+        const reload = vi.fn()
+        resource.mockImplementation((() => ({ data: undefined, error: 'Sin conexión', loading: false, reload })) as typeof useResource)
+
+        render(<LinePicker selected={[]} />)
+        await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+        expect(reload).toHaveBeenCalledOnce()
+    })
+
     it('tells the load of the map catalogue', () => {
         provide({}, { loading: ['map-summaries'] })
 
@@ -174,14 +184,18 @@ describe('line picker', () => {
     it.each([
         ['the load fails', undefined, 'Sin conexión'],
         ['the catalogue is empty', [], ''],
-    ])('allows typing the identifiers by hand when %s', (_name, maps, error) => {
+    ])('keeps the chosen lines and explains it when %s', async (_name, maps, error) => {
         provide({ 'map-summaries': maps }, { errors: error ? { 'map-summaries': error } : {} })
 
         const { container } = render(<form><LinePicker selected={[3, 4]} /></form>)
 
         expect(screen.getByRole('alert')).toHaveTextContent(error || 'No hay mapas disponibles.')
-        expect(screen.getByRole('textbox', { name: /IDs de líneas/ })).toHaveValue('3, 4')
-        expect(submitted(container, 'lines')).toEqual(['3, 4'])
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+        expect(submitted(container, 'lines')).toEqual(['3', '4'])
+
+        await userEvent.click(screen.getByRole('button', { name: 'Quitar la línea #3' }))
+
+        expect(submitted(container, 'lines')).toEqual(['4'])
     })
 })
 

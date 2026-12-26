@@ -2,6 +2,7 @@ import {
     comparisonHeadline,
     formatSeconds,
     incidencesText,
+    ofPeriod,
     periodLabel,
     periodPhrase,
     periodReference,
@@ -66,7 +67,7 @@ function Notes({ statistic, previous }: Pick<StatisticVerdictProps, 'statistic' 
         <>
             {previous === null && (
                 <p className={styles.note}>
-                    Sin estadísticas de {periodReference(granularity, shiftPeriod(granularity, periodStart, -1))} para comparar.
+                    Sin estadísticas {ofPeriod(granularity, shiftPeriod(granularity, periodStart, -1))} para comparar.
                 </p>
             )}
             {granularity !== 'DAY' && (

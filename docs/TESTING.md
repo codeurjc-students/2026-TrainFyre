@@ -49,9 +49,9 @@ The functionalities added in version 0.2:
 | Import of maps and incidences | `RenfeAlertMappingTest`, `EmtMadridAlertMappingTest`, `GtfsStaticMapsPollerTest`, `UpsertIncidenceServiceTest` | `NetworkMapReportedListenerIntegrationTest`, `SpringIncidenceReportPublisherIntegrationTest` | - | - | - | - |
 | Statistics | `IncidenceMetricsCalculatorTest`, `RunStatisticsCycleServiceTest` | `StatisticPersistenceIntegrationTest`, `StatisticsCycleIntegrationTest` | `IntermediateFeaturesE2ETest` | `statistics.test.ts`, `statistics.test.tsx` | `statistics.test.ts` | `statistics.spec.ts` |
 | Email confirmation | `ConfirmEmailServiceTest`, `ResendEmailConfirmationServiceTest` | `UserJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `emailConfirmation.test.tsx` | `emailConfirmation.test.ts` | `emailConfirmation.spec.ts` |
-| Email alerts | `NotifyIncidenceServiceTest`, `AlertSubscriptionTest` | `AlertLogJPARepositoryIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest` | `IntermediateFeaturesE2ETest` | `payload.test.ts`, `pages.test.tsx` | `api.test.ts` | - |
+| Email alerts | `NotifyIncidenceServiceTest`, `AlertSubscriptionTest`, `PurgeExpiredAlertsServiceTest` | `AlertLogJPARepositoryIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest` | `IntermediateFeaturesE2ETest` | `payload.test.ts`, `pages.test.tsx`, `lineChoice.test.tsx` | `api.test.ts` | `alerts.spec.ts` |
 
-The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences. The client screens that create an alert are covered by the component tests.
+The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences.
 
 What version 0.2.1 fixes and adds:
 

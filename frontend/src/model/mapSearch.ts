@@ -1,4 +1,6 @@
-import type { TransportMapSummary } from './types'
+import { routeName } from './network'
+
+import type { NetworkLine, TransportMapSummary } from './types'
 
 const FUZZY_MIN_LENGTH = 4
 
@@ -68,24 +70,27 @@ function tokenScore(token: string, candidates: string[]): number | undefined {
     return best
 }
 
-/** A word of the name weighs more than one of the country or the provider. */
+/** A word of the main text (the name of a map, the code of a line) weighs more than one of the rest. */
 const SECONDARY_PENALTY = 4
 
-function mapScore(tokens: string[], map: TransportMapSummary): number | undefined {
-    const primary = words(map.name)
-    const secondary = [...words(map.country), ...words(map.provider), ...words(map.externalId)]
+/** How well the typed words fit a main text and a secondary one, or `undefined` if any of them is in neither. */
+function totalScore(tokens: string[], primary: string[], secondary: string[]): number | undefined {
     let total = 0
 
     for (const token of tokens) {
-        const inName = tokenScore(token, primary)
+        const inPrimary = tokenScore(token, primary)
         const elsewhere = tokenScore(token, secondary)
-        const score = inName ?? (elsewhere === undefined ? undefined : elsewhere + SECONDARY_PENALTY)
+        const score = inPrimary ?? (elsewhere === undefined ? undefined : elsewhere + SECONDARY_PENALTY)
 
         if (score === undefined) return undefined
         total += score
     }
 
     return total
+}
+
+function mapScore(tokens: string[], map: TransportMapSummary): number | undefined {
+    return totalScore(tokens, words(map.name), [...words(map.country), ...words(map.provider), ...words(map.externalId)])
 }
 
 function byName(a: TransportMapSummary, b: TransportMapSummary): number {
@@ -121,4 +126,23 @@ export function searchMaps(
         })
         .sort((a, b) => a.score - b.score || preference(a.map) - preference(b.map) || byName(a.map, b.map))
         .map(item => item.map)
+}
+
+/**
+ * Lines that fit what was typed, with the same rules as the maps: first the ones of that code and then the ones that
+ * have it in the name. Without text, all of them in the order of the network.
+ */
+export function searchLines(lines: readonly NetworkLine[], query: string): readonly NetworkLine[] {
+    const tokens = words(query)
+
+    if (!tokens.length) return lines
+
+    return lines
+        .flatMap(line => {
+            const score = totalScore(tokens, words(line.shortName), words(routeName(line.longName)))
+
+            return score === undefined ? [] : [{ line, score }]
+        })
+        .sort((a, b) => a.score - b.score)
+        .map(item => item.line)
 }

@@ -86,6 +86,18 @@ function loaded<T>(data: T) {
     })) as typeof useResource)
 }
 
+/** The catalogue has a single map, Metro, with a line. */
+function withMetro() {
+    const { lines, ...summary } = {
+        id: '22222222-2222-4222-8222-222222222201', provider: 'seed', externalId: '1', name: 'Metro', timezone: 'Europe/Madrid',
+        country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z',
+        lines: [{ id: 3, externalId: '103', shortName: 'L3', longName: 'Línea 3: Norte - Sur', type: 'METRO', color: 'FFD400', textColor: '000000' }],
+    }
+    const table: Record<string, unknown> = { 'map-summaries': [summary], [`map:${summary.id}`]: { ...summary, lines } }
+
+    resource.mockImplementation(((key: string) => ({ data: table[key], error: '', loading: false, reload: vi.fn() })) as typeof useResource)
+}
+
 describe('account and administration pages', () => {
     it('renders administration and account forms', () => {
         loaded(user)
@@ -119,7 +131,7 @@ describe('account and administration pages', () => {
         expect(screen.getByRole('button', { name: 'Eliminar esta cuenta' })).toBeInTheDocument()
         expect(screen.getByText('Línea 1')).toBeInTheDocument()
         expect(screen.getByText('Línea 2')).toBeInTheDocument()
-        expect(screen.getAllByText(/Horas de tu zona horaria \(.+\)\. La franja no puede cruzar la medianoche\./)).toHaveLength(2)
+        expect(screen.getAllByText(/Horas de tu zona horaria \(.+\)\. Para una franja nocturna, crea dos alertas: una hasta las 23:59 y otra, el día siguiente, desde las 00:00\./)).toHaveLength(2)
         expect(screen.queryByText(/backend compara las horas/)).not.toBeInTheDocument()
     })
 
@@ -193,10 +205,12 @@ describe('account and administration pages', () => {
         const userEventApi = userEvent.setup()
         vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
         const owner = { ...user, alertSubscriptions: [], emailConfirmed }
-        loaded(owner)
+        withMetro()
         render(<SubscriptionsSection id={id} user={owner} onChanged={() => {}} />)
 
-        await userEventApi.type(screen.getByRole('textbox', { name: /IDs de líneas/ }), '3')
+        await userEventApi.click(screen.getByRole('combobox', { name: 'Mapa' }))
+        await userEventApi.click(screen.getByRole('option', { name: /Metro/ }))
+        await userEventApi.click(screen.getByRole('checkbox', { name: /Norte - Sur/ }))
         await userEventApi.click(screen.getByRole('button', { name: 'Añadir alerta' }))
 
         await waitFor(() => expect(getAuthState().notice).toBe(notice))
@@ -217,10 +231,37 @@ describe('account and administration pages', () => {
         cleanup()
         const save = vi.fn(async () => {})
         render(<SubscriptionEditor initial={subscription} onSave={save} />)
-        await userEventApi.clear(screen.getByRole('textbox', { name: /IDs de líneas/ }))
-        await userEventApi.type(screen.getByRole('textbox', { name: /IDs de líneas/ }), '3')
+        await userEventApi.click(screen.getByRole('button', { name: 'Quitar la línea #2' }))
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar alerta' }))
-        await waitFor(() => expect(save).toHaveBeenCalled())
+        await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ lines: [1] })))
+    })
+
+    it('says until when each alert notifies, and what happens if no date is chosen', () => {
+        loaded(user)
+        render(<SubscriptionsSection id={id} user={user} onChanged={() => {}} />)
+
+        expect(screen.getByRole('heading', { name: 'Alertas (1)' })).toBeInTheDocument()
+        expect(screen.getByText(/^Avisa hasta el 3 dic 2099, /)).toBeInTheDocument()
+        expect(screen.getByLabelText('Dejar de avisarme el (opcional)')).toHaveAccessibleDescription(
+            /^Si no eliges fecha, te avisaremos durante 30 días\. Después, la alerta se borra\./,
+        )
+    })
+
+    it('does not save an alert that is the same as another one', async () => {
+        const userEventApi = userEvent.setup()
+        const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        const other = { ...subscription, lines: [1] }
+        Element.prototype.scrollIntoView = vi.fn()
+        loaded(user)
+        render(<SubscriptionsSection id={id} user={{ ...user, alertSubscriptions: [subscription, other] }} onChanged={() => {}} />)
+
+        await userEventApi.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+        await userEventApi.click(screen.getByRole('button', { name: 'Quitar la línea #2' }))
+        await userEventApi.click(screen.getByRole('button', { name: 'Guardar alerta' }))
+
+        expect(screen.getByRole('heading', { name: 'Alerta de 1 línea' })).toBeInTheDocument()
+        expect(await screen.findByText('Ya tienes una alerta igual.')).toBeInTheDocument()
+        expect(update).not.toHaveBeenCalled()
     })
 
     it.each([
@@ -316,7 +357,7 @@ describe('account and administration pages', () => {
 
         const range = screen.getByRole('group', { name: 'Franja horaria' })
 
-        expect(range).toHaveAccessibleDescription(/zona horaria .*no puede cruzar la medianoche/)
+        expect(range).toHaveAccessibleDescription(/zona horaria .*Para una franja nocturna, crea dos alertas/)
         expect(within(range).getByLabelText('Desde las')).toBeInTheDocument()
         expect(within(range).getByLabelText('Hasta las')).toBeInTheDocument()
     })

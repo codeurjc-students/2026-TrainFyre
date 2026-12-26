@@ -667,6 +667,33 @@ class UserJPARepositoryIntegrationTest {
         assertTrue(repository.existsById(confirmed.getId()));
     }
 
+    /** The first alert is one of the deleted: the rest have to keep their order without a gap. */
+    @Test
+    void deleteAlertsExpiredBeforeShouldDeleteOnlyTheExpiredOnesAndKeepTheRestInOrder() {
+        Instant now = Instant.parse("2001-01-01T00:00:00Z");
+        var mixed = newTestUser();
+        var atTheLimit = anAlertSubscription().withLines(2L).withExpiration(now).build();
+        var active = anAlertSubscription().withLines(4L).withExpiration(now.plusSeconds(1)).build();
+        mixed.addAlertSubscription(anAlertSubscription().withLines(1L).withExpiration(now.minusSeconds(1)).build());
+        mixed.addAlertSubscription(atTheLimit);
+        mixed.addAlertSubscription(anAlertSubscription().withLines(3L).withExpiration(now.minusSeconds(1)).build());
+        mixed.addAlertSubscription(active);
+        var onlyExpired = newTestUser();
+        onlyExpired.addAlertSubscription(anAlertSubscription().withLines(5L).withExpiration(now.minusSeconds(1)).build());
+        List.of(mixed, onlyExpired).forEach(adapter::save);
+        entityManager.flush();
+        entityManager.clear();
+
+        int deleted = adapter.deleteAlertsExpiredBefore(now);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(3, deleted);
+        assertEquals(List.of(atTheLimit, active), adapter.findById(mixed.getId(), User.class).getAlertSubscriptions());
+        assertTrue(adapter.findById(onlyExpired.getId(), User.class).getAlertSubscriptions().isEmpty());
+        assertEquals(0, adapter.deleteAlertsExpiredBefore(now));
+    }
+
     @Test
     void findWithAlertsOnAnyLineShouldFindOnlyTheAccountsWithAnAlertOnThoseLinesOnce() {
         long first = 9_001L;

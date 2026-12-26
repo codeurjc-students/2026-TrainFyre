@@ -79,7 +79,7 @@ export function MapFields({ defaults, lockOrigin = false, originConflict = false
                 )}
 
                 {lockOrigin && unlocked && (
-                    <Notice>Las incidencias y las suscripciones que apuntan a este origen dejarán de encontrarlo.</Notice>
+                    <Notice>Las incidencias y las alertas que apuntan a este origen dejarán de encontrarlo.</Notice>
                 )}
             </fieldset>
         </>

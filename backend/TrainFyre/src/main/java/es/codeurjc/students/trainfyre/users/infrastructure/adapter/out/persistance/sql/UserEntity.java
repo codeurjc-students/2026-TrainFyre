@@ -109,6 +109,13 @@ public class UserEntity {
         );
     }
 
+    /** Removes the alerts that expired before {@code instant} and tells how many. */
+    int removeAlertsExpiredBefore(Instant instant) {
+        int before = alertSubscriptions.size();
+        alertSubscriptions.removeIf(subscription -> subscription.expiredBefore(instant));
+        return before - alertSubscriptions.size();
+    }
+
     public User toDomain() {
         var subscriptions = alertSubscriptions.stream()
                 .map(AlertSubscriptionEntity::toDomain)

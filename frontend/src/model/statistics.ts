@@ -230,6 +230,11 @@ export function periodReference(granularity: Granularity, start: string): string
     }
 }
 
+/** What belongs to the period: «del 18 de marzo de 2026», «de la semana del 16 al 22 de marzo de 2026», «de marzo de 2026». */
+export function ofPeriod(granularity: Granularity, start: string): string {
+    return `de ${periodReference(granularity, start)}`.replace(/^de el /, 'del ')
+}
+
 /** The start of a sentence about the period: «El 18 de marzo de 2026», «En la semana del 16 al 22 de marzo de 2026», «En marzo de 2026», «En 2026». */
 export function periodPhrase(granularity: Granularity, start: string): string {
     const label = periodLabel(granularity, start)

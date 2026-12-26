@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * The users module runs the purge of the accounts that were not confirmed in time on a schedule.
+ * The users module purges on a schedule the accounts that were not confirmed in time and the alerts that have expired.
  */
 @Configuration
 @EnableScheduling

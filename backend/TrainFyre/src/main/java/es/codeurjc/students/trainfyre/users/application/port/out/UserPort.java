@@ -32,6 +32,13 @@ public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
      */
     int deleteUnconfirmedRegisteredUpTo(Instant instant);
 
+    /**
+     * Deletes the alert subscriptions of any account that expired before {@code instant}, and nothing else of the account.
+     *
+     * @return how many alert subscriptions were deleted
+     */
+    int deleteAlertsExpiredBefore(Instant instant);
+
     /** The accounts with at least one alert subscription to any of {@code lineIds}, with all their alerts. */
     List<User> findWithAlertsOnAnyLine(Set<Long> lineIds);
 }

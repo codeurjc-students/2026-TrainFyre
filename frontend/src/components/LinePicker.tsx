@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { useLineLabels, useMap, useMapSummaries } from '../hooks/useMapCatalog'
-import { Field } from './Field'
 import { LineChoice, LineTags } from './LineChoice'
 import { MapCatalog } from './MapCatalog'
 import { MapSearch } from './MapSearch'
@@ -23,7 +22,7 @@ function unknownLine(id: number): NetworkLine {
 
 /**
  * Chooses lines by finding their map first. The chosen lines, of any map, stay as tags and are sent in `lines` fields,
- * like the fallback text field.
+ * also while the maps load or if they cannot be loaded.
  */
 export function LinePicker({ selected }: LinePickerProps) {
     const catalog = useMapSummaries()
@@ -55,58 +54,48 @@ export function LinePicker({ selected }: LinePickerProps) {
         setIds(select ? [...remaining, ...mapLines.map(line => line.id)] : remaining)
     }
 
-    const fallback = (
-        <Field label="IDs de líneas" hint="Separados por comas.">
-            <input name="lines" required defaultValue={selected.join(', ')} />
-        </Field>
-    )
-
     return (
         <fieldset className={styles.picker}>
             <legend>Líneas que quieres seguir</legend>
 
-            <MapCatalog catalog={catalog} fallback={fallback}>
+            <MapCatalog catalog={catalog}>
                 {(maps, loadingMore) => !maps.length ? (
-                    <>
-                        <Notice error>No hay mapas disponibles. Indica los identificadores a mano.</Notice>
-                        {fallback}
-                    </>
+                    <Notice error>No hay mapas disponibles. Inténtalo más tarde.</Notice>
                 ) : (
-                    <>
-                        <div className={styles.block}>
-                            <MapSearch
-                                label="Mapa"
-                                loadingMore={loadingMore}
-                                hint="Elige un mapa para ver sus líneas y marcar las que quieras seguir."
-                                maps={maps}
-                                selectedId={mapId}
-                                onSelect={choice => setMapId(choice?.id)}
+                    <div className={styles.block}>
+                        <MapSearch
+                            label="Mapa"
+                            loadingMore={loadingMore}
+                            hint="Elige un mapa para ver sus líneas y marcar las que quieras seguir."
+                            maps={maps}
+                            selectedId={mapId}
+                            onSelect={choice => setMapId(choice?.id)}
+                        />
+                        <MapStatus mapId={mapId} resource={map} />
+                        {map.data && (
+                            <LineChoice
+                                key={map.data.id}
+                                lines={map.data.lines}
+                                label={`Líneas de ${map.data.name}`}
+                                isSelected={line => ids.includes(line.id)}
+                                onToggle={toggle}
+                                onToggleAll={toggleAll}
                             />
-                            <MapStatus mapId={mapId} resource={map} />
-                            {map.data && (
-                                <LineChoice
-                                    lines={map.data.lines}
-                                    label={`Líneas de ${map.data.name}`}
-                                    isSelected={line => ids.includes(line.id)}
-                                    onToggle={toggle}
-                                    onToggleAll={toggleAll}
-                                />
-                            )}
-                        </div>
-
-                        <div className={styles.block}>
-                            <h3>Tus líneas ({chosen.length})</h3>
-                            {chosen.length ? (
-                                <LineTags lines={chosen} onRemove={toggle} />
-                            ) : (
-                                <p className={styles.hint}>Todavía no has elegido ninguna línea.</p>
-                            )}
-                        </div>
-
-                        {ids.map(id => <input key={id} type="hidden" name="lines" value={id} />)}
-                    </>
+                        )}
+                    </div>
                 )}
             </MapCatalog>
+
+            <div className={styles.block}>
+                <h3>Tus líneas ({chosen.length})</h3>
+                {chosen.length ? (
+                    <LineTags lines={chosen} onRemove={toggle} />
+                ) : (
+                    <p className={styles.hint}>Todavía no has elegido ninguna línea.</p>
+                )}
+            </div>
+
+            {ids.map(id => <input key={id} type="hidden" name="lines" value={id} />)}
         </fieldset>
     )
 }

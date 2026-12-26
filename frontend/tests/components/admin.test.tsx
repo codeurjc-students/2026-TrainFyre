@@ -487,7 +487,7 @@ describe('detail of a map', () => {
         await events.click(screen.getByRole('button', { name: 'Cambiar origen (avanzado)' }))
 
         expect(screen.getByRole('textbox', { name: 'Proveedor' })).not.toHaveAttribute('readonly')
-        expect(screen.getByText('Las incidencias y las suscripciones que apuntan a este origen dejarán de encontrarlo.')).toBeInTheDocument()
+        expect(screen.getByText('Las incidencias y las alertas que apuntan a este origen dejarán de encontrarlo.')).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: 'Cambiar origen (avanzado)' })).not.toBeInTheDocument()
     })
 

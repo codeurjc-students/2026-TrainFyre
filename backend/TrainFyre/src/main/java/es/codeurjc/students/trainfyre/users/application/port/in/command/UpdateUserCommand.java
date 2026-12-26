@@ -29,12 +29,16 @@ public record UpdateUserCommand(AuthenticatedUser requester, UUID id, EmailAddre
                 && (alertSubscriptionListToDelete == null || alertSubscriptionListToDelete.isEmpty())) {
             throw new NullPointerException("At least one modification must be provided");
         }
+        if (email != null || password != null) {
+            Objects.requireNonNull(currentPassword, "currentPassword should not be null");
+        }
     }
 
     @Override
     public String toString() {
         return "UpdateUserCommand[requester=" + requester + ", id=" + id + ", email=" + (email == null ? null : email.value())
                 + ", password=" + (password == null ? null : "****")
+                + ", currentPassword=" + (currentPassword == null ? null : "****")
                 + ", alertSubscriptionListToAdd=" + alertSubscriptionListToAdd
                 + ", alertSubscriptionListToDelete=" + alertSubscriptionListToDelete + "]";
     }

@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
 import es.codeurjc.students.trainfyre.users.domain.InvalidEmailConfirmationException;
 import es.codeurjc.students.trainfyre.users.domain.SessionNotRenewableException;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessDeniedException;
+import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -32,8 +33,10 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The session can no longer be renewed");
     }
 
+    /** Not 401: the session is still good, and a client that gets one signs out. */
+    @ExceptionHandler(WrongCurrentPasswordException.class)
     public ProblemDetail handleWrongCurrentPassword() {
-        return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The current password is not correct");
     }
 
     @ExceptionHandler(UserAccessDeniedException.class)

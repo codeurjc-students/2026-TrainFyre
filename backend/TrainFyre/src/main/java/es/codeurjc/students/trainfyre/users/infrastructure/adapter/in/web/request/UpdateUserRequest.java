@@ -20,6 +20,7 @@ public record UpdateUserRequest(
         @Size(min = UserConstraints.PASSWORD_MIN_LENGTH, max = UserConstraints.PASSWORD_MAX_LENGTH)
         String password,
 
+        @Size(max = UserConstraints.PASSWORD_MAX_LENGTH)
         String currentPassword,
 
         List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToAdd,
@@ -33,6 +34,12 @@ public record UpdateUserRequest(
                 || password != null
                 || (alertSubscriptionListToAdd != null && !alertSubscriptionListToAdd.isEmpty())
                 || (alertSubscriptionListToDelete != null && !alertSubscriptionListToDelete.isEmpty());
+    }
+
+    @JsonIgnore
+    @AssertTrue(message = "The current password is required to change the email address or the password")
+    public boolean isCurrentPasswordGiven() {
+        return currentPassword != null || (email == null && password == null);
     }
 
     public UpdateUserCommand toCommand(AuthenticatedUser requester, UUID id) {
@@ -55,6 +62,7 @@ public record UpdateUserRequest(
     public String toString() {
         return "UpdateUserRequest[email=" + email
                 + ", password=" + (password == null ? null : "****")
+                + ", currentPassword=" + (currentPassword == null ? null : "****")
                 + ", alertSubscriptionListToAdd=" + alertSubscriptionListToAdd
                 + ", alertSubscriptionListToDelete=" + alertSubscriptionListToDelete + "]";
     }

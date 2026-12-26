@@ -11,6 +11,7 @@ import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredExcepti
 import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
+import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,6 +36,7 @@ public class UpdateUserService implements UpdateUserUseCase {
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
 
         User user = userPort.findById(input.id(), User.class);
+        if (input.currentPassword() != null) assertCurrentPassword(user, input.currentPassword());
 
         String token = input.email() == null ? null : requestEmailChange(user, input.email());
 
@@ -60,6 +62,10 @@ public class UpdateUserService implements UpdateUserUseCase {
                     ConfirmationPurpose.forAccount(user.getVerification().confirmed()));
         }
         return null;
+    }
+
+    private void assertCurrentPassword(User user, String currentPassword) {
+        if (!passwordEncoder.matches(currentPassword, user.getPassword().hash())) throw new WrongCurrentPasswordException();
     }
 
     /** Asks to confirm {@code newEmail} and returns the token of its link. */

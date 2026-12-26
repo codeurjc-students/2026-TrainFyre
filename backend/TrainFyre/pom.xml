@@ -41,6 +41,12 @@
         <logback.version>1.6.6</logback.version>
         <scylla-driver.version>4.19.4.1</scylla-driver.version>
         <aws.sdk.version>2.57.13</aws.sdk.version>
+
+        <!-- The test classes are shared out between processes, in proportion to the processors of each machine. -->
+        <forkCount>0.25C</forkCount>
+        <reuseForks>true</reuseForks>
+        <!-- Processes that last a few minutes: optimising the code as in production costs more than it saves. -->
+        <argLine>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</argLine>
     </properties>
 
     <dependencyManagement>

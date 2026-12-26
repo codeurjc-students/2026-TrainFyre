@@ -21,7 +21,7 @@ Input: a file or `Class#method` plus the business rules. The author already crea
    - `application/service`: `@ExtendWith(MockitoExtension.class)`, mock output ports only, build the service in `@BeforeEach`, verify with `ArgumentCaptor`.
    - Commands/queries (`application/port/in`): validation tests as parameterized, like the domain.
    - Controllers: MockMvc standalone for unit; `*IntegrationTest` for Spring slices.
-   - Persistence / adapters / E2E: names ending `IntegrationTest` or `E2ETest` (CI separates them by suffix), Testcontainers (PostgreSQL, and MariaDB where the E2E suite already does), Rest Assured for E2E.
+   - Persistence / adapters / E2E: names ending `IntegrationTest` or `E2ETest` (CI separates them by suffix), Testcontainers (PostgreSQL by importing `PostgresTestConfiguration`, never with a container of its own, and MariaDB where the E2E suite already does), no fixed ports because the classes run in parallel (`TestMailServer` for the mail), Rest Assured for E2E.
 7. **Style.** AssertJ `assertThat` / `assertThatThrownBy`; assert the specific exception type the rule demands (e.g. `NullPointerException` vs `IllegalArgumentException`: use what the user states, otherwise ask). Arrange-Act-Assert, independent and deterministic (no `now()` without a fixed clock). Assert behaviour, not implementation. No dead imports, no magic values repeated (extract constants), keep methods short. Tests count toward Sonar: no duplication, no unused code.
 8. **Coverage of each rule**: happy path, edge cases (null, empty, limits), invariants, and state changes.
 

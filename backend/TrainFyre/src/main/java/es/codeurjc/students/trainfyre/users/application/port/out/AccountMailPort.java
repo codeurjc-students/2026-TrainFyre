@@ -24,4 +24,7 @@ public interface AccountMailPort {
 
     /** Sends {@code to} the link that confirms it with {@code token}. */
     void sendEmailConfirmation(EmailAddress to, String token, ConfirmationPurpose purpose);
+
+    /** Sends {@code to} the link that lets it choose another password with {@code token}. */
+    void sendPasswordRecovery(EmailAddress to, String token);
 }

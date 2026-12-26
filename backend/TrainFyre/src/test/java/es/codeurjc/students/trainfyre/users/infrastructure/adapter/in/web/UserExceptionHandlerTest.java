@@ -41,6 +41,14 @@ class UserExceptionHandlerTest {
     }
 
     @Test
+    void shouldAnswerBadRequestWithoutTellingWhyWhenARecoveryLinkIsNotValid() {
+        ProblemDetail problem = handler.handleInvalidPasswordRecovery();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThat(problem.getDetail()).isEqualTo("The recovery link is not valid or has expired");
+    }
+
+    @Test
     void shouldAnswerForbiddenWithoutLeakingTheIdsWhenAccessIsDenied() {
         ProblemDetail problem = handler.handleAccessDenied(
                 new UserAccessDeniedException(UUID.randomUUID(), UUID.randomUUID()));

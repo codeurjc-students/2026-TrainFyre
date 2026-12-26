@@ -8,9 +8,13 @@ import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.Aut
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
+import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.service.LoginService;
 import es.codeurjc.students.trainfyre.users.application.service.RenewSessionService;
+import es.codeurjc.students.trainfyre.users.application.service.RequestPasswordRecoveryService;
+import es.codeurjc.students.trainfyre.users.application.service.ResetPasswordService;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.TokenResponse;
 import org.junit.jupiter.api.Test;
@@ -36,11 +40,16 @@ import java.util.Set;
 import java.util.UUID;
 
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,6 +57,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({
         LoginService.class,
         RenewSessionService.class,
+        RequestPasswordRecoveryService.class,
+        ResetPasswordService.class,
         UserExceptionHandler.class,
         SecurityConfiguration.class,
         JwtConfiguration.class,
@@ -73,6 +84,10 @@ class AuthControllerIntegrationTest {
     private PasswordEncoder passwordEncoder;
     @MockitoBean
     private UserPort userPort;
+    @MockitoBean
+    private LinkTokenPort tokenPort;
+    @MockitoBean
+    private AccountMailPort mailPort;
 
     @Test
     void loginShouldBeginASessionNow() throws Exception {
@@ -109,6 +124,45 @@ class AuthControllerIntegrationTest {
     @Test
     void refreshShouldNeedASession() throws Exception {
         mockMvc.perform(post("/api/v2/auth/refresh")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void passwordRecoveryShouldAnswerTheSameWhetherTheAddressHasAnAccountOrNot() throws Exception {
+        when(tokenPort.newToken()).thenReturn(TOKEN);
+        when(userPort.findByEmail(PABLO)).thenReturn(Optional.of(account()));
+
+        for (String email : List.of(PABLO.value(), "nobody@trainfyre.test")) {
+            send("password-recovery", "{\"email\": \"" + email + "\"}")
+                    .andExpect(status().isAccepted())
+                    .andExpect(content().string(""));
+        }
+
+        verify(mailPort).sendPasswordRecovery(PABLO, TOKEN);
+        verifyNoMoreInteractions(mailPort);
+    }
+
+    @Test
+    void passwordResetShouldChangeThePasswordWithTheTokenOfTheLink() throws Exception {
+        User account = account();
+        account.requestPasswordRecovery(TOKEN_HASH, Instant.now());
+        when(userPort.findByRecoveryTokenHash(TOKEN_HASH)).thenReturn(Optional.of(account));
+
+        send("password-reset", "{\"token\": \"" + TOKEN + "\", \"password\": \"a-new-password-123\"}")
+                .andExpect(status().isNoContent());
+
+        verify(userPort).save(account);
+        assertThat(passwordEncoder.matches("a-new-password-123", account.getPassword().hash())).isTrue();
+    }
+
+    @Test
+    void passwordResetWithAnUnknownTokenShouldBeABadRequest() throws Exception {
+        send("password-reset", "{\"token\": \"unknown\", \"password\": \"a-new-password-123\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The recovery link is not valid or has expired"));
+    }
+
+    private ResultActions send(String action, String body) throws Exception {
+        return mockMvc.perform(post("/api/v2/auth/" + action).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions refresh(Instant signedInAt) throws Exception {

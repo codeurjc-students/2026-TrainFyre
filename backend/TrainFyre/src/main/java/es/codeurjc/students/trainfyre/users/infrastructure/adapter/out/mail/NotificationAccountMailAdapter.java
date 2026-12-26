@@ -73,4 +73,10 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
         };
         eventPublisher.publishEvent(new NotificationRequested(Set.of(to), message));
     }
+
+    @Override
+    @Transactional
+    public void sendPasswordRecovery(EmailAddress to, String token) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
 }

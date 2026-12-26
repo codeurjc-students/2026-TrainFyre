@@ -8,10 +8,8 @@ import com.icegreen.greenmail.util.ServerSetup;
  */
 public final class TestMailServer {
 
-    private static final int FIRST_PORT = 3025;
-
-    /** The number that Surefire gives to each process, from 1; there is none when a test is run from the IDE. */
-    public static final int PORT = FIRST_PORT + Integer.getInteger("surefire.forkNumber", 0);
+    /** It comes from pom.xml; there is none when a test is run from the IDE. */
+    public static final int PORT = Integer.getInteger("test.mail.port", 3020);
 
     public static final ServerSetup SMTP = new ServerSetup(PORT, "127.0.0.1", ServerSetup.PROTOCOL_SMTP);
 

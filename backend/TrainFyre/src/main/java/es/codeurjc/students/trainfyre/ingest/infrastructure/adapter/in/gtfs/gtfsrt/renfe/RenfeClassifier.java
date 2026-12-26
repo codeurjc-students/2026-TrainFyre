@@ -36,7 +36,7 @@ final class RenfeClassifier {
     /** What is already over: "ha sido solucionada", "circulación restablecida". */
     private static final Pattern SOLVED = Pattern.compile(
             "(?<!no )han? sido (?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)"
-                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)");
+                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)", Pattern.CANON_EQ);
     private static final List<String> NOTICE = List.of("nuevos horarios", "entran en vigor");
     private static final List<String> ACCESSIBILITY = List.of(
             "ascensor", "escalera mecánica", "escaleras mecánicas", "accesib", "movilidad reducida", "pmr");

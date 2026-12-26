@@ -24,18 +24,19 @@ fi
 
 # download <file>: a file that is not complete never has its final name.
 download() {
-    echo "Base map: downloading $1 from $SOURCE"
+    file="$1"
+    echo "Base map: downloading $file from $SOURCE"
     if command -v curl >/dev/null 2>&1; then
-        curl -fsSL --retry 3 -o "$OUT/$1.part" "$SOURCE/$1"
+        curl -fsSL --retry 3 -o "$OUT/$file.part" "$SOURCE/$file"
     else
-        wget -q -O "$OUT/$1.part" "$SOURCE/$1"
+        wget -q -O "$OUT/$file.part" "$SOURCE/$file"
     fi || {
-        rm -f "$OUT/$1.part"
+        rm -f "$OUT/$file.part"
         echo "Base map: the download failed. The map keeps the streets it had, or shows the lines alone." >&2
         exit 1
     }
-    chmod 644 "$OUT/$1.part"
-    mv "$OUT/$1.part" "$OUT/$1"
+    chmod 644 "$OUT/$file.part"
+    mv "$OUT/$file.part" "$OUT/$file"
 }
 
 mkdir -p "$OUT"

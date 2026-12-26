@@ -38,7 +38,7 @@ export function AccountForm({ id, own, user, onSaved }: AccountFormProps) {
 
         if (own && password) {
             logout('Contraseña actualizada. Vuelve a iniciar sesión.')
-            navigate('/acceso')
+            navigate('/acceso', { state: { from: '/cuenta' } })
             return
         }
 

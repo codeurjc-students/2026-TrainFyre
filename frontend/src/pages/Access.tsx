@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-
-import type { NavigateFunction } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 
 import { api, login } from '../api'
 import { Field } from '../components/Field'
@@ -11,7 +9,7 @@ import { PasswordField } from '../components/PasswordField'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
-import { messageOf, text, validateNewCredentials } from '../model'
+import { destinationOf, messageOf, text, validateNewCredentials } from '../model'
 import shared from '../styles/shared.module.css'
 import styles from './Access.module.css'
 
@@ -19,10 +17,10 @@ interface AccessProps {
     readonly register?: boolean
 }
 
-async function signIn(data: FormData, justCreated: boolean, navigate: NavigateFunction) {
+async function signIn(data: FormData, justCreated: boolean, enter: () => void) {
     try {
         await login(text(data, 'email'), text(data, 'password'))
-        navigate('/cuenta')
+        enter()
     } catch (error) {
         throw justCreated
             ? new Error(
@@ -96,6 +94,7 @@ export function Access({ register = false }: AccessProps) {
     const [created, setCreated] = useState(false)
     const creating = register && !created
     const navigate = useNavigate()
+    const { state } = useLocation()
 
     if (session) return <AlreadySignedIn email={session.user.email} />
 
@@ -110,7 +109,9 @@ export function Access({ register = false }: AccessProps) {
             justCreated = true
         }
 
-        await signIn(data, justCreated, navigate)
+        // A new account begins by choosing its lines. The sign-in page is left out of the history: going back leads to
+        // the page before it.
+        await signIn(data, justCreated, () => navigate(register ? '/cuenta' : destinationOf(state), { replace: true }))
     }
 
     return (
@@ -139,11 +140,11 @@ export function Access({ register = false }: AccessProps) {
 
                 <p className={shared.muted}>
                     {register ? '¿Ya tienes una cuenta? ' : '¿Todavía no tienes cuenta? '}
-                    <Link to={register ? '/acceso' : '/registro'}>
+                    <Link to={register ? '/acceso' : '/registro'} state={state}>
                         {register ? 'Inicia sesión' : 'Regístrate'}
                     </Link>
                 </p>
-                <p className={`${shared.muted} ${shared.small}`}>Tu sesión se cierra al cerrar esta pestaña o pasado un rato.</p>
+                <p className={`${shared.muted} ${shared.small}`}>Tu sesión se cierra al cerrar esta pestaña o tras un rato sin usar la web.</p>
             </Card>
         </section>
     )

@@ -218,13 +218,13 @@ export function declutter(
 }
 
 /**
- * What the base map of Madrid covers (the same rectangle as `scripts/basemap.sh`: west, south, east, north). Outside
- * it there is only a low-resolution world, which next to the detail looks like a cut.
+ * What the base map of Spain covers (the same rectangle as `scripts/basemap-build/regions.mjs`: west, south, east, north).
+ * Outside it there is only a low-resolution world, which next to the detail looks like a cut.
  */
-export const MADRID_COVERAGE: Extent = [[-4.6, 39.8], [-3, 41]]
+export const SPAIN_COVERAGE: Extent = [[-9.6, 35.8], [4.6, 44]]
 
 /** Whether the whole framing fits inside what the base map covers. */
-export function isCovered(extent: Extent | undefined, coverage: Extent = MADRID_COVERAGE): boolean {
+export function isCovered(extent: Extent | undefined, coverage: Extent = SPAIN_COVERAGE): boolean {
     return extent !== undefined
         && extent[0][0] >= coverage[0][0] && extent[0][1] >= coverage[0][1]
         && extent[1][0] <= coverage[1][0] && extent[1][1] <= coverage[1][1]

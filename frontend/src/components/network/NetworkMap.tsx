@@ -5,7 +5,7 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { ATTRIBUTION, declutter, decorate, hoverFilter, isCovered, LINE_LAYERS, LINES_SOURCE, linesExtent, MADRID_COVERAGE, mapExtent, mapStyle, platesOf, selectedFilter } from '../../model'
+import { ATTRIBUTION, declutter, decorate, hoverFilter, isCovered, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, platesOf, selectedFilter, SPAIN_COVERAGE } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
 
@@ -227,7 +227,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
         const extent = mapExtent(bounds, geometry)
 
-        mapRef.current?.setMaxBounds(isCovered(extent) ? MADRID_COVERAGE as never : null)
+        mapRef.current?.setMaxBounds(isCovered(extent) ? SPAIN_COVERAGE as never : null)
         // If the map opens with a line already chosen (phones unfold it on pressing «Ver en el mapa»), it stays on it.
         if (!chosen()) fit(extent)
     }, [loaded, bounds, geometry])

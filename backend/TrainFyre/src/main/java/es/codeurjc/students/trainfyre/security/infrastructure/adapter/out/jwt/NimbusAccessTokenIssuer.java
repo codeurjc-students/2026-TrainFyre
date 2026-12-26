@@ -31,7 +31,7 @@ public class NimbusAccessTokenIssuer implements AccessTokenIssuer {
     private final Clock clock;
 
     @Override
-    public AccessToken issue(AuthenticatedUser user) {
+    public AccessToken issue(AuthenticatedUser user, Instant signedInAt) {
         Duration lifetime = properties.jwt().accessTokenTtl();
         Instant issuedAt = clock.instant();
 

@@ -143,7 +143,7 @@ class TransportMapControllerIntegrationTest {
 
     private String bearer(Role role) {
         var user = new AuthenticatedUser(UUID.randomUUID(), Set.of(role));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     private static TransportMap map() {

@@ -105,7 +105,7 @@ class UserControllerIntegrationTest {
 
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     @Test

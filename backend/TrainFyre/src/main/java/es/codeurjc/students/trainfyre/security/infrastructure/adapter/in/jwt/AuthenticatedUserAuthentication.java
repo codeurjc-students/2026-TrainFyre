@@ -5,6 +5,8 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.time.Instant;
+
 public class AuthenticatedUserAuthentication extends AbstractAuthenticationToken {
 
     private final AuthenticatedUser principal;
@@ -27,6 +29,11 @@ public class AuthenticatedUserAuthentication extends AbstractAuthenticationToken
     @Override
     public Jwt getCredentials() {
         return credentials;
+    }
+
+    /** When the session of this token began, by signing in; renewing it does not change it. */
+    public Instant getSignedInAt() {
+        return null;
     }
 
     @Override

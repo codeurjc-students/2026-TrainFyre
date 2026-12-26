@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import java.io.ByteArrayInputStream;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -66,12 +67,12 @@ class ImageControllerIntegrationTest {
 
     private String bearer(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.USER));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     private String bearerAdmin(UUID userId) {
         var user = new AuthenticatedUser(userId, Set.of(Role.ADMIN));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     private MockMultipartHttpServletRequestBuilder multipartPut(UUID imageId, MockMultipartFile file) {

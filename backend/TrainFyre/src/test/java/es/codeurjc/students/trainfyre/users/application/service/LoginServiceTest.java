@@ -22,7 +22,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -53,7 +55,7 @@ class LoginServiceTest {
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn(DUMMY_HASH);
-        service = new LoginService(userPort, passwordEncoder, accessTokenIssuer);
+        service = new LoginService(userPort, passwordEncoder, accessTokenIssuer, CLOCK);
     }
 
     @Test
@@ -64,7 +66,7 @@ class LoginServiceTest {
 
         when(userPort.findByEmail(ALICE)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("correct-password", "stored-hash")).thenReturn(true);
-        when(accessTokenIssuer.issue(new AuthenticatedUser(id, Set.of(Role.USER)))).thenReturn(token);
+        when(accessTokenIssuer.issue(new AuthenticatedUser(id, Set.of(Role.USER)), NOW)).thenReturn(token);
 
         assertThat(service.execute(new LoginCommand(ALICE, "correct-password"))).isEqualTo(token);
     }

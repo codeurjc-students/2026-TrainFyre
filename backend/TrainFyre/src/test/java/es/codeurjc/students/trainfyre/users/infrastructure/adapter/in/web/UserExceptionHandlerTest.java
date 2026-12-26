@@ -24,6 +24,14 @@ class UserExceptionHandlerTest {
     }
 
     @Test
+    void shouldAnswerUnauthorizedWhenTheSessionCannotBeRenewed() {
+        ProblemDetail problem = handler.handleSessionNotRenewable();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED.value());
+        assertThat(problem.getDetail()).isEqualTo("The session can no longer be renewed");
+    }
+
+    @Test
     void shouldAnswerForbiddenWithoutLeakingTheIdsWhenAccessIsDenied() {
         ProblemDetail problem = handler.handleAccessDenied(
                 new UserAccessDeniedException(UUID.randomUUID(), UUID.randomUUID()));

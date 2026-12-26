@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -14,7 +15,7 @@ public final class TestAccessTokens {
 
     public static String bearerFor(AccessTokenIssuer issuer, UUID userId, Role... roles) {
         var user = new AuthenticatedUser(userId, Set.of(roles));
-        return "Bearer " + issuer.issue(user).value();
+        return "Bearer " + issuer.issue(user, Instant.now()).value();
     }
 
     public static String bearerForRandomUser(AccessTokenIssuer issuer) {

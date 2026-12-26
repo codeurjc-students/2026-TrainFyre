@@ -12,6 +12,7 @@ import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,12 +22,15 @@ public class LoginService implements LoginUseCase {
     private final UserPort userPort;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenIssuer accessTokenIssuer;
+    private final Clock clock;
     private final String unknownUserPasswordHash;
 
-    public LoginService(UserPort userPort, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokenIssuer) {
+    public LoginService(UserPort userPort, PasswordEncoder passwordEncoder, AccessTokenIssuer accessTokenIssuer,
+                        Clock clock) {
         this.userPort = userPort;
         this.passwordEncoder = passwordEncoder;
         this.accessTokenIssuer = accessTokenIssuer;
+        this.clock = clock;
         this.unknownUserPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -43,6 +47,6 @@ public class LoginService implements LoginUseCase {
                 .filter(found -> passwordMatches)
                 .orElseThrow(InvalidCredentialsException::new);
 
-        return accessTokenIssuer.issue(new AuthenticatedUser(user.getId(), user.getRoles()));
+        return accessTokenIssuer.issue(new AuthenticatedUser(user.getId(), user.getRoles()), clock.instant());
     }
 }

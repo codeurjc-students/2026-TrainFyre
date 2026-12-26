@@ -140,7 +140,7 @@ class LineControllerIntegrationTest {
 
     private String bearer(Role role) {
         var user = new AuthenticatedUser(UUID.randomUUID(), Set.of(role));
-        return "Bearer " + accessTokenIssuer.issue(user).value();
+        return "Bearer " + accessTokenIssuer.issue(user, Instant.now()).value();
     }
 
     private static Line line(long id, String externalId, String shortName) {

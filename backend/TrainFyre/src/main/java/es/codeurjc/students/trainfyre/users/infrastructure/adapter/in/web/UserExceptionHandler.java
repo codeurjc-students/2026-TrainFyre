@@ -26,6 +26,10 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 
+    public ProblemDetail handleSessionNotRenewable() {
+        return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
     @ExceptionHandler(UserAccessDeniedException.class)
     public ProblemDetail handleAccessDenied(UserAccessDeniedException exception) {
         log.warn("Access denied: {}", exception.getMessage());

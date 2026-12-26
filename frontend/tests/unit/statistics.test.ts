@@ -280,9 +280,10 @@ describe('Comparison', () => {
 
     it('subtracts the previous period, by the lines of a map that were affected', () => {
         const day = line(1, 9, 86_400)
+        const quiet = line(2, 0, 0)
 
-        expect(compareResults({ statistic: day, lines: { affected: 231, total: 239 } }, { statistic: day, lines: { affected: 16, total: 239 } }))
-            .toEqual({ incidences: 0, affected: 215 })
+        expect(compareResults({ statistic: day, lines: [day, day, quiet] }, { statistic: day, lines: [day, quiet, quiet] }))
+            .toEqual({ incidences: 0, affected: 1 })
     })
 
     it('counts as affected only the lines with time affected', () => {
@@ -394,7 +395,7 @@ describe('Main cause and summaries', () => {
     })
 
     it.each([
-        [[1], 'Empezó 1: muy pocas para ver un patrón'],
+        [[1], 'Solo empezó 1: no basta para ver un patrón'],
         [[1, 3], 'Empezaron 4: muy pocas para ver un patrón'],
         [[3, 0, 3], 'Repartidas a lo largo del día'],
         [[0, 0, 3, 6], 'Sobre todo por la noche: 6 de 9'],

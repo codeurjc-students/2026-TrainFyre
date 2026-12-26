@@ -15,6 +15,8 @@ type Metric = 'incidences' | 'affected'
 interface EvolutionProps {
     readonly series: readonly SeriesPoint[]
     readonly granularity: Granularity
+    /** Whether it can also be seen by affected time: only a line, because a whole map is almost always affected. */
+    readonly byTime: boolean
     /** First day of the period on screen. */
     readonly selected: string
     readonly onSelect: (start: string) => void
@@ -37,8 +39,9 @@ function valueOf(point: SeriesPoint, metric: Metric): number | null {
 }
 
 /** The most recent periods of the same map or line, to see whether it gets better or worse; choosing one opens it. */
-export function Evolution({ series, granularity, selected, onSelect, bare }: EvolutionProps) {
-    const [metric, setMetric] = useState<Metric>('incidences')
+export function Evolution({ series, granularity, byTime, selected, onSelect, bare }: EvolutionProps) {
+    const [chosen, setChosen] = useState<Metric>('incidences')
+    const metric = byTime ? chosen : 'incidences'
     const tight = useMediaQuery(TIGHT)
     const columns = series.map(point => ({
         key: point.start,
@@ -56,7 +59,7 @@ export function Evolution({ series, granularity, selected, onSelect, bare }: Evo
 
     return (
         <Frame title="Evolución" bare={bare}>
-            <ChoiceSwitch label="Qué se mide" name="evolucion" options={METRICS} value={metric} onChange={setMetric} />
+            {byTime && <ChoiceSwitch label="Qué se mide" name="evolucion" options={METRICS} value={metric} onChange={setChosen} />}
             <ColumnChart
                 label={metric === 'incidences' ? 'Incidencias por periodo' : 'Tiempo afectado por periodo'}
                 columns={columns}

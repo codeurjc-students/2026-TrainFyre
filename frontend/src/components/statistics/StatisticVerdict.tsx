@@ -1,4 +1,6 @@
 import {
+    affectedLines,
+    compareResults,
     comparisonHeadline,
     formatSeconds,
     incidencesText,
@@ -11,19 +13,20 @@ import {
 import { KeyFigures } from './KeyFigures'
 import styles from './StatisticVerdict.module.css'
 
-import type { Statistic } from '../../model'
+import type { PeriodResult, Statistic } from '../../model'
 
 interface StatisticVerdictProps {
     /** Who the sentence is about: the name of the map or «la línea C4». */
     readonly subject: string
-    readonly statistic: Statistic
+    readonly result: PeriodResult
     /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
-    readonly previous: Statistic | null | undefined
+    readonly previous: PeriodResult | null | undefined
     /** On phones: two figures in view and the rest behind «Más datos»; only screen readers read the sentence. */
     readonly compact?: boolean
 }
 
-function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' | 'statistic'>) {
+function Sentence({ subject, result }: Pick<StatisticVerdictProps, 'subject' | 'result'>) {
+    const { statistic, lines } = result
     const { granularity, periodStart, metrics } = statistic
     const phrase = periodPhrase(granularity, periodStart)
 
@@ -31,15 +34,30 @@ function Sentence({ subject, statistic }: Pick<StatisticVerdictProps, 'subject' 
         return <>{phrase}, {subject} no tuvo incidencias.</>
     }
 
+    return (
+        <>
+            {phrase}, {subject} sumó <strong>{incidencesText(metrics.incidenceCount)}</strong>
+            {lines ? <LinesClause lines={lines} /> : <TimeClause statistic={statistic} />}.
+        </>
+    )
+}
+
+function LinesClause({ lines }: { readonly lines: readonly Statistic[] }) {
+    const { affected, total } = affectedLines(lines)
+
+    return affected > 0 && <>, que afectaron a <strong>{affected}</strong> de sus {total} líneas</>
+}
+
+function TimeClause({ statistic }: { readonly statistic: Statistic }) {
+    const { granularity, metrics } = statistic
     const longest = granularity === 'DAY'
         ? <>; la más larga duró <strong>{formatSeconds(metrics.longestSeconds)}</strong></>
         : <>; ninguna pasó de <strong>{formatSeconds(metrics.longestSeconds)}</strong> en un día</>
 
     return (
         <>
-            {phrase}, {subject} sumó <strong>{incidencesText(metrics.incidenceCount)}</strong>
             {metrics.affectedSeconds > 0 && <>, con <strong>{formatSeconds(metrics.affectedSeconds)}</strong> de servicio afectado</>}
-            {metrics.longestSeconds > 0 && longest}.
+            {metrics.longestSeconds > 0 && longest}
         </>
     )
 }
@@ -49,19 +67,19 @@ function capitalized(text: string): string {
 }
 
 /** The headline: how it went against the previous period, or the period itself if there is nothing to compare with. */
-function headline(statistic: Statistic, previous: Statistic | null | undefined): string {
-    const { granularity, periodStart, metrics } = statistic
+function headline(result: PeriodResult, previous: PeriodResult | null | undefined): string {
+    const { granularity, periodStart, metrics } = result.statistic
 
     if (metrics.incidenceCount === 0 && metrics.affectedSeconds === 0) return 'Sin incidencias'
     if (!previous) return capitalized(periodLabel(granularity, periodStart))
 
     const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
 
-    return `${comparisonHeadline(metrics, previous.metrics)} ${reference}`
+    return `${comparisonHeadline(compareResults(result, previous), result.lines ? 'líneas afectadas' : 'tiempo afectado')} ${reference}`
 }
 
-function Notes({ statistic, previous }: Pick<StatisticVerdictProps, 'statistic' | 'previous'>) {
-    const { granularity, periodStart } = statistic
+function Notes({ result, previous }: Pick<StatisticVerdictProps, 'result' | 'previous'>) {
+    const { granularity, periodStart } = result.statistic
 
     return (
         <>
@@ -78,20 +96,20 @@ function Notes({ statistic, previous }: Pick<StatisticVerdictProps, 'statistic' 
 }
 
 /** How the period went: the headline, the key figures with their change and, further down, the sentence that tells it all. */
-export function StatisticVerdict({ subject, statistic, previous, compact = false }: StatisticVerdictProps) {
+export function StatisticVerdict({ subject, result, previous, compact = false }: StatisticVerdictProps) {
     return (
         <div className={styles.verdict}>
-            <p className={styles.headline}>{headline(statistic, previous)}</p>
+            <p className={styles.headline}>{headline(result, previous)}</p>
 
-            <KeyFigures statistic={statistic} previous={previous} compact={compact}>
-                {compact && <Notes statistic={statistic} previous={previous} />}
+            <KeyFigures result={result} previous={previous} compact={compact}>
+                {compact && <Notes result={result} previous={previous} />}
             </KeyFigures>
 
             <p className={compact ? 'sr-only' : styles.sentence}>
-                <Sentence subject={subject} statistic={statistic} />
+                <Sentence subject={subject} result={result} />
             </p>
 
-            {!compact && <Notes statistic={statistic} previous={previous} />}
+            {!compact && <Notes result={result} previous={previous} />}
         </div>
     )
 }

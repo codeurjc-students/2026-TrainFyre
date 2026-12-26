@@ -7,8 +7,22 @@ test.beforeEach(async ({ page }) => {
     await stubStatistics(page)
 })
 
-test('a visitor checks how the last month went, compares it and goes through the evolution', async ({ page }) => {
+test('a visitor lands on the last day with statistics and stays on the latest period on changing its size', async ({ page }) => {
     await page.goto('/estadisticas')
+
+    await expect(page.getByText(/El 15 de diciembre de 2026, Metro de Madrid sumó .* que afectaron a \d de sus 5 líneas/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
+
+    await page.getByText('Semana', { exact: true }).click()
+    await expect(page.getByText(/En la semana del 7 al 13 de diciembre de 2026/)).toBeVisible()
+
+    await page.getByText('Mes', { exact: true }).click()
+    await expect(page.getByText(/En noviembre de 2026/)).toBeVisible()
+    await expect(page).not.toHaveURL(/fecha=/)
+})
+
+test('a visitor checks how the last month went, compares it and goes through the evolution', async ({ page }) => {
+    await page.goto('/estadisticas?periodo=mes')
 
     await expect(page.getByRole('heading', { name: 'Estadísticas', level: 1 })).toBeVisible()
     await expect(page.getByText('noviembre de 2026', { exact: true }).first()).toBeVisible()
@@ -42,17 +56,21 @@ test('the ranking leads to the statistic of a line and one can go back to the wh
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 })
 
-test('a period without statistics says so and offers to go back', async ({ page }) => {
+test('a period without statistics says so and offers the last day', async ({ page }) => {
     await page.goto('/estadisticas?periodo=mes&fecha=2024-01-01')
 
     await expect(page.getByText(/no tiene estadísticas/)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Ver el último día' }).click()
+
+    await expect(page.getByText(/El 15 de diciembre de 2026, Metro de Madrid sumó/)).toBeVisible()
 })
 
 test.describe('on phones', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
     test('a sticky bar says what is being looked at and the sections answer the questions', async ({ page }) => {
-        await page.goto('/estadisticas')
+        await page.goto('/estadisticas?periodo=mes')
 
         const bar = page.getByRole('button', { name: /Cambiar mapa, línea o periodo/ })
         await expect(bar).toBeVisible()

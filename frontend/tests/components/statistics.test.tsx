@@ -71,7 +71,7 @@ interface Data {
     readonly noDetail?: boolean
     readonly catalogError?: string
     readonly series?: { readonly error?: string, readonly loading?: boolean }
-    readonly ranking?: { readonly error?: string, readonly loading?: boolean }
+    readonly rangeLoading?: boolean
 }
 
 /** A line of the map, affected during that time. */
@@ -81,33 +81,42 @@ function ofLine(lineId: number, affectedSeconds: number): Statistic {
 
 const RANGE: StatisticRange = { firstDay: '2024-01-01', lastDay: '2026-03-22' }
 
-function provide({ current = statistic(), previous = statistic({ periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }), lines = [ofLine(1, 600), ofLine(2, 600), ofLine(3, 0)], previousLines = [ofLine(1, 600), ofLine(2, 0), ofLine(3, 0)], range = RANGE, rangeError = '', error = '', loading = false, previousLoading = false, maps = [MAP, OTHER], noDetail = false, catalogError = '', series = {}, ranking = {} }: Data = {}) {
+const DEFAULTS = {
+    current: statistic(),
+    previous: statistic({ periodStart: '2026-01-01' }, { incidenceCount: 3, affectedSeconds: 9000 }),
+    lines: [ofLine(1, 600), ofLine(2, 600), ofLine(3, 0)],
+    previousLines: [ofLine(1, 600), ofLine(2, 0), ofLine(3, 0)],
+    range: RANGE,
+    maps: [MAP, OTHER],
+}
+
+/** What each request of the page answers, by the start of its key. */
+function answersOf(data: Data) {
+    const { current, previous, lines, previousLines, range, maps } = { ...DEFAULTS, ...data }
+    const { error = '', loading = false, previousLoading = false, noDetail = false, catalogError = '', series = {}, rangeError, rangeLoading = false } = data
+    const missing = range ? '' : 'No existe.'
+
+    return {
+        'map-summaries': () => ({ data: maps, error: catalogError }),
+        'map': ([, id]: string[]) => ({ data: noDetail ? undefined : [MAP, OTHER].find(map => map.id === id) }),
+        'statistic-range': () => ({ data: rangeLoading ? undefined : range, loading: rangeLoading, error: rangeError ?? missing, missing: !range }),
+        'line-statistics': (key: string[]) => (key.at(-1) === '2026-01-01' ? { data: previousLines, loading: previousLoading } : { data: lines }),
+        'statistic-series': (key: string[]) => ({ data: [{ start: '2026-01-01', statistic: previous }, { start: key.at(-2), statistic: current }], ...series }),
+        'statistic': ([, , , granularity, start]: string[]) => (start === '2026-01-01'
+            ? { data: previous, loading: previousLoading }
+            : { data: current && { ...current, granularity, periodStart: start }, error, loading }),
+    }
+}
+
+function provide(data: Data = {}) {
     const reload = vi.fn()
+    const answers = answersOf(data)
 
     resource.mockImplementation(((key: string) => {
-        const base = { error: '', loading: false, reload }
+        const parts = key.split(':')
+        const answer = parts[1] === 'none' ? undefined : answers[parts[0] as keyof typeof answers](parts)
 
-        if (key === 'map-summaries') return { ...base, data: maps, error: catalogError }
-        if (key.startsWith('map:')) {
-            const found = key === `map:${OTHER_ID}` ? OTHER : MAP
-
-            return { ...base, data: noDetail ? undefined : found }
-        }
-        if (key.startsWith('statistic-range:')) return { ...base, data: range ?? undefined, error: rangeError || (range ? '' : 'No existe.'), missing: !range }
-        if (key.startsWith('line-statistics:') && key.endsWith(':2026-01-01')) return { ...base, data: previousLines, loading: previousLoading }
-        if (key.startsWith('line-statistics:')) return { ...base, data: lines, error: ranking.error ?? '', loading: ranking.loading ?? false }
-        if (key.startsWith('statistic-series:')) {
-            const start = key.split(':').slice(-2)[0]
-
-            return { ...base, data: [{ start: '2026-01-01', statistic: previous }, { start, statistic: current }], error: series.error ?? '', loading: series.loading ?? false }
-        }
-        if (key.startsWith('statistic:none')) return { ...base, data: undefined }
-
-        const [, , , granularity, start] = key.split(':')
-
-        if (start === '2026-01-01') return { ...base, data: previous, loading: previousLoading }
-
-        return { ...base, data: current && { ...current, granularity, periodStart: start }, error, loading }
+        return { data: undefined, error: '', loading: false, reload, ...answer }
     }) as typeof useResource)
 
     return reload
@@ -174,6 +183,15 @@ describe('Statistics page', () => {
         expect(screen.getByText(/La más larga: 1 h\. Tiempo sumado de todas: 2 h\./)).toBeInTheDocument()
     })
 
+    it('does not tell of a line a time that there was not, nor compare it with nothing', () => {
+        provide({ current: statistic({}, { incidenceCount: 1, affectedSeconds: 0, longestSeconds: 0 }), previous: null })
+
+        render(<Statistics />, { route: `/estadisticas?periodo=mes&mapa=${MAP_ID}&linea=2` })
+
+        expect(sentence('En febrero de 2026, la línea L2 sumó').textContent).toBe('En febrero de 2026, la línea L2 sumó 1 incidencia.')
+        expect(screen.queryByText(/que enero de 2026/)).not.toBeInTheDocument()
+    })
+
     it('tells of a map how many lines were affected and not the time, which is almost always all of it', () => {
         provide()
 
@@ -192,12 +210,27 @@ describe('Statistics page', () => {
         expect(sentence('En febrero de 2026, Metro de Madrid sumó').textContent).toBe('En febrero de 2026, Metro de Madrid sumó 5 incidencias.')
     })
 
+    it('lets only the size be chosen while the days with statistics are not known', async () => {
+        provide({ rangeLoading: true })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas' })
+
+        expect(screen.getByText('Cargando…', { selector: 'output' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Periodo anterior' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'Periodo siguiente' })).toBeDisabled()
+
+        await user.click(screen.getByRole('radio', { name: 'Mes' }))
+
+        expect(screen.getByRole('radio', { name: 'Mes' })).toBeChecked()
+    })
+
     it('says that a map has no statistics yet', () => {
         provide({ range: null })
 
         render(<Statistics />, { route: '/estadisticas' })
 
         expect(screen.getByText('Este mapa aún no tiene estadísticas: las primeras se calculan cuando termina su primer día.')).toBeInTheDocument()
+        expect(screen.getByText('Sin estadísticas', { selector: 'output' })).toBeInTheDocument()
         expect(screen.queryByText('No existe.')).not.toBeInTheDocument()
     })
 
@@ -257,25 +290,19 @@ describe('Statistics page', () => {
         expect(screen.queryByText(/que enero de 2026|Sin estadísticas de enero/)).not.toBeInTheDocument()
     })
 
-    it.each([
-        ['the evolution', { series: { error: 'Falló la evolución.' } }, 'Falló la evolución.'],
-        ['the ranking', { ranking: { error: 'Falló el ranking.' } }, 'Falló el ranking.'],
-    ])('offers to retry %s without losing the rest', (name, data, message) => {
-        provide(data)
+    it('offers to retry the evolution without losing the rest', () => {
+        provide({ series: { error: 'Falló la evolución.' } })
 
-        render(<Statistics />, { route: name === 'the evolution' ? '/estadisticas?periodo=mes&vista=evolucion' : '/estadisticas?periodo=mes&vista=lineas' })
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=evolucion' })
 
-        expect(screen.getByText(message)).toBeInTheDocument()
+        expect(screen.getByText('Falló la evolución.')).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
     })
 
-    it.each([
-        ['the evolution', { series: { loading: true } }],
-        ['the ranking', { ranking: { loading: true } }],
-    ])('announces the load of %s without losing the rest', (name, data) => {
-        provide(data)
+    it('announces the load of the evolution without losing the rest', () => {
+        provide({ series: { loading: true } })
 
-        render(<Statistics />, { route: name === 'the evolution' ? '/estadisticas?periodo=mes&vista=evolucion' : '/estadisticas?periodo=mes&vista=lineas' })
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=evolucion' })
 
         expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
         expect(screen.getByText(/Metro de Madrid sumó/)).toBeInTheDocument()
@@ -538,7 +565,7 @@ describe('Statistics page', () => {
         ['mes', 'marzo de 2026', 'Las primeras estadísticas por mes estarán el 1 de abril de 2026.'],
         ['anio', '2026', 'Las primeras estadísticas por año estarán el 1 de enero de 2027.'],
     ])('says when the first statistics of that size (%s) will be there', (size, period, expected) => {
-        provide({ current: null, range: { firstDay: '2026-03-16', lastDay: '2026-03-22' } })
+        provide({ current: null, previous: null, range: { firstDay: '2026-03-16', lastDay: '2026-03-22' } })
 
         render(<Statistics />, { route: `/estadisticas?periodo=${size}` })
 

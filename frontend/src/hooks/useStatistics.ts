@@ -1,9 +1,17 @@
-import { getLineStatistics, getStatistic } from '../api'
+import { getLineStatistics, getStatistic, getStatisticRange } from '../api'
 import { periodStartOf, periodsUntil } from '../model'
 import { useResource } from './useResource'
 
 import type { LineStatisticsQuery } from '../api'
-import type { Statistic, StatisticQuery } from '../model'
+import type { PeriodResult, Statistic, StatisticQuery, StatisticRange } from '../model'
+
+/** The first and the last day with statistics of a map; `missing` while it has none. */
+export function useStatisticRange(mapId: string | undefined) {
+    return useResource<StatisticRange | undefined>(
+        `statistic-range:${mapId ?? 'none'}`,
+        signal => (mapId ? getStatisticRange(mapId, signal) : Promise.resolve(undefined)),
+    )
+}
 
 /** A statistic of the period that contains `query.date`; `null` if it does not exist yet and `undefined` while there is nothing to request. */
 export function useStatistic(query: StatisticQuery | undefined) {
@@ -38,6 +46,30 @@ export function useStatisticSeries(query: StatisticQuery | undefined, count: num
 
         return starts.map((start, index) => ({ start, statistic: found[index] }))
     })
+}
+
+/**
+ * What happened in a period: the statistic and, if it is of a whole map, the ones of its lines. The data is `null` if the
+ * period has no statistic and `undefined` while there is nothing to request.
+ */
+export function usePeriodResult(query: StatisticQuery | undefined) {
+    const ofMap = query && query.lineId === undefined ? query : undefined
+    const statistic = useStatistic(query)
+    const lines = useLineStatistics(ofMap)
+    const data: PeriodResult | null | undefined = statistic.data && {
+        statistic: statistic.data,
+        ...(ofMap && { lines: lines.data }),
+    }
+
+    return {
+        data,
+        error: statistic.error || lines.error,
+        loading: statistic.loading || lines.loading,
+        reload: () => {
+            statistic.reload()
+            lines.reload()
+        },
+    }
 }
 
 /** The statistics of every line of a map in a period; empty if there are none. */

@@ -1,6 +1,8 @@
 export { causeLabels, dayLabels, lineTypeLabels, roleLabels, severityLabels } from './labels'
 export {
-    compareMetrics,
+    affectedLines,
+    closestDay,
+    compareResults,
     DAYS_PER_WEEK,
     describeChange,
     formatSeconds,
@@ -11,7 +13,7 @@ export {
     hourLabel,
     incidencesText,
     isClosed,
-    lastClosedPeriod,
+    latestPeriod,
     peakIndex,
     periodEndOf,
     periodLabel,
@@ -32,7 +34,19 @@ export {
     toStatistic,
     comparisonHeadline,
 } from './statistics'
-export type { Change, Daypart, Granularity, RankingOrder, Statistic, StatisticMetrics, StatisticQuery, StatisticResponse } from './statistics'
+export type {
+    AffectedLines,
+    Change,
+    Daypart,
+    Granularity,
+    PeriodResult,
+    RankingOrder,
+    Statistic,
+    StatisticMetrics,
+    StatisticQuery,
+    StatisticRange,
+    StatisticResponse,
+} from './statistics'
 export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,

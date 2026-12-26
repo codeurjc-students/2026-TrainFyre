@@ -78,13 +78,13 @@ describe('usePeriodResult', () => {
     const affected = { ...found, metrics: { affectedSeconds: 600 } } as Statistic
     const quiet = { ...found, metrics: { affectedSeconds: 0 } } as Statistic
 
-    it('joins the statistic of a map with how many of its lines were affected', async () => {
+    it('joins the statistic of a map with the ones of its lines', async () => {
         vi.mocked(getStatistic).mockResolvedValue(found)
         vi.mocked(getLineStatistics).mockResolvedValue([affected, quiet])
 
         const { result } = renderHook(() => usePeriodResult(day))
 
-        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: { affected: 1, total: 2 } }))
+        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: [affected, quiet] }))
     })
 
     it('does not request the lines when it is about one of them', async () => {
@@ -116,7 +116,7 @@ describe('usePeriodResult', () => {
 
         act(() => result.current.reload())
 
-        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: { affected: 1, total: 1 } }))
+        await waitFor(() => expect(result.current.data).toEqual({ statistic: found, lines: [affected] }))
         expect(getStatistic).toHaveBeenCalledTimes(2)
     })
 })

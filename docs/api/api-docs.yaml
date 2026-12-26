@@ -972,6 +972,46 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/IncidenceCreatedResponse"
+  /api/v2/auth/refresh:
+    post:
+      tags:
+      - auth-controller
+      operationId: refresh
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+  /api/v2/auth/password-recovery:
+    post:
+      tags:
+      - auth-controller
+      operationId: requestPasswordRecovery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestPasswordRecoveryRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+  /api/v2/auth/password-reset:
+    post:
+      tags:
+      - auth-controller
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
   /api/v2/auth/login:
     post:
       tags:
@@ -1467,6 +1507,10 @@ components:
           type: string
           maxLength: 128
           minLength: 12
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 0
         alertSubscriptionListToAdd:
           type: array
           items:
@@ -1642,6 +1686,29 @@ components:
         id:
           type: string
           format: uuid
+    RequestPasswordRecoveryRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          minLength: 0
+      required:
+      - email
+    ResetPasswordRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 128
+          minLength: 0
+        password:
+          type: string
+          maxLength: 128
+          minLength: 12
+      required:
+      - password
+      - token
     ConfirmEmailRequest:
       type: object
       properties:

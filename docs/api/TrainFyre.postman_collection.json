@@ -80,6 +80,75 @@
               }
             }
           ]
+        },
+        {
+          "name": "refresh",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v2/auth/refresh"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('accessToken', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "requestPasswordRecovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/auth/password-recovery",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"alice@trainfyre.test\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "resetPassword",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/auth/password-reset",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"token\":\"example-recovery-token\",\"password\":\"another-long-password-456\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -106,7 +175,7 @@
             "url": "{{baseUrl}}/api/v2/users/{{userId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\"email\":\"alice.updated@trainfyre.test\"}",
+              "raw": "{\"email\":\"alice.updated@trainfyre.test\",\"currentPassword\":\"TrainFyre-dev-Alice-2026!\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -142,7 +211,7 @@
             "url": "{{baseUrl}}/api/v2/users/me",
             "body": {
               "mode": "raw",
-              "raw": "{\"password\":\"another-long-password-456\"}",
+              "raw": "{\"password\":\"another-long-password-456\",\"currentPassword\":\"admin123456789\"}",
               "options": {
                 "raw": {
                   "language": "json"

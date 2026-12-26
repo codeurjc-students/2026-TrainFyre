@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -159,6 +160,27 @@ describe('watch of the session', () => {
 })
 
 describe('session after reloading the page', () => {
+    /** What the page finds when it loads: the module of the session is read again. */
+    async function reload() {
+        vi.resetModules()
+
+        return (await import('../../src/api/session')).getAuthState().session
+    }
+
+    it('is the same one', async () => {
+        expect(await reload()).toEqual(getAuthState().session)
+    })
+
+    it.each([
+        ['it expired meanwhile', () => vi.setSystemTime(Date.now() + LIFETIME)],
+        ['there was none', () => sessionStorage.clear()],
+        ['what was stored cannot be read', () => sessionStorage.setItem('trainfyre.session', '{')],
+    ])('is not there if %s', async (_reason, happen) => {
+        happen()
+
+        expect(await reload()).toBeNull()
+    })
+
     it('remembers the lines followed since it signed in', () => {
         const alert = { lines: [1], startTime: '08:00', endTime: '09:00', zone: 'Europe/Madrid', daysOfTheWeek: ['MONDAY' as const], expiration: '2027-01-01T00:00:00Z' }
 

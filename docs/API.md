@@ -23,6 +23,8 @@ Authorization: Bearer <accessToken>
 
 The token is signed with RS256 and expires after 15 minutes. Roles are `USER` and `ADMIN`.
 
+`POST /api/v2/auth/refresh` exchanges a token that is still valid for another one, with the current roles of the account. A session can be renewed for 12 hours since the sign-in; after that, or if the password has changed since the sign-in, the answer is `401` and the user has to sign in again. A token that was already issued is valid until it expires, up to 15 minutes, even if the password changes.
+
 ## Endpoints
 
 Every operation that creates something answers `201 Created` with its URL in the `Location` header.
@@ -34,11 +36,14 @@ Every operation that creates something answers `201 Created` with its URL in the
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
 | POST | `/api/v2/auth/login` | Public | 200 | Sign in and get an access token |
+| POST | `/api/v2/auth/refresh` | Authenticated | 200 | Get another access token before the current one expires |
+| POST | `/api/v2/auth/password-recovery` | Public | 202 | Send a link to choose another password; the answer does not tell whether the address has an account |
+| POST | `/api/v2/auth/password-reset` | Public | 204 | Change the password with the token of the link (30 minutes, one use) |
 | POST | `/api/v2/users` | Public | 201 | Register a user and send the confirmation email |
 | POST | `/api/v2/users/email-confirmation` | Public | 204 | Confirm an address with the token of the link |
 | POST | `/api/v2/users/me/confirmation-email`, `/api/v2/users/{id}/confirmation-email` | Owner | 202 | Send the confirmation link again |
 | GET | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 200 | Details of the user |
-| PUT | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 204 | Change the email, the password or the alert subscriptions |
+| PUT | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 204 | Change the email or the password, which need `currentPassword`, or the alert subscriptions |
 | DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account |
 
 ### Avatars
@@ -218,9 +223,9 @@ The errors of the operations are returned as `application/problem+json`. The req
 
 | Status | When |
 | --- | --- |
-| 400 | The request is not valid, the confirmation link is wrong or has expired, or the avatar file is missing or empty |
-| 401 | The access token is missing, invalid or expired, or the sign-in credentials are wrong |
-| 403 | The role is not enough, or the account or avatar belongs to another user |
+| 400 | The request is not valid, the confirmation or recovery link is wrong or has expired, or the avatar file is missing or empty |
+| 401 | The access token is missing, invalid or expired, the session can no longer be renewed, or the sign-in credentials are wrong |
+| 403 | The role is not enough, the account or avatar belongs to another user, or the current password is wrong |
 | 404 | The user, avatar, map, line, geometry, incidence or statistic does not exist |
 | 409 | The email, map, line or incidence already exists, or someone else changed the map or the incidence at the same time |
 

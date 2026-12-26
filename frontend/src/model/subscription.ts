@@ -52,7 +52,7 @@ export function makeSubscription(
     const expiration = resolveExpiration(text(data, 'expiration'), original)
 
     if (new Date(stripZone(expiration)).getTime() <= Date.now()) {
-        throw new Error('La expiración debe estar en el futuro.')
+        throw new Error('La fecha para dejar de avisarte tiene que estar en el futuro.')
     }
 
     return {
@@ -73,6 +73,8 @@ function canonical(value: Subscription): Subscription {
         startTime: clock(value.startTime),
         endTime: clock(value.endTime),
         daysOfTheWeek: [...value.daysOfTheWeek].sort((x, y) => x.localeCompare(y)),
+        // The same instant can be written with or without milliseconds.
+        expiration: String(new Date(stripZone(value.expiration)).getTime()),
     }
 }
 

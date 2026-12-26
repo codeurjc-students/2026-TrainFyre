@@ -23,13 +23,15 @@ final class RenfeText {
     private static final Pattern HASHTAG = Pattern.compile("^(?:#(?:L[ií]nea\\s++)?\\S++\\s*+)++");
     private static final Pattern LABEL = Pattern.compile("^(?:(?:ATENCI[OÓ]N|ACTUALIZACI[OÓ]N|IMPORTANTE)\\b[:.\\s-]*)+");
     private static final Pattern LINE_LABEL = Pattern.compile("^L[ií]nea\\s+[A-Z]{0,2}-?\\d+[a-z]?\\.\\s+");
+    /** Also the hard ones, which Renfe writes between some words. */
+    private static final Pattern SPACES = Pattern.compile("[\\s\\u00A0]+");
     /** The same label without a full stop, before a sentence: {@code Línea C-1 Tren}, but not {@code Línea C-9 cortada}. */
     private static final Pattern TITLE_LINE_LABEL = Pattern.compile("^L[ií]nea [A-Z]{0,2}-?\\d{1,3}[a-z]?#? ?(?=\\p{Lu})");
     /** {@code tren con salida prevista a las 12:50h de la estación de A y con destino B}: the origin and the destination may be missing. */
     private static final Pattern TRAIN = Pattern.compile(
             "\\b([Tt]ren(?: circular)?) con salida(?: prevista)? a las (\\d{1,2}:\\d{2}) ?h?"
-                    + "(?: de la estación de ([^,.]{2,50}?))?(?:(?: y)? con destino ([^,.]{2,50}?))?"
-                    + "(?=[,.]| efect| circula| hoy | no |$)");
+                    + "(?: de la estación (?:de )?([^,.]{2,50}?))?(?:(?: y)? con destino ([^,.]{2,50}?))?"
+                    + "(?=[,.]| efect| circula| inici| hoy | no |$)");
     /** A full stop followed by a small letter is an abbreviation: {@code Barcelona-Est. de França}. */
     private static final Pattern SENTENCE_END = Pattern.compile("\\. (?!\\p{Ll})");
     private static final Pattern TRAILING_MARK = Pattern.compile("\\s*\\(-\\)$");
@@ -67,7 +69,8 @@ final class RenfeText {
             }
         }
 
-        String sentence = firstSentence(TITLE_LINE_LABEL.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceFirst(""));
+        String plain = SPACES.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceAll(" ");
+        String sentence = firstSentence(TITLE_LINE_LABEL.matcher(plain).replaceFirst(""));
 
         return shorten(TRAIN.matcher(sentence).replaceAll(RenfeText::trainOf), maxLength);
     }

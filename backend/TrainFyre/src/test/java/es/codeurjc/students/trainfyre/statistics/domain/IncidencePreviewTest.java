@@ -29,7 +29,9 @@ class IncidencePreviewTest {
             "Obras: Marianistas. Afectadas 3 líneas de EMT., Obras: Marianistas",
             "Obras: Calle Ciclón. Afectada línea 105 de EMT., Obras: Calle Ciclón",
             "Huelga. Afectadas todas las líneas de EMT., Huelga",
-            "Gran Vía. Afectadas 12 líneas de EMT, Gran Vía"})
+            "Gran Vía. Afectadas 12 líneas de EMT, Gran Vía",
+            "CORTE EN SOL. AFECTADAS 3 LÍNEAS DE EMT., CORTE EN SOL",
+            "Sol. Afectadas 3 li\u0301neas de EMT., Sol"})
     void shouldLeaveOutOfTheTitleTheLinesThatTheProviderCountsAtTheEnd(String name, String title) {
         assertThat(titleOf(name)).isEqualTo(title);
     }

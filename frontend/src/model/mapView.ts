@@ -10,7 +10,7 @@ import type { PlateColors } from './color'
 import type { GeoPath, LineFeature, LineFeatureCollection, LineFeatureProperties, MapBounds, Severity } from './types'
 import type { LineStatus } from './network'
 
-/** With fewer distinct colors than these, the color of the lines is no use to tell them apart. */
+/** With fewer distinct colors than these, and lines that share them, the color of the lines is no use to tell them apart. */
 export const MIN_DISTINCT_COLORS = 4
 
 /** With more affected lines than these and none of the rider, the strong emphasis of all of them no longer tells any apart. */
@@ -91,8 +91,10 @@ export function decorate(
             : feature))
         : standing
     // If almost every line shares a color, the color does not tell one from another: the ones that do not stand out are
-    // drawn in a single muted tone and the color only appears where there is something to say.
-    const colorless = new Set(collection.features.map(feature => feature.properties.color)).size < MIN_DISTINCT_COLORS
+    // drawn in a single muted tone and the color only appears where there is something to say. In a small network each
+    // line may have its own color, and then it does tell them apart.
+    const distinctColors = new Set(collection.features.map(feature => feature.properties.color)).size
+    const colorless = distinctColors < Math.min(MIN_DISTINCT_COLORS, collection.features.length)
 
     return {
         type: 'FeatureCollection',

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.emtmadrid;
 
+import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
 import java.net.URI;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * The EMT Madrid strategy for GTFS static feeds: its public zip holds the whole bus network of Madrid, so it is
@@ -31,6 +34,7 @@ public class EmtMadridMapMapping extends GeometryGtfsStaticMapMapping {
     public static final String MAP_EXTERNAL_ID = "madrid";
     public static final String DEFAULT_FEED_URL = "https://servicios.emtmadrid.es:8443/gtfs/transitemt.zip";
 
+    private static final Pattern AFTER_SLASH = Pattern.compile("/\\p{Ll}");
     private static final MapDescription DESCRIPTION = new MapDescription(
             "EMT Madrid", ZoneId.of("Europe/Madrid"), "ES", URI.create("https://www.emtmadrid.es"));
 
@@ -49,7 +53,14 @@ public class EmtMadridMapMapping extends GeometryGtfsStaticMapMapping {
     private static ReportedLine lineOf(GtfsRoute route, GtfsStaticFeed feed) {
         ReportedLine standard = route.toLine();
 
-        return new ReportedLine(standard.externalId(), standard.name(), standard.mode(), standard.colors(),
+        return new ReportedLine(standard.externalId(), nameOf(standard.name()), standard.mode(), standard.colors(),
                 GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS));
+    }
+
+    /** EMT only writes the first of two places joined by a slash with a capital letter: {@code Puerta del Sol/sevilla}. */
+    private static LineName nameOf(LineName name) {
+        String longName = AFTER_SLASH.matcher(name.longName()).replaceAll(place -> place.group().toUpperCase(Locale.ROOT));
+
+        return new LineName(name.shortName(), longName);
     }
 }

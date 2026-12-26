@@ -55,7 +55,7 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
             TrainFyre
             """;
 
-    private static final String PASSWORD_RECOVERY_BODY = """
+    private static final String RECOVERY_BODY = """
             Hola:
 
             Has pedido recuperar tu contraseña de TrainFyre. Elige una nueva con este enlace:
@@ -93,7 +93,7 @@ public class NotificationAccountMailAdapter implements AccountMailPort {
     @Override
     @Transactional
     public void sendPasswordRecovery(EmailAddress to, String token) {
-        String body = PASSWORD_RECOVERY_BODY.formatted(link(RECOVERY_PAGE, token));
+        String body = RECOVERY_BODY.formatted(link(RECOVERY_PAGE, token));
         eventPublisher.publishEvent(new NotificationRequested(Set.of(to), new Message("Elige una contraseña nueva en TrainFyre", body)));
     }
 

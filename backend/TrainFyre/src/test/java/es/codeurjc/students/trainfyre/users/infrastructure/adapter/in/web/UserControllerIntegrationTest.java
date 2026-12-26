@@ -48,9 +48,11 @@ import java.util.*;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CONFIRMED;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -219,7 +221,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                passwordOf("original-password"),
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)),
                 Set.of(Role.USER),
                 List.of(first, second),
                 CONFIRMED
@@ -231,7 +233,7 @@ class UserControllerIntegrationTest {
         List<AlertSubscription> subscriptionsToDelete = null;
 
         String expectedEmail = "original@trainfyre.test";
-        String expectedPassword = "original-password";
+        String expectedPassword = CURRENT_PASSWORD;
         List<AlertSubscription> expectedSubscriptions = List.of(first, second);
 
         switch (scenario) {
@@ -275,6 +277,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 email,
                 password,
+                email == null && password == null ? null : CURRENT_PASSWORD,
                 toRequests(subscriptionsToAdd),
                 toRequests(subscriptionsToDelete)
         );
@@ -302,11 +305,7 @@ class UserControllerIntegrationTest {
         if (email != null) {
             assertThat(savedUser.getVerification().pending().email().value()).isEqualTo(email);
         }
-        if (password == null) {
-            assertThat(savedUser.getPassword().hash()).isEqualTo(expectedPassword);
-        } else {
-            assertThat(passwordEncoder.matches(password, savedUser.getPassword().hash())).isTrue();
-        }
+        assertThat(passwordEncoder.matches(expectedPassword, savedUser.getPassword().hash())).isTrue();
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactlyElementsOf(expectedSubscriptions);
     }
@@ -420,7 +419,8 @@ class UserControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "email": "hijacked@trainfyre.test"
+                                  "email": "hijacked@trainfyre.test",
+                                  "currentPassword": "current-password"
                                 }
                                 """))
                 .andExpect(status().isForbidden());
@@ -484,7 +484,7 @@ class UserControllerIntegrationTest {
                 id,
                 3L,
                 ORIGINAL_EMAIL,
-                passwordOf("original-password"),
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)),
                 Set.of(Role.USER),
                 List.of(subscription),
                 CONFIRMED
@@ -493,6 +493,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );
@@ -517,10 +518,27 @@ class UserControllerIntegrationTest {
         assertThat(savedUser.getVersion()).isEqualTo(3L);
         assertThat(savedUser.getEmail()).isEqualTo(ORIGINAL_EMAIL);
         assertThat(savedUser.getVerification().pending().email().value()).isEqualTo("updated@trainfyre.test");
-        assertThat(savedUser.getPassword().hash()).isEqualTo("original-password");
+        assertThat(savedUser.getPassword()).isEqualTo(user.getPassword());
         assertThat(savedUser.getRoles()).containsExactly(Role.USER);
         assertThat(savedUser.getAlertSubscriptions())
                 .containsExactly(subscription);
+    }
+
+    @Test
+    void updateMeWithAnotherCurrentPasswordIsForbiddenAndChangesNothing() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(userPort.findById(id, User.class)).thenReturn(User.reconstitute(id, 3L, ORIGINAL_EMAIL,
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)), Set.of(Role.USER), List.of(), CONFIRMED));
+
+        mockMvc.perform(put("/api/v2/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password": "a-new-password-123", "currentPassword": "another-password"}"""))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("The current password is not correct"));
+
+        verify(userPort, never()).save(any(User.class));
     }
 
     @Test
@@ -528,6 +546,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );
@@ -545,6 +564,7 @@ class UserControllerIntegrationTest {
         var request = new UpdateUserRequest(
                 "updated@trainfyre.test",
                 null,
+                CURRENT_PASSWORD,
                 null,
                 null
         );

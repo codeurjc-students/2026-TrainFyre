@@ -14,6 +14,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
+import static es.codeurjc.students.trainfyre.users.UserFixtures.CURRENT_PASSWORD;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -36,6 +39,7 @@ class UpdateUserCommandTest {
                         null,
                         NEW_EMAIL,
                         null,
+                        CURRENT_PASSWORD,
                         List.of(),
                         List.of()
                 )
@@ -53,6 +57,7 @@ class UpdateUserCommandTest {
                 () -> new UpdateUserCommand(
                         REQUESTER,
                         USER_ID,
+                        null,
                         null,
                         null,
                         subscriptionsToAdd,
@@ -73,6 +78,7 @@ class UpdateUserCommandTest {
                         USER_ID,
                         NEW_EMAIL,
                         null,
+                        CURRENT_PASSWORD,
                         subscriptionsToAdd,
                         subscriptionsToDelete
                 )
@@ -91,10 +97,27 @@ class UpdateUserCommandTest {
                         USER_ID,
                         null,
                         "new-password",
+                        CURRENT_PASSWORD,
                         subscriptionsToAdd,
                         subscriptionsToDelete
                 )
         );
+    }
+
+    @Test
+    void shouldNeedTheCurrentPasswordToChangeTheEmailOrThePasswordButNotTheAlerts() {
+        List<AlertSubscription> alerts = List.of(anAlertSubscription().build());
+
+        assertThrows(NullPointerException.class, () -> new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, null, null, null, null));
+        assertThrows(NullPointerException.class,
+                () -> new UpdateUserCommand(REQUESTER, USER_ID, null, "new-password", null, null, null));
+        assertDoesNotThrow(() -> new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, alerts, alerts));
+    }
+
+    @Test
+    void shouldHideBothPasswordsWhenPrinted() {
+        assertThat(new UpdateUserCommand(REQUESTER, USER_ID, null, "new-password", CURRENT_PASSWORD, null, null).toString())
+                .contains("password=****", "currentPassword=****").doesNotContain("new-password", CURRENT_PASSWORD);
     }
 
     private static Stream<Arguments> listsWithoutChanges() {

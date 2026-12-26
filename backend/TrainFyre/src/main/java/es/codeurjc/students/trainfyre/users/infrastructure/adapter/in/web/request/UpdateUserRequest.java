@@ -20,6 +20,8 @@ public record UpdateUserRequest(
         @Size(min = UserConstraints.PASSWORD_MIN_LENGTH, max = UserConstraints.PASSWORD_MAX_LENGTH)
         String password,
 
+        String currentPassword,
+
         List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToAdd,
         List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToDelete
 ) {
@@ -39,6 +41,7 @@ public record UpdateUserRequest(
                 id,
                 email == null ? null : new EmailAddress(email),
                 password,
+                currentPassword,
                 toDomain(alertSubscriptionListToAdd),
                 toDomain(alertSubscriptionListToDelete)
         );

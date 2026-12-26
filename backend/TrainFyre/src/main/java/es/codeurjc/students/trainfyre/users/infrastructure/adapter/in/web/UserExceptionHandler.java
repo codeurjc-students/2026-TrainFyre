@@ -32,6 +32,10 @@ public class UserExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The session can no longer be renewed");
     }
 
+    public ProblemDetail handleWrongCurrentPassword() {
+        return ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
     @ExceptionHandler(UserAccessDeniedException.class)
     public ProblemDetail handleAccessDenied(UserAccessDeniedException exception) {
         log.warn("Access denied: {}", exception.getMessage());

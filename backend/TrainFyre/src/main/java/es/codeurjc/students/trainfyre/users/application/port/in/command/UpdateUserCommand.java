@@ -9,8 +9,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Changes what is given of the account {@code id} and leaves the rest, {@code null}, as it is.
+ *
+ * @throws NullPointerException if {@code requester} or {@code id} are {@code null}, if there is nothing to change, or if
+ *         the email address or the password change without the {@code currentPassword}
+ */
 @Command
-public record UpdateUserCommand(AuthenticatedUser requester, UUID id, EmailAddress email, String password, List<AlertSubscription> alertSubscriptionListToAdd, List<AlertSubscription> alertSubscriptionListToDelete) {
+public record UpdateUserCommand(AuthenticatedUser requester, UUID id, EmailAddress email, String password,
+                                String currentPassword, List<AlertSubscription> alertSubscriptionListToAdd,
+                                List<AlertSubscription> alertSubscriptionListToDelete) {
 
     public UpdateUserCommand {
         Objects.requireNonNull(requester, "requester should not be null");

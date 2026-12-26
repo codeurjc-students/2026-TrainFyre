@@ -30,6 +30,9 @@ public final class UserFixtures {
     public static final String TOKEN = "confirmation-token";
     public static final String TOKEN_HASH = LinkToken.hashOf(TOKEN);
 
+    /** The password that whoever changes an account writes to prove that it is theirs. */
+    public static final String CURRENT_PASSWORD = "current-password";
+
     /** The password of an account with {@code hash}, the one it has had since it was registered. */
     public static Password passwordOf(String hash) {
         return new Password(hash, REGISTERED_AT);

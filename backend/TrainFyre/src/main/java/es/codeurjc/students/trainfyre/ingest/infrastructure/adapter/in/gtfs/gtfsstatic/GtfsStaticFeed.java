@@ -140,7 +140,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
      */
     public static GtfsStaticFeed read(byte[] zip) throws IOException {
         List<GtfsRoute> routes = new ArrayList<>();
-        if (!GtfsZip.read(zip, ROUTES_FILE, file -> routes.addAll(readRoutes(file)))) {
+        if (!GtfsZip.readFile(zip, ROUTES_FILE, file -> routes.addAll(readRoutes(file)))) {
             throw new IOException("the GTFS feed has no " + ROUTES_FILE);
         }
         return new GtfsStaticFeed(routes);

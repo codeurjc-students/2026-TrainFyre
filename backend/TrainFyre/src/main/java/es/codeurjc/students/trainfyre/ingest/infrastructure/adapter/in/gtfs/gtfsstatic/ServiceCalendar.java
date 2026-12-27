@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -52,8 +53,8 @@ final class ServiceCalendar {
      */
     static ServiceCalendar read(byte[] zip) throws IOException {
         ServiceCalendar calendar = new ServiceCalendar();
-        boolean hasWeeks = GtfsZip.read(zip, CALENDAR_FILE, calendar::readWeeks);
-        boolean hasExceptions = GtfsZip.read(zip, EXCEPTIONS_FILE, calendar::readExceptions);
+        boolean hasWeeks = GtfsZip.readRows(zip, CALENDAR_FILE, List.of(SERVICE_ID, START_DATE, END_DATE), calendar::readWeek);
+        boolean hasExceptions = GtfsZip.readRows(zip, EXCEPTIONS_FILE, List.of(SERVICE_ID, DATE, EXCEPTION_TYPE), calendar::readException);
         if (!hasWeeks && !hasExceptions) throw new IOException("the GTFS feed has no " + CALENDAR_FILE + " nor " + EXCEPTIONS_FILE);
 
         return calendar;
@@ -68,42 +69,26 @@ final class ServiceCalendar {
         return service != null && service.runsOn(day);
     }
 
-    private void readWeeks(CsvTable file) throws IOException {
-        file.requireColumn(SERVICE_ID, CALENDAR_FILE);
-        file.requireColumn(START_DATE, CALENDAR_FILE);
-        file.requireColumn(END_DATE, CALENDAR_FILE);
-
-        while (file.next()) {
-            if (file.value(SERVICE_ID) == null) continue;
-
-            weekly.put(file.value(SERVICE_ID), new WeeklyService(daysOfWeekOf(file), dateOf(file, START_DATE), dateOf(file, END_DATE)));
-        }
+    private void readWeek(CsvTable row) throws IOException {
+        weekly.put(row.value(SERVICE_ID), new WeeklyService(daysOfWeekOf(row), dateOf(row, START_DATE), dateOf(row, END_DATE)));
     }
 
-    private void readExceptions(CsvTable file) throws IOException {
-        file.requireColumn(SERVICE_ID, EXCEPTIONS_FILE);
-        file.requireColumn(DATE, EXCEPTIONS_FILE);
-        file.requireColumn(EXCEPTION_TYPE, EXCEPTIONS_FILE);
-
-        while (file.next()) {
-            if (file.value(SERVICE_ID) == null) continue;
-
-            ServiceDay serviceDay = new ServiceDay(file.value(SERVICE_ID), dateOf(file, DATE));
-            if (ADDED.equals(file.value(EXCEPTION_TYPE))) added.add(serviceDay);
-            if (REMOVED.equals(file.value(EXCEPTION_TYPE))) removed.add(serviceDay);
-        }
+    private void readException(CsvTable row) throws IOException {
+        ServiceDay serviceDay = new ServiceDay(row.value(SERVICE_ID), dateOf(row, DATE));
+        if (ADDED.equals(row.value(EXCEPTION_TYPE))) added.add(serviceDay);
+        if (REMOVED.equals(row.value(EXCEPTION_TYPE))) removed.add(serviceDay);
     }
 
-    private static Set<DayOfWeek> daysOfWeekOf(CsvTable file) {
+    private static Set<DayOfWeek> daysOfWeekOf(CsvTable row) {
         Set<DayOfWeek> days = EnumSet.noneOf(DayOfWeek.class);
         for (DayOfWeek day : DayOfWeek.values()) {
-            if (RUNS.equals(file.value(day.name().toLowerCase(Locale.ROOT)))) days.add(day);
+            if (RUNS.equals(row.value(day.name().toLowerCase(Locale.ROOT)))) days.add(day);
         }
         return days;
     }
 
-    private static LocalDate dateOf(CsvTable file, String column) throws IOException {
-        String date = file.value(column);
+    private static LocalDate dateOf(CsvTable row, String column) throws IOException {
+        String date = row.value(column);
         try {
             return LocalDate.parse(date == null ? "" : date, DateTimeFormatter.BASIC_ISO_DATE);
         } catch (DateTimeException e) {

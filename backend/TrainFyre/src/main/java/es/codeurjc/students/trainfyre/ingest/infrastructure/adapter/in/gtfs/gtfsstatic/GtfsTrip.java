@@ -1,0 +1,72 @@
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
+
+import es.codeurjc.students.trainfyre.ingest.domain.ScheduledCall;
+import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * A trip of a GTFS feed while it is read: the days that it runs and its stops, whose hours only become instants on a day.
+ */
+final class GtfsTrip {
+
+    private final String externalId;
+    private final String headsign;
+    private final MapLine line;
+    private final List<LocalDate> days;
+    private final List<StopTime> stopTimes = new ArrayList<>();
+    private boolean readable = true;
+
+    private record StopTime(long sequence, String stopId, GtfsTime arrival, GtfsTime departure) {
+    }
+
+    GtfsTrip(String externalId, String headsign, MapLine line, List<LocalDate> days) {
+        this.externalId = externalId;
+        this.headsign = headsign;
+        this.line = line;
+        this.days = List.copyOf(days);
+    }
+
+    MapLine line() {
+        return line;
+    }
+
+    boolean runsOn(LocalDate day) {
+        return days.contains(day);
+    }
+
+    /** Adds a stop as it is written. One that cannot be read makes the whole trip unusable, because it would skip a stop. */
+    void addStopTime(String sequence, String stopId, String arrival, String departure) {
+        try {
+            if (stopId == null) throw new IllegalArgumentException("a stop time has no stop");
+            // Thousands of trips repeat the same few stops, so all of them share the text.
+            stopTimes.add(new StopTime(Long.parseLong(sequence), stopId.intern(), GtfsTime.parse(arrival), GtfsTime.parse(departure)));
+        } catch (IllegalArgumentException unreadable) {
+            readable = false;
+        }
+    }
+
+    /** Whether its stops make a trip, which does not depend on the day. */
+    boolean isUsable() {
+        try {
+            return readable && on(LocalDate.EPOCH, ZoneOffset.UTC) != null;
+        } catch (IllegalArgumentException notATrip) {
+            return false;
+        }
+    }
+
+    /**
+     * @throws IllegalArgumentException if its stops do not make a trip
+     */
+    ScheduledTrip on(LocalDate day, ZoneId timezone) {
+        return new ScheduledTrip(externalId, headsign, stopTimes.stream()
+                .sorted(Comparator.comparingLong(StopTime::sequence))
+                .map(stop -> new ScheduledCall(stop.stopId(), stop.arrival().on(day, timezone), stop.departure().on(day, timezone)))
+                .toList());
+    }
+}

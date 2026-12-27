@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -9,16 +10,16 @@ import java.util.zip.ZipInputStream;
 final class GtfsZip {
 
     @FunctionalInterface
-    interface FileReader {
+    interface TableReader {
 
-        void read(CsvTable file) throws IOException;
+        void read(CsvTable table) throws IOException;
     }
 
     private GtfsZip() {
     }
 
     /** Gives the file to the reader; returns whether the zip has it. */
-    static boolean read(byte[] zip, String fileName, FileReader reader) throws IOException {
+    static boolean readFile(byte[] zip, String fileName, TableReader reader) throws IOException {
         try (ZipInputStream entries = new ZipInputStream(new ByteArrayInputStream(zip))) {
             for (ZipEntry entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
                 if (entry.getName().equals(fileName)) {
@@ -28,5 +29,17 @@ final class GtfsZip {
             }
         }
         return false;
+    }
+
+    /**
+     * Gives each row of the file to the reader; returns whether the zip has the file.
+     *
+     * @throws IOException also if the file does not have one of the columns
+     */
+    static boolean readRows(byte[] zip, String fileName, List<String> columns, TableReader rowReader) throws IOException {
+        return readFile(zip, fileName, table -> {
+            for (String column : columns) table.requireColumn(column, fileName);
+            while (table.next()) rowReader.read(table);
+        });
     }
 }

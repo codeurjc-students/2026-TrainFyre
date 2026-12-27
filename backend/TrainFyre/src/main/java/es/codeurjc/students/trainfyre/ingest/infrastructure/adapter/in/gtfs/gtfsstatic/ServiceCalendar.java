@@ -31,8 +31,8 @@ final class ServiceCalendar {
     private static final String REMOVED = "2";
 
     private final Map<String, WeeklyService> weekly = new HashMap<>();
-    private final Set<ServiceDay> added = new HashSet<>();
-    private final Set<ServiceDay> removed = new HashSet<>();
+    private final Set<ServiceDay> addedDays = new HashSet<>();
+    private final Set<ServiceDay> removedDays = new HashSet<>();
 
     private record WeeklyService(Set<DayOfWeek> daysOfWeek, LocalDate start, LocalDate end) {
 
@@ -62,8 +62,8 @@ final class ServiceCalendar {
 
     boolean runsOn(String serviceId, LocalDate day) {
         ServiceDay serviceDay = new ServiceDay(serviceId, day);
-        if (added.contains(serviceDay)) return true;
-        if (removed.contains(serviceDay)) return false;
+        if (addedDays.contains(serviceDay)) return true;
+        if (removedDays.contains(serviceDay)) return false;
 
         WeeklyService service = weekly.get(serviceId);
         return service != null && service.runsOn(day);
@@ -79,8 +79,8 @@ final class ServiceCalendar {
         if (row.value(SERVICE_ID) == null) return;
 
         ServiceDay serviceDay = new ServiceDay(row.value(SERVICE_ID), dateOf(row, DATE));
-        if (ADDED.equals(row.value(EXCEPTION_TYPE))) added.add(serviceDay);
-        if (REMOVED.equals(row.value(EXCEPTION_TYPE))) removed.add(serviceDay);
+        if (ADDED.equals(row.value(EXCEPTION_TYPE))) addedDays.add(serviceDay);
+        if (REMOVED.equals(row.value(EXCEPTION_TYPE))) removedDays.add(serviceDay);
     }
 
     private static Set<DayOfWeek> daysOfWeekOf(CsvTable row) {

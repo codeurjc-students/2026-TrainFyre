@@ -1,7 +1,6 @@
 ARG BUILD_IMAGE_FRONTEND=node:26.12.1-alpine
 ARG BUILD_IMAGE_BACKEND=maven:3.10-eclipse-temurin-27
 ARG RUNTIME_IMAGE=eclipse-temurin:27-jre-alpine
-ARG PMTILES_IMAGE=protomaps/go-pmtiles:v1.31.2
 
 FROM ${BUILD_IMAGE_FRONTEND} AS frontend-build
 
@@ -43,8 +42,6 @@ RUN --mount=type=cache,id=trainfyre-maven,target=/root/.m2,sharing=locked \
     && test -s /layers/application/application.jar \
     && chmod -R a=rX /layers
 
-FROM ${PMTILES_IMAGE} AS pmtiles
-
 FROM ${RUNTIME_IMAGE} AS runtime
 
 ARG AOT_PROFILES=dev
@@ -58,7 +55,6 @@ ENV JDK_JAVA_OPTIONS="-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=10 -XX:+U
 WORKDIR /app
 
 # The one-time container "basemap" of docker-compose.yml runs this script with this same image.
-COPY --from=pmtiles /go-pmtiles /usr/local/bin/pmtiles
 COPY --chmod=755 scripts/basemap.sh /usr/local/bin/basemap.sh
 
 COPY --from=build --chown=0:0 /layers/dependencies/ ./

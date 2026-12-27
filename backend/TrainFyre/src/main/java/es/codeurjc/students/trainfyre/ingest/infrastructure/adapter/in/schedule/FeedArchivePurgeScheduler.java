@@ -27,6 +27,11 @@ public class FeedArchivePurgeScheduler {
     @Scheduled(fixedDelayString = "${trainfyre.feed-archive.purge-interval:PT1H}",
             initialDelayString = "${trainfyre.feed-archive.purge-interval:PT1H}")
     public void purge() {
-        throw new UnsupportedOperationException("not implemented yet");
+        try {
+            int deleted = purgeFeedArchiveUseCase.execute(clock.instant());
+            if (deleted > 0) log.info("{} readings of the providers have been deleted", deleted);
+        } catch (RuntimeException e) {
+            log.warn("The readings of the providers could not be purged; the next run tries again", e);
+        }
     }
 }

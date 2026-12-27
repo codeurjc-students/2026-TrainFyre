@@ -2,7 +2,11 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +27,8 @@ import java.util.Set;
  * of each provider in turn, so a provider that fails does not stop the others; if a zip cannot be read or is not a
  * valid feed, it is logged and the poll of that provider ends, and the next poll tries again. Maps change rarely,
  * so the delay between polls is long. Only the first of two maps with the same identity is reported, so two
- * reports do not overwrite each other on every poll.
+ * reports do not overwrite each other on every poll. A zip that has maps is also kept, because it is the timetable of the
+ * provider; the maps are reported although it cannot be kept.
  */
 @Slf4j
 @Component
@@ -71,13 +76,24 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
         try {
             byte[] zip = feedReader.read(mapping.feedUri(), TIMEOUT);
             GtfsStaticFeed feed = mapping.readsGeometry() ? GtfsStaticFeed.readWithGeometry(zip) : GtfsStaticFeed.read(zip);
-            return mapping.toReports(feed);
+            List<NetworkMapReported> reports = mapping.toReports(feed);
+            if (!reports.isEmpty()) archive(mapping, zip);
+            return reports;
         } catch (IOException e) {
             log.warn("The {} maps could not be read from {}", mapping.provider(), mapping.feedUri(), e);
         } catch (RuntimeException e) {
             log.warn("The {} maps could not be translated", mapping.provider(), e);
         }
         return List.of();
+    }
+
+    private void archive(GtfsStaticMapMapping mapping, byte[] zip) {
+        try {
+            FeedReading reading = new FeedReading(new FeedSource(mapping.provider(), FeedKind.TIMETABLE), clock.instant());
+            archiveFeedUseCase.execute(new ArchiveFeedCommand(reading, zip));
+        } catch (RuntimeException e) {
+            log.warn("The {} timetable could not be kept", mapping.provider(), e);
+        }
     }
 
     private void report(GtfsStaticMapMapping mapping, NetworkMapReported report) {

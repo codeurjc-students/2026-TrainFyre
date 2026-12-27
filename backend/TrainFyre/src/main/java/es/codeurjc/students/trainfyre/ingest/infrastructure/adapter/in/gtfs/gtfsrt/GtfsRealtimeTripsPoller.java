@@ -1,6 +1,11 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
+import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
@@ -8,7 +13,10 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.net.URI;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -21,6 +29,9 @@ import java.util.List;
 @Profile({"dev", "prod"})
 @PrimaryAdapter
 public class GtfsRealtimeTripsPoller {
+
+    /** Short, because the feeds are small and are read again in seconds. */
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final ArchiveFeedUseCase archiveFeedUseCase;
     private final GtfsFeedReader feedReader;
@@ -39,6 +50,24 @@ public class GtfsRealtimeTripsPoller {
             fixedDelayString = "${trainfyre.ingest.gtfs-rt.trips-interval:PT20S}",
             initialDelayString = "${trainfyre.ingest.gtfs-rt.trips-initial-delay:PT30S}")
     public void poll() {
-        throw new UnsupportedOperationException("not implemented yet");
+        mappings.forEach(this::poll);
+    }
+
+    private void poll(GtfsTripMapping mapping) {
+        archive(new FeedSource(mapping.provider(), FeedKind.VEHICLE_POSITIONS), mapping.positionsUri());
+        archive(new FeedSource(mapping.provider(), FeedKind.TRIP_UPDATES), mapping.forecastsUri());
+    }
+
+    /** The failures are logged without their trace, because a provider that is down fails several times a minute. */
+    private void archive(FeedSource source, URI uri) {
+        try {
+            byte[] content = feedReader.read(uri, TIMEOUT);
+            FeedMessage.parseFrom(content);
+            archiveFeedUseCase.execute(new ArchiveFeedCommand(new FeedReading(source, clock.instant()), content));
+        } catch (IOException e) {
+            log.warn("The {} feed could not be read from {}: {}", source, uri, e.toString());
+        } catch (RuntimeException e) {
+            log.warn("The {} feed could not be kept: {}", source, e.toString());
+        }
     }
 }

@@ -71,15 +71,16 @@ class IncidenceTest {
     }
 
     @Test
-    void shouldReconstituteWithItsIdVersionRevisionAndDetails() {
+    void shouldReconstituteWithItsIdVersionRevisionDismissalAndDetails() {
         Incidence original = anIncidence().withExternalId("ext-7").build();
         IncidenceDetails details = original.getIncidenceDetails();
 
-        Incidence reconstituted = Incidence.reconstitute(original.getId(), 3L, 2L, details);
+        Incidence reconstituted = Incidence.reconstitute(original.getId(), 3L, 2L, true, details);
 
         assertThat(reconstituted.getId()).isEqualTo(original.getId());
         assertThat(reconstituted.getVersion()).isEqualTo(3L);
         assertThat(reconstituted.getRevision()).isEqualTo(2L);
+        assertThat(reconstituted.isDismissed()).isTrue();
         assertThat(reconstituted.getIncidenceDetails()).isEqualTo(details);
     }
 
@@ -87,9 +88,9 @@ class IncidenceTest {
         IncidenceDetails details = anIncidence().build().getIncidenceDetails();
 
         return Stream.of(
-                () -> Incidence.reconstitute(null, 1L, 0L, details),
-                () -> Incidence.reconstitute(UUID.randomUUID(), null, 0L, details),
-                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, null)
+                () -> Incidence.reconstitute(null, 1L, 0L, false, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), null, 0L, false, details),
+                () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, false, null)
         );
     }
 
@@ -104,7 +105,7 @@ class IncidenceTest {
         IncidenceDetails blank = new IncidenceDetails(generateDefaultAffectedNetwork(), generateDefaultOccurrence(),
                 generateDefaultDescription(), generateDefaultClassification(), " ");
 
-        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, blank));
+        assertThrows(IllegalArgumentException.class, () -> Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, false, blank));
     }
 
     static Stream<Arguments> validIncidenceChanges() {
@@ -247,7 +248,7 @@ class IncidenceTest {
         return Stream.of(
                 Arguments.of("created", (Supplier<Incidence>) () -> informational(LASTING)),
                 Arguments.of("reconstituted", (Supplier<Incidence>) () ->
-                        Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, informational(LASTING).getIncidenceDetails())),
+                        Incidence.reconstitute(UUID.randomUUID(), 1L, 0L, false, informational(LASTING).getIncidenceDetails())),
                 Arguments.of("changing its occurrence", (Supplier<Incidence>) () -> {
                     Incidence incidence = informational(new Occurrence(DETAILS_TIMESTAMP, Duration.ZERO));
                     incidence.changeOccurrence(LASTING);
@@ -376,5 +377,26 @@ class IncidenceTest {
                 incidence.getDescription());
 
         assertThat(incidence.getRevision()).isEqualTo(4L);
+    }
+
+    @Test
+    void shouldBeDismissedWithoutAChangeWorthTellingToARider() {
+        Incidence incidence = anIncidence().withExternalId("ext-1").withVersion(3L).withRevision(2L).build();
+        IncidenceDetails details = incidence.getIncidenceDetails();
+        assertThat(incidence.isDismissed()).isFalse();
+
+        incidence.dismiss();
+
+        assertThat(incidence.isDismissed()).isTrue();
+        assertThat(incidence.getRevision()).isEqualTo(2L);
+        assertThat(incidence.getIncidenceDetails()).isEqualTo(details);
+    }
+
+    @Test
+    void shouldNotBeDismissedWhenNoProviderCanReportItAgain() {
+        Incidence incidence = anIncidence().build();
+
+        assertThrows(IllegalStateException.class, incidence::dismiss);
+        assertThat(incidence.isDismissed()).isFalse();
     }
 }

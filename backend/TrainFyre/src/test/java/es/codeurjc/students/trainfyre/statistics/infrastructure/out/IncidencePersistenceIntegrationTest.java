@@ -1,12 +1,16 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.common.Pageable;
+import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceEntity;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -241,4 +247,86 @@ class IncidencePersistenceIntegrationTest {
         assertEquals(expected, adapter.findById(created.getId(), Incidence.class).getVersion());
     }
 
+
+    private Incidence savedAndDismissed(String externalId, Occurrence occurrence) {
+        Incidence incidence = anIncidence().withExternalId(externalId).withOccurrence(occurrence).build();
+        adapter.save(incidence);
+        entityManager.clear();
+        Incidence stored = adapter.findById(incidence.getId(), Incidence.class);
+        stored.dismiss();
+        adapter.save(stored);
+        entityManager.clear();
+
+        return incidence;
+    }
+
+    @Test
+    void shouldFindADismissedIncidenceOnlyByItsExternalId() {
+        Occurrence occurrence = new Occurrence(LONG_AGO, Duration.ofDays(3650));
+        Incidence seen = anIncidence().withExternalId("seen").withOccurrence(occurrence).build();
+        adapter.save(seen);
+        Incidence dismissed = savedAndDismissed("dismissed", occurrence);
+        UUID id = dismissed.getId();
+        Pageable firstPage = new Pageable(0, 10);
+        IncidenceFilter ofTheMap = new IncidenceFilter("renfe", "map-1", null);
+
+        assertThat(adapter.findByExternalId("renfe", "dismissed")).get().matches(Incidence::isDismissed);
+        assertThrows(NoSuchElementException.class, () -> adapter.findById(id, Incidence.class));
+        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", LONG_AGO.plusDays(1)))
+                .extracting(Incidence::getId).containsExactly(seen.getId());
+        for (PagedResponse<Incidence> page : List.of(adapter.findAll(firstPage), adapter.findAll(firstPage, ofTheMap))) {
+            assertThat(page.content()).extracting(Incidence::getId).containsExactly(seen.getId());
+            assertThat(page.totalElements()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void shouldRejectTheExternalIdOfADismissedIncidence() {
+        savedAndDismissed("ext-1", new Occurrence(LONG_AGO, Duration.ofHours(1)));
+
+        assertThrows(IncidenceAlreadyExistsException.class,
+                () -> adapter.save(anIncidence().withExternalId("ext-1").build()));
+    }
+
+    @Test
+    void shouldDeleteADismissedIncidenceOnlyWhenItsProviderNoLongerReportsItAlthoughItHasNotEnded() {
+        savedAndDismissed("dismissed", new Occurrence(LONG_AGO, Duration.ofDays(3650)));
+        adapter.save(anIncidence().withExternalId("ended").withOccurrence(new Occurrence(LONG_AGO, Duration.ZERO)).build());
+        savedAndDismissed("dismissed-and-ended", new Occurrence(LONG_AGO, Duration.ZERO));
+        Instant afterSaving = Instant.now().plusSeconds(60);
+
+        assertEquals(1, adapter.deleteEndedAndNotReportedSince(afterSaving, afterSaving));
+        assertEquals(0, adapter.deleteDismissedAndNotReportedSince(LONG_AGO.toInstant()));
+        assertTrue(adapter.findByExternalId("renfe", "dismissed-and-ended").isPresent());
+
+        assertEquals(2, adapter.deleteDismissedAndNotReportedSince(afterSaving));
+        assertTrue(adapter.findByExternalId("renfe", "dismissed").isEmpty());
+    }
+
+    @Test
+    void shouldNoteEachReportOfAnIncidenceWithoutAKnownEndAndKeepItWhenItIsEdited() {
+        Incidence openEnded = anIncidence().withExternalId("open").withOccurrence(new Occurrence(LONG_AGO, Duration.ofHours(2), true)).build();
+        Incidence withAnEnd = anIncidence().withExternalId("closed").build();
+        adapter.save(openEnded);
+        adapter.save(withAnEnd);
+        Instant firstReport = Instant.parse("2026-12-27T10:00:00Z");
+        Instant aMinuteLater = firstReport.plusSeconds(60);
+
+        for (Instant report : List.of(firstReport, aMinuteLater)) {
+            adapter.noteReported(openEnded.getId(), report);
+            adapter.noteReported(withAnEnd.getId(), report);
+        }
+        entityManager.clear();
+        Incidence edited = adapter.findById(openEnded.getId(), Incidence.class);
+        edited.changeDescription(new Description("Edited", "By an administrator"));
+        adapter.save(edited);
+        entityManager.clear();
+
+        assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
+        assertThat(lastSeenAt(withAnEnd)).isNull();
+    }
+
+    private Instant lastSeenAt(Incidence incidence) {
+        return entityManager.find(IncidenceEntity.class, incidence.getId()).getLastSeenAt();
+    }
 }

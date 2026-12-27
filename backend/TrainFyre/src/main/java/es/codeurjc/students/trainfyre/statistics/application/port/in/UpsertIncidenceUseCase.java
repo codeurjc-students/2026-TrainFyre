@@ -8,9 +8,9 @@ import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsEx
 
 /**
  * Makes the incidence that a provider identifies with an external id match the reported data: it creates the
- * incidence if there is none, updates it if the data differs and does nothing if it is the same. If another
- * report writes the same incidence at the same time, it reads the incidence again and applies the data once
- * more.
+ * incidence if there is none, updates it if the data differs and does nothing if it is the same or the incidence
+ * was dismissed. If another report writes the same incidence at the same time, it reads the incidence again and
+ * applies the data once more.
  *
  * @throws IncidenceAlreadyExistsException if the incidence is created by another report again after that retry
  * @throws ConcurrentIncidenceUpdateException if the incidence is changed by another report again after that retry

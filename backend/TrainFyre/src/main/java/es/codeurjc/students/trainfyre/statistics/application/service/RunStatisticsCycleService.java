@@ -38,7 +38,8 @@ import java.util.stream.Stream;
  * that are missing since the last ones stored. A map that fails is logged and does not stop the others.
  * <p>
  * Once everything is generated, the incidences that ended before the days it reviews are not needed any more, so they
- * are deleted if their provider does not report them either. If a map fails nothing is deleted until a later run.
+ * are deleted if their provider does not report them either, and so are the dismissed ones that have not been reported for
+ * a long time. If a map fails nothing is deleted until a later run.
  */
 @Slf4j
 @Service
@@ -50,6 +51,8 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
     /** The day in progress and the reviewed ones, in the zone of any map. */
     private static final Duration KEPT_AFTER_THE_END = Duration.ofDays(DAYS_TO_REVIEW + 1L);
     private static final Duration KEPT_AFTER_THE_LAST_REPORT = Duration.ofDays(2);
+    /** Longer, because a dismissed incidence that is deleted comes back if its provider reports it again after a stop. */
+    private static final Duration DISMISSED_KEPT_AFTER_THE_LAST_REPORT = Duration.ofDays(30);
     private static final List<Granularity> COMPACTED = List.of(Granularity.WEEK, Granularity.MONTH, Granularity.YEAR);
 
     private final TrackedMapPort trackedMapPort;
@@ -82,6 +85,9 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
     private void deleteOldIncidences(Instant now) {
         int deleted = incidencePort.deleteEndedAndNotReportedSince(now.minus(KEPT_AFTER_THE_END), now.minus(KEPT_AFTER_THE_LAST_REPORT));
         if (deleted > 0) log.info("Deleted {} incidences that ended and already have their statistics", deleted);
+
+        int dismissed = incidencePort.deleteDismissedAndNotReportedSince(now.minus(DISMISSED_KEPT_AFTER_THE_LAST_REPORT));
+        if (dismissed > 0) log.info("Deleted {} dismissed incidences that are not reported any more", dismissed);
     }
 
     private int run(TrackedMap map, LocalDate today) {

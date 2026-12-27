@@ -45,7 +45,8 @@ final class IncidenceRow {
                 incidence.getClassification().severity().name(),
                 incidence.getClassification().cause().name(),
                 incidence.getRevision(),
-                savedAt
+                savedAt,
+                incidence.isDismissed()
         };
     }
 
@@ -55,6 +56,7 @@ final class IncidenceRow {
                 row.getUuid("id"),
                 row.getLong("version"),
                 row.getLong(row.isNull("revision") ? "version" : "revision"),
+                isDismissed(row),
                 new IncidenceDetails(
                         new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
                                 row.getList("line_external_ids", String.class)),
@@ -62,6 +64,11 @@ final class IncidenceRow {
                         new Description(row.getString("name"), row.getString("summary")),
                         new Classification(Severity.valueOf(row.getString("severity")), Cause.valueOf(row.getString("cause"))),
                         row.getString("external_id")));
+    }
+
+    /** The rows of version 0.2.2 do not say it, which is read as false. */
+    static boolean isDismissed(Row row) {
+        return row.getBoolean("dismissed");
     }
 
     static ZonedDateTime startOf(Row row) {

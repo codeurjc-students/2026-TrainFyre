@@ -251,6 +251,15 @@ class RunStatisticsCycleServiceTest {
     }
 
     @Test
+    void shouldDeleteTheDismissedIncidencesThatTheirProviderHasNotReportedForThirtyDays() {
+        givenMaps(MAP);
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        verify(incidencePort).deleteDismissedAndNotReportedSince(MONDAY.minus(Duration.ofDays(30)));
+    }
+
+    @Test
     void shouldNotDeleteAnyIncidenceWhenTheStatisticsOfAMapFailed() {
         givenMaps(MAP);
         when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenThrow(new IllegalStateException("failed"));

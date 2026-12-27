@@ -23,6 +23,7 @@ import org.mockito.InOrder;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -69,7 +71,8 @@ class NotifyIncidenceServiceTest {
     @BeforeEach
     void setUp() {
         when(alertMapPort.findBySource("renfe", "madrid")).thenReturn(Optional.of(MAP));
-        when(alertLogPort.alreadyAlerted(any(), anyLong(), anyCollection())).thenReturn(Set.of());
+        when(alertLogPort.note(any(), anyLong(), anyCollection()))
+                .thenAnswer(noted -> Set.copyOf(noted.<Collection<UUID>>getArgument(2)));
     }
 
     @Test
@@ -93,13 +96,12 @@ class NotifyIncidenceServiceTest {
         User told = user("ana", CONFIRMED, anAlertSubscription().build());
         User pending = user("luis", CONFIRMED, anAlertSubscription().build());
         when(userPort.findWithAlertsOnAnyLine(Set.of(1L, 2L))).thenReturn(List.of(unconfirmed, otherDay, told, pending));
-        when(alertLogPort.alreadyAlerted(INCIDENCE, 3L, Set.of(told.getId(), pending.getId())))
-                .thenReturn(Set.of(told.getId()));
+        when(alertLogPort.note(INCIDENCE, 3L, Set.of(told.getId(), pending.getId())))
+                .thenReturn(Set.of(pending.getId()));
 
         assertThat(service.execute(COMMAND)).isEqualTo(1);
 
         verify(alertMailPort).sendIncidenceAlert(Set.of(pending.getEmail()), ALERT);
-        verify(alertLogPort).note(INCIDENCE, 3L, Set.of(pending.getId()));
     }
 
     @Test
@@ -134,12 +136,12 @@ class NotifyIncidenceServiceTest {
     void shouldTellEveryRiderAgainWhenTheIncidenceHasANewRevision() {
         User ana = user("ana", CONFIRMED, anAlertSubscription().build());
         when(userPort.findWithAlertsOnAnyLine(Set.of(1L, 2L))).thenReturn(List.of(ana));
-        when(alertLogPort.alreadyAlerted(INCIDENCE, 3L, Set.of(ana.getId()))).thenReturn(Set.of(ana.getId()));
+        when(alertLogPort.note(INCIDENCE, 3L, Set.of(ana.getId()))).thenReturn(Set.of());
         NotifyIncidenceCommand nextRevision = new NotifyIncidenceCommand(INCIDENCE, 4L, COMMAND.lines(), START, END, false, SUMMARY);
 
         assertThat(service.execute(COMMAND)).isZero();
         assertThat(service.execute(nextRevision)).isEqualTo(1);
 
-        verify(alertLogPort).note(INCIDENCE, 4L, Set.of(ana.getId()));
+        verify(alertMailPort).sendIncidenceAlert(eq(Set.of(ana.getEmail())), any());
     }
 }

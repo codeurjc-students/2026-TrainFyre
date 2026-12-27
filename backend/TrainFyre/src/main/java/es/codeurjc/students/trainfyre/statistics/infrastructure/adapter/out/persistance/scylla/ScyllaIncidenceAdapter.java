@@ -65,7 +65,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     };
 
     /** The columns that version 0.2.0 did not have, because creating a table that exists does not add them. */
-    private static final Map<String, String> ADDED_COLUMNS = Map.of("open_ended", "boolean", "revision", "bigint");
+    private static final Map<String, String> ADDED_COLUMNS = Map.of("open_ended", "boolean", "revision", "bigint", "dismissed", "boolean", "last_seen_at", "timestamp");
 
     private final CqlSession session;
     private final Clock clock;

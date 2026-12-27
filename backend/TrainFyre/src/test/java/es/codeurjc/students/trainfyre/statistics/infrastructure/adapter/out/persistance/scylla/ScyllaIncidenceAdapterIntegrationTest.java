@@ -296,6 +296,79 @@ class ScyllaIncidenceAdapterIntegrationTest {
         assertThat(adapter.findByExternalId(PROVIDER, "running")).isPresent();
     }
 
+    private Incidence savedAndDismissed(Incidence incidence) {
+        adapter.save(incidence);
+        Incidence stored = adapter.findById(incidence.getId(), Incidence.class);
+        stored.dismiss();
+        adapter.save(stored);
+
+        return incidence;
+    }
+
+    @Test
+    void shouldFindADismissedIncidenceOnlyByItsExternalId() {
+        Incidence seen = reported("seen");
+        adapter.save(seen);
+        UUID id = savedAndDismissed(reported("dismissed")).getId();
+        String map = seen.getAffectedNetwork().mapExternalId();
+
+        assertThat(adapter.findByExternalId(PROVIDER, "dismissed")).get().matches(Incidence::isDismissed);
+        assertThatThrownBy(() -> adapter.findById(id, Incidence.class)).isInstanceOf(NoSuchElementException.class);
+        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START.plusDays(1)))
+                .extracting(Incidence::getId).containsExactly(seen.getId());
+        assertThat(idsOfPages(IncidenceFilter.NONE, 1)).containsExactly(seen.getId());
+        assertThat(idsOfPages(new IncidenceFilter(PROVIDER, map, null), 1)).containsExactly(seen.getId());
+    }
+
+    @Test
+    void shouldRejectTheExternalIdOfADismissedIncidence() {
+        savedAndDismissed(reported("ext-1"));
+
+        assertThatThrownBy(() -> adapter.save(reported("ext-1"))).isInstanceOf(IncidenceAlreadyExistsException.class);
+    }
+
+    @Test
+    void shouldDeleteADismissedIncidenceOnlyWhenItsProviderNoLongerReportsItAlthoughItHasNotEnded() {
+        savedAndDismissed(reported("running", new Occurrence(START, Duration.ofDays(90))));
+        savedAndDismissed(reported("reported"));
+        adapter.save(reported("not-dismissed"));
+        Instant thirtyDaysLater = NOW.plus(Duration.ofDays(30));
+        adapter.noteReported(adapter.findByExternalId(PROVIDER, "reported").orElseThrow().getId(), thirtyDaysLater);
+
+        assertThat(adapter.deleteDismissedAndNotReportedSince(NOW)).isZero();
+        assertThat(adapter.deleteDismissedAndNotReportedSince(thirtyDaysLater)).isEqualTo(1);
+
+        assertThat(adapter.findByExternalId(PROVIDER, "running")).isEmpty();
+        assertThat(adapter.findByExternalId(PROVIDER, "reported")).get().matches(Incidence::isDismissed);
+        assertThat(adapter.findByExternalId(PROVIDER, "not-dismissed")).isPresent();
+        assertThat(adapter.deleteEndedAndNotReportedSince(thirtyDaysLater, thirtyDaysLater.plusSeconds(1))).isEqualTo(1);
+        assertThat(adapter.findByExternalId(PROVIDER, "reported")).isPresent();
+    }
+
+    @Test
+    void shouldNoteEachReportOfAnIncidenceWithoutAKnownEndAndKeepItWhenItIsEdited() {
+        Incidence openEnded = reported("open", new Occurrence(START, TWO_HOURS, true));
+        Incidence withAnEnd = reported("closed");
+        adapter.save(openEnded);
+        adapter.save(withAnEnd);
+        Instant aMinuteLater = NOW.plusSeconds(60);
+
+        for (Instant report : List.of(NOW, aMinuteLater)) {
+            adapter.noteReported(openEnded.getId(), report);
+            adapter.noteReported(withAnEnd.getId(), report);
+        }
+        Incidence edited = adapter.findById(openEnded.getId(), Incidence.class);
+        edited.changeDescription(new Description("Edited", "By an administrator"));
+        adapter.save(edited);
+
+        assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
+        assertThat(lastSeenAt(withAnEnd)).isNull();
+    }
+
+    private static Instant lastSeenAt(Incidence incidence) {
+        return session.execute("SELECT last_seen_at FROM trainfyre.incidences WHERE id = " + incidence.getId()).one().getInstant(0);
+    }
+
     private static long timeToLiveOf(Incidence incidence) {
         Row row = session.execute("SELECT TTL(name) FROM trainfyre.incidences WHERE id = " + incidence.getId()).one();
         return row.getInt(0);

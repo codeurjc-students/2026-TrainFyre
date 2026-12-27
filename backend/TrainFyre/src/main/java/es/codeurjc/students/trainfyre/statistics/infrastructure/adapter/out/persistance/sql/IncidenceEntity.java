@@ -82,6 +82,10 @@ public class IncidenceEntity {
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant lastReportedAt;
 
+    /** When its provider last reported it, only while nobody has said when it ends. Saving the incidence does not touch it. */
+    @Column(name = "last_seen_at", insertable = false, updatable = false)
+    private Instant lastSeenAt;
+
     /** The number of real changes, which the alerts already sent are matched with. */
     @Column(nullable = false)
     @ColumnDefault("0")
@@ -114,6 +118,7 @@ public class IncidenceEntity {
                 classification.severity(),
                 classification.cause(),
                 occurrence.endsAt(),
+                null,
                 null,
                 incidence.getRevision(),
                 incidence.getVersion()

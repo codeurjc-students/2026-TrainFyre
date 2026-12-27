@@ -67,7 +67,7 @@ location="$(request -D - -o /dev/null -X POST "$BASE_URL/api/v2/maps" -H "Author
 [[ "$location" == "$BASE_URL/api/v2/maps/"* ]] || { echo "FAIL wrong Location of a new map: '$location'"; exit 1; }
 echo "ok   Location keeps the public address"
 
-if ! docker compose exec -T db sh -c 'pg_restore --list /backups/*.dump > /dev/null'; then
+if ! docker compose exec -T db sh -c 'set -e; for copy in /backups/*.dump; do pg_restore --list "$copy" > /dev/null; done'; then
   echo "FAIL there is no valid copy of the database from before the installation"
   exit 1
 fi

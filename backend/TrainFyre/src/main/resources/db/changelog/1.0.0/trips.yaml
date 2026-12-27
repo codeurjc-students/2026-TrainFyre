@@ -1,0 +1,27 @@
+# Trips (module trips).
+databaseChangeLog:
+  # The day goes first in the primary key, so the old trips are found without reading the others.
+  - changeSet:
+      id: 1.0.0-trip
+      author: psainz
+      changes:
+        - createTable:
+            tableName: trip
+            columns:
+              - column: { name: service_date, type: "date", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: provider, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: map_external_id, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: trip_external_id, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: line_external_id, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: headsign, type: "varchar(255)" }
+              - column: { name: departs_at, type: "timestamp(6) with time zone", constraints: { nullable: false } }
+              - column: { name: calls, type: "jsonb", constraints: { nullable: false } }
+              - column: { name: version, type: "bigint", constraints: { nullable: false } }
+        - createIndex:
+            indexName: idx_trip_line_day
+            tableName: trip
+            columns:
+              - column: { name: provider }
+              - column: { name: map_external_id }
+              - column: { name: line_external_id }
+              - column: { name: service_date }

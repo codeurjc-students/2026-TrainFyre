@@ -23,12 +23,14 @@ describe('page footer', () => {
         expect(linksOf('TrainFyre')).toEqual([['Pablo Sainz López', 'https://github.com/Escipion48']])
     })
 
-    it('links the code and the license and says the version, without repeating the sections of the menu', () => {
+    it('links the code, the license and the legal pages and says the version, without repeating the sections of the menu', () => {
         render(<SiteFooter />)
 
         expect(linksOf('Proyecto')).toEqual([
             ['Código en GitHub', 'https://github.com/codeurjc-students/2026-TrainFyre'],
             ['Licencia Apache 2.0', 'https://github.com/codeurjc-students/2026-TrainFyre/blob/main/LICENSE'],
+            ['Privacidad', '/privacidad'],
+            ['Aviso legal', '/aviso-legal'],
         ])
         expect(screen.getByText(`Versión ${version} (de prueba)`)).toBeInTheDocument()
         expect(screen.queryByRole('link', { name: 'Incidencias' })).not.toBeInTheDocument()

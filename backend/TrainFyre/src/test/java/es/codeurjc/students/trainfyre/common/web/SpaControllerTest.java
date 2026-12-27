@@ -42,7 +42,9 @@ class SpaControllerTest {
     @CsvSource({
             "/, Incidencias del transporte público hoy",
             "/incidencias, Lista de incidencias del transporte público",
-            "/estadisticas, Estadísticas de incidencias del transporte público"
+            "/estadisticas, Estadísticas de incidencias del transporte público",
+            "/privacidad, Privacidad",
+            "/aviso-legal, Aviso legal"
     })
     void shouldDescribeEachPublicPageAndLetSearchEnginesShowIt(String path, String title) throws Exception {
         mvc.perform(get(path))
@@ -94,6 +96,8 @@ class SpaControllerTest {
                           <url><loc>https://trainfyre.live/</loc></url>
                           <url><loc>https://trainfyre.live/incidencias</loc></url>
                           <url><loc>https://trainfyre.live/estadisticas</loc></url>
+                          <url><loc>https://trainfyre.live/privacidad</loc></url>
+                          <url><loc>https://trainfyre.live/aviso-legal</loc></url>
                         </urlset>
                         """));
     }

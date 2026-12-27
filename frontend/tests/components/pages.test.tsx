@@ -177,6 +177,7 @@ describe('account and administration pages', () => {
         await userEventApi.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
         await waitFor(() => expect(update).toHaveBeenCalled())
+        expect(screen.getByText('Se eliminarán la cuenta, sus alertas y su foto. Esta acción no se puede deshacer.')).toBeInTheDocument()
         await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
         await waitFor(() => expect(remove).toHaveBeenCalledWith(id))
     })

@@ -58,6 +58,13 @@ class ServiceCalendarTest {
         assertThat(calendar.runsOn("FESTIVE", LocalDate.of(2027, 1, 3))).isFalse();
     }
 
+    @Test
+    void shouldIgnoreTheBlankLinesOfTheFiles() throws IOException {
+        ServiceCalendar calendar = read(Map.of("calendar.txt", CALENDAR + "\n", "calendar_dates.txt", EXCEPTIONS + "\n"));
+
+        assertThat(calendar.runsOn("WORK", LocalDate.of(2026, 12, 28))).isTrue();
+    }
+
     static Stream<Arguments> incompleteFeeds() {
         return Stream.of(
                 Arguments.of("no calendar", Map.of("routes.txt", "route_id\n")),

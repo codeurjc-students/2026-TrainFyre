@@ -125,6 +125,7 @@ public class IncidenceEntity {
                 id,
                 version,
                 revision,
+                false,
                 new IncidenceDetails(
                         new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
                         new Occurrence(timestamp.withZoneSameInstant(ZoneId.of(zoneId)), duration, openEnded),

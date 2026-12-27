@@ -29,6 +29,8 @@ public class IncidenceTestBuilder {
 
     private long revision;
 
+    private boolean dismissed;
+
     private Classification classification =
             new Classification(
                     Severity.MODERATE,
@@ -80,9 +82,15 @@ public class IncidenceTestBuilder {
         return this;
     }
 
+    /** An incidence that an administrator dismissed: it needs a version too. */
+    public IncidenceTestBuilder dismissed() {
+        this.dismissed = true;
+        return this;
+    }
+
     public Incidence build() {
         if (version != null) {
-            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision,
+            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision, dismissed,
                     new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
         }
 

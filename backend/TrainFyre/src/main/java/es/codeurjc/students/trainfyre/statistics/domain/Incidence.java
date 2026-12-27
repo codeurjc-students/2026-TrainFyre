@@ -16,6 +16,9 @@ import java.util.UUID;
  * transactions changed the same incidence: it is {@code null} until the incidence has been saved. The
  * {@code revision} counts its real changes, the ones worth telling to a rider: it starts at 0 and does not grow when
  * the only thing that moves is the end this application calculates for an incidence without a known one.
+ * <p>
+ * An administrator can dismiss an incidence of a provider. It is kept, although nobody sees it any more, so the next
+ * reports of its provider do not create it again.
  */
 @AggregateRoot
 @Getter
@@ -33,11 +36,13 @@ public class Incidence {
     private Classification classification;
     /** The id the data provider gives the incidence; {@code null} when it was not created from a provider. */
     private final String externalId;
+    private boolean dismissed;
 
-    private Incidence(UUID id, Long version, long revision, IncidenceDetails details) {
+    private Incidence(UUID id, Long version, long revision, boolean dismissed, IncidenceDetails details) {
         this.id = id;
         this.version = version;
         this.revision = revision;
+        this.dismissed = dismissed;
         this.externalId = details.externalId();
         this.affectedNetwork = details.affectedNetwork();
         this.occurrence = details.occurrence();
@@ -63,23 +68,23 @@ public class Incidence {
 
         UUID id = UUID.randomUUID();
 
-        return new Incidence(id, null, 0L, new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
+        return new Incidence(id, null, 0L, false, new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
 
     }
 
     /**
-     * Rebuilds an incidence from its stored state, keeping its id, version and revision instead of generating them.
+     * Rebuilds an incidence from its stored state, keeping its id, version, revision and dismissal instead of generating them.
      *
      * @throws NullPointerException if any argument is {@code null}
      * @throws IllegalArgumentException if the external id of the details is blank
      */
-    public static Incidence reconstitute(UUID id, Long version, long revision, IncidenceDetails details) {
+    public static Incidence reconstitute(UUID id, Long version, long revision, boolean dismissed, IncidenceDetails details) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(version, "version should not be null");
         Objects.requireNonNull(details, "details should not be null");
         requireTextIfPresent(details.externalId());
 
-        return new Incidence(id, version, revision, details);
+        return new Incidence(id, version, revision, dismissed, details);
     }
 
     public void changeAffectedNetwork(AffectedNetwork newAffectedNetwork) {
@@ -131,6 +136,15 @@ public class Incidence {
         this.occurrence = newOccurrence;
         this.description = newDescription;
         this.classification = newClassification;
+    }
+
+    /**
+     * Hides an incidence of a provider for good. It is not a change worth telling to a rider.
+     *
+     * @throws IllegalStateException if it has no external id: nobody reports it again, so it can just be deleted
+     */
+    public void dismiss() {
+        throw new UnsupportedOperationException("not implemented yet");
     }
 
     /**

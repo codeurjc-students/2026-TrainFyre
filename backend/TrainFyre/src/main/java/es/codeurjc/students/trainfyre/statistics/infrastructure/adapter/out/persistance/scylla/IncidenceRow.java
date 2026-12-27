@@ -55,6 +55,7 @@ final class IncidenceRow {
                 row.getUuid("id"),
                 row.getLong("version"),
                 row.getLong(row.isNull("revision") ? "version" : "revision"),
+                false,
                 new IncidenceDetails(
                         new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
                                 row.getList("line_external_ids", String.class)),

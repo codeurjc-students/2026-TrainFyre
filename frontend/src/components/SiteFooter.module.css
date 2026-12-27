@@ -5,7 +5,7 @@
     font-size: var(--text-sm);
 }
 
-/* Three columns on desktop (who, project, data) and a single one on phones; the legal notice closes below. */
+/* Three columns on desktop (who, project, data). On phones the two lists share a row, if the text fits, so the footer stays short; the copyright closes below. */
 .inner {
     width: min(1240px, calc(100% - 2 * var(--space-5)));
     margin: 0 auto;
@@ -41,5 +41,6 @@
 .inner .legal { margin: 0; max-width: none; }
 
 @media (max-width: 720px) {
-    .inner { width: calc(100% - 2 * var(--space-4)); grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .inner { width: calc(100% - 2 * var(--space-4)); grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-4); }
+    .about { grid-column: 1 / -1; }
 }

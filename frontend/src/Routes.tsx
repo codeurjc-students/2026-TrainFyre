@@ -15,6 +15,8 @@ import { NotFound } from './pages/NotFound'
 import { RecoverPassword } from './pages/RecoverPassword'
 import { ResetPassword } from './pages/ResetPassword'
 import { UserPage } from './pages/account/UserPage'
+import { LegalNotice } from './pages/legal/LegalNotice'
+import { Privacy } from './pages/legal/Privacy'
 import { IncidenceEditor } from './pages/incidences/IncidenceEditor'
 import { IncidenceList } from './pages/incidences/IncidenceList'
 import { IncidencePage } from './pages/incidences/IncidencePage'
@@ -55,6 +57,8 @@ export function AppRoutes() {
                 path="/incidencias/:id/editar"
                 element={<WithUuid render={id => <Require admin><IncidencePage id={id} edit /></Require>} />}
             />
+            <Route path="/privacidad" element={<Privacy />} />
+            <Route path="/aviso-legal" element={<LegalNotice />} />
             <Route path="/cuenta" element={<Require><UserPage /></Require>} />
             {/* «Administración» is not a page itself: it leads to its first section. */}
             <Route path="/admin" element={<Navigate to="/admin/usuarios" replace />} />

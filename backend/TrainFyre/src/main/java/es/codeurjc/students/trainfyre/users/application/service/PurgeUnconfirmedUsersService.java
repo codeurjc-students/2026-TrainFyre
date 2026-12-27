@@ -1,23 +1,31 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
 import es.codeurjc.students.trainfyre.users.application.port.in.PurgeUnconfirmedUsersUseCase;
+import es.codeurjc.students.trainfyre.users.application.port.out.UserDeletionPublisherPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.domain.EmailVerification;
+import es.codeurjc.students.trainfyre.users.domain.event.UserDeleted;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
 public class PurgeUnconfirmedUsersService implements PurgeUnconfirmedUsersUseCase {
 
     private final UserPort userPort;
+    private final UserDeletionPublisherPort deletionPublisher;
 
     @CommandHandler
     @Override
     public Integer execute(Instant now) {
-        return userPort.deleteUnconfirmedRegisteredUpTo(now.minus(EmailVerification.CONFIRMATION_PERIOD));
+        List<UUID> deleted = userPort.deleteUnconfirmedRegisteredUpTo(now.minus(EmailVerification.CONFIRMATION_PERIOD));
+        deleted.forEach(id -> deletionPublisher.publish(new UserDeleted(id)));
+
+        return deleted.size();
     }
 }

@@ -1,3 +1,4 @@
+export { REPOSITORY } from './project'
 export { causeLabels, dayLabels, lineTypeLabels, roleLabels, severityLabels } from './labels'
 export {
     affectedLines,

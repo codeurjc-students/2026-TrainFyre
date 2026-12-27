@@ -1,0 +1,10 @@
+.page { max-width: 46rem; margin: 0 auto; }
+
+.section + .section { margin-top: var(--space-6); }
+.section h2 { margin-bottom: var(--space-2); font-size: var(--text-lg); }
+.section p { margin: 0; }
+.section p + p, .section ul + p { margin-top: var(--space-3); }
+
+.section ul { margin: 0; padding-left: var(--space-5); max-width: 70ch; line-height: var(--leading-body); }
+.section li + li { margin-top: var(--space-2); }
+.section li { overflow-wrap: anywhere; }

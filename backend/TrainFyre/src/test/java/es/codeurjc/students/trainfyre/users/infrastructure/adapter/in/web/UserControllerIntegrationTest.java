@@ -15,6 +15,7 @@ import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.respon
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.LinkTokenPort;
+import es.codeurjc.students.trainfyre.users.application.port.out.UserDeletionPublisherPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.AccountMailPort.ConfirmationPurpose;
 import es.codeurjc.students.trainfyre.users.application.service.ConfirmEmailService;
@@ -96,6 +97,9 @@ class UserControllerIntegrationTest {
     private AccountAttemptLimits limits;
     @MockitoBean
     private UserPort userPort;
+
+    @MockitoBean
+    private UserDeletionPublisherPort deletionPublisher;
 
     @MockitoBean
     private LinkTokenPort tokenPort;

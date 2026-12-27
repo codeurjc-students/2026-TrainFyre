@@ -653,11 +653,11 @@ class UserJPARepositoryIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        int deleted = adapter.deleteUnconfirmedRegisteredUpTo(REGISTERED_AT);
+        List<UUID> deleted = adapter.deleteUnconfirmedRegisteredUpTo(REGISTERED_AT);
         entityManager.flush();
         entityManager.clear();
 
-        assertEquals(2, deleted);
+        assertEquals(Set.of(expired.getId(), atTheLimit.getId()), Set.copyOf(deleted));
         assertFalse(repository.existsById(expired.getId()));
         assertFalse(repository.existsById(atTheLimit.getId()));
         assertTrue(repository.existsById(recent.getId()));

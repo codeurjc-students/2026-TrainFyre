@@ -1,8 +1,10 @@
+import { Link } from 'react-router'
+
 import { version } from '../../package.json'
+import { REPOSITORY } from '../model'
 import styles from './SiteFooter.module.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
-const REPOSITORY = 'https://github.com/codeurjc-students/2026-TrainFyre'
 
 /** Where the data on screen comes from: the sources that the backend reads and the base map. */
 const SOURCES = [
@@ -14,7 +16,8 @@ const SOURCES = [
 ] as const
 
 /**
- * What is not in the menu: who makes TrainFyre and in what context, where the code is and where the data comes from.
+ * What is not in the menu: who makes TrainFyre and in what context, where the code is, what is done with the data of the
+ * accounts and where the one on screen comes from.
  * The sections are already at the top (and at the bottom on phones); repeating them here added nothing.
  */
 export function SiteFooter() {
@@ -36,6 +39,8 @@ export function SiteFooter() {
                     <ul className={styles.links}>
                         <li><a href={REPOSITORY}>Código en GitHub</a></li>
                         <li><a href={`${REPOSITORY}/blob/main/LICENSE`}>Licencia Apache 2.0</a></li>
+                        <li><Link to="/privacidad">Privacidad</Link></li>
+                        <li><Link to="/aviso-legal">Aviso legal</Link></li>
                         <li><span>Versión {version} (de prueba)</span></li>
                     </ul>
                 </section>

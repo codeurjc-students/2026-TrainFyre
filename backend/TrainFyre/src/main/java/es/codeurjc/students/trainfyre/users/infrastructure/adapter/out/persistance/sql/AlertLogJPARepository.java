@@ -30,7 +30,8 @@ public class AlertLogJPARepository implements AlertLogPort {
 
     @Override
     @Transactional
-    public void note(UUID incidenceId, long version, Collection<UUID> userIds) {
+    public Set<UUID> note(UUID incidenceId, long version, Collection<UUID> userIds) {
         repository.saveAll(userIds.stream().map(userId -> new AlertLogEntity(incidenceId, version, userId)).toList());
+        return Set.copyOf(userIds);
     }
 }

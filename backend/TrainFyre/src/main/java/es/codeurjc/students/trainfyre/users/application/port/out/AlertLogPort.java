@@ -15,6 +15,6 @@ public interface AlertLogPort {
     /** Those of {@code userIds} already told about {@code version} of the incidence. */
     Set<UUID> alreadyAlerted(UUID incidenceId, long version, Collection<UUID> userIds);
 
-    /** Notes that {@code userIds} have been told about {@code version} of the incidence. */
-    void note(UUID incidenceId, long version, Collection<UUID> userIds);
+    /** Notes that {@code userIds} are told about {@code version} of the incidence, and answers those who were not told yet. */
+    Set<UUID> note(UUID incidenceId, long version, Collection<UUID> userIds);
 }

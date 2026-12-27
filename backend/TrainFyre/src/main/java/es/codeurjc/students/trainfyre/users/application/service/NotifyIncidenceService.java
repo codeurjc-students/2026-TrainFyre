@@ -50,26 +50,23 @@ public class NotifyIncidenceService implements NotifyIncidenceUseCase {
         List<User> concerned = concernedUsers(input, lineIds);
         if (concerned.isEmpty()) return 0;
 
-        Set<UUID> userIds = concerned.stream().map(User::getId).collect(Collectors.toSet());
-        alertLogPort.note(input.incidenceId(), input.version(), userIds);
-        alertMailPort.sendIncidenceAlert(concerned.stream().map(User::getEmail).collect(Collectors.toSet()),
-                alertOf(input, map.orElseThrow(), affected));
-        return concerned.size();
+        Set<UUID> notToldYet = alertLogPort.note(input.incidenceId(), input.version(),
+                concerned.stream().map(User::getId).collect(Collectors.toSet()));
+        if (notToldYet.isEmpty()) return 0;
+
+        alertMailPort.sendIncidenceAlert(concerned.stream().filter(user -> notToldYet.contains(user.getId()))
+                .map(User::getEmail).collect(Collectors.toSet()), alertOf(input, map.orElseThrow(), affected));
+        return notToldYet.size();
     }
 
-    /** The confirmed riders that one of their alerts makes care about the incidence and that were not told yet. */
+    /** The confirmed riders that one of their alerts makes care about the incidence. */
     private List<User> concernedUsers(NotifyIncidenceCommand input, Set<Long> lineIds) {
         Instant now = clock.instant();
-        List<User> candidates = userPort.findWithAlertsOnAnyLine(lineIds).stream()
+        return userPort.findWithAlertsOnAnyLine(lineIds).stream()
                 .filter(User::canReceiveAlerts)
                 .filter(user -> user.getAlertSubscriptions().stream()
                         .anyMatch(alert -> alert.isAffectedBy(lineIds, input.start(), input.end(), now)))
                 .toList();
-        if (candidates.isEmpty()) return candidates;
-
-        Set<UUID> told = alertLogPort.alreadyAlerted(input.incidenceId(), input.version(),
-                candidates.stream().map(User::getId).collect(Collectors.toSet()));
-        return candidates.stream().filter(user -> !told.contains(user.getId())).toList();
     }
 
     private static IncidenceAlert alertOf(NotifyIncidenceCommand input, AlertMap map, List<AlertLine> affected) {

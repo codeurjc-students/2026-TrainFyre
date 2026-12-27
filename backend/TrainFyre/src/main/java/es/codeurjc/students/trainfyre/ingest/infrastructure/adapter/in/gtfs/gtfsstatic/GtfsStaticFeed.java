@@ -139,14 +139,11 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
      * @throws IOException if the bytes are not a zip, it has no {@code routes.txt} or this has no {@code route_id} column
      */
     public static GtfsStaticFeed read(byte[] zip) throws IOException {
-        try (ZipInputStream entries = new ZipInputStream(new ByteArrayInputStream(zip))) {
-            for (ZipEntry entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
-                if (entry.getName().equals(ROUTES_FILE)) {
-                    return new GtfsStaticFeed(readRoutes(new CsvTable(entries)));
-                }
-            }
+        List<GtfsRoute> routes = new ArrayList<>();
+        if (!GtfsZip.read(zip, ROUTES_FILE, file -> routes.addAll(readRoutes(file)))) {
+            throw new IOException("the GTFS feed has no " + ROUTES_FILE);
         }
-        throw new IOException("the GTFS feed has no " + ROUTES_FILE);
+        return new GtfsStaticFeed(routes);
     }
 
     private static List<GtfsRoute> readRoutes(CsvTable file) throws IOException {

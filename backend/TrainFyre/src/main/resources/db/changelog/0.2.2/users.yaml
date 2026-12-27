@@ -28,3 +28,25 @@ databaseChangeLog:
               - column: { name: recovery_token_hash, type: "varchar(64)" }
               - column: { name: recovery_expires_at, type: "timestamp(6) with time zone" }
         - addUniqueConstraint: { constraintName: uk_users_recovery_token_hash, tableName: users, columnNames: "recovery_token_hash" }
+
+  # The log of the alerts sent outlived the account they were sent to. From now on it is deleted with it, and what was
+  # left of the accounts already deleted goes away.
+  - changeSet:
+      id: 0.2.2-user-incidence-alerts-of-an-account
+      author: psainz
+      changes:
+        - delete:
+            tableName: user_incidence_alerts
+            where: user_id not in (select id from users)
+        - createIndex:
+            indexName: idx_user_incidence_alerts_user
+            tableName: user_incidence_alerts
+            columns:
+              - column: { name: user_id }
+        - addForeignKeyConstraint:
+            constraintName: fk_user_incidence_alerts_user
+            baseTableName: user_incidence_alerts
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: CASCADE

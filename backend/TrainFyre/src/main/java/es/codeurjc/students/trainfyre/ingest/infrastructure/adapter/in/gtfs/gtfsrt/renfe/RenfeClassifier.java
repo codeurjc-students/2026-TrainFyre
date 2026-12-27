@@ -36,12 +36,14 @@ final class RenfeClassifier {
     private static final Pattern SINGLE_TRAIN = Pattern.compile("\\btren (?:circular )?(?:con salida|\\d{3})");
     /** Trains by their departures, but not by the hours without service: "los trenes de las 06:07/08:52h", not "de las 8:00 a las 15:00". */
     private static final Pattern SOME_TRAINS = Pattern.compile(
-            "\\btrenes\\b[^.]{0,120}?(?<!partir |antes |después )de las \\d{1,2}:\\d{2}(?:/\\d{1,2}:\\d{2})*+ ?+h?+(?! ?(?:a|hasta) las)");
-    /** What is already over: "ha sido solucionada", "circulación restablecida", "subsanada la avería" at the start of a sentence. */
+            "\\btrenes\\b[^.]{0,120}?(?<!partir |antes |después )de las \\d{1,2}:\\d{2}(?:/\\d{1,2}:\\d{2})*+ ?+h?+(?! ?(?:a|hasta) las)", Pattern.CANON_EQ);
+    /** What is already over: "ha sido solucionada", "circulación restablecida". */
     private static final Pattern SOLVED = Pattern.compile(
             "(?<!no )han? sido (?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)"
-                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)"
-                    + "|(?:^|\\. )(?:línea \\S{1,6} )?(?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)[ao]s? ", Pattern.CANON_EQ);
+                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)", Pattern.CANON_EQ);
+    /** The same at the start of a sentence: "subsanada la avería", but not "una vez subsanada la avería". */
+    private static final Pattern STARTS_SOLVED = Pattern.compile(
+            "(?:^|\\. )(?:línea \\S{1,6} )?(?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)[ao]s? ", Pattern.CANON_EQ);
     private static final List<String> NOTICE = List.of("nuevos horarios", "entran en vigor");
     private static final List<String> ACCESSIBILITY = List.of(
             "ascensor", "escalera mecánica", "escaleras mecánicas", "accesib", "movilidad reducida", "pmr");
@@ -69,7 +71,7 @@ final class RenfeClassifier {
         if (containsAny(text, NOTICE)) return Severity.INFORMATIONAL;
         if (containsAny(text, ACCESSIBILITY)) return Severity.LOW;
         if (containsAny(text, DELAY)) return delaySeverity(text);
-        if (SOLVED.matcher(text).find()) return Severity.INFORMATIONAL;
+        if (SOLVED.matcher(text).find() || STARTS_SOLVED.matcher(text).find()) return Severity.INFORMATIONAL;
         if (containsAny(text, MODIFIED_SERVICE)) return Severity.MODERATE;
         if (cause == Cause.MAINTENANCE) return Severity.LOW;
         return cause == Cause.OTHER ? Severity.INFORMATIONAL : Severity.MODERATE;

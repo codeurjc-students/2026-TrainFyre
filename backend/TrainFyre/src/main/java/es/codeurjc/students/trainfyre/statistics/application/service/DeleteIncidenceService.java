@@ -13,10 +13,6 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * An incidence of a provider is dismissed instead of deleted, because its next report would create it again. Deleting one
- * that does not exist, or is already dismissed, does nothing.
- */
 @Service
 @AllArgsConstructor
 public class DeleteIncidenceService implements DeleteIncidenceUseCase {

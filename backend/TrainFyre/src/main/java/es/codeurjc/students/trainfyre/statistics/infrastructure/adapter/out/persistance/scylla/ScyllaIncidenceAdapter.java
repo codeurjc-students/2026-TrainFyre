@@ -66,7 +66,8 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     };
 
     /** The columns that the first version of the table did not have, because creating a table that exists does not add them. */
-    private static final Map<String, String> ADDED_COLUMNS = Map.of("open_ended", "boolean", "revision", "bigint", "dismissed", "boolean", "last_seen_at", "timestamp");
+    private static final Map<String, String> ADDED_COLUMNS =
+            Map.of("open_ended", "boolean", "revision", "bigint", "dismissed", "boolean", "last_seen_at", "timestamp");
 
     private final CqlSession session;
     private final Clock clock;
@@ -232,13 +233,17 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
 
         find(id).ifPresent(row -> {
             Incidence incidence = IncidenceRow.toDomain(row);
-            if (lastReportOf(row).isBefore(now.minus(TIME_BETWEEN_NOTES))) {
+            Instant savedAt = lastReportOf(row);
+            if (savedAt.isBefore(now.minus(TIME_BETWEEN_NOTES))) {
                 claimExternalId(incidence, now);
                 // If someone changes it meanwhile, that change notes it too.
                 write(incidence, incidence.getVersion(), now);
+                savedAt = now;
             }
             if (incidence.getOccurrence().openEnded()) {
-                session.execute(noteSeen.bind(timeToLive(incidence, now), now, id, incidence.getVersion()));
+                // It expires with the rest of the row, which would not be readable with only this column.
+                int timeToLive = timeToLive(incidence, savedAt) - (int) Duration.between(savedAt, now).toSeconds();
+                session.execute(noteSeen.bind(timeToLive, now, id, incidence.getVersion()));
             }
         });
     }
@@ -262,7 +267,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
 
     private int deleteAll(Stream<Row> rows) {
         List<UUID> ids = rows.map(row -> row.getUuid("id")).toList();
-        ids.forEach(id -> find(id).ifPresent(this::delete));
+        ids.forEach(this::delete);
 
         return ids.size();
     }

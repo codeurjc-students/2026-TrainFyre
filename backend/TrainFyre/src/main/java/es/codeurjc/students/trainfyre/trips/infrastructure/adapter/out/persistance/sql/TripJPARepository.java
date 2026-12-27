@@ -4,14 +4,18 @@ import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
+import es.codeurjc.students.trainfyre.trips.domain.TripId;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Repository
 @SecondaryAdapter
@@ -28,6 +32,18 @@ public class TripJPARepository implements TripPort {
                 .stream()
                 .map(TripEntity::toDomain)
                 .toList();
+    }
+
+    @Override
+    public Set<TripId> findIdsInOtherLines(LineDay lineDay, Collection<TripId> ids) {
+        Objects.requireNonNull(lineDay, "line day should not be null");
+        Objects.requireNonNull(ids, "ids should not be null");
+
+        return repository.findIdsInOtherLines(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
+                        ids.stream().map(TripId::tripExternalId).toList())
+                .stream()
+                .map(TripEntityId::toDomain)
+                .collect(Collectors.toSet());
     }
 
     @Override

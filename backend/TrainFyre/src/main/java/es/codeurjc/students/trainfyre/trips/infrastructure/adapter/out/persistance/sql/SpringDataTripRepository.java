@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 public interface SpringDataTripRepository extends JpaRepository<TripEntity, TripEntityId> {
@@ -18,6 +19,15 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
     """)
     List<TripEntity> findAllOf(@Param("provider") String provider, @Param("map") String mapExternalId,
                                @Param("line") String lineExternalId, @Param("day") LocalDate serviceDate);
+
+    @Query("""
+        SELECT t.id
+        FROM TripEntity t
+        WHERE t.id.provider = :provider AND t.id.mapExternalId = :map AND t.lineExternalId <> :line AND t.id.serviceDate = :day
+            AND t.id.tripExternalId IN :trips
+    """)
+    List<TripEntityId> findIdsInOtherLines(@Param("provider") String provider, @Param("map") String mapExternalId, @Param("line") String lineExternalId,
+                                           @Param("day") LocalDate serviceDate, @Param("trips") Collection<String> tripExternalIds);
 
     @Modifying
     @Query("DELETE FROM TripEntity t WHERE t.id.serviceDate < :day")

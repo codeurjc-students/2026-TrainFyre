@@ -16,6 +16,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.C5_ON_MONDAY;
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.MONDAY;
@@ -93,6 +94,18 @@ class TripPersistenceIntegrationTest {
             assertThat(trip.getCalls()).isEqualTo(callsFrom("2026-12-28T07:30:00Z"));
             assertThat(trip.getVersion()).isEqualTo(1L);
         });
+    }
+
+    @Test
+    void shouldTellWhichTripsOfADayAreStoredInAnotherLine() {
+        Trip inOtherLine = aTrip("T1").on(new LineDay("renfe", "10", "C4", MONDAY)).build();
+        Trip inTheLine = aTrip("T2").build();
+        Trip onOtherDay = aTrip("T3").on(new LineDay("renfe", "10", "C4", MONDAY.plusDays(1))).build();
+        Trip inOtherMap = aTrip("T4").on(new LineDay("renfe", "20", "C4", MONDAY)).build();
+        save(inOtherLine, inTheLine, onOtherDay, inOtherMap);
+
+        assertThat(adapter.findIdsInOtherLines(C5_ON_MONDAY, Stream.of("T1", "T2", "T3", "T4", "T5").map(id -> aTrip(id).build().getId()).toList()))
+                .containsExactly(inOtherLine.getId());
     }
 
     @Test

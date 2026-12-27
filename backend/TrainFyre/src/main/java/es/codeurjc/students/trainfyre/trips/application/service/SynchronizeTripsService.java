@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
+import es.codeurjc.students.trainfyre.trips.domain.TripId;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import lombok.AllArgsConstructor;
@@ -15,11 +16,13 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Only the trips of today and tomorrow are kept with all their stops, because they are the ones that can be seen moving. The
  * later days are published as the timetable says. It has no transaction of its own: the trips are already saved when the day is
- * published, so a failure of a listener does not undo them, and the next timetable publishes the day again.
+ * published, so a failure of a listener does not undo them, and the next timetable publishes the day again. A trip that is stored
+ * in another line stays there until that line deletes it.
  */
 @Service
 @AllArgsConstructor
@@ -39,8 +42,10 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
     }
 
     private List<Trip> synchronize(SynchronizeTripsCommand command) {
-        TimetableChanges changes = TimetableChanges.between(
-                tripPort.findAllOf(command.lineDay()), command.trips(), command.importedAt());
+        Set<TripId> inOtherLines = tripPort.findIdsInOtherLines(command.lineDay(), command.trips().stream().map(Trip::getId).toList());
+        List<Trip> planned = command.trips().stream().filter(trip -> !inOtherLines.contains(trip.getId())).toList();
+
+        TimetableChanges changes = TimetableChanges.between(tripPort.findAllOf(command.lineDay()), planned, command.importedAt());
         if (!changes.isEmpty()) tripPort.apply(changes);
 
         return changes.trips();

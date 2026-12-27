@@ -123,7 +123,7 @@ class GtfsStaticTimetablesPollerTest {
 
     @Test
     void shouldKeepReportingTheOtherDaysWhenOneFails() {
-        when(reportTimetableUseCase.execute(any())).thenThrow(new IllegalStateException("a listener failed")).thenReturn(null);
+        when(reportTimetableUseCase.execute(any())).thenThrow(new IllegalStateException("a listener failed")).thenAnswer(call -> null);
 
         poll((uri, timeout) -> DOWNLOADED);
 

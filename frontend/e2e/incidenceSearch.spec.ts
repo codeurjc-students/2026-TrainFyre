@@ -27,7 +27,7 @@ async function openList(page: Page) {
     await page.goto('/incidencias')
 }
 
-const rows = (page: Page) => page.getByRole('link', { name: /^Aviso/ })
+const rows = (page: Page) => page.getByRole('link', { name: /^Aviso \d/ })
 
 test('«Más resultados» adds ten more, and coming back from one of them returns to it without having scrolled', async ({ page }) => {
     await openList(page)

@@ -138,6 +138,11 @@ export function Access({ register = false }: AccessProps) {
                     <AccessFields creating={creating} />
                 </Form>
 
+                {register && (
+                    <p className={`${shared.muted} ${shared.small} ${styles.sentence}`}>
+                        Usamos tu correo para tu cuenta y tus alertas. Más en <Link to="/privacidad">Privacidad</Link>.
+                    </p>
+                )}
                 {!register && <p><Link to="/recuperar-contrasena">¿Has olvidado tu contraseña?</Link></p>}
 
                 <p className={shared.muted}>

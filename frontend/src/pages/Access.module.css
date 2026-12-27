@@ -12,6 +12,8 @@
 
 /* The other ways in («Regístrate», «¿Has olvidado tu contraseña?») are tapped with the finger. */
 .layout p > a { display: inline-flex; align-items: center; min-height: var(--target); }
+/* A link within a sentence follows its lines, without separating them. */
+.layout .sentence > a { display: inline; }
 
 /* On phones the page has one purpose: the form has to be seen on the first screen. */
 @media (max-width: 720px) {

@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.AllArgsConstructor;
 
-import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Serves the pages of the client, with what each one says to search engines and to whoever receives its link. The
@@ -24,6 +24,8 @@ public class SpaController {
     private static final String HOME_PATH = "/";
     private static final String INCIDENCES_PATH = "/incidencias";
     private static final String STATISTICS_PATH = "/estadisticas";
+    private static final String PRIVACY_PATH = "/privacidad";
+    private static final String LEGAL_NOTICE_PATH = "/aviso-legal";
 
     private static final PageMetadata HOME = PageMetadata.indexed(
             "Incidencias del transporte público hoy",
@@ -38,6 +40,12 @@ public class SpaController {
             "Estadísticas de incidencias del transporte público",
             "Qué líneas del transporte público tienen más incidencias, a qué horas empiezan y por qué causas, por "
                     + "día, semana, mes y año.");
+    private static final PageMetadata PRIVACY = PageMetadata.indexed(
+            "Privacidad",
+            "Qué datos tuyos usa TrainFyre, para qué y cómo borrarlos.");
+    private static final PageMetadata LEGAL_NOTICE = PageMetadata.indexed(
+            "Aviso legal",
+            "Quién está detrás de TrainFyre y qué puedes esperar de la web.");
     private static final PageMetadata PRIVATE = PageMetadata.hidden(HOME.title(), HOME.description());
 
     private final ClientPages pages;
@@ -57,6 +65,16 @@ public class SpaController {
         return pages.render(STATISTICS_PATH, STATISTICS);
     }
 
+    @GetMapping(path = PRIVACY_PATH, produces = MediaType.TEXT_HTML_VALUE)
+    public String privacy() {
+        return pages.render(PRIVACY_PATH, PRIVACY);
+    }
+
+    @GetMapping(path = LEGAL_NOTICE_PATH, produces = MediaType.TEXT_HTML_VALUE)
+    public String legalNotice() {
+        return pages.render(LEGAL_NOTICE_PATH, LEGAL_NOTICE);
+    }
+
     @GetMapping(path = {
             "/acceso", "/registro", "/confirmar-correo", "/recuperar-contrasena", "/nueva-contrasena", "/cuenta",
             INCIDENCES_PATH + "/nueva", INCIDENCES_PATH + "/" + ID + "/editar",
@@ -74,7 +92,7 @@ public class SpaController {
 
     @GetMapping(path = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public String sitemap() {
-        return List.of(HOME_PATH, INCIDENCES_PATH, STATISTICS_PATH).stream()
+        return Stream.of(HOME_PATH, INCIDENCES_PATH, STATISTICS_PATH, PRIVACY_PATH, LEGAL_NOTICE_PATH)
                 .map(path -> "<url><loc>" + pages.addressOf(path) + "</loc></url>")
                 .collect(Collectors.joining("", "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">", "</urlset>"));
     }

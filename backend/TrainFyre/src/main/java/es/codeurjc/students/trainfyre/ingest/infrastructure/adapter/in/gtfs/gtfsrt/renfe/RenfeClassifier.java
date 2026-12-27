@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Deduces the severity and the cause of a Renfe alert from the words of its text, because Renfe fills neither.
@@ -33,10 +34,14 @@ final class RenfeClassifier {
             "servicio por autobús", "plan alternativo", "servicio alternativo por carretera", "no circula");
     /** A train by its departure or its number: "tren con salida a las 14:10h", "tren 35520". */
     private static final Pattern SINGLE_TRAIN = Pattern.compile("\\btren (?:circular )?(?:con salida|\\d{3})");
-    /** What is already over: "ha sido solucionada", "circulación restablecida". */
+    /** Trains by their departures, but not by the hours without service: "los trenes de las 06:07/08:52h", not "de las 8:00 a las 15:00". */
+    private static final Pattern SOME_TRAINS = Pattern.compile(
+            "\\btrenes\\b[^.]{0,120}?(?<!partir |antes |después )de las \\d{1,2}:\\d{2}(?:/\\d{1,2}:\\d{2})*+ ?+h?+(?! ?(?:a|hasta) las)");
+    /** What is already over: "ha sido solucionada", "circulación restablecida", "subsanada la avería" at the start of a sentence. */
     private static final Pattern SOLVED = Pattern.compile(
             "(?<!no )han? sido (?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)"
-                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)", Pattern.CANON_EQ);
+                    + "|(?:circulación|servicio)(?: ferroviari[ao])? (?:restablecid|normalizad)"
+                    + "|(?:^|\\. )(?:línea \\S{1,6} )?(?:solucionad|subsanad|reparad|restablecid|normalizad|resuelt)[ao]s? ", Pattern.CANON_EQ);
     private static final List<String> NOTICE = List.of("nuevos horarios", "entran en vigor");
     private static final List<String> ACCESSIBILITY = List.of(
             "ascensor", "escalera mecánica", "escaleras mecánicas", "accesib", "movilidad reducida", "pmr");
@@ -60,7 +65,7 @@ final class RenfeClassifier {
     }
 
     private static Severity severityOf(String text, Cause cause) {
-        if (containsAny(text, INTERRUPTION)) return isAboutASingleTrain(text) ? Severity.MODERATE : Severity.HIGH;
+        if (containsAny(text, INTERRUPTION)) return isOnlyAboutSomeTrains(text) ? Severity.MODERATE : Severity.HIGH;
         if (containsAny(text, NOTICE)) return Severity.INFORMATIONAL;
         if (containsAny(text, ACCESSIBILITY)) return Severity.LOW;
         if (containsAny(text, DELAY)) return delaySeverity(text);
@@ -70,11 +75,11 @@ final class RenfeClassifier {
         return cause == Cause.OTHER ? Severity.INFORMATIONAL : Severity.MODERATE;
     }
 
-    /** An interruption is of a single train if the text names the train before anything that does not run. */
-    private static boolean isAboutASingleTrain(String text) {
-        Matcher train = SINGLE_TRAIN.matcher(text);
-
-        return train.find() && !containsAny(text.substring(0, train.start()), INTERRUPTION);
+    /** An interruption is only of some trains if the text names them before anything that does not run. */
+    private static boolean isOnlyAboutSomeTrains(String text) {
+        return Stream.of(SINGLE_TRAIN, SOME_TRAINS)
+                .map(trains -> trains.matcher(text))
+                .anyMatch(trains -> trains.find() && !containsAny(text.substring(0, trains.end()), INTERRUPTION));
     }
 
     private static Severity delaySeverity(String text) {
@@ -92,7 +97,7 @@ final class RenfeClassifier {
     private static Map<Cause, Pattern> causeWords() {
         Map<Cause, Pattern> words = new LinkedHashMap<>();
         words.put(Cause.STRIKE, Pattern.compile("huelga"));
-        words.put(Cause.WEATHER, Pattern.compile("\\b(temporal(es)?|nieve|nevada|lluvias?|vientos?|meteorol\\w*|inundaci\\w*)\\b"));
+        words.put(Cause.WEATHER, Pattern.compile("\\b(temporal(es)?|nieve|nevada|lluvias?|(?<!cuatro )vientos?|meteorol\\w*|inundaci\\w*)\\b"));
         words.put(Cause.TECHNICAL_PROBLEM, Pattern.compile("aver[ií]a|incidencia técnica|problema técnico|motivos técnicos|\\bfallo", Pattern.CANON_EQ));
         words.put(Cause.MEDICAL_EMERGENCY, Pattern.compile("asistencia sanitaria|enferm"));
         words.put(Cause.POLICE_ACTION, Pattern.compile("polic[ií]a"));

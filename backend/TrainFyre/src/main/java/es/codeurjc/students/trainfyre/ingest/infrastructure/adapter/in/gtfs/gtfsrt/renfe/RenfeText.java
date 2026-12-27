@@ -32,6 +32,8 @@ final class RenfeText {
     private static final Pattern DESTINATION = Pattern.compile("(?: y)? con destino ");
     /** A full stop followed by a small letter is an abbreviation: {@code Barcelona-Est. de França}. */
     private static final Pattern SENTENCE_END = Pattern.compile("\\. (?!\\p{Ll})");
+    /** A sentence that only gives the reason: {@code Debido a una incidencia}. */
+    private static final Pattern ONLY_REASON = Pattern.compile("^Debido al?(?: [^\\s,]++){1,5}$");
     private static final Pattern TRAILING_MARK = Pattern.compile("\\s*\\(-\\)$");
     private static final Pattern BETWEEN = Pattern.compile("\\bentre\\s++");
     private static final Pattern STATIONS_PREFIX = Pattern.compile("^(?:las\\s++estaciones\\s++(?:de\\s++)?|los\\s++apeaderos\\s++de\\s++)");
@@ -104,12 +106,13 @@ final class RenfeText {
         return (lastSpace > maxLength / 2 ? cut.substring(0, lastSpace) : cut).stripTrailing() + "…";
     }
 
-    /** The first sentence; if it is only a name in capitals ({@code ABAROA-SAN MIGUEL}), followed by the second. */
+    /** The first sentence that says more than a reason; if it is only a name in capitals ({@code ABAROA-SAN MIGUEL}), followed by the next one. */
     private static String firstSentence(String text) {
         String[] sentences = SENTENCE_END.split(text, 2);
         String sentence = sentences[0];
         String rest = sentences.length < 2 ? "" : sentences[1];
 
+        if (!rest.isBlank() && ONLY_REASON.matcher(sentence).matches()) return firstSentence(rest);
         if (!rest.isBlank() && sentence.equals(sentence.toUpperCase(Locale.ROOT))) {
             return sentence.strip() + ". " + firstSentence(rest);
         }

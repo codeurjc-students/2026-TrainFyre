@@ -34,12 +34,12 @@ In both versions the maps of EMT Madrid, Metro de Madrid and the *Cercanías* ne
 The Compose file is published as an OCI artifact and works without any configuration:
 
 ```bash
-docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
+docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.2 up -d -y
 ```
 
 `-y` accepts the default values of the variables, which Compose otherwise shows and asks to confirm.
 
-- **Latest version**: use the tag `latest` instead of `0.2.1`.
+- **Latest version**: use the tag `latest` instead of `0.2.2`.
 - **A specific version**: use its tag.
 
 Open <https://localhost>. The certificate is signed by the local proxy, so the browser shows a warning that has to be accepted once.
@@ -49,7 +49,7 @@ There are no accounts at the beginning. There are two ways to sign in.
 **With the sample accounts**, to try the application on a computer. They are described in [Sample data](#sample-data):
 
 ```bash
-TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
+TRAINFYRE_DATA=dev docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.2 up -d -y
 ```
 
 They are created in the first start and kept afterwards. Their passwords are public, so never do this on a server.
@@ -58,7 +58,7 @@ They are created in the first start and kept afterwards. Their passwords are pub
 
 ```bash
 TRAINFYRE_ADMIN_EMAIL=me@example.com TRAINFYRE_ADMIN_PASSWORD=a-long-password \
-  docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
+  docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.2 up -d -y
 ```
 
 In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.com"`.
@@ -66,7 +66,7 @@ In PowerShell, set them before with `$env:TRAINFYRE_ADMIN_EMAIL = "me@example.co
 ### From the repository
 
 ```bash
-git clone --branch 0.2.1 https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --branch 0.2.2 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 docker compose -f docker/docker-compose.yml up -d
 ```
@@ -173,7 +173,7 @@ The published version is installed on a Linux machine reached by SSH with one co
 ### 2. Install it
 
 ```bash
-git clone --depth 1 --branch 0.2.1 https://github.com/codeurjc-students/2026-TrainFyre.git
+git clone --depth 1 --branch 0.2.2 https://github.com/codeurjc-students/2026-TrainFyre.git
 cd 2026-TrainFyre
 scripts/deploy.sh trainfyre.example administrator@example.com
 ```
@@ -292,9 +292,9 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_SECRETS_DIR` | development | Folder of the keystore and the JWT keys (`../backend/TrainFyre/secrets`, relative to the Compose file) |
 | `TRAINFYRE_DATA` | published | `dev` to create the sample accounts in the first start (`master`, without them). Never on a server |
 | `IMAGE_TAG` | published | Version of the image, or `latest`. By default, the version of the Compose file. The `main` branch has the next version, which is not published yet |
-| `DOMAIN` | published | Domain of the certificate (`localhost`) |
+| `DOMAIN` | published | Domain of the certificate (`localhost`). It can have several names separated by commas, such as `example.com,www.example.com`; then set `TRAINFYRE_PUBLIC_URL` too |
 | `HTTP_PORT`, `HTTPS_PORT` | published | Ports of the host (`80` and `443`). Let's Encrypt needs those two |
-| `TRAINFYRE_PUBLIC_URL` | published | Start of the links in the emails (`https://<DOMAIN>`). Set it if `DOMAIN` is empty |
+| `TRAINFYRE_PUBLIC_URL` | published | Official address of the application (`https://<DOMAIN>`), with which the links of the emails, the previews and the sitemap start. Set it if `DOMAIN` is empty or has several names |
 | `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
 | `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. It is only downloaded again when a version of TrainFyre brings other streets |

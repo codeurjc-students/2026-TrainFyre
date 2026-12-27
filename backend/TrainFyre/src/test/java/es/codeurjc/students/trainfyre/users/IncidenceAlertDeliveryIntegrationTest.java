@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.users;
 
 import com.icegreen.greenmail.junit5.GreenMailExtension;
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.TestMailServer;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
@@ -21,9 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.DayOfWeek;
@@ -46,9 +48,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The whole path of an alert with the real application context: the network module announces a map, the statistics
  * module publishes a change of an incidence on one of its lines inside its transaction, and the rider with an alert
- * on that line receives one email through a real SMTP server held in memory by GreenMail.
+ * on that line receives one email through a real SMTP server held in memory by GreenMail. The database is PostgreSQL, as
+ * in production, because it decides who was not told yet.
  */
-@SpringBootTest
+@SpringBootTest(properties = {"spring.liquibase.enabled=true", "spring.jpa.hibernate.ddl-auto=validate"})
+@Import(PostgresTestConfiguration.class)
 class IncidenceAlertDeliveryIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();

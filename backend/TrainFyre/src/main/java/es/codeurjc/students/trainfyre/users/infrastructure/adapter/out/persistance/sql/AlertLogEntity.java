@@ -32,12 +32,6 @@ public class AlertLogEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    AlertLogEntity(UUID incidenceId, long version, UUID userId) {
-        this.incidenceId = incidenceId;
-        this.version = version;
-        this.userId = userId;
-    }
-
     /** The key of a row: the incidence, its version and the user. */
     public record Key(UUID incidenceId, long version, UUID userId) implements Serializable {
     }

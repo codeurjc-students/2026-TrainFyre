@@ -21,7 +21,8 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>Days: a range ({@code del 5 al 8 de diciembre}, {@code del 12 de noviembre al 14 de diciembre}), a list
  *   ({@code los días 5, 6, 7 y 8 de diciembre}, {@code el 5 de diciembre}), an opening
- *   ({@code a partir del 30 de noviembre}) or a closing ({@code hasta el 14 de diciembre}).</li>
+ *   ({@code a partir del 30 de noviembre}, {@code desde el día 3 de febrero}) or a closing
+ *   ({@code hasta el 14 de diciembre}, also if the text says since when).</li>
  *   <li>Hours of those days: {@code desde inicio de servicio}, {@code desde las 22:00}, {@code hasta las 08:00},
  *   {@code de 22:00 a 05:00}. Without hours, each day lasts all day.</li>
  * </ul>
@@ -47,6 +48,8 @@ final class SpanishSchedule {
             "\\b(?:los\\s++d[ií]as|el(?:\\s++d[ií]a)?+)\\s++(\\d{1,2}(?:\\s*+[,ye]\\s*+\\d{1,2})*+)" + OF + MONTH + YEAR);
     private static final Pattern OPENING = Pattern.compile(
             "\\ba\\s+partir\\s+del?\\s+(?:d[ií]a\\s+)?" + DAY + OF + MONTH + YEAR);
+    private static final Pattern SINCE = Pattern.compile(
+            "\\bdesde\\s+el\\s+(?:d[ií]a\\s+)?" + DAY + OF + MONTH + YEAR);
     private static final Pattern CLOSING = Pattern.compile(
             "\\bhasta\\s+el\\s+(?:d[ií]a\\s+)?" + DAY + OF + MONTH + YEAR);
 
@@ -82,10 +85,7 @@ final class SpanishSchedule {
         if (range.find()) return days(rangeOf(range, reference), hours, zone);
 
         Matcher opening = OPENING.matcher(text);
-        if (opening.find()) {
-            LocalDate day = date(opening.group(1), opening.group(2), opening.group(3), reference);
-            return List.of(new TimeWindow(day.atTime(hours.from()).atZone(zone), null));
-        }
+        if (opening.find()) return List.of(windowFrom(opening, hours, reference, zone));
 
         Matcher closing = CLOSING.matcher(text);
         if (closing.find()) {
@@ -93,10 +93,19 @@ final class SpanishSchedule {
             return List.of(new TimeWindow(publishedAt, endOf(day, hours, hours.from(), zone)));
         }
 
+        Matcher since = SINCE.matcher(text);
+        if (since.find()) return List.of(windowFrom(since, hours, reference, zone));
+
         Matcher list = LIST.matcher(text);
         if (list.find()) return days(listOf(list, reference), hours, zone);
 
         return List.of();
+    }
+
+    /** From the day of the opening, with no known end. */
+    private static TimeWindow windowFrom(Matcher opening, Hours hours, LocalDate reference, ZoneId zone) {
+        LocalDate day = date(opening.group(1), opening.group(2), opening.group(3), reference);
+        return new TimeWindow(day.atTime(hours.from()).atZone(zone), null);
     }
 
     private static List<LocalDate> rangeOf(Matcher range, LocalDate reference) {

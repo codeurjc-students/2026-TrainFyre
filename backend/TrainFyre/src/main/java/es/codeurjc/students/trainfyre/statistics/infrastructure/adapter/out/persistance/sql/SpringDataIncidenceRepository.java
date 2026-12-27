@@ -19,6 +19,7 @@ public interface SpringDataIncidenceRepository extends JpaRepository<IncidenceEn
     @Query("""
         SELECT i
         FROM IncidenceEntity i
+        WHERE i.dismissed = false
         ORDER BY i.id ASC
     """)
     Slice<IncidenceEntity> findAllSlice(Pageable pageable);
@@ -32,10 +33,22 @@ public interface SpringDataIncidenceRepository extends JpaRepository<IncidenceEn
     void noteReported(@Param("id") UUID id, @Param("now") Instant now, @Param("lastNote") Instant lastNote);
 
     @Modifying
-    @Query("DELETE FROM IncidenceEntity i WHERE i.endsAt < :end AND i.lastReportedAt < :reported")
+    @Query("UPDATE IncidenceEntity i SET i.lastSeenAt = :now WHERE i.id = :id AND i.openEnded = true")
+    void noteSeen(@Param("id") UUID id, @Param("now") Instant now);
+
+    @Modifying
+    @Query("DELETE FROM IncidenceEntity i WHERE i.dismissed = false AND i.endsAt < :end AND i.lastReportedAt < :reported")
     int deleteEndedAndNotReportedSince(@Param("end") ZonedDateTime end, @Param("reported") Instant reported);
+
+    @Modifying
+    @Query("DELETE FROM IncidenceEntity i WHERE i.dismissed = true AND i.lastReportedAt < :reported")
+    int deleteDismissedAndNotReportedSince(@Param("reported") Instant reported);
+
+    Optional<IncidenceEntity> findByIdAndDismissedFalse(UUID id);
+
+    long countByDismissedFalse();
 
     Optional<IncidenceEntity> findByMapProviderAndExternalId(String mapProvider, String externalId);
 
-    List<IncidenceEntity> findAllByMapProviderAndMapExternalIdAndTimestampBefore(String mapProvider, String mapExternalId, ZonedDateTime before);
+    List<IncidenceEntity> findAllByMapProviderAndMapExternalIdAndTimestampBeforeAndDismissedFalse(String mapProvider, String mapExternalId, ZonedDateTime before);
 }

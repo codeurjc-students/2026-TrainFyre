@@ -83,13 +83,13 @@ public class IncidenceJPARepository implements IncidencePort {
     }
 
     /**
-     * @throws NoSuchElementException if no incidence has the id
+     * @throws NoSuchElementException if no incidence has the id, or it is dismissed
      */
     @Override
     public Incidence findById(UUID id, Class<Incidence> incidenceClass) {
         Objects.requireNonNull(id, ID_NOT_NULL);
 
-        return repository.findById(id)
+        return repository.findByIdAndDismissedFalse(id)
                 .map(IncidenceEntity::toDomain)
                 .orElseThrow(() ->
                         new NoSuchElementException("Incidence not found: " + id));
@@ -113,14 +113,15 @@ public class IncidenceJPARepository implements IncidencePort {
         Objects.requireNonNull(mapExternalId, "map external id should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
-        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBefore(provider, mapExternalId, before)
+        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBeforeAndDismissedFalse(provider, mapExternalId, before)
                 .stream()
                 .map(IncidenceEntity::toDomain)
                 .toList();
     }
 
     /**
-     * Writes it at most every {@link #TIME_BETWEEN_NOTES}, because the providers repeat their reports every minute.
+     * Writes each report only while the end is not known, and otherwise at most every {@link #TIME_BETWEEN_NOTES}, because
+     * the providers repeat their reports every minute.
      */
     @Override
     @Transactional
@@ -129,11 +130,15 @@ public class IncidenceJPARepository implements IncidencePort {
         Objects.requireNonNull(now, "now should not be null");
 
         repository.noteReported(id, now, now.minus(TIME_BETWEEN_NOTES));
+        repository.noteSeen(id, now);
     }
 
     @Override
+    @Transactional
     public int deleteDismissedAndNotReportedSince(Instant reported) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Objects.requireNonNull(reported, "reported should not be null");
+
+        return repository.deleteDismissedAndNotReportedSince(reported);
     }
 
     @Override
@@ -162,10 +167,11 @@ public class IncidenceJPARepository implements IncidencePort {
                 result.map(IncidenceEntity::toDomain).getContent(), pageable.page(), pageable.size(), result.getTotalElements());
     }
 
-    /** The same rules as {@link IncidenceFilter#matches}, for the database. */
+    /** The incidences that are not dismissed, with the same rules as {@link IncidenceFilter#matches}, for the database. */
     private static Specification<IncidenceEntity> matching(IncidenceFilter filter) {
         return (incidence, query, builder) -> {
             List<Predicate> conditions = new ArrayList<>();
+            conditions.add(builder.isFalse(incidence.get("dismissed")));
             if (filter.provider() != null) {
                 conditions.add(builder.equal(incidence.get("mapProvider"), filter.provider()));
                 conditions.add(builder.equal(incidence.get("mapExternalId"), filter.mapExternalId()));

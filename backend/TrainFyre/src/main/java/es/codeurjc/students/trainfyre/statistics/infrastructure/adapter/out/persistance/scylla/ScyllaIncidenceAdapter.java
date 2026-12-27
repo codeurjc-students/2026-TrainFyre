@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
 
@@ -64,14 +65,15 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
             """
     };
 
-    /** The columns that version 0.2.0 did not have, because creating a table that exists does not add them. */
+    /** The columns that the first version of the table did not have, because creating a table that exists does not add them. */
     private static final Map<String, String> ADDED_COLUMNS = Map.of("open_ended", "boolean", "revision", "bigint", "dismissed", "boolean", "last_seen_at", "timestamp");
 
     private final CqlSession session;
     private final Clock clock;
     private final PreparedStatement write;
+    private final PreparedStatement noteSeen;
     private final PreparedStatement selectById;
-    private final PreparedStatement selectPage;
+    private final PreparedStatement selectAll;
     private final PreparedStatement selectByMap;
     private final PreparedStatement selectDates;
     private final CachedCount total;
@@ -91,16 +93,16 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
                 UPDATE trainfyre.incidences USING TTL ?
                 SET provider = ?, external_id = ?, map_external_id = ?, line_external_ids = ?, started_at = ?,
                     duration_nanos = ?, open_ended = ?, ends_at = ?, name = ?, summary = ?, severity = ?, cause = ?, revision = ?,
-                    last_reported_at = ?, version = ?
+                    last_reported_at = ?, dismissed = ?, version = ?
                 WHERE id = ? IF version = ?
                 """);
+        noteSeen = session.prepare("UPDATE trainfyre.incidences USING TTL ? SET last_seen_at = ? WHERE id = ? IF version = ?");
         selectById = session.prepare("SELECT * FROM trainfyre.incidences WHERE id = ?");
-        selectPage = session.prepare("SELECT * FROM trainfyre.incidences LIMIT ?");
+        selectAll = session.prepare("SELECT * FROM trainfyre.incidences");
         selectByMap = session.prepare(
                 "SELECT * FROM trainfyre.incidences WHERE provider = ? AND map_external_id = ? ALLOW FILTERING");
-        selectDates = session.prepare("SELECT id, ends_at, last_reported_at FROM trainfyre.incidences");
-        PreparedStatement count = session.prepare("SELECT COUNT(*) FROM trainfyre.incidences");
-        total = new CachedCount(() -> Objects.requireNonNull(session.execute(count.bind()).one()).getLong(0));
+        selectDates = session.prepare("SELECT id, ends_at, last_reported_at, dismissed FROM trainfyre.incidences");
+        total = new CachedCount(() -> notDismissed(selectDates.bind()).count());
         deleteById = session.prepare("DELETE FROM trainfyre.incidences WHERE id = ? IF EXISTS");
         selectClaim = session.prepare("SELECT id FROM trainfyre.incidence_ids WHERE provider = ? AND external_id = ?");
         writeClaim = session.prepare(
@@ -139,13 +141,13 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     }
 
     /**
-     * @throws NoSuchElementException if no incidence has the id
+     * @throws NoSuchElementException if no incidence has the id, or it is dismissed
      */
     @Override
     public Incidence findById(UUID id, Class<Incidence> incidenceClass) {
         Objects.requireNonNull(id, ID_REQUIRED);
 
-        return find(id).map(IncidenceRow::toDomain)
+        return find(id).filter(row -> !IncidenceRow.isDismissed(row)).map(IncidenceRow::toDomain)
                 .orElseThrow(() -> new NoSuchElementException("Incidence not found: " + id));
     }
 
@@ -164,7 +166,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         Objects.requireNonNull(mapExternalId, "map external id should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
-        return StreamSupport.stream(session.execute(selectByMap.bind(provider, mapExternalId)).spliterator(), false)
+        return notDismissed(selectByMap.bind(provider, mapExternalId))
                 .filter(row -> IncidenceRow.startOf(row).isBefore(before))
                 .map(IncidenceRow::toDomain)
                 .toList();
@@ -177,9 +179,9 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         if (filter.equals(IncidenceFilter.NONE)) return findAll(pageable);
 
         BoundStatement candidates = filter.provider() == null
-                ? selectPage.bind(Integer.MAX_VALUE)
+                ? selectAll.bind()
                 : selectByMap.bind(filter.provider(), filter.mapExternalId());
-        List<Incidence> matching = StreamSupport.stream(session.execute(candidates).spliterator(), false)
+        List<Incidence> matching = notDismissed(candidates)
                 .map(IncidenceRow::toDomain)
                 .filter(filter::matches)
                 .toList();
@@ -199,10 +201,9 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     public PagedResponse<Incidence> findAll(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");
 
-        long first = (long) pageable.page() * pageable.size();
-        int last = (int) Math.min(first + pageable.size(), Integer.MAX_VALUE);
-        List<Incidence> content = StreamSupport.stream(session.execute(selectPage.bind(last)).spliterator(), false)
-                .skip(first)
+        List<Incidence> content = notDismissed(selectAll.bind())
+                .skip((long) pageable.page() * pageable.size())
+                .limit(pageable.size())
                 .map(IncidenceRow::toDomain)
                 .toList();
 
@@ -221,26 +222,25 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     }
 
     /**
-     * Writes it at most every {@link #TIME_BETWEEN_NOTES}, because the providers repeat their reports every minute. The
-     * whole row is written again so all its columns expire later.
+     * Writes each report only while the end is not known, and otherwise at most every {@link #TIME_BETWEEN_NOTES}, because
+     * the providers repeat their reports every minute. The whole row is written again so all its columns expire later.
      */
     @Override
     public void noteReported(UUID id, Instant now) {
         Objects.requireNonNull(id, ID_REQUIRED);
         Objects.requireNonNull(now, "now should not be null");
 
-        find(id).filter(row -> lastReportOf(row).isBefore(now.minus(TIME_BETWEEN_NOTES)))
-                .map(IncidenceRow::toDomain)
-                .ifPresent(incidence -> {
-                    claimExternalId(incidence, now);
-                    // If someone changes it meanwhile, that change notes it too.
-                    write(incidence, incidence.getVersion(), now);
-                });
-    }
-
-    @Override
-    public int deleteDismissedAndNotReportedSince(Instant reported) {
-        throw new UnsupportedOperationException("not implemented yet");
+        find(id).ifPresent(row -> {
+            Incidence incidence = IncidenceRow.toDomain(row);
+            if (lastReportOf(row).isBefore(now.minus(TIME_BETWEEN_NOTES))) {
+                claimExternalId(incidence, now);
+                // If someone changes it meanwhile, that change notes it too.
+                write(incidence, incidence.getVersion(), now);
+            }
+            if (incidence.getOccurrence().openEnded()) {
+                session.execute(noteSeen.bind(timeToLive(incidence, now), now, id, incidence.getVersion()));
+            }
+        });
     }
 
     @Override
@@ -248,13 +248,32 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         Objects.requireNonNull(end, "end should not be null");
         Objects.requireNonNull(reported, "reported should not be null");
 
-        List<UUID> old = StreamSupport.stream(session.execute(selectDates.bind()).spliterator(), false)
-                .filter(row -> Objects.requireNonNull(row.getInstant("ends_at")).isBefore(end) && lastReportOf(row).isBefore(reported))
-                .map(row -> row.getUuid("id"))
-                .toList();
-        old.forEach(this::delete);
+        return deleteAll(notDismissed(selectDates.bind())
+                .filter(row -> Objects.requireNonNull(row.getInstant("ends_at")).isBefore(end) && lastReportOf(row).isBefore(reported)));
+    }
 
-        return old.size();
+    @Override
+    public int deleteDismissedAndNotReportedSince(Instant reported) {
+        Objects.requireNonNull(reported, "reported should not be null");
+
+        return deleteAll(rowsOf(selectDates.bind())
+                .filter(row -> IncidenceRow.isDismissed(row) && lastReportOf(row).isBefore(reported)));
+    }
+
+    private int deleteAll(Stream<Row> rows) {
+        List<UUID> ids = rows.map(row -> row.getUuid("id")).toList();
+        ids.forEach(id -> find(id).ifPresent(this::delete));
+
+        return ids.size();
+    }
+
+    /** The database cannot filter by a column that the rows of older versions do not have. */
+    private Stream<Row> notDismissed(BoundStatement query) {
+        return rowsOf(query).filter(row -> !IncidenceRow.isDismissed(row));
+    }
+
+    private Stream<Row> rowsOf(BoundStatement query) {
+        return StreamSupport.stream(session.execute(query).spliterator(), false);
     }
 
     private Optional<Row> find(UUID id) {

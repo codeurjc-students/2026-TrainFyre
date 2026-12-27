@@ -82,6 +82,11 @@ public class IncidenceEntity {
     @ColumnDefault("CURRENT_TIMESTAMP")
     private Instant lastReportedAt;
 
+    /** An administrator does not want to see it again, although its provider still reports it. */
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean dismissed;
+
     /** When its provider last reported it, only while nobody has said when it ends. Saving the incidence does not touch it. */
     @Column(name = "last_seen_at", insertable = false, updatable = false)
     private Instant lastSeenAt;
@@ -119,6 +124,7 @@ public class IncidenceEntity {
                 classification.cause(),
                 occurrence.endsAt(),
                 null,
+                incidence.isDismissed(),
                 null,
                 incidence.getRevision(),
                 incidence.getVersion()
@@ -130,7 +136,7 @@ public class IncidenceEntity {
                 id,
                 version,
                 revision,
-                false,
+                dismissed,
                 new IncidenceDetails(
                         new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
                         new Occurrence(timestamp.withZoneSameInstant(ZoneId.of(zoneId)), duration, openEnded),

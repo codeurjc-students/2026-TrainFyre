@@ -1,0 +1,12 @@
+# Incidences (module statistics).
+databaseChangeLog:
+  # Version 0.2.2 does not know these columns, and the default lets it write in the table if it is installed again.
+  - changeSet:
+      id: 1.0.0-incidence-dismissal-and-last-report
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: incidence
+            columns:
+              - column: { name: dismissed, type: "boolean", defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: last_seen_at, type: "timestamp(6) with time zone" }

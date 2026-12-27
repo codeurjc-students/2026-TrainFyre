@@ -11,6 +11,11 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: 2
+  task:
+    scheduling:
+      pool:
+        # So reading the trains every few seconds does not wait for a long download or for the statistics.
+        size: 4
   modulith:
     events:
       # An event that all its listeners handled is deleted: otherwise the registry would grow for ever.

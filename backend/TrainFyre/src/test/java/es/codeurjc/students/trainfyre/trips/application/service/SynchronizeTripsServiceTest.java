@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.C5_ON_MONDAY;
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.MONDAY;
@@ -102,6 +103,18 @@ class SynchronizeTripsServiceTest {
         if (kept) verify(tripPort).apply(new TimetableChanges(trips, List.of(), trips));
         else verifyNoInteractions(tripPort);
         assertThat(published().trips()).hasSize(1);
+    }
+
+    @Test
+    void shouldLeaveOutTheTripsThatAreStoredInAnotherLine() {
+        Trip moved = aTrip("T1").departingAt(TO_LEAVE).build();
+        Trip added = aTrip("T2").departingAt(TO_LEAVE).build();
+        when(tripPort.findIdsInOtherLines(C5_ON_MONDAY, List.of(moved.getId(), added.getId()))).thenReturn(Set.of(moved.getId()));
+
+        service.execute(command(C5_ON_MONDAY, IMPORTED_AT, List.of(moved, added)));
+
+        verify(tripPort).apply(new TimetableChanges(List.of(added), List.of(), List.of(added)));
+        assertThat(published().trips()).extracting(TripSummary::tripExternalId).containsExactly("T2");
     }
 
     @Test

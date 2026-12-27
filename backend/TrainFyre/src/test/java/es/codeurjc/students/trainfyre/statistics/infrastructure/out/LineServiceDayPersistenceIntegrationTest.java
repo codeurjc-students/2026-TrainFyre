@@ -1,0 +1,106 @@
+package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
+
+import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
+import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
+import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
+import es.codeurjc.students.trainfyre.statistics.domain.ServedTrip;
+import es.codeurjc.students.trainfyre.statistics.domain.Severity;
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.LineServiceDayJPARepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.C5_ON_MONDAY;
+import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.MONDAY;
+import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.aLineServiceDay;
+import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.aTrip;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({LineServiceDayJPARepository.class, PostgresTestConfiguration.class})
+class LineServiceDayPersistenceIntegrationTest {
+
+    private static final Instant DEPARTURE = Instant.parse("2026-12-28T07:10:00Z");
+    private static final Instant ARRIVAL = Instant.parse("2026-12-28T08:00:00Z");
+
+    @Autowired
+    private LineServiceDayJPARepository adapter;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    private void save(LineServiceDay day) {
+        adapter.save(day);
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private LineServiceDay stored() {
+        return adapter.findById(C5_ON_MONDAY).orElseThrow();
+    }
+
+    @Test
+    void shouldKeepADayWithEverythingThatIsKnownOfItsTrips() {
+        List<ServedTrip> trips = List.of(
+                new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(-90), Severity.HIGH), aTrip("T2", "2026-12-28T10:00:00Z"));
+
+        save(LineServiceDay.of(C5_ON_MONDAY));
+        save(LineServiceDay.reconstitute(C5_ON_MONDAY, 0L, false, trips, List.of()));
+
+        assertThat(stored().getId()).isEqualTo(C5_ON_MONDAY);
+        assertThat(stored().getTrips()).isEqualTo(trips);
+        assertThat(stored().isCompacted()).isFalse();
+        assertThat(stored().getVersion()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldKeepTheHoursOfACompactedDay() {
+        LineServiceDay day = LineServiceDay.of(C5_ON_MONDAY);
+        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(200))));
+        day.compact();
+
+        save(day);
+
+        assertThat(stored().isCompacted()).isTrue();
+        assertThat(stored().getTrips()).isEmpty();
+        assertThat(stored().getHours()).hasSize(1).isEqualTo(day.getHours());
+    }
+
+    @Test
+    void shouldFindNothingWhenTheDayIsNotStored() {
+        assertThat(adapter.findById(C5_ON_MONDAY)).isEmpty();
+    }
+
+    @Test
+    void shouldTellTheDaysThatAreNotCompacted() {
+        LineServiceDayId onSunday = new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(1));
+        LineServiceDay compacted = aLineServiceDay().on(onSunday).build();
+        compacted.compact();
+        save(compacted);
+        save(aLineServiceDay().build());
+
+        assertThat(adapter.findAllOpenIds()).containsExactly(C5_ON_MONDAY);
+    }
+
+    @Test
+    void shouldRejectADayThatAnotherTransactionChanged() {
+        save(aLineServiceDay().build());
+        LineServiceDay first = stored();
+        LineServiceDay second = stored();
+        first.compact();
+        save(first);
+        second.synchronizeWith(List.of(aTrip("T1", "2026-12-28T10:00:00Z")));
+
+        assertThatThrownBy(() -> save(second)).isInstanceOf(ConcurrentLineServiceDayUpdateException.class);
+    }
+}

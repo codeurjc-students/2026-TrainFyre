@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceEntity;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
@@ -27,6 +28,7 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -193,9 +195,9 @@ class IncidencePersistenceIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<Incidence> found = adapter.findAllByMapStartingBefore("renfe", "map-1", before);
+        List<ReportedIncidence> found = adapter.findAllByMapStartingBefore("renfe", "map-1", before);
 
-        assertThat(found).extracting(Incidence::getId).containsExactlyInAnyOrder(earlyAndLong.getId(), justBefore.getId());
+        assertThat(found).extracting(reported -> reported.details().externalId()).containsExactlyInAnyOrder("a", "b");
     }
 
     @Test
@@ -211,7 +213,7 @@ class IncidencePersistenceIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", before)).extracting(Incidence::getId).containsExactly(mine.getId());
+        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", before)).extracting(reported -> reported.details().externalId()).containsExactly("a");
     }
 
     @Test
@@ -273,7 +275,7 @@ class IncidencePersistenceIntegrationTest {
         assertThat(adapter.findByExternalId("renfe", "dismissed")).get().matches(Incidence::isDismissed);
         assertThrows(NoSuchElementException.class, () -> adapter.findById(id, Incidence.class));
         assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", LONG_AGO.plusDays(1)))
-                .extracting(Incidence::getId).containsExactly(seen.getId());
+                .extracting(reported -> reported.details().externalId()).containsExactly("seen");
         for (PagedResponse<Incidence> page : List.of(adapter.findAll(firstPage), adapter.findAll(firstPage, ofTheMap))) {
             assertThat(page.content()).extracting(Incidence::getId).containsExactly(seen.getId());
             assertThat(page.totalElements()).isEqualTo(1);
@@ -324,6 +326,9 @@ class IncidencePersistenceIntegrationTest {
 
         assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
         assertThat(lastSeenAt(withAnEnd)).isNull();
+        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", ZonedDateTime.parse("2100-01-01T00:00:00Z")))
+                .extracting(reported -> reported.details().externalId(), ReportedIncidence::lastSeenAt)
+                .contains(tuple("open", aMinuteLater), tuple("closed", null));
     }
 
     private Instant lastSeenAt(Incidence incidence) {

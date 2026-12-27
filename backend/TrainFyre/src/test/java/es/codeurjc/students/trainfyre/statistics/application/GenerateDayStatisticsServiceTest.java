@@ -13,6 +13,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetricsCalculator;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
@@ -29,6 +30,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -78,7 +80,8 @@ class GenerateDayStatisticsServiceTest {
 
     private void givenIncidences(Incidence... incidences) {
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
-        when(incidencePort.findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY)).thenReturn(List.of(incidences));
+        when(incidencePort.findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY)).thenReturn(
+                Arrays.stream(incidences).map(incidence -> new ReportedIncidence(incidence.getIncidenceDetails(), null)).toList());
     }
 
     private List<Statistic> savedStatistics(int times) {
@@ -89,7 +92,7 @@ class GenerateDayStatisticsServiceTest {
 
     private static IncidenceMetrics metricsOf(Incidence... incidences) {
         return IncidenceMetricsCalculator.calculate(
-                java.util.Arrays.stream(incidences).map(Incidence::getIncidenceDetails).toList(), DAY, MADRID);
+                Arrays.stream(incidences).map(Incidence::getIncidenceDetails).toList(), DAY, MADRID);
     }
 
     @Test

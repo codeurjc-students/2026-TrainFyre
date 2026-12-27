@@ -144,7 +144,8 @@ public class Incidence {
      * @throws IllegalStateException if it has no external id: nobody reports it again, so it can just be deleted
      */
     public void dismiss() {
-        throw new UnsupportedOperationException("not implemented yet");
+        if (externalId == null) throw new IllegalStateException("only an incidence of a provider can be dismissed");
+        this.dismissed = true;
     }
 
     /**

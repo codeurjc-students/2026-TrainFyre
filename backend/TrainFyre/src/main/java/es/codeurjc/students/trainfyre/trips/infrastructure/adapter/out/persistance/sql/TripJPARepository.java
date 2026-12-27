@@ -1,0 +1,49 @@
+package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
+
+import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.LineDay;
+import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
+import es.codeurjc.students.trainfyre.trips.domain.Trip;
+import lombok.AllArgsConstructor;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+
+@Repository
+@SecondaryAdapter
+@AllArgsConstructor
+public class TripJPARepository implements TripPort {
+
+    private final SpringDataTripRepository repository;
+
+    @Override
+    public List<Trip> findAllOf(LineDay lineDay) {
+        Objects.requireNonNull(lineDay, "line day should not be null");
+
+        return repository.findAllOf(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate())
+                .stream()
+                .map(TripEntity::toDomain)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void apply(TimetableChanges changes) {
+        Objects.requireNonNull(changes, "changes should not be null");
+
+        repository.deleteAllByIdInBatch(changes.deleted().stream().map(trip -> TripEntityId.of(trip.getId())).toList());
+        repository.saveAll(changes.saved().stream().map(TripEntity::new).toList());
+    }
+
+    @Override
+    @Transactional
+    public int deleteBefore(LocalDate serviceDate) {
+        Objects.requireNonNull(serviceDate, "service date should not be null");
+
+        return repository.deleteBefore(serviceDate);
+    }
+}

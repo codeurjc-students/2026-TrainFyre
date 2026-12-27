@@ -22,9 +22,10 @@ Status legend:
 
 | Functionality | Status | Current behaviour |
 | --- | --- | --- |
-| Sign in and sign out | Implemented | Users sign in with email and password. Access tokens expire after 15 minutes. |
-| Manage the account and profile picture | Implemented | Users can change their email address or password, delete their account, and upload or delete a profile picture. A new or changed email address must be confirmed. |
-| Create and update alert subscriptions | Implemented | A subscription stores lines, a daily time window, time zone, days of the week and an expiration date. Subscriptions can be added, edited and deleted. |
+| Sign in and sign out | Implemented | Users sign in with email and password. The session is renewed while the page is used, up to 12 hours. |
+| Recover a forgotten password | Implemented | A link sent by email, valid for 30 minutes and only once, lets the user choose another password. |
+| Manage the account and profile picture | Implemented | Users can change their email address or password, which asks for the current one, delete their account with its alerts and its picture, and upload or delete a profile picture. A new or changed email address must be confirmed. |
+| Create and update alert subscriptions | Implemented | A subscription stores lines, a daily time window, time zone, days of the week and an expiration date. Subscriptions can be added, edited and deleted, and the expired ones are deleted by the application. |
 | Receive email alerts for subscribed lines | Implemented | Confirmed accounts receive an email when an incidence that is new, or that really changes, affects a subscribed line during an active subscription window. |
 
 ### For administrators
@@ -40,12 +41,12 @@ Status legend:
 | Functionality | Status | Current behaviour |
 | --- | --- | --- |
 | List incidents with status, timing, and affected lines | Implemented | The public list shows the current incidences or the history. An incidence is deleted 8 days after it ends, once it is in the statistics and its provider no longer publishes it. |
-| Filter incidents by map, line, or time window | Implemented | Filters include map, line, severity, cause, date range and free text. |
+| Filter incidents by map, line, or time window | Implemented | Filters include map, line, severity, cause, date range and free text, which ignores the accents and finds a line by its code. |
 | Display charts related to incident statistics and usage trends | Partial | The public statistics page shows map or line incidence statistics by day, week, month or year, including causes, severity, trends and line rankings. It does not show usage statistics. |
-| View summaries of transport alerts in a user-friendly interface | Implemented | The incidence detail page shows its description, severity, cause, date, duration and affected network. The home page also groups current incidences by severity. The end that the application calculates when the operator gives none is shown as any other. |
+| View summaries of transport alerts in a user-friendly interface | Implemented | The incidence detail page shows its description, severity, cause, date, duration and affected network. The home page also groups current incidences by severity. If the operator has not said when an incidence ends, the page says so. |
 | Import network maps, lines and their geographic paths | Implemented | GTFS static feeds provide network data and available geographic paths for EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain, each one with its own map. |
 | Import incidences from EMT Madrid | Implemented | The application reads EMT Madrid GTFS-Realtime alerts every minute. A notice repeated for many lines is one incidence with all of them. |
-| Import incidences from Metro de Madrid | Pending | Metro de Madrid map and line data are imported from GTFS static data, but there is no Metro GTFS-Realtime incidence mapping. |
+| Import incidences from Metro de Madrid | Pending | Metro de Madrid map and line data are imported from GTFS static data, but Metro does not publish its incidences in real time as open data. |
 | Import incidences from Renfe | Implemented | The application reads Renfe GTFS-Realtime alerts every minute. Each time window that a notice announces is an incidence. |
 | Confirm account email addresses | Implemented | Registration and email changes send a confirmation link. Links expire after 24 hours; unconfirmed new accounts are deleted after that period. |
 | Send email alerts | Implemented | Alerts are sent to confirmed users whose active subscription matches an incidence's lines and time window. |
@@ -107,13 +108,10 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 
 | Operation | Anonymous | Registered user | Administrator |
 | --- | --- | --- | --- |
-| Register, sign in, confirm an email address | Yes | Yes | Yes |
-| List incidences | Yes | Yes | Yes |
-| Get an incidence by identifier through the API | No | No | Yes |
+| Register, sign in, confirm an email address, recover a password | Yes | Yes | Yes |
+| List incidences and read one | Yes | Yes | Yes |
 | Create, update, delete incidences | No | No | Yes |
 | Read maps, lines, map geometry and statistics | Yes | Yes | Yes |
 | Create, update, delete maps and lines | No | No | Yes |
 | Read, update, delete a user account | No | Own account only | Own account only |
 | Upload, read, delete an avatar | No | Own avatar only | Any avatar |
-
-The web interface obtains an incidence detail for non-administrators from the public incidence list, so detail pages are visible to everyone.

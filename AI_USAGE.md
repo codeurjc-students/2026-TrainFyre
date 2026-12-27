@@ -23,6 +23,27 @@ All content generated with AI assistance has been reviewed and adapted by the st
 * Context files regarding AI usage in the project (CLAUDE.md or similar)
 * If tools relying on specific files for AI-driven development are used (e.g., Spec-Driven Development tools), indicate the location of these documents within the repository and how they were utilized.
 
+## Claude Code: review and fixes of version 0.2.2
+
+* Date: From 2026/12/25 to 2026/12/27
+* Phase: 4
+* Objective: Fix the faults found by reviewing the published version 0.2.1, before starting the advanced functionality
+* Tool: Claude Code (Anthropic), in the terminal and connected to IntelliJ IDEA
+* Specific version: 2.1.358
+* Tool configuration: Agentic mode, with access to the files and the terminal of the project, to GitHub and to the browser. Model Claude Opus 5.6. The reasoning level was not recorded
+* Usage details:
+  * The starting point was a list of 74 faults and improvements of the published version. The work was divided into 12 blocks, each one with its issue, its branch and its pull request.
+  * **Decisions**: they were taken step by step. Before each change, the AI explained the problem with an example, the options and what each one would touch, and recommended one. The student chose, changed or rejected the proposals, and nothing was implemented before the answer. For example, the student raised the limits of the sign-in for shared networks, kept Metro de Madrid as it was, and asked that the texts for the search engines name no transport operator.
+  * **Code**: unlike in the rest of the phase, the AI wrote the production code of the backend as well as its tests, at the request of the student, because it was mostly the correction of code and patterns that the student had already developed and knew. The changes with a business rule followed Test-Driven Development, with the failing tests in a commit of their own.
+  * **Verification**: automated tests, screenshots with the real incidences, SonarQube Cloud in each pull request, and an update from 0.2.1 rehearsed on a local copy, where the AI found faults that the tests did not cover.
+  * **Management and documentation**: the AI also created the issues and the pull requests, and updated the documentation of this repository. It wrote the first version of the privacy policy and the legal notice, which the student read and approved.
+  * The student reviewed the changes. The commits, the issues and the pull requests have only the identity of the student, including the ones that the AI created at their request.
+* Tool add-ons:
+  * Skill `/tests` and the design rules of `DESIGN.md`, the same as in version 0.2.
+  * SonarQube MCP server and Claude in Chrome, to check the published application and its server.
+* Context files regarding AI usage in the project: `CLAUDE.md`.
+* AI-driven development files: `PRODUCT.md`, `DESIGN.md` and `.impeccable/`.
+
 ## GitHub Copilot CLI: drafts of the documentation of version 0.2
 
 * Date: 2026/12/22

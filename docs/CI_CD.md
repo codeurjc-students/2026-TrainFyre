@@ -104,24 +104,25 @@ The tag does not have the whole repository because the token of a workflow canno
 
 Versions follow `MAJOR.MINOR.PATCH`. A release is published as a GitHub release whose tag is the version.
 
-The version is in these files. After `0.2.1`, `main` keeps that number instead of changing to `1.0.0`, because there may be another version with fixes before it. The number changes when the next release is prepared:
+The version is in these files. After `0.2.2`, `main` keeps that number instead of changing to `1.0.0`, because there may be another version with fixes before it. The number changes when the next release is prepared:
 
 | Version | `backend/TrainFyre/pom.xml` | `frontend/package.json` | `docker/docker-compose.yml` and `docker/.env.example` |
 | --- | --- | --- | --- |
-| Last release, and `main` until the next one | `0.2.1` | `0.2.1` | image tag `0.2.1` |
+| Last release, and `main` until the next one | `0.2.2` | `0.2.2` | image tag `0.2.2` |
 | Version 1.0, when it is prepared | `1.0.0` | `1.0.0` | image tag `1.0.0` |
 
 Steps to create a release:
 
 1. Merge the feature branches into `main` through pull requests with the complete quality control passing.
 2. In a commit on `main`, set the version of the release in the files of the table, including the `CHANGELOG.md` entry.
-3. Create a GitHub release with the tag of the version. The `publish.yml` workflow builds and publishes the image (`0.2.1` and `latest`) and the Compose artifact, and updates the production server.
+3. Create a GitHub release with the tag of the version. The `publish.yml` workflow builds and publishes the image (`0.2.2` and `latest`) and the Compose artifact, and updates the production server.
 4. Check in DockerHub that the tags exist.
 
 ### Releases
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.2.2 | 2026-12-27 | Fixes of the review of the published version, recovery of the password, renewed session, limits of attempts, Renfe networks of all Spain, and privacy policy. See [`CHANGELOG.md`](../CHANGELOG.md) |
 | 0.2.1 | 2026-12-24 | Fixes of the email alerts and of the incidences of EMT Madrid and Renfe, and continuous deployment with Portainer. See [`CHANGELOG.md`](../CHANGELOG.md) |
 | 0.2.0 | 2026-12-22 | Version 0.2: real maps and incidences, geographic map, statistics, email alerts, administration of maps and lines, and deployment on a server with HTTPS. See [`CHANGELOG.md`](../CHANGELOG.md) |
 | 0.1.0 | 2026-11-14 | Version 0.1: registration and sign in, user accounts, avatars, alert subscriptions and public and administrative management of incidences. See [`CHANGELOG.md`](../CHANGELOG.md) |

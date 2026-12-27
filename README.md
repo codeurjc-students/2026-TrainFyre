@@ -64,7 +64,7 @@ Version 1.0, planned for 2027-01-22, will measure how reliable each line is: imp
 ## Quick start
 
 ```bash
-docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.1 up -d -y
+docker compose -f oci://docker.io/escipion48/trainfyre-compose:0.2.2 up -d -y
 ```
 
 Then open <https://localhost> and accept the local certificate. [Execution](docs/EXECUTION.md) explains how to create an administrator, how to deploy it on a server and how to run the development version with sample accounts.
@@ -90,6 +90,7 @@ The AI tools used in the phases completed or in progress are summarized here.
 | 3. Version 0.1 | JetBrains Junie, GitHub Copilot and a local Qwen 3.6 model | TDD pair programming from JetBrains Air: the agent writes the failing test, the student implements the code and both refactor |
 | 3. Version 0.1 | Claude | Refactoring of the frontend (chat) and creation and update of the documentation |
 | 4. Version 0.2 | Claude Code | TDD pair programming of the backend; repetitive code, deployment, optimizations and most of the frontend, under the decisions and the review of the student; and documentation |
+| 4. Version 0.2 | Claude Code | Version 0.2.2: detection and correction of faults, with the decisions taken step by step by the student |
 | 4. Version 0.2 | GitHub Copilot CLI | Drafts of the documentation |
 
 The file [AI_USAGE.md](AI_USAGE.md) has detailed information about each use.

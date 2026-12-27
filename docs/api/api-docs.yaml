@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: TrainFyre REST API
   description: REST API of TrainFyre. Every path already includes the /api/v2 prefix.
-  version: 0.2.1
+  version: 0.2.2
 servers:
 - url: https://localhost
   description: Local server (HTTPS on port 443)
@@ -948,6 +948,22 @@ paths:
           type: integer
           format: int32
           default: 300
+      - name: provider
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: mapExternalId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: current
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
@@ -1373,6 +1389,25 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StatisticResponse"
+  /api/v2/statistics/range:
+    get:
+      tags:
+      - statistic-controller
+      operationId: getStatisticRange
+      parameters:
+      - name: mapId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StatisticRangeResponse"
   /api/v2/statistics/lines:
     get:
       tags:
@@ -1961,6 +1996,15 @@ components:
           format: date
         metrics:
           $ref: "#/components/schemas/IncidenceMetricsResponse"
+    StatisticRangeResponse:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
     MapBoundsResponse:
       type: object
       properties:
@@ -2190,6 +2234,8 @@ components:
         duration:
           type: string
           format: duration
+        openEnded:
+          type: boolean
     PagedResponseIncidenceResponse:
       type: object
       properties:

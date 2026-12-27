@@ -4,6 +4,49 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are ordered chronologically, with the newest version first.
 
+## [0.2.2] - 2026-12-27
+
+Fixes and improvements found by reviewing the published version page by page, with the real incidences.
+
+### Added
+
+- Recovery of a forgotten password with a link sent by email.
+- The session is renewed while the page is used, up to 12 hours, and signing in leads back to the page the user came from.
+- Limits to the attempts to sign in and to the emails that can be asked for, by account, address and connection.
+- The *Cercanías* networks of Renfe in all Spain, each one with its map, and the streets of the map for all of them.
+- Search of a line by its code or name in the alerts and in the statistics.
+- Privacy policy (`/privacidad`) and legal notice (`/aviso-legal`).
+- Title, description, preview and official address of each page and each incidence, icon of the tab, `robots.txt` and `sitemap.xml`.
+- API: `openEnded` in the occurrence of an incidence; `provider`, `mapExternalId` and `current` to filter the list; `/statistics/range`, `/auth/refresh`, `/auth/password-recovery` and `/auth/password-reset`.
+
+### Changed
+
+- Changing the email address or the password asks for the current password.
+- API: anyone can read an incidence by its identifier, and a page of the list has 300 at most.
+- An informational notice can last several days. It does not count as affected time in the statistics.
+- The statistics open on the last day with data, and only draw conclusions when there are enough incidences.
+- The alerts that have expired are deleted.
+- The addresses that do not exist answer 404.
+- The backend tests run in parallel processes.
+
+### Fixed
+
+- Without WebGL, or after publishing a new version, the error of the map replaced the whole home page. Now the diagram of the network takes its place.
+- An end calculated by the application was shown as announced, and the dates of another year did not say the year.
+- The times were in the time zone of the device, without saying so.
+- The home page hid all the incidences of a line except the most serious one, and a page left open was never updated.
+- Every visit downloaded all the incidences, and the filter confused EMT Madrid with Metro de Madrid.
+- The text of the notices was cut. A single cancelled train was as serious as a line without service, and the solved faults were still listed as faults.
+- On phones, *Ver en el mapa* led to a place where the map was out of sight, and the map moved when scrolling the page.
+- Two changes of the same notice handled at the same time could send the same alert twice.
+- After adding an alert and reloading, the home page forgot the lines of the user.
+- Deleting an account left its picture and the log of its alerts. Both are deleted now, also when the storage of the pictures fails at that moment.
+- Large text, small phones on their side, links smaller than 44 px and other visual details.
+
+### Update from version 0.2.1
+
+Liquibase updates the database, and the accounts, the subscriptions and the statistics do not change. Whoever is signed in has to do it once more. The texts that were cut are completed in the first minute, so the users subscribed to those lines get one more email about each of those incidences. The service `basemap` downloads the streets of Spain (about 250 MB).
+
 ## [0.2.1] - 2026-12-24
 
 Fixes found after running version 0.2.0 on a server with the real incidences, and continuous deployment.

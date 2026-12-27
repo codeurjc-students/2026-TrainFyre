@@ -24,12 +24,9 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-The next phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. The open issues are:
+The next phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. Its work is the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality), which is defined but not implemented (#13).
 
-- the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality), which is defined but not implemented (#13),
-- the web shows a calculated end for the incidences without an expected end (#97).
-
-Phase 4 (version 0.2 - intermediate functionality and deployment) has two releases: `0.2.0`, published on 2026-12-22, and `0.2.1`, on 2026-12-24, which fixes what was found when running it on a server. The work of this phase includes:
+Phase 4 (version 0.2 - intermediate functionality and deployment) has three releases: `0.2.0`, published on 2026-12-22, `0.2.1`, on 2026-12-24, which fixes what was found when running it on a server, and `0.2.2`, on 2026-12-27, which fixes what was found by reviewing the published application. The work of this phase includes:
 
 - maps and lines, with their geographic path and their administration (issues #60 and #75),
 - import of real maps and incidences (#11),
@@ -37,6 +34,7 @@ Phase 4 (version 0.2 - intermediate functionality and deployment) has two releas
 - email alerts and confirmation of accounts (#10 and #61),
 - preparation of the deployment, optimization and documentation (#81),
 - fixes of the email alerts and of the incidences of EMT Madrid and Renfe (#87, #88 and #89),
-- continuous deployment, with the quality control of each release and an automatic way back (#90 and #99).
+- continuous deployment, with the quality control of each release and an automatic way back (#90 and #99),
+- review of the published version, in 12 blocks (#103 to #114), the parallel tests (#125) and what the rehearsal of the update found (#131).
 
 Phase 3 ended with the release `0.1.0`, published on 2026-11-14.

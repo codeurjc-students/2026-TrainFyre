@@ -18,7 +18,7 @@ The project follows an iterative and incremental development methodology. The ap
 - **Start**: the day when the issues with the detailed work of the phase were created.
 - **Delivery**: the day when the GitHub milestone of the phase was closed or, in the phases that end with a version, when its [release](CI_CD.md#releases) was published.
 
-The delivery of version 0.2.0 was moved from 15 to 22 December, and the one of version 1.0.0 is now planned for 22 January. Version 0.2.1, published on 2026-12-24, fixes what was found when running 0.2.0 on a server.
+The delivery of version 0.2.0 was moved from 15 to 22 December, and the one of version 1.0.0 is now planned for 22 January. Version 0.2.1, published on 2026-12-24, fixes what was found when running 0.2.0 on a server, and version 0.2.2, published on 2026-12-27, what was found by reviewing the published application page by page.
 
 ```mermaid
 gantt
@@ -38,6 +38,8 @@ gantt
     Release 0.2.0                      :milestone, done, 2026-12-22, 0d
     Fixes and continuous deployment    :done, 2026-12-22, 2026-12-24
     Release 0.2.1                      :milestone, done, 2026-12-24, 0d
+    Review of the published version    :done, 2026-12-25, 2026-12-27
+    Release 0.2.2                      :milestone, done, 2026-12-27, 0d
     section Phase 5
     Release 1.0.0 (planned)            :milestone, 2027-01-22, 0d
     section Phase 6

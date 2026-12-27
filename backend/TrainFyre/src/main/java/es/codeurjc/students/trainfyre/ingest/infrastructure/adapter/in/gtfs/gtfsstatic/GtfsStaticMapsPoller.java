@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
@@ -11,6 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
@@ -33,14 +35,19 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
     private static final Duration TIMEOUT = Duration.ofMinutes(1);
 
     private final ReportNetworkMapUseCase reportNetworkMapUseCase;
+    private final ArchiveFeedUseCase archiveFeedUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsStaticMapMapping> mappings;
+    private final Clock clock;
 
     public GtfsStaticMapsPoller(
-            ReportNetworkMapUseCase reportNetworkMapUseCase, GtfsFeedReader feedReader, List<GtfsStaticMapMapping> mappings) {
+            ReportNetworkMapUseCase reportNetworkMapUseCase, ArchiveFeedUseCase archiveFeedUseCase, GtfsFeedReader feedReader,
+            List<GtfsStaticMapMapping> mappings, Clock clock) {
         this.reportNetworkMapUseCase = reportNetworkMapUseCase;
+        this.archiveFeedUseCase = archiveFeedUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
+        this.clock = clock;
     }
 
     @Scheduled(

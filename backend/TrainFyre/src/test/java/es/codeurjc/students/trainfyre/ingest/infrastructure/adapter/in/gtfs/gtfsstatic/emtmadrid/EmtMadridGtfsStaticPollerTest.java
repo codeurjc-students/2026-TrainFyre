@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,7 +43,7 @@ class EmtMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         EmtMadridMapMapping mapping = new EmtMadridMapMapping(EmtMadridMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, reading -> null, (uri, timeout) -> routesZip(routes), List.of(mapping), Clock.systemUTC());
     }
 
     @Test

@@ -10,6 +10,7 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,7 +46,7 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, String routes) {
         MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
 
-        return new GtfsStaticMapsPoller(useCase, (uri, timeout) -> routesZip(routes), List.of(mapping));
+        return new GtfsStaticMapsPoller(useCase, reading -> null, (uri, timeout) -> routesZip(routes), List.of(mapping), Clock.systemUTC());
     }
 
     @Test
@@ -68,7 +69,8 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
                 "trips.txt", "route_id,service_id,trip_id,shape_id\n4__1___,S,T1,SH1\n",
                 "shapes.txt", "shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence\nSH1,40.00,-3.10,1\nSH1,40.01,-3.00,2\n"));
         ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
-        new GtfsStaticMapsPoller(useCase, (uri, timeout) -> zip, List.of(new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL))).poll();
+        MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
+        new GtfsStaticMapsPoller(useCase, reading -> null, (uri, timeout) -> zip, List.of(mapping), Clock.systemUTC()).poll();
 
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
         verify(useCase).execute(captor.capture());

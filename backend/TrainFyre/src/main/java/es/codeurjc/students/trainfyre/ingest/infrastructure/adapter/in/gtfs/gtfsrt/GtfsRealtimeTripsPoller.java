@@ -65,9 +65,9 @@ public class GtfsRealtimeTripsPoller {
             FeedMessage.parseFrom(content);
             archiveFeedUseCase.execute(new ArchiveFeedCommand(new FeedReading(source, clock.instant()), content));
         } catch (IOException e) {
-            log.warn("The {} feed could not be read from {}: {}", source, uri, e.toString());
+            log.warn("The {} {} could not be read from {}: {}", source.provider(), source.kind(), uri, e.toString());
         } catch (RuntimeException e) {
-            log.warn("The {} feed could not be kept: {}", source, e.toString());
+            log.warn("The {} {} could not be kept: {}", source.provider(), source.kind(), e.toString());
         }
     }
 }

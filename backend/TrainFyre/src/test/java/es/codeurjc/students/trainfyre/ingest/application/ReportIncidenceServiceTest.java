@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.application;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
-import es.codeurjc.students.trainfyre.ingest.application.port.out.IncidenceReportPublisherPort;
+import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
 import es.codeurjc.students.trainfyre.ingest.application.service.ReportIncidenceService;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class ReportIncidenceServiceTest {
 
     @Mock
-    private IncidenceReportPublisherPort publisher;
+    private ReportPublisherPort publisher;
     private ReportIncidenceUseCase reportIncidenceUseCase;
 
     @BeforeEach
@@ -37,7 +37,7 @@ class ReportIncidenceServiceTest {
         reportIncidenceUseCase.execute(report);
 
         ArgumentCaptor<IncidenceReported> captor = ArgumentCaptor.forClass(IncidenceReported.class);
-        verify(publisher).publish(captor.capture());
+        verify(publisher).publishIncidence(captor.capture());
         assertThat(captor.getValue()).isSameAs(report);
     }
 
@@ -53,7 +53,7 @@ class ReportIncidenceServiceTest {
     void shouldLetPublisherFailuresReachTheCaller() {
         IncidenceReported report = anIncidenceReported().build();
         IllegalStateException failure = new IllegalStateException("a listener failed");
-        doThrow(failure).when(publisher).publish(report);
+        doThrow(failure).when(publisher).publishIncidence(report);
 
         assertThatThrownBy(() -> reportIncidenceUseCase.execute(report)).isSameAs(failure);
     }

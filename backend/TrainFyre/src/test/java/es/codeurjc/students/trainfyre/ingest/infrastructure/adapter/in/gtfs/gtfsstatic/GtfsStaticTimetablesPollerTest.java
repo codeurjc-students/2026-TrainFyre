@@ -1,0 +1,132 @@
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
+
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
+import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
+import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.renfe.RenfeMapMapping;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.renfe.RenfeTimetableMapping;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/** The poller with a provider that also has a timetable: Renfe, with a trip of the line C5 on Monday. */
+@ExtendWith(MockitoExtension.class)
+class GtfsStaticTimetablesPollerTest {
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-28T09:00:00Z"), ZoneOffset.UTC);
+    private static final String ROUTES = "route_id,route_short_name,route_long_name,route_type\n10T0017C5,C5,Mostoles-Humanes,2\n";
+    private static final byte[] DOWNLOADED = zipWithTrip("NEW");
+    private static final byte[] KEPT = zipWithTrip("KEPT");
+    private static final byte[] WITHOUT_TIMETABLE = routesZip(ROUTES);
+
+    @Mock
+    private ReportNetworkMapUseCase reportNetworkMapUseCase;
+    @Mock
+    private ReportTimetableUseCase reportTimetableUseCase;
+    @Mock
+    private GtfsTimetableArchive archive;
+
+    private static byte[] zipWithTrip(String tripId) {
+        Map<String, String> files = new HashMap<>();
+        files.put("routes.txt", ROUTES);
+        files.put("calendar_dates.txt", "service_id,date,exception_type\nMON,20261228,1\nTUE,20261229,1\n");
+        files.put("trips.txt", "route_id,service_id,trip_id\n10T0017C5,MON," + tripId + "\n10T0017C5,TUE,TUESDAY\n");
+        files.put("stop_times.txt", "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+                + tripId + ",10:10:00,10:10:00,A,1\n" + tripId + ",11:00:00,11:00:00,B,2\n"
+                + "TUESDAY,10:10:00,10:10:00,A,1\nTUESDAY,11:00:00,11:00:00,B,2\n");
+        return zip(files);
+    }
+
+    @BeforeEach
+    void theArchiveHasATimetable() {
+        lenient().when(archive.latest("renfe")).thenReturn(Optional.of(KEPT));
+    }
+
+    private void poll(GtfsFeedReader feedReader) {
+        new GtfsStaticMapsPoller(reportNetworkMapUseCase, reportTimetableUseCase, archive, feedReader,
+                List.of(new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL)), List.of(new RenfeTimetableMapping()), CLOCK).poll();
+    }
+
+    /** The first trip of each day that was reported. */
+    private List<String> reportedTrips() {
+        ArgumentCaptor<TimetableReported> captor = ArgumentCaptor.forClass(TimetableReported.class);
+        verify(reportTimetableUseCase, atLeast(0)).execute(captor.capture());
+        return captor.getAllValues().stream().map(report -> report.trips().getFirst()).map(ScheduledTrip::externalId).toList();
+    }
+
+    @Test
+    void shouldReportTheMapsBeforeTheirTimetableAndKeepTheZip() {
+        poll((uri, timeout) -> DOWNLOADED);
+
+        InOrder order = inOrder(reportNetworkMapUseCase, reportTimetableUseCase);
+        order.verify(reportNetworkMapUseCase).execute(any());
+        order.verify(reportTimetableUseCase, times(2)).execute(any());
+        assertThat(reportedTrips()).containsExactly("NEW", "TUESDAY");
+        verify(archive).keep("renfe", DOWNLOADED);
+    }
+
+    @Test
+    void shouldReportTheLastTimetableThatWasKeptWhenTheProviderDoesNotAnswer() {
+        poll((uri, timeout) -> {
+            throw new IOException("connection refused");
+        });
+
+        assertThat(reportedTrips()).containsExactly("KEPT", "TUESDAY");
+        verifyNoInteractions(reportNetworkMapUseCase);
+    }
+
+    @Test
+    void shouldReportTheNewMapsWithTheLastTimetableThatWasKeptWhenTheNewOneIsIncomplete() {
+        poll((uri, timeout) -> WITHOUT_TIMETABLE);
+
+        verify(reportNetworkMapUseCase).execute(any());
+        assertThat(reportedTrips()).containsExactly("KEPT", "TUESDAY");
+        verify(archive, never()).keep(any(), any());
+    }
+
+    @Test
+    void shouldReportNoTimetableWhenNoneIsKept() {
+        when(archive.latest("renfe")).thenReturn(Optional.empty());
+
+        poll((uri, timeout) -> WITHOUT_TIMETABLE);
+
+        verifyNoInteractions(reportTimetableUseCase);
+    }
+
+    @Test
+    void shouldKeepReportingTheOtherDaysWhenOneFails() {
+        when(reportTimetableUseCase.execute(any())).thenThrow(new IllegalStateException("a listener failed")).thenAnswer(call -> null);
+
+        poll((uri, timeout) -> DOWNLOADED);
+
+        assertThat(reportedTrips()).containsExactly("NEW", "TUESDAY");
+    }
+}

@@ -1,8 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
-import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
-import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
@@ -11,11 +10,9 @@ import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
-import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
-import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
-import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapMapping;
@@ -47,13 +44,10 @@ import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gt
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
@@ -106,16 +100,20 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     }
 
     private static NetworkMapPoller pollerOver(ReportNetworkMapUseCase useCase, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
-        return pollerOver(useCase, reading -> null, feeds, mappings);
+        return pollerOver(useCase, mock(GtfsTimetableArchive.class), feeds, mappings);
     }
 
     private static NetworkMapPoller pollerOver(
-            ReportNetworkMapUseCase useCase, ArchiveFeedUseCase archive, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
-        return new GtfsStaticMapsPoller(useCase, archive, (uri, timeout) -> {
+            ReportNetworkMapUseCase useCase, GtfsTimetableArchive archive, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
+        return new GtfsStaticMapsPoller(useCase, mock(ReportTimetableUseCase.class), archive, readerOf(feeds), List.of(mappings), List.of(), CLOCK);
+    }
+
+    private static GtfsFeedReader readerOf(Map<URI, byte[]> feeds) {
+        return (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
-        }, List.of(mappings), CLOCK);
+        };
     }
 
     private static List<NetworkMapReported> reportedFrom(Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
@@ -130,10 +128,10 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     @Test
     void shouldWaitAMinuteForAMapBecauseItIsBigAndNotReadAgainForHours() {
         List<Duration> timeouts = new ArrayList<>();
-        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), reading -> null, (uri, timeout) -> {
+        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), mock(ReportTimetableUseCase.class), mock(GtfsTimetableArchive.class), (uri, timeout) -> {
             timeouts.add(timeout);
             return TWO_ROUTES;
-        }, List.of(FIRST), CLOCK).poll();
+        }, List.of(FIRST), List.of(), CLOCK).poll();
 
         assertThat(timeouts).containsExactly(Duration.ofMinutes(1));
     }
@@ -194,17 +192,13 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     @Test
     void shouldKeepTheZipOfEachProviderAsItsTimetable() {
-        ArchiveFeedUseCase archive = mock(ArchiveFeedUseCase.class);
+        GtfsTimetableArchive archive = mock(GtfsTimetableArchive.class);
         byte[] another = routesZip(ROUTES + "R3,3,Third line,3\n");
 
         pollerOver(mock(ReportNetworkMapUseCase.class), archive, Map.of(FIRST_URI, TWO_ROUTES, SECOND_URI, another), FIRST, SECOND).poll();
 
-        ArgumentCaptor<ArchiveFeedCommand> captor = ArgumentCaptor.forClass(ArchiveFeedCommand.class);
-        verify(archive, times(2)).execute(captor.capture());
-        assertThat(captor.getAllValues()).extracting(ArchiveFeedCommand::getReading).containsExactly(
-                new FeedReading(new FeedSource("first", FeedKind.TIMETABLE), CLOCK.instant()),
-                new FeedReading(new FeedSource("second", FeedKind.TIMETABLE), CLOCK.instant()));
-        assertThat(captor.getAllValues()).extracting(ArchiveFeedCommand::getContent).containsExactly(TWO_ROUTES, another);
+        verify(archive).keep("first", TWO_ROUTES);
+        verify(archive).keep("second", another);
     }
 
     static Stream<Arguments> feedsThatCannotReplaceATimetable() {
@@ -216,24 +210,13 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("feedsThatCannotReplaceATimetable")
     void shouldNotKeepWhatHasNoMaps(String scenario, byte[] feed) {
-        ArchiveFeedUseCase archive = mock(ArchiveFeedUseCase.class);
+        GtfsTimetableArchive archive = mock(GtfsTimetableArchive.class);
         GtfsStaticMapMapping onlyWithLines = new StubMapping("first", FIRST_URI, false, content ->
                 content.routes().isEmpty() ? List.of() : List.of(mapOf("first", "map", "First", content)));
 
         pollerOver(mock(ReportNetworkMapUseCase.class), archive, Map.of(FIRST_URI, feed), onlyWithLines).poll();
 
         verifyNoInteractions(archive);
-    }
-
-    @Test
-    void shouldReportTheMapsAlthoughTheZipCannotBeKept() {
-        ArchiveFeedUseCase archive = mock(ArchiveFeedUseCase.class);
-        when(archive.execute(any())).thenThrow(new IllegalStateException("the storage is down"));
-        ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
-
-        pollerOver(useCase, archive, Map.of(FIRST_URI, TWO_ROUTES), FIRST).poll();
-
-        verify(useCase).execute(any());
     }
 
     @Test

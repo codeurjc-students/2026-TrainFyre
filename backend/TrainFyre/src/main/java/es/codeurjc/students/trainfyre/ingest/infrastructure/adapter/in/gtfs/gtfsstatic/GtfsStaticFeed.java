@@ -6,8 +6,6 @@ import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -36,7 +34,6 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     private static final int MIN_POINTS_OF_A_PATH = 2;
     private static final String ROUTE_ID = "route_id";
     private static final String SHAPE_ID = "shape_id";
-    private static final String BYTE_ORDER_MARK = "\uFEFF";
 
     public GtfsStaticFeed {
         routes = List.copyOf(routes);
@@ -64,7 +61,7 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
         Map<String, LinePath> pathsByShape = Map.of();
         try (ZipInputStream entries = new ZipInputStream(new ByteArrayInputStream(zip))) {
             for (ZipEntry entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
-                CsvRecords file = new CsvRecords(new InputStreamReader(entries, StandardCharsets.UTF_8));
+                CsvTable file = new CsvTable(entries);
                 switch (entry.getName()) {
                     case ROUTES_FILE -> routes = readRoutes(file);
                     case TRIPS_FILE -> shapeIdsByRoute = readShapeIdsByRoute(file);
@@ -92,12 +89,11 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     }
 
     /** The distinct shape ids of the trips of each route, in the order of the file; a trip without shape adds none. */
-    private static Map<String, Set<String>> readShapeIdsByRoute(CsvRecords file) throws IOException {
-        List<String> header = readHeader(file);
+    private static Map<String, Set<String>> readShapeIdsByRoute(CsvTable file) throws IOException {
         Map<String, Set<String>> shapeIdsByRoute = new LinkedHashMap<>();
-        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
-            String routeId = value(header, row, ROUTE_ID);
-            String shapeId = value(header, row, SHAPE_ID);
+        while (file.next()) {
+            String routeId = file.value(ROUTE_ID);
+            String shapeId = file.value(SHAPE_ID);
             if (routeId != null && shapeId != null) {
                 shapeIdsByRoute.computeIfAbsent(routeId, ignored -> new LinkedHashSet<>()).add(shapeId);
             }
@@ -106,12 +102,11 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     }
 
     /** The path of each shape with its valid points by sequence; a shape with less than two of them has none. */
-    private static Map<String, LinePath> readPathsByShape(CsvRecords file) throws IOException {
-        List<String> header = readHeader(file);
+    private static Map<String, LinePath> readPathsByShape(CsvTable file) throws IOException {
         Map<String, List<SequencedPoint>> pointsByShape = new LinkedHashMap<>();
-        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
-            String shapeId = value(header, row, SHAPE_ID);
-            SequencedPoint point = pointOf(header, row);
+        while (file.next()) {
+            String shapeId = file.value(SHAPE_ID);
+            SequencedPoint point = pointOf(file);
             if (shapeId != null && point != null) {
                 pointsByShape.computeIfAbsent(shapeId, ignored -> new ArrayList<>()).add(point);
             }
@@ -127,11 +122,11 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
         return paths;
     }
 
-    private static SequencedPoint pointOf(List<String> header, List<String> row) {
+    private static SequencedPoint pointOf(CsvTable file) {
         try {
             return new SequencedPoint(
-                    Long.parseLong(value(header, row, "shape_pt_sequence")),
-                    new GeoPoint(Double.parseDouble(value(header, row, "shape_pt_lat")), Double.parseDouble(value(header, row, "shape_pt_lon"))));
+                    Long.parseLong(file.value("shape_pt_sequence")),
+                    new GeoPoint(Double.parseDouble(file.value("shape_pt_lat")), Double.parseDouble(file.value("shape_pt_lon"))));
         } catch (RuntimeException unusable) {
             return null;
         }
@@ -140,56 +135,33 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
     private record SequencedPoint(long sequence, GeoPoint point) {
     }
 
-    private static List<String> readHeader(CsvRecords file) throws IOException {
-        List<String> header = file.next();
-        if (header.isEmpty()) return header;
-
-        header.set(0, header.getFirst().replace(BYTE_ORDER_MARK, ""));
-        header.replaceAll(String::strip);
-        return header;
-    }
-
     /**
      * @throws IOException if the bytes are not a zip, it has no {@code routes.txt} or this has no {@code route_id} column
      */
     public static GtfsStaticFeed read(byte[] zip) throws IOException {
-        try (ZipInputStream entries = new ZipInputStream(new ByteArrayInputStream(zip))) {
-            for (ZipEntry entry = entries.getNextEntry(); entry != null; entry = entries.getNextEntry()) {
-                if (entry.getName().equals(ROUTES_FILE)) {
-                    return new GtfsStaticFeed(readRoutes(new CsvRecords(new InputStreamReader(entries, StandardCharsets.UTF_8))));
-                }
-            }
+        List<GtfsRoute> routes = new ArrayList<>();
+        if (!GtfsZip.readFile(zip, ROUTES_FILE, file -> routes.addAll(readRoutes(file)))) {
+            throw new IOException("the GTFS feed has no " + ROUTES_FILE);
         }
-        throw new IOException("the GTFS feed has no " + ROUTES_FILE);
+        return new GtfsStaticFeed(routes);
     }
 
-    private static List<GtfsRoute> readRoutes(CsvRecords file) throws IOException {
-        List<String> header = file.next();
-        if (header.isEmpty()) throw new IOException(ROUTES_FILE + " is empty");
-        header.set(0, header.getFirst().replace(BYTE_ORDER_MARK, ""));
-        if (!header.contains(ROUTE_ID)) throw new IOException(ROUTES_FILE + " has no " + ROUTE_ID + " column");
+    private static List<GtfsRoute> readRoutes(CsvTable file) throws IOException {
+        file.requireColumn(ROUTE_ID, ROUTES_FILE);
 
         List<GtfsRoute> routes = new ArrayList<>();
         Set<String> ids = new HashSet<>();
-        for (List<String> row = file.next(); !row.isEmpty(); row = file.next()) {
-            GtfsRoute route = routeOf(header, row);
+        while (file.next()) {
+            GtfsRoute route = routeOf(file);
             if (route.routeId() != null && ids.add(route.routeId())) routes.add(route);
         }
         return routes;
     }
 
-    private static GtfsRoute routeOf(List<String> header, List<String> row) {
+    private static GtfsRoute routeOf(CsvTable file) {
         return new GtfsRoute(
-                value(header, row, ROUTE_ID), value(header, row, "route_short_name"),
-                value(header, row, "route_long_name"), value(header, row, "route_type"),
-                value(header, row, "route_color"), value(header, row, "route_text_color"));
-    }
-
-    private static String value(List<String> header, List<String> row, String column) {
-        int index = header.indexOf(column);
-        if (index < 0 || index >= row.size()) return null;
-
-        String value = row.get(index).strip();
-        return value.isEmpty() ? null : value;
+                file.value(ROUTE_ID), file.value("route_short_name"),
+                file.value("route_long_name"), file.value("route_type"),
+                file.value("route_color"), file.value("route_text_color"));
     }
 }

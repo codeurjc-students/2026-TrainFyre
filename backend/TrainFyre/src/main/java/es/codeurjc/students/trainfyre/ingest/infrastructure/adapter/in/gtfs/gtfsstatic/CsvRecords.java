@@ -25,6 +25,7 @@ final class CsvRecords {
     List<String> next() throws IOException {
         String line = reader.readLine();
         if (line == null) return new ArrayList<>();
+        if (line.indexOf(QUOTE) < 0) return split(line);
 
         List<String> values = new ArrayList<>();
         StringBuilder value = new StringBuilder();
@@ -34,6 +35,18 @@ final class CsvRecords {
             quoted = parse(line, values, value, true);
         }
         values.add(value.toString());
+        return values;
+    }
+
+    /** The values of a line without quotes, which is much faster to read, and the files of hours have millions of them. */
+    private static List<String> split(String line) {
+        List<String> values = new ArrayList<>();
+        int start = 0;
+        for (int end = line.indexOf(SEPARATOR); end >= 0; end = line.indexOf(SEPARATOR, start)) {
+            values.add(line.substring(start, end));
+            start = end + 1;
+        }
+        values.add(line.substring(start));
         return values;
     }
 

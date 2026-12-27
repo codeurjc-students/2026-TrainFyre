@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event;
 
-import es.codeurjc.students.trainfyre.ingest.application.port.out.IncidenceReportPublisherPort;
-import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
+import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,16 +14,16 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import java.util.ArrayList;
 import java.util.List;
 
-import static es.codeurjc.students.trainfyre.ingest.IncidenceReportedTestBuilder.anIncidenceReported;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aNetworkMapReported;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Checks, with a real Spring event mechanism and no database, that a published report reaches the listeners
- * of other modules in the same thread and that their failures come back to the publisher.
+ * Checks, with a real Spring event mechanism and no database, that a published report reaches the listeners of
+ * other modules in the same thread and that their failures come back to the publisher.
  */
 @SpringJUnitConfig
-class SpringIncidenceReportPublisherIntegrationTest {
+class SpringReportPublisherIntegrationTest {
 
     private static final String FAILING_EXTERNAL_ID = "makes-the-listener-fail";
 
@@ -31,8 +31,8 @@ class SpringIncidenceReportPublisherIntegrationTest {
     static class Config {
 
         @Bean
-        SpringIncidenceReportPublisher publisher(ApplicationEventPublisher events) {
-            return new SpringIncidenceReportPublisher(events);
+        SpringReportPublisher publisher(ApplicationEventPublisher events) {
+            return new SpringReportPublisher(events);
         }
 
         @Bean
@@ -43,11 +43,11 @@ class SpringIncidenceReportPublisherIntegrationTest {
 
     static class RecordingListener {
 
-        private final List<IncidenceReported> received = new ArrayList<>();
+        private final List<NetworkMapReported> received = new ArrayList<>();
         private Thread thread;
 
         @EventListener
-        void on(IncidenceReported report) {
+        void on(NetworkMapReported report) {
             if (FAILING_EXTERNAL_ID.equals(report.externalId())) {
                 throw new IllegalStateException("the listener cannot process " + report.externalId());
             }
@@ -57,7 +57,7 @@ class SpringIncidenceReportPublisherIntegrationTest {
     }
 
     @Autowired
-    private IncidenceReportPublisherPort publisher;
+    private ReportPublisherPort publisher;
     @Autowired
     private RecordingListener listener;
 
@@ -69,9 +69,9 @@ class SpringIncidenceReportPublisherIntegrationTest {
 
     @Test
     void shouldDeliverTheReportToTheListenersInTheSameThread() {
-        IncidenceReported report = anIncidenceReported().build();
+        NetworkMapReported report = aNetworkMapReported().build();
 
-        publisher.publish(report);
+        publisher.publishMap(report);
 
         assertThat(listener.received).containsExactly(report);
         assertThat(listener.thread).isSameAs(Thread.currentThread());
@@ -79,20 +79,20 @@ class SpringIncidenceReportPublisherIntegrationTest {
 
     @Test
     void shouldDeliverEveryReportInThePublishedOrder() {
-        IncidenceReported first = anIncidenceReported().withExternalId("ext-1").build();
-        IncidenceReported second = anIncidenceReported().withExternalId("ext-2").build();
+        NetworkMapReported first = aNetworkMapReported().withExternalId("madrid").build();
+        NetworkMapReported second = aNetworkMapReported().withExternalId("barcelona").build();
 
-        publisher.publish(first);
-        publisher.publish(second);
+        publisher.publishMap(first);
+        publisher.publishMap(second);
 
         assertThat(listener.received).containsExactly(first, second);
     }
 
     @Test
     void shouldLetTheFailureOfAListenerReachThePublisher() {
-        IncidenceReported report = anIncidenceReported().withExternalId(FAILING_EXTERNAL_ID).build();
+        NetworkMapReported report = aNetworkMapReported().withExternalId(FAILING_EXTERNAL_ID).build();
 
-        assertThatThrownBy(() -> publisher.publish(report))
+        assertThatThrownBy(() -> publisher.publishMap(report))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(FAILING_EXTERNAL_ID);
     }

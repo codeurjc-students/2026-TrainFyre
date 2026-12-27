@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.application;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
-import es.codeurjc.students.trainfyre.ingest.application.port.out.NetworkMapReportPublisherPort;
+import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
 import es.codeurjc.students.trainfyre.ingest.application.service.ReportNetworkMapService;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class ReportNetworkMapServiceTest {
 
     @Mock
-    private NetworkMapReportPublisherPort publisher;
+    private ReportPublisherPort publisher;
     private ReportNetworkMapUseCase reportNetworkMapUseCase;
 
     @BeforeEach
@@ -37,7 +37,7 @@ class ReportNetworkMapServiceTest {
         reportNetworkMapUseCase.execute(report);
 
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
-        verify(publisher).publish(captor.capture());
+        verify(publisher).publishMap(captor.capture());
         assertThat(captor.getValue()).isSameAs(report);
     }
 
@@ -52,7 +52,7 @@ class ReportNetworkMapServiceTest {
     void shouldLetPublisherFailuresReachTheCaller() {
         NetworkMapReported report = aNetworkMapReported().build();
         IllegalStateException failure = new IllegalStateException("a listener failed");
-        doThrow(failure).when(publisher).publish(report);
+        doThrow(failure).when(publisher).publishMap(report);
 
         assertThatThrownBy(() -> reportNetworkMapUseCase.execute(report)).isSameAs(failure);
     }

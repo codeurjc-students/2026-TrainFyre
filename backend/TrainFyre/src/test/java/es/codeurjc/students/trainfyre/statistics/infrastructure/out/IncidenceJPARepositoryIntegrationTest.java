@@ -165,7 +165,7 @@ class IncidenceJPARepositoryIntegrationTest {
         UUID id = original.getId();
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
 
-        when(repository.findById(id))
+        when(repository.findByIdAndDismissedFalse(id))
                 .thenReturn(Optional.of(new IncidenceEntity(original)));
 
         Incidence result = adapter.findById(id, Incidence.class);
@@ -173,7 +173,7 @@ class IncidenceJPARepositoryIntegrationTest {
         assertNotSame(original, result);
         assertEquals(id, result.getId());
         assertEquals(original.getIncidenceDetails(), result.getIncidenceDetails());
-        verify(repository).findById(id);
+        verify(repository).findByIdAndDismissedFalse(id);
     }
 
 
@@ -220,19 +220,19 @@ class IncidenceJPARepositoryIntegrationTest {
     void shouldFailWhenIncidenceDoesNotExist() {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
-        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.findByIdAndDismissedFalse(id)).thenReturn(Optional.empty());
 
         assertThrows(NoSuchElementException.class,
                 () -> adapter.findById(id, Incidence.class));
 
-        verify(repository).findById(id);
+        verify(repository).findByIdAndDismissedFalse(id);
     }
 
     @Test
     void shouldDescribeIncidenceNotFound() {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         IncidenceJPARepository adapter = new IncidenceJPARepository(repository, countCache);
-        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.findByIdAndDismissedFalse(id)).thenReturn(Optional.empty());
 
         NoSuchElementException exception = assertThrows(
                 NoSuchElementException.class,
@@ -240,7 +240,7 @@ class IncidenceJPARepositoryIntegrationTest {
         );
 
         assertEquals("Incidence not found: " + id, exception.getMessage());
-        verify(repository).findById(id);
+        verify(repository).findByIdAndDismissedFalse(id);
     }
 
     @Test

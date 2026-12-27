@@ -365,12 +365,28 @@ class ScyllaIncidenceAdapterIntegrationTest {
         assertThat(lastSeenAt(withAnEnd)).isNull();
     }
 
+    /** Otherwise the row would lose everything but that note, and could not be read. */
+    @Test
+    void shouldNotLetTheNoteOfAReportOutliveTheRestOfTheIncidence() {
+        Incidence dismissed = savedAndDismissed(reported("open", new Occurrence(START, Duration.ZERO, true)));
+        Duration afterTheLastSave = Duration.ofHours(11);
+
+        adapter.noteReported(dismissed.getId(), NOW.plus(afterTheLastSave));
+
+        assertThat(timeToLiveOf(dismissed, "last_seen_at"))
+                .isCloseTo(timeToLiveOf(dismissed) - afterTheLastSave.toSeconds(), within(60L));
+    }
+
     private static Instant lastSeenAt(Incidence incidence) {
         return session.execute("SELECT last_seen_at FROM trainfyre.incidences WHERE id = " + incidence.getId()).one().getInstant(0);
     }
 
     private static long timeToLiveOf(Incidence incidence) {
-        Row row = session.execute("SELECT TTL(name) FROM trainfyre.incidences WHERE id = " + incidence.getId()).one();
+        return timeToLiveOf(incidence, "name");
+    }
+
+    private static long timeToLiveOf(Incidence incidence, String column) {
+        Row row = session.execute("SELECT TTL(" + column + ") FROM trainfyre.incidences WHERE id = " + incidence.getId()).one();
         return row.getInt(0);
     }
 }

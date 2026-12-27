@@ -86,6 +86,7 @@ class RunStatisticsCycleServiceTest {
         runStatisticsCycleUseCase = new RunStatisticsCycleService(
                 trackedMapPort, statisticPort, incidencePort, generateDayStatisticsUseCase, compactStatisticUseCase, assessServiceDaysUseCase);
         lenient().when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenReturn(0);
+        lenient().when(assessServiceDaysUseCase.execute(any())).thenReturn(Optional.empty());
     }
 
     private void givenMaps(TrackedMap... maps) {

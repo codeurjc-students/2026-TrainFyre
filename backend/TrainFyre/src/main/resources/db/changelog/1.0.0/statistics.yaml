@@ -1,4 +1,4 @@
-# Incidences (module statistics).
+# Incidences and service days (module statistics).
 databaseChangeLog:
   # Version 0.2.2 does not know these columns, and the default lets it write in the table if it is installed again.
   - changeSet:
@@ -10,3 +10,24 @@ databaseChangeLog:
             columns:
               - column: { name: dismissed, type: "boolean", defaultValueBoolean: false, constraints: { nullable: false } }
               - column: { name: last_seen_at, type: "timestamp(6) with time zone" }
+  - changeSet:
+      id: 1.0.0-line-service-day
+      author: psainz
+      changes:
+        - createTable:
+            tableName: line_service_day
+            columns:
+              - column: { name: provider, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: map_external_id, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: line_external_id, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: service_date, type: "date", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: compacted, type: "boolean", constraints: { nullable: false } }
+              - column: { name: trips, type: "jsonb", constraints: { nullable: false } }
+              - column: { name: hours, type: "jsonb", constraints: { nullable: false } }
+              - column: { name: version, type: "bigint", constraints: { nullable: false } }
+        # The compacted days are kept for ever, and every hour only the others are read.
+        - createIndex:
+            indexName: idx_line_service_day_compacted
+            tableName: line_service_day
+            columns:
+              - column: { name: compacted }

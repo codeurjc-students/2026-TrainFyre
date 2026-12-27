@@ -6,8 +6,8 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
-import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetricsCalculator;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
@@ -53,7 +53,7 @@ public class GenerateDayStatisticsService implements GenerateDayStatisticsUseCas
         List<IncidenceDetails> incidences = incidencePort
                 .findAllByMapStartingBefore(map.provider(), map.externalId(), day.plusDays(1).atStartOfDay(map.timezone()))
                 .stream()
-                .map(Incidence::getIncidenceDetails)
+                .map(ReportedIncidence::details)
                 .toList();
         logUntrackedLines(map, incidences);
 

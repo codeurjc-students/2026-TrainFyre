@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdat
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import jakarta.persistence.criteria.Predicate;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -108,14 +109,14 @@ public class IncidenceJPARepository implements IncidencePort {
      * filter them by the period it needs.
      */
     @Override
-    public List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
+    public List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
         Objects.requireNonNull(provider, "provider should not be null");
         Objects.requireNonNull(mapExternalId, "map external id should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
         return repository.findAllByMapProviderAndMapExternalIdAndTimestampBeforeAndDismissedFalse(provider, mapExternalId, before)
                 .stream()
-                .map(IncidenceEntity::toDomain)
+                .map(IncidenceEntity::toReported)
                 .toList();
     }
 

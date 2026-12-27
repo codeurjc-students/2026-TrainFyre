@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.PaginatedPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.time.Instant;
@@ -40,12 +41,12 @@ public interface IncidencePort extends EntityPort<Incidence, UUID>, DeletePort<U
 
     /**
      * Finds the incidences of a map that start before an instant, whatever their duration, so the caller can keep
-     * the ones that touch a period. The instant itself is not included.
+     * the ones that touch a period. The instant itself is not included. Each one comes with its last report, if it is noted.
      *
      * @return the incidences found, in no particular order, or an empty list if there are none
      * @throws NullPointerException if an argument is {@code null}
      */
-    List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before);
+    List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before);
 
     /**
      * Notes that the provider has just reported an incidence, so it is not deleted although it has ended or is dismissed.

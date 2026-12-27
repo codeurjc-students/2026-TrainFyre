@@ -11,6 +11,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentIncidenceUpdat
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.CachedCount;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 
@@ -162,14 +163,14 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
 
     /** Reads every incidence of the map: they are few and only the statistics cycle asks for them. */
     @Override
-    public List<Incidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
+    public List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
         Objects.requireNonNull(provider, "provider should not be null");
         Objects.requireNonNull(mapExternalId, "map external id should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
         return notDismissed(selectByMap.bind(provider, mapExternalId))
                 .filter(row -> IncidenceRow.startOf(row).isBefore(before))
-                .map(IncidenceRow::toDomain)
+                .map(IncidenceRow::toReported)
                 .toList();
     }
 

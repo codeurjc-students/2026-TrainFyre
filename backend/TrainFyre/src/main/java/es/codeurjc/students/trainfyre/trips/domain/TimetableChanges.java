@@ -53,6 +53,10 @@ public record TimetableChanges(List<Trip> saved, List<Trip> deleted, List<Trip> 
         return new TimetableChanges(saved, deleted, trips);
     }
 
+    public boolean isEmpty() {
+        return saved.isEmpty() && deleted.isEmpty();
+    }
+
     private static Map<TripId, Trip> byId(List<Trip> trips) {
         return trips.stream().collect(Collectors.toMap(Trip::getId, Function.identity(), (first, repeated) -> first, LinkedHashMap::new));
     }

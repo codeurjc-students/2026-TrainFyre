@@ -1,0 +1,59 @@
+package es.codeurjc.students.trainfyre.trips.application.service;
+
+import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
+import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsUseCase;
+import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
+import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.LineDay;
+import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
+import es.codeurjc.students.trainfyre.trips.domain.Trip;
+import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
+import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
+import lombok.AllArgsConstructor;
+import org.jmolecules.architecture.cqrs.CommandHandler;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Only the trips of today and tomorrow are kept with all their stops, because they are the ones that can be seen moving. The
+ * later days are published as the timetable says. It has no transaction of its own: the trips are already saved when the day is
+ * published, so a failure of a listener does not undo them, and the next timetable publishes the day again.
+ */
+@Service
+@AllArgsConstructor
+public class SynchronizeTripsService implements SynchronizeTripsUseCase {
+
+    private final TripPort tripPort;
+    private final LineServiceDayPublisherPort publisher;
+
+    @CommandHandler
+    @Override
+    public Void execute(SynchronizeTripsCommand command) {
+        LocalDate tomorrow = LocalDate.ofInstant(command.importedAt(), command.timezone()).plusDays(1);
+        boolean kept = !command.lineDay().serviceDate().isAfter(tomorrow);
+
+        publisher.publish(summaryOf(command.lineDay(), kept ? synchronize(command) : command.trips()));
+        return null;
+    }
+
+    private List<Trip> synchronize(SynchronizeTripsCommand command) {
+        TimetableChanges changes = TimetableChanges.between(
+                tripPort.findAllOf(command.lineDay()), command.trips(), command.importedAt());
+        if (!changes.isEmpty()) tripPort.apply(changes);
+
+        return changes.trips();
+    }
+
+    private static LineServiceDaySynchronized summaryOf(LineDay lineDay, List<Trip> trips) {
+        return new LineServiceDaySynchronized(
+                lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
+                trips.stream().map(SynchronizeTripsService::summaryOf).toList());
+    }
+
+    /** Nothing is known yet about how a trip goes, only how it was planned. */
+    private static TripSummary summaryOf(Trip trip) {
+        return new TripSummary(trip.getId().tripExternalId(), trip.departure(), trip.arrival(), false, 0, null);
+    }
+}

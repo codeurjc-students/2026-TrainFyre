@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event;
 import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event.SpringReportPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.IncidenceReportedTestBuilder.anIncidenceReported;
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aNetworkMapReported;
+import static es.codeurjc.students.trainfyre.ingest.TimetableReportedTestBuilder.aTimetableReported;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
@@ -29,6 +31,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class SpringReportPublisherTest {
 
     private static final NetworkMapReported MAP = aNetworkMapReported().build();
+    private static final TimetableReported TIMETABLE = aTimetableReported().build();
     private static final IncidenceReported INCIDENCE = anIncidenceReported().build();
 
     @Mock
@@ -43,12 +46,14 @@ class SpringReportPublisherTest {
     static Stream<Arguments> reports() {
         return Stream.of(
                 Arguments.of("a map", MAP, publishing(publisher -> publisher.publishMap(MAP))),
+                Arguments.of("a timetable", TIMETABLE, publishing(publisher -> publisher.publishTimetable(TIMETABLE))),
                 Arguments.of("an incidence", INCIDENCE, publishing(publisher -> publisher.publishIncidence(INCIDENCE))));
     }
 
     static Stream<Arguments> nullReports() {
         return Stream.of(
                 Arguments.of("a map", publishing(publisher -> publisher.publishMap(null))),
+                Arguments.of("a timetable", publishing(publisher -> publisher.publishTimetable(null))),
                 Arguments.of("an incidence", publishing(publisher -> publisher.publishIncidence(null))));
     }
 

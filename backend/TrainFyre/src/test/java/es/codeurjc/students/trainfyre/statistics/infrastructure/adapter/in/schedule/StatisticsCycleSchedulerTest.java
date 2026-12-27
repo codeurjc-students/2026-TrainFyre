@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,5 +46,12 @@ class StatisticsCycleSchedulerTest {
         when(runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NOW))).thenThrow(new IllegalStateException("the cycle failed"));
 
         assertThatCode(scheduler::run).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldWaitForTheFirstReadingsAfterAStartBecauseYesterdayIsStoredOnlyOnce() throws NoSuchMethodException {
+        Scheduled schedule = StatisticsCycleScheduler.class.getMethod("run").getAnnotation(Scheduled.class);
+
+        assertThat(schedule.initialDelayString()).isEqualTo("${trainfyre.statistics.cycle.initial-delay:PT5M}");
     }
 }

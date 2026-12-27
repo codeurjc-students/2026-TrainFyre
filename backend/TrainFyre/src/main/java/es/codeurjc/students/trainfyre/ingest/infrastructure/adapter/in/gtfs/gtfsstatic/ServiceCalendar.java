@@ -70,10 +70,14 @@ final class ServiceCalendar {
     }
 
     private void readWeek(CsvTable row) throws IOException {
+        if (row.value(SERVICE_ID) == null) return;
+
         weekly.put(row.value(SERVICE_ID), new WeeklyService(daysOfWeekOf(row), dateOf(row, START_DATE), dateOf(row, END_DATE)));
     }
 
     private void readException(CsvTable row) throws IOException {
+        if (row.value(SERVICE_ID) == null) return;
+
         ServiceDay serviceDay = new ServiceDay(row.value(SERVICE_ID), dateOf(row, DATE));
         if (ADDED.equals(row.value(EXCEPTION_TYPE))) added.add(serviceDay);
         if (REMOVED.equals(row.value(EXCEPTION_TYPE))) removed.add(serviceDay);

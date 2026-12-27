@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -108,5 +109,17 @@ class ArchiveFeedServiceTest {
         read(TIMETABLE, NEXT, "a");
 
         verify(archive).save(new FeedReading(TIMETABLE, NEXT), bytes("a"));
+    }
+
+    @Test
+    void shouldAskTheStorageAgainAfterAFailureBecauseTheReadingMayHaveBeenKept() {
+        when(archive.findLatestContent(TIMETABLE)).thenReturn(Optional.empty(), Optional.of(bytes("b")));
+        doNothing().doThrow(new IllegalStateException("no answer in time")).doNothing().when(archive).save(any(), any());
+
+        read(TIMETABLE, READ_AT, "a");
+        assertThatThrownBy(() -> read(TIMETABLE, NEXT, "b")).isInstanceOf(IllegalStateException.class);
+        read(TIMETABLE, LATER, "a");
+
+        verify(archive).save(new FeedReading(TIMETABLE, LATER), bytes("a"));
     }
 }

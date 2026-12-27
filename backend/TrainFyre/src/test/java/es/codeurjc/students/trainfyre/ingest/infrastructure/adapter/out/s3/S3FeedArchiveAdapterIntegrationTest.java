@@ -135,6 +135,14 @@ class S3FeedArchiveAdapterIntegrationTest {
     }
 
     @Test
+    void shouldIgnoreWhatIsNotAReadingWhenLookingForTheLastOne() {
+        adapter.save(new FeedReading(TIMETABLE, BEFORE_MIDNIGHT), bytes("a"));
+        putObject("feeds/emt-madrid/timetable/notes.txt");
+
+        assertThat(adapter.findLatestContent(TIMETABLE)).hasValue(bytes("a"));
+    }
+
+    @Test
     void shouldListTheReadingsWithTheSpaceTheyTakeAndIgnoreTheRestOfTheStorage() {
         FeedReading reading = new FeedReading(POSITIONS, BEFORE_MIDNIGHT);
         adapter.save(reading, bytes("a".repeat(10_000)));

@@ -78,6 +78,14 @@ class FeedRetentionTest {
     }
 
     @Test
+    void shouldAlsoDeleteBySizeATimetableThatWasReplaced() {
+        ArchivedFeed replaced = feed("renfe", TIMETABLE, Duration.ofDays(3), 60);
+        ArchivedFeed current = feed("renfe", TIMETABLE, Duration.ofDays(1), 60);
+
+        assertThat(retention.expired(List.of(current, replaced), NOW)).containsExactly(replaced.reading());
+    }
+
+    @Test
     void shouldNotDeleteBySizeWhatFitsOnceTheOldReadingsAreGone() {
         ArchivedFeed replacedYesterday = feed("renfe", TIMETABLE, Duration.ofDays(30), 50);
         ArchivedFeed oldPositions = feed("renfe", VEHICLE_POSITIONS, Duration.ofDays(8), 90);

@@ -79,6 +79,27 @@ class RenfeTextTest {
                 .isEqualTo("ABAROA-SAN MIGUEL. Ascensor de vía 2 se encuentra fuera de servicio");
     }
 
+    static Stream<Arguments> textsThatStartWithTheirReasonAndTheirTitle() {
+        return Stream.of(
+                Arguments.of("only the reason, so the title is what happens",
+                        "Debido a una incidencia. Los trenes de las 06:07/08:52h hoy no prestan servicio.",
+                        "Los trenes de las 06:07/08:52h hoy no prestan servicio"),
+                Arguments.of("only the reason, before a train",
+                        "Debido a un reajuste del servicio. Tren con salida a las 15:09h de la estación de Atocha hoy no circula.",
+                        "Tren de las 15:09 de Atocha hoy no circula"),
+                Arguments.of("the reason and what happens in the same sentence",
+                        "Debido a una incidencia, los trenes sufren demoras. Sentimos las molestias.",
+                        "Debido a una incidencia, los trenes sufren demoras"),
+                Arguments.of("nothing else than the reason", "Debido a una incidencia.", "Debido a una incidencia")
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("textsThatStartWithTheirReasonAndTheirTitle")
+    void shouldTitleWithWhatHappensAndNotOnlyWithItsReason(String scenario, String text, String title) {
+        assertThat(RenfeText.title(text, Severity.MODERATE, 140)).isEqualTo(title);
+    }
+
     static Stream<Arguments> textsOfTrainsAndTheirTitle() {
         return Stream.of(
                 Arguments.of("its departure, origin and destination in few words",

@@ -76,17 +76,21 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
     /** Returns whether the day is closed, so it does not need its incidences any more. */
     private boolean assessOrLog(LineServiceDayId id, Collection<ReportedIncidence> incidences, Instant now) {
         try {
-            try {
-                assess(id, incidences, now);
-            } catch (ConcurrentLineServiceDayUpdateException conflict) {
-                // A new timetable changed the day at the same time: read it again, once.
-                assess(id, incidences, now);
-            }
+            assessWithRetry(id, incidences, now);
             return retention.isOver(id.serviceDate(), now);
         } catch (RuntimeException failure) {
             log.error("The trips of the line {}/{}/{} on {} could not be assessed",
                     id.provider(), id.mapExternalId(), id.lineExternalId(), id.serviceDate(), failure);
             return false;
+        }
+    }
+
+    private void assessWithRetry(LineServiceDayId id, Collection<ReportedIncidence> incidences, Instant now) {
+        try {
+            assess(id, incidences, now);
+        } catch (ConcurrentLineServiceDayUpdateException conflict) {
+            // A new timetable changed the day at the same time: read it again, once.
+            assess(id, incidences, now);
         }
     }
 

@@ -17,6 +17,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Updates a database that version 0.2.0 created and filled, as a server does when it installs a new version.
  */
 class UpgradeFromVersion020IntegrationTest {
+
+    private static final UUID DELETED_ACCOUNT = UUID.randomUUID();
 
     private static JdbcTemplate jdbcTemplate;
 
@@ -50,6 +53,9 @@ class UpgradeFromVersion020IntegrationTest {
             insertIncidence("active-metro", "metro-madrid", 3, "now() + interval '2 days'");
 
             insertAccount("registered-with-0.2.0@trainfyre.test");
+            insertAccount("told-with-0.2.0@trainfyre.test");
+            noteAlertSentTo(idOf("told-with-0.2.0@trainfyre.test"));
+            noteAlertSentTo(DELETED_ACCOUNT);
 
             liquibase.update(new Contexts(), new LabelExpression());
         }
@@ -67,6 +73,19 @@ class UpgradeFromVersion020IntegrationTest {
         jdbcTemplate.update("""
                 insert into users (id, version, email, password, registered_at, email_confirmed)
                 values (gen_random_uuid(), 0, ?, 'hash', timestamp with time zone '2026-12-01 10:00:00+00', true)""", email);
+    }
+
+    private static UUID idOf(String email) {
+        return jdbcTemplate.queryForObject("select id from users where email = ?", UUID.class, email);
+    }
+
+    private static void noteAlertSentTo(UUID userId) {
+        jdbcTemplate.update("""
+                insert into user_incidence_alerts (incidence_id, user_id, incidence_version) values (gen_random_uuid(), ?, 0)""", userId);
+    }
+
+    private static int alertsSentTo(UUID userId) {
+        return jdbcTemplate.queryForObject("select count(*) from user_incidence_alerts where user_id = ?", Integer.class, userId);
     }
 
     private static Map<String, Object> incidence(String externalId) {
@@ -101,6 +120,23 @@ class UpgradeFromVersion020IntegrationTest {
         assertThat(jdbcTemplate.queryForObject("""
                 select password_changed_at = registered_at from users where email = 'registered-with-0.2.0@trainfyre.test'""",
                 Boolean.class)).isTrue();
+    }
+
+    @Test
+    void shouldForgetTheAlertsSentToTheAccountsThatWereAlreadyDeleted() {
+        assertThat(alertsSentTo(DELETED_ACCOUNT)).isZero();
+        assertThat(alertsSentTo(idOf("told-with-0.2.0@trainfyre.test"))).isEqualTo(1);
+    }
+
+    @Test
+    void shouldForgetTheAlertsSentToAnAccountWhenItIsDeleted() {
+        insertAccount("leaving@trainfyre.test");
+        UUID leaving = idOf("leaving@trainfyre.test");
+        noteAlertSentTo(leaving);
+
+        jdbcTemplate.update("delete from users where id = ?", leaving);
+
+        assertThat(alertsSentTo(leaving)).isZero();
     }
 
     @Test

@@ -52,7 +52,7 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
         IncidenceDetails reported = new IncidenceDetails(
                 command.affectedNetwork(), command.occurrence(), command.description(), command.classification(), command.externalId());
 
-        if (stored.getIncidenceDetails().equals(reported)) {
+        if (stored.isDismissed() || stored.getIncidenceDetails().equals(reported)) {
             incidencePort.noteReported(stored.getId(), clock.instant());
             return UpsertResult.UNCHANGED;
         }
@@ -66,5 +66,6 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     private void saveAndPublish(Incidence incidence) {
         incidencePort.save(incidence);
         changePublisher.publish(IncidenceChanged.of(incidence));
+        incidencePort.noteReported(incidence.getId(), clock.instant());
     }
 }

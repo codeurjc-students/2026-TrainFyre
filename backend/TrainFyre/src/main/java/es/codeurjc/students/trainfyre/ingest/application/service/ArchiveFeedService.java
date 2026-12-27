@@ -32,16 +32,20 @@ public class ArchiveFeedService implements ArchiveFeedUseCase {
         String digest = digestOf(input.getContent());
 
         if (!digest.equals(lastDigestOf(source))) {
+            // If saving fails, the storage may have kept it anyway, so the next reading has to ask it again.
+            lastDigests.remove(source);
             feedArchivePort.save(input.getReading(), input.getContent());
-            lastDigests.put(source, digest);
         }
+        lastDigests.put(source, digest);
 
         return null;
     }
 
     private String lastDigestOf(FeedSource source) {
-        return lastDigests.computeIfAbsent(source, unknown ->
-                feedArchivePort.findLatestContent(unknown).map(ArchiveFeedService::digestOf).orElse(null));
+        String remembered = lastDigests.get(source);
+        if (remembered != null) return remembered;
+
+        return feedArchivePort.findLatestContent(source).map(ArchiveFeedService::digestOf).orElse(null);
     }
 
     private static String digestOf(byte[] content) {

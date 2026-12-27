@@ -78,12 +78,14 @@ public class S3FeedArchiveAdapter implements FeedArchivePort {
 
     @Override
     public Optional<byte[]> findLatestContent(FeedSource source) {
-        return list(prefixOf(source)).map(S3Object::key).max(Comparator.naturalOrder()).map(this::read);
+        return list(prefixOf(source))
+                .max(Comparator.comparing(feed -> feed.reading().readAt()))
+                .map(latest -> read(keyOf(latest.reading())));
     }
 
     @Override
     public List<ArchivedFeed> findAll() {
-        return list(PREFIX).flatMap(object -> toFeed(object).stream()).toList();
+        return list(PREFIX).toList();
     }
 
     /**
@@ -112,14 +114,14 @@ public class S3FeedArchiveAdapter implements FeedArchivePort {
         }
     }
 
-    private Stream<S3Object> list(String prefix) {
+    private Stream<ArchivedFeed> list(String prefix) {
         ListObjectsV2Request request = ListObjectsV2Request.builder()
                 .bucket(properties.bucket())
                 .prefix(prefix)
                 .overrideConfiguration(TIMEOUT)
                 .build();
 
-        return s3Client.listObjectsV2Paginator(request).contents().stream();
+        return s3Client.listObjectsV2Paginator(request).contents().stream().flatMap(object -> toFeed(object).stream());
     }
 
     private byte[] read(String key) {

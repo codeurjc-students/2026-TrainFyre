@@ -11,6 +11,11 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:10}
       minimum-idle: 2
+  task:
+    scheduling:
+      pool:
+        # So reading the trains every few seconds does not wait for a long download or for the statistics.
+        size: 4
   modulith:
     events:
       # An event that all its listeners handled is deleted: otherwise the registry would grow for ever.
@@ -74,6 +79,14 @@ trainfyre:
     store: ${INCIDENCE_STORE:postgres}
     scylla:
       host: ${SCYLLA_HOST:localhost}
+  # Days that the detail of the service is kept: the readings of the trains and, from them, the trips.
+  service-detail:
+    days: 7
+  # Original readings of the providers, compressed under feeds/ in the storage of the avatars. Beyond the size, the oldest
+  # ones are deleted, but never the current timetable of a provider.
+  feed-archive:
+    bucket: ${app.storage.s3.bucket}
+    max-size: 1GB
   # Administrator created at startup if no account has this email; without both values none is created.
   admin:
     email: ${TRAINFYRE_ADMIN_EMAIL:}

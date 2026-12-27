@@ -58,9 +58,9 @@ Every operation that creates something answers `201 Created` with its URL in the
 
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
-| GET | `/api/v2/incidences` | Public | 200 | Paginated list of incidences |
+| GET | `/api/v2/incidences` | Public | 200 | Paginated list of incidences, of a map with `provider` and `mapExternalId`, or only the current ones with `current=true` |
 | POST | `/api/v2/incidences` | `ADMIN` | 201 | Create an incidence |
-| GET | `/api/v2/incidences/{id}` | `ADMIN` | 200 | Details of an incidence |
+| GET | `/api/v2/incidences/{id}` | Public | 200 | Details of an incidence |
 | PUT | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Update an incidence |
 | DELETE | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Delete an incidence |
 
@@ -144,10 +144,10 @@ Content-Type: application/json
 
 A window starts and ends on the same day, so a night window needs two subscriptions. A subscription is deleted within the hour after its `expiration`.
 
-**List incidences.** The list is paginated with `page` (default `0`) and `size` (default `300`):
+**List incidences.** The list is paginated with `page` (default `0`) and `size` (300 by default and at most). `provider` and `mapExternalId` choose a map, and `current=true` leaves out the incidences that have ended or have not started:
 
 ```http
-GET /api/v2/incidences?page=0&size=1
+GET /api/v2/incidences?provider=emt-madrid&mapExternalId=madrid&current=true&page=0&size=1
 ```
 
 ```json
@@ -156,7 +156,7 @@ GET /api/v2/incidences?page=0&size=1
     {
       "id": "31c26b9f-a030-4c66-bfe9-97b8084fbb8c",
       "affectedNetwork": { "provider": "emt-madrid", "mapExternalId": "madrid", "lineExternalIds": ["032", "530"] },
-      "occurrence": { "timestamp": "2026-12-18T06:00:00+01:00", "duration": "PT757H" },
+      "occurrence": { "timestamp": "2026-12-18T06:00:00+01:00", "duration": "PT757H", "openEnded": false },
       "description": { "name": "Obras en plaza Conde de Casal. Afectadas 2 líneas de EMT.", "summary": "..." },
       "classification": { "severity": "MODERATE", "cause": "MAINTENANCE" },
       "externalId": "345B2153-1CB3-4052-A688-2DCC59FDAA9E"
@@ -168,7 +168,7 @@ GET /api/v2/incidences?page=0&size=1
 }
 ```
 
-Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. Durations use the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence must have a zero duration. When the provider does not say when an incidence ends, its duration is the one that the application calculates, and the response does not tell them apart yet.
+Severities are `CRITICAL`, `HIGH`, `MODERATE`, `LOW` and `INFORMATIONAL`. Causes are `WEATHER`, `MAINTENANCE`, `STRIKE`, `TECHNICAL_PROBLEM`, `MEDICAL_EMERGENCY`, `POLICE_ACTION`, `HOLIDAY` and `OTHER`. Durations use the ISO 8601 format (`PT45M`, `PT1H30M`). An `INFORMATIONAL` incidence can last, but it does not count as affected time in the statistics. When the provider does not say when an incidence ends, `openEnded` is `true`: its duration is only a calculation that moves while the incidence goes on, and should not be shown as its end.
 
 **Create an incidence** (`ADMIN`). To update one, send to its URL only the groups that change:
 

@@ -18,7 +18,7 @@ Anyone can consult the status of the network, its incidences and its statistics.
 | Anonymous | Register in the application | Achieved | Registration with an email address, which has to be confirmed to receive alerts |
 | Anonymous | View public transport status and general system statistics | Achieved | Status of the lines on a geographic map, and statistics of each map and line by day, week, month and year |
 | Anonymous | Search for line-related information without requiring authentication | Achieved | Search of maps and lines, and incidence list with filters by map, line, severity, cause, date and text |
-| Registered | Log in and log out | Achieved | Sign in with email and password; the session lasts 15 minutes |
+| Registered | Log in and log out | Achieved | Sign in with email and password; the session is renewed while the page is used, up to 12 hours, and a forgotten password can be recovered |
 | Registered | Manage a personal profile and profile image | Achieved | Change of email address and password, deletion of the account and profile picture |
 | Registered | Create and maintain alert subscriptions for lines of interest | Achieved | Subscriptions by line, time window, days of the week and expiration date |
 | Registered | Receive notifications related to the relevant alerts | Achieved | An email for each new incidence, or real change of one, that affects a subscription |
@@ -50,6 +50,7 @@ They were not in the definition of Phase 1, and version 0.2 includes them:
 - **Real data**: the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain, and the incidences of EMT Madrid and Renfe, are imported from their public GTFS sources.
 - **Deployment on a server**: HTTPS with a Let's Encrypt certificate, installation with one command and a copy of the database before each update.
 - **Continuous deployment**: publishing a release updates the production server, and the previous version is deployed again if the new one does not work.
+- **Security and privacy**: limits to the attempts of the public operations, privacy policy, legal notice, and deletion of every personal data with the account.
 - **Small server**: the application was [measured and optimized](OPTIMIZATIONS.md) to work on a machine of 2 cores.
 
 ## Next objectives

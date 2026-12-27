@@ -68,6 +68,8 @@ classDiagram
         UUID id
         email
         password
+        password_changed_at
+        recovery_token_hash
         registered_at
         email_confirmed
         pending_email
@@ -156,6 +158,7 @@ classDiagram
     User "1" *-- "0..*" UserRole
     User "1" *-- "0..*" AlertSubscription
     TransportMap "1" *-- "0..*" Line
+    User "1" *-- "0..*" AlertLog
     User .. Avatar
 ```
 
@@ -164,7 +167,7 @@ classDiagram
 | Users and roles | `users`, `user_roles` | User email is unique. |
 | Alert subscriptions | `user_alert_subscriptions`, `user_alert_subscription_days`, `user_alert_subscription_lines` | Store the time window, time zone, expiry, selected days, and line IDs. |
 | Alert map data | `user_alert_maps`, `user_alert_map_lines` | Stores map and line identifiers and labels used by alerts. |
-| Alert log | `user_incidence_alerts` | Keyed by incidence ID, user ID, and incidence version. |
+| Alert log | `user_incidence_alerts` | Keyed by incidence ID, user ID, and incidence version. Deleted with the account. |
 | Incidences | `incidence` | Stores source map and line identifiers and the incidence's time, description, severity, and cause. |
 | Statistics | `statistic` | Stores aggregate counts and duration metrics with severity, cause, hour, and weekday breakdowns. |
 | Tracked maps | `tracked_map` | Stores source IDs, time zone, active state, and line data. |
@@ -278,6 +281,7 @@ flowchart LR
     network -- "TransportMapSynchronized<br/>TransportMapRemoved" --> users
     statistics -- "IncidenceChanged" --> users
     users -- "NotificationRequested" --> notifications
+    users -- "UserDeleted" --> images
 ```
 
 | Module | Contents |
@@ -324,6 +328,10 @@ PostgreSQL is the default because it was faster listing incidences, the operatio
 
 There are few maps, they change rarely and every visitor reads them, but the geometry of the lines makes them heavy. `MapResponseCacheFilter` answers the public reads of `/api/v2/maps/**` from `MapResponseCache`, which keeps the responses already serialized and compressed (at most 32 MB and 10 minutes). A write through the API, or the event that announces a change of a map, makes that map and the catalogue be forgotten. The responses carry an `ETag` and `Cache-Control: no-cache`, so a browser that already has a map receives an empty `304 Not Modified`.
 
+### Deletion of an account
+
+The account, its subscriptions and the log of its alerts are rows of PostgreSQL that go together. The picture is in another storage, so `users` publishes `UserDeleted` in the same transaction and `images` deletes the picture after it, with `@ApplicationModuleListener`. If the storage does not answer, the event stays in the publication registry and `AvatarDeletionRetryScheduler` sends it again every hour. Only that kind of event is sent again: repeating an old email would confuse whoever receives it. The accounts that are not confirmed in time are deleted in the same way.
+
 ### Database schema
 
 Liquibase creates and updates the schema from `src/main/resources/db/changelog` and Hibernate only validates it. A change set that was released is never edited: every change is a new one in the folder of its version. `DatabaseMigrationIntegrationTest` checks that the change sets and the entities match.
@@ -331,10 +339,16 @@ Liquibase creates and updates the schema from `src/main/resources/db/changelog` 
 ### Security
 
 - Authentication is stateless. The login endpoint issues RS256 JWTs; the security configuration validates requests as a JWT resource server.
-- Passwords use Spring Security's Argon2 password encoder. `ConcurrencyLimitedPasswordEncoder` hashes at most one password per core at once, because each one needs 16 MB.
+- Passwords use Spring Security's Argon2 password encoder. `ConcurrencyLimitedPasswordEncoder` hashes at most one password per core at once, because each one needs 16 MB. When 20 are waiting, the next ones are rejected at once with `503`, so the rest of the application keeps its threads.
+- A session is renewed with a token that is still valid, for 12 hours since the sign-in and not after changing the password. The link to recover a password is valid once and for 30 minutes, and only its hash is stored.
+- The attempts of the operations that check a password or send an email are [limited](API.md#limits) by account, address and connection.
 - Nobody can register as an administrator: the first one is created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
-- Under `/api/v2`, login, registration, email confirmation, incidence listing, map reads, and the statistics endpoints listed in `SecurityConfiguration` are public. Incidence operations require the `ADMIN` role. Map writes require `ADMIN`; other API routes require authentication.
+- Under `/api/v2`, login, password recovery, registration, email confirmation, and the reads of incidences, maps and statistics listed in `SecurityConfiguration` are public. Incidence and map writes require `ADMIN`; other API routes require authentication.
 - The SPA's `Require` component can hide pages based on the session and role, while API access is enforced by the backend.
+
+### Pages of the client
+
+`SpaController` answers the addresses of the client. `ClientPages` writes in `index.html` the title, the description, the preview and the official address of each page, because search engines and the applications where a link is shared do not run JavaScript. `IncidencePageController` does it with the data of the incidence. An address that the client does not have answers `404`, and `robots.txt` and `sitemap.xml` are made from the address of the installation.
 
 ## Client architecture
 

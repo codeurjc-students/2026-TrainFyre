@@ -65,6 +65,8 @@ After too many attempts to sign in, or too many emails asked for, the page says 
 
 They are public (`/privacidad` and `/aviso-legal`) and linked from the footer of every page. The privacy policy says which data is stored, for what, for how long, with which providers, and how to delete it.
 
+![Privacy policy](images/08-privacidad.png)
+
 ### Shared links and search engines
 
 Each public page has its own title, description and preview when it is shared, and each incidence has the ones of its notice. The private pages and the incidences, which are deleted after a few days, ask the search engines to leave them out.

@@ -71,6 +71,30 @@ class SpanishScheduleTest {
                 .containsExactly(window(at(2026, 11, 30, 0, 0), null));
     }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(strings = {
+            "Desde el día 3 de diciembre, el transporte de bicicletas se rige por las condiciones generales.",
+            "Desde el 3 de diciembre se modifica el servicio."
+    })
+    void shouldReadADayFromWhichTheNoticeAppliesAsAnOpeningWithNoEnd(String text) {
+        assertThat(windowsIn(text)).containsExactly(window(at(2026, 12, 3, 0, 0), null));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(strings = {
+            "Desde el 3 de diciembre hasta el 7 de diciembre se modifica el servicio.",
+            "Desde el 3 hasta el 7 de diciembre se modifica el servicio."
+    })
+    void shouldReadTheEndOfANoticeThatAlsoSaysFromWhichDayItApplies(String text) {
+        assertThat(windowsIn(text)).containsExactly(window(PUBLISHED, at(2026, 12, 8, 0, 0)));
+    }
+
+    @Test
+    void shouldReadASingleDayThatLastsAllDay() {
+        assertThat(windowsIn("El día 3 de diciembre no habrá servicio."))
+                .containsExactly(window(at(2026, 12, 3, 0, 0), at(2026, 12, 4, 0, 0)));
+    }
+
     @Test
     void shouldReadAClosingFromTheMomentTheAlertWasPublished() {
         assertThat(windowsIn("Servicio modificado hasta el 14 de diciembre."))

@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event;
 import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.context.ApplicationEventPublisher;
@@ -19,6 +20,11 @@ public class SpringReportPublisher implements ReportPublisherPort {
 
     @Override
     public void publishMap(NetworkMapReported report) {
+        publish(report);
+    }
+
+    @Override
+    public void publishTimetable(TimetableReported report) {
         publish(report);
     }
 

@@ -74,6 +74,14 @@ trainfyre:
     store: ${INCIDENCE_STORE:postgres}
     scylla:
       host: ${SCYLLA_HOST:localhost}
+  # Days that the detail of the service is kept: the readings of the trains and, from them, the trips.
+  service-detail:
+    days: 7
+  # Original readings of the providers, compressed under feeds/ in the storage of the avatars. Beyond the size, the oldest
+  # ones are deleted, but never the current timetable of a provider.
+  feed-archive:
+    bucket: ${app.storage.s3.bucket}
+    max-size: 1GB
   # Administrator created at startup if no account has this email; without both values none is created.
   admin:
     email: ${TRAINFYRE_ADMIN_EMAIL:}

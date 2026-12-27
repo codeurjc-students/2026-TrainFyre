@@ -132,6 +132,11 @@ public class IncidenceJPARepository implements IncidencePort {
     }
 
     @Override
+    public int deleteDismissedAndNotReportedSince(Instant reported) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @Override
     @Transactional
     public int deleteEndedAndNotReportedSince(Instant end, Instant reported) {
         Objects.requireNonNull(end, "end should not be null");

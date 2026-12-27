@@ -239,6 +239,11 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
     }
 
     @Override
+    public int deleteDismissedAndNotReportedSince(Instant reported) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    @Override
     public int deleteEndedAndNotReportedSince(Instant end, Instant reported) {
         Objects.requireNonNull(end, "end should not be null");
         Objects.requireNonNull(reported, "reported should not be null");

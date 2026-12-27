@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.AssessServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.CompactStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisticsCycleUseCase;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +36,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -74,13 +77,16 @@ class RunStatisticsCycleServiceTest {
     private GenerateDayStatisticsUseCase generateDayStatisticsUseCase;
     @Mock
     private CompactStatisticUseCase compactStatisticUseCase;
+    @Mock
+    private AssessServiceDaysUseCase assessServiceDaysUseCase;
     private RunStatisticsCycleUseCase runStatisticsCycleUseCase;
 
     @BeforeEach
     void setUp() {
         runStatisticsCycleUseCase = new RunStatisticsCycleService(
-                trackedMapPort, statisticPort, incidencePort, generateDayStatisticsUseCase, compactStatisticUseCase);
+                trackedMapPort, statisticPort, incidencePort, generateDayStatisticsUseCase, compactStatisticUseCase, assessServiceDaysUseCase);
         lenient().when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenReturn(0);
+        lenient().when(assessServiceDaysUseCase.execute(any())).thenReturn(Optional.empty());
     }
 
     private void givenMaps(TrackedMap... maps) {
@@ -248,6 +254,30 @@ class RunStatisticsCycleServiceTest {
         InOrder order = inOrder(generateDayStatisticsUseCase, incidencePort);
         order.verify(generateDayStatisticsUseCase, times(7)).execute(any(GenerateDayStatisticsCommand.class));
         order.verify(incidencePort).deleteEndedAndNotReportedSince(MONDAY.minus(Duration.ofDays(8)), MONDAY.minus(Duration.ofDays(2)));
+    }
+
+    @ParameterizedTest(name = "if the trips of {0} can still change, the incidences that ended before {1} are deleted")
+    @CsvSource({"2026-03-16, 2026-03-15T09:00:00Z", "2026-03-10, 2026-03-09T10:00:00Z"})
+    void shouldKeepTheIncidencesThatTheTripsOfAnOpenDayNeedInAnyZone(LocalDate oldestOpenDay, Instant end) {
+        givenMaps(MAP);
+        when(assessServiceDaysUseCase.execute(MONDAY)).thenReturn(Optional.of(oldestOpenDay));
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        InOrder order = inOrder(assessServiceDaysUseCase, incidencePort);
+        order.verify(assessServiceDaysUseCase).execute(MONDAY);
+        order.verify(incidencePort).deleteEndedAndNotReportedSince(end, MONDAY.minus(Duration.ofDays(2)));
+    }
+
+    @Test
+    void shouldGenerateTheStatisticsButNotDeleteAnythingWhenTheTripsCannotBeAssessed() {
+        givenMaps(MAP);
+        when(assessServiceDaysUseCase.execute(MONDAY)).thenThrow(new IllegalStateException("the database is down"));
+
+        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(MONDAY));
+
+        generatedDays(7);
+        verifyNoInteractions(incidencePort);
     }
 
     @Test

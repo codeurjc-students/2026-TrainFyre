@@ -56,16 +56,12 @@ public final class IncidenceMetricsCalculator {
             Optional<Span> span = clip(incidence.occurrence(), dayStart, dayEnd);
 
             if (span.isPresent() || startsToday) tally.addOccupying(incidence);
-            if (!disturbsTheService(incidence)) continue;
+            if (!incidence.disturbsTheService()) continue;
             if (startsToday) tally.addStart(incidence);
             span.ifPresent(spans::add);
         }
 
         return tally.toMetrics(spans);
-    }
-
-    private static boolean disturbsTheService(IncidenceDetails incidence) {
-        return !incidence.occurrence().isInstantaneous() && incidence.classification().severity() != Severity.INFORMATIONAL;
     }
 
     private static boolean startsInside(IncidenceDetails incidence, ZonedDateTime dayStart, ZonedDateTime dayEnd) {
@@ -118,7 +114,7 @@ public final class IncidenceMetricsCalculator {
             incidenceCount++;
             bySeverity.merge(incidence.classification().severity(), 1, Integer::sum);
             byCause.merge(incidence.classification().cause(), 1, Integer::sum);
-            if (disturbsTheService(incidence)) lastingCount++;
+            if (incidence.disturbsTheService()) lastingCount++;
         }
 
         void addStart(IncidenceDetails incidence) {

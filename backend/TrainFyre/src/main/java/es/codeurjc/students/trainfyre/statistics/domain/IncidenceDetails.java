@@ -18,4 +18,9 @@ public record IncidenceDetails(AffectedNetwork affectedNetwork, Occurrence occur
         Objects.requireNonNull(description, "description should not be null");
         Objects.requireNonNull(classification, "classification should not be null");
     }
+
+    /** Whether it lasts and is not only a notice, which can apply to several days without affecting any train. */
+    public boolean disturbsTheService() {
+        return !occurrence.isInstantaneous() && classification.severity() != Severity.INFORMATIONAL;
+    }
 }

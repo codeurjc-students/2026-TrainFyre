@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.AssessServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.CompactStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.RunStatisticsCycleUseCase;
@@ -24,9 +25,11 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -37,9 +40,10 @@ import java.util.stream.Stream;
  * whatever a previous run missed and can run as often as wanted. After a longer stop it also generates the older days
  * that are missing since the last ones stored. A map that fails is logged and does not stop the others.
  * <p>
- * Once everything is generated, the incidences that ended before the days it reviews are not needed any more, so they
- * are deleted if their provider does not report them either, and so are the dismissed ones that have not been reported for
- * a long time. If a map fails nothing is deleted until a later run.
+ * It also assesses which trips the incidences affect. Once everything is done, the incidences that ended before the days it
+ * reviews, and before any day whose trips can still change, are not needed any more, so they are deleted if their provider does
+ * not report them either, and so are the dismissed ones that have not been reported for a long time. If a map fails, or the
+ * trips cannot be assessed, nothing is deleted until a later run.
  */
 @Slf4j
 @Service
@@ -53,6 +57,8 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
     private static final Duration KEPT_AFTER_THE_LAST_REPORT = Duration.ofDays(2);
     /** Longer, because a dismissed incidence that is deleted comes back if its provider reports it again after a stop. */
     private static final Duration DISMISSED_KEPT_AFTER_THE_LAST_REPORT = Duration.ofDays(30);
+    /** The first one where each day starts. */
+    private static final ZoneOffset FIRST_ZONE = ZoneOffset.ofHours(14);
     private static final List<Granularity> COMPACTED = List.of(Granularity.WEEK, Granularity.MONTH, Granularity.YEAR);
 
     private final TrackedMapPort trackedMapPort;
@@ -60,10 +66,12 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
     private final IncidencePort incidencePort;
     private final GenerateDayStatisticsUseCase generateDayStatisticsUseCase;
     private final CompactStatisticUseCase compactStatisticUseCase;
+    private final AssessServiceDaysUseCase assessServiceDaysUseCase;
 
     @CommandHandler
     @Override
     public Integer execute(RunStatisticsCycleCommand input) {
+        Optional<Instant> endOfTheOldIncidences = assessTrips(input.now());
         int stored = 0;
         List<TrackedMap> maps = trackedMapPort.findAllActive();
         boolean everythingGenerated = !maps.isEmpty();
@@ -77,13 +85,27 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
             }
         }
 
-        if (everythingGenerated) deleteOldIncidences(input.now());
+        if (everythingGenerated) endOfTheOldIncidences.ifPresent(end -> deleteOldIncidences(input.now(), end));
 
         return stored;
     }
 
-    private void deleteOldIncidences(Instant now) {
-        int deleted = incidencePort.deleteEndedAndNotReportedSince(now.minus(KEPT_AFTER_THE_END), now.minus(KEPT_AFTER_THE_LAST_REPORT));
+    /** Returns until when the incidences that ended are not needed, or empty if the trips could not be assessed. */
+    private Optional<Instant> assessTrips(Instant now) {
+        Instant end = now.minus(KEPT_AFTER_THE_END);
+        try {
+            return Optional.of(assessServiceDaysUseCase.execute(now)
+                    .map(oldestOpenDay -> oldestOpenDay.atStartOfDay(FIRST_ZONE).toInstant())
+                    .filter(start -> start.isBefore(end))
+                    .orElse(end));
+        } catch (RuntimeException failure) {
+            log.error("The trips could not be assessed, so no incidence is deleted", failure);
+            return Optional.empty();
+        }
+    }
+
+    private void deleteOldIncidences(Instant now, Instant end) {
+        int deleted = incidencePort.deleteEndedAndNotReportedSince(end, now.minus(KEPT_AFTER_THE_LAST_REPORT));
         if (deleted > 0) log.info("Deleted {} incidences that ended and already have their statistics", deleted);
 
         int dismissed = incidencePort.deleteDismissedAndNotReportedSince(now.minus(DISMISSED_KEPT_AFTER_THE_LAST_REPORT));

@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 
 import java.time.Duration;
@@ -64,6 +65,10 @@ final class IncidenceRow {
                         new Description(row.getString("name"), row.getString("summary")),
                         new Classification(Severity.valueOf(row.getString("severity")), Cause.valueOf(row.getString("cause"))),
                         row.getString("external_id")));
+    }
+
+    static ReportedIncidence toReported(Row row) {
+        return new ReportedIncidence(toDomain(row).getIncidenceDetails(), row.getInstant("last_seen_at"));
     }
 
     /** The rows of version 0.2.2 do not say it, which is read as false. */

@@ -131,6 +131,10 @@ public class IncidenceEntity {
         );
     }
 
+    public ReportedIncidence toReported() {
+        return new ReportedIncidence(toDomain().getIncidenceDetails(), lastSeenAt);
+    }
+
     public Incidence toDomain() {
         return Incidence.reconstitute(
                 id,

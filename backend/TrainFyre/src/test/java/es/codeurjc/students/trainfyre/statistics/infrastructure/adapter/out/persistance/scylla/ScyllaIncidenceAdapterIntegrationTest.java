@@ -13,6 +13,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Description;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
+import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,7 @@ import java.util.stream.IntStream;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
@@ -240,7 +242,7 @@ class ScyllaIncidenceAdapterIntegrationTest {
                 .withAffectedNetwork(new AffectedNetwork(PROVIDER, "another", List.of("line-1"))).build());
         String map = before.getAffectedNetwork().mapExternalId();
 
-        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START)).extracting(Incidence::getId).containsExactly(before.getId());
+        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START)).extracting(reported -> reported.details().externalId()).containsExactly("before");
     }
 
     @Test
@@ -315,7 +317,7 @@ class ScyllaIncidenceAdapterIntegrationTest {
         assertThat(adapter.findByExternalId(PROVIDER, "dismissed")).get().matches(Incidence::isDismissed);
         assertThatThrownBy(() -> adapter.findById(id, Incidence.class)).isInstanceOf(NoSuchElementException.class);
         assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START.plusDays(1)))
-                .extracting(Incidence::getId).containsExactly(seen.getId());
+                .extracting(reported -> reported.details().externalId()).containsExactly("seen");
         assertThat(idsOfPages(IncidenceFilter.NONE, 1)).containsExactly(seen.getId());
         assertThat(idsOfPages(new IncidenceFilter(PROVIDER, map, null), 1)).containsExactly(seen.getId());
     }
@@ -363,6 +365,9 @@ class ScyllaIncidenceAdapterIntegrationTest {
 
         assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
         assertThat(lastSeenAt(withAnEnd)).isNull();
+        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, openEnded.getAffectedNetwork().mapExternalId(), START.plusDays(1)))
+                .extracting(reported -> reported.details().externalId(), ReportedIncidence::lastSeenAt)
+                .contains(tuple("open", aMinuteLater), tuple("closed", null));
     }
 
     /** Otherwise the row would lose everything but that note, and could not be read. */

@@ -25,9 +25,9 @@ The classes run in parallel in several processes, in proportion to the processor
 - No fixed ports. The application uses a random one, and the fake mail server the one of its process (`TestMailServer`).
 - A test that needs PostgreSQL imports `PostgresTestConfiguration`, which gives it an empty database in the server that the process shares. It does not start its own container.
 
-On 2026-12-27 the complete quality workflow ran the 3,480 server tests (2,936 without containers, 519 of integration and 25 of the REST API): 0 failures, 0 errors and 3 skipped.
+On 2026-12-27 the complete quality workflow ran the 3,482 server tests (2,936 without containers, 521 of integration and 25 of the REST API): 0 failures, 0 errors and 3 skipped.
 
-![Complete quality workflow of pull request #132, the last change of code of version 0.2.2](images/20-tests-backend.png)
+![Complete quality workflow of pull request #135, the last change of code of version 0.2.2](images/20-tests-backend.png)
 
 ### Client (`frontend/tests`, `frontend/e2e`)
 
@@ -64,6 +64,7 @@ What version 0.2.2 fixes and adds:
 | Limits of attempts | `AttemptLimitTest`, `AccountAttemptLimitsTest` | `AuthControllerIntegrationTest`, `UserControllerIntegrationTest` | `tooManyAttempts.test.ts` |
 | Incidences filtered by the server, and unknown end | `IncidenceFilterTest`, `OccurrenceTest` | `IncidenceControllerIntegrationTest`, `GetAllIncidencesPaginatedServiceIntegrationTest` | `incidenceScope.spec.ts`, `incidenceSearch.spec.ts`, `freshness.spec.ts` |
 | Map that fails, and map on phones | - | - | `mapFailure.spec.ts`, `phoneMap.spec.ts` |
+| The same alert is never sent twice | `NotifyIncidenceServiceTest` | `AlertLogJPARepositoryIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest` | - |
 | Texts of Renfe | `RenfeTextTest`, `RenfeAlertMappingTest` | - | - |
 | Titles, previews and addresses of the pages | `SpaControllerTest` | - | `pageTitle.test.ts` |
 | Deletion of the picture with the account | `ForgetUserAvatarServiceTest`, `AvatarDeletionRetrySchedulerTest` | `DeletedAccountAvatarIntegrationTest` | `legalPages.spec.ts` (legal pages) |
@@ -138,7 +139,7 @@ Result of the server on 2026-12-27, measured with JaCoCo in the complete quality
 
 | Methods | Lines | Branches |
 | --- | --- | --- |
-| 98.9 % (1208/1221) | 98.8 % (4254/4306) | 95.2 % (1496/1571) |
+| 98.9 % (1204/1218) | 98.8 % (4240/4293) | 95.2 % (1494/1569) |
 
 | Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
@@ -149,7 +150,7 @@ Result of the server on 2026-12-27, measured with JaCoCo in the complete quality
 | `notifications` | 100.0 % | 100.0 % | 100.0 % |
 | `security` | 91.9 % | 90.9 % | 83.9 % |
 | `statistics` | 99.7 % | 99.7 % | 98.4 % |
-| `users` | 99.2 % | 99.3 % | 96.3 % |
+| `users` | 98.7 % | 99.2 % | 96.2 % |
 
 ![JaCoCo report of the server](images/21-jacoco.png)
 
@@ -237,8 +238,8 @@ Physical lines, including comments and blank lines, on the same day:
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |
-| Server (`src/main/java`) | Java | 490 | 18,650 |
-| Server tests (`src/test/java`) | Java | 341 | 37,829 |
+| Server (`src/main/java`) | Java | 490 | 18,637 |
+| Server tests (`src/test/java`) | Java | 341 | 37,874 |
 | Client (`src`) | TypeScript / TSX | 154 | 14,385 |
 | Client styles (`src`) | CSS | 50 | 2,925 |
 | Client tests (`tests`, `e2e`) | TypeScript / TSX | 95 | 18,032 |

@@ -38,6 +38,7 @@ Fixes and improvements found by reviewing the published version page by page, wi
 - Every visit downloaded all the incidences, and the filter confused EMT Madrid with Metro de Madrid.
 - The text of the notices was cut. A single cancelled train was as serious as a line without service, and the solved faults were still listed as faults.
 - On phones, *Ver en el mapa* led to a place where the map was out of sight, and the map moved when scrolling the page.
+- Two changes of the same notice handled at the same time could send the same alert twice.
 - After adding an alert and reloading, the home page forgot the lines of the user.
 - Deleting an account left its picture and the log of its alerts. Both are deleted now, also when the storage of the pictures fails at that moment.
 - Large text, small phones on their side, links smaller than 44 px and other visual details.

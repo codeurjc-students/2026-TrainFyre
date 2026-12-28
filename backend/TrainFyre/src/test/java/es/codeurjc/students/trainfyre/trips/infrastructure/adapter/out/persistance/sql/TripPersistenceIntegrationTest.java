@@ -178,7 +178,7 @@ class TripPersistenceIntegrationTest {
 
         saveAll(trip);
 
-        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, Progress.UNSEEN, null));
+        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, false, Progress.UNSEEN, null));
     }
 
     @Test
@@ -244,5 +244,21 @@ class TripPersistenceIntegrationTest {
         assertThatThrownBy(() -> adapter.saveAll(outdated)).isInstanceOf(ConcurrentTripUpdateException.class);
         entityManager.clear();
         assertThatThrownBy(() -> adapter.apply(deletion)).isInstanceOf(ConcurrentTripUpdateException.class);
+    }
+
+    @Test
+    void shouldNotWriteTheStopsAgainWhenTheTrainIsOnlySeen() {
+        save(aTrip("T1").build());
+        entityManager.createNativeQuery("""
+                CREATE FUNCTION reject_stops() RETURNS trigger LANGUAGE plpgsql AS
+                'BEGIN RAISE EXCEPTION ''the stops were written''; END'
+                """).executeUpdate();
+        entityManager.createNativeQuery("CREATE TRIGGER reject_stops BEFORE UPDATE OF calls ON trip EXECUTE FUNCTION reject_stops()").executeUpdate();
+        Trip trip = stored("T1");
+        trip.apply(sighting(SEEN_AT, VehicleStatus.STOPPED, "35012"));
+
+        saveAll(trip);
+
+        assertThat(stored("T1").getProgress().lastSighting().seenAt()).isEqualTo(SEEN_AT);
     }
 }

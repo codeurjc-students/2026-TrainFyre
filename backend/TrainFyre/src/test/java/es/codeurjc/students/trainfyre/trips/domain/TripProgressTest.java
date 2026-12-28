@@ -292,7 +292,7 @@ class TripProgressTest {
         assertThat(trip.reschedule(null, callsFrom("2026-12-28T08:00:00Z"))).isTrue();
 
         assertThat(trip.getCalls()).isEqualTo(callsFrom("2026-12-28T08:00:00Z").stream().map(Call::of).toList());
-        assertThat(trip.getProgress()).isEqualTo(new Progress(true, Progress.UNSEEN, null));
+        assertThat(trip.getProgress()).isEqualTo(Progress.NONE.withCancelled(true));
     }
 
     @Test
@@ -430,5 +430,91 @@ class TripProgressTest {
 
         assertThat(trip.summary().cancelled()).isTrue();
         assertThat(trip.summary().finalDelay()).isNull();
+    }
+
+    @Test
+    void shouldNotTakeAsADepartureThatAStoppedTrainIsSaidToBeArrivingAgain() {
+        see("06:45:00", STOPPED, "A");
+        see("06:45:20", ARRIVING, "A");
+        assertThat(call(0).isMeasured()).isFalse();
+
+        see("07:01:00", STOPPED, "A");
+        see("07:01:20", IN_TRANSIT, "A");
+        see("07:02:40", ARRIVING, "B");
+
+        assertThat(call(0).leftAt()).isEqualTo(at("07:01:00"));
+    }
+
+    @Test
+    void shouldTakeBackADepartureWhenTheTrainIsStillAtTheStop() {
+        see("07:14:00", STOPPED, "B");
+        see("07:14:20", IN_TRANSIT, "B");
+        assertThat(call(1).leftAt()).isEqualTo(at("07:14:00"));
+
+        see("07:18:00", STOPPED, "B");
+
+        assertThat(call(1).isMeasured()).isFalse();
+    }
+
+    @Test
+    void shouldNotMeasureLaterTheArrivalOfATrainThatWasAlreadyAtTheStop() {
+        see("07:49:00", IN_TRANSIT, "F");
+        see("07:55:00", STOPPED, "F");
+        see("07:55:20", ARRIVING, "F");
+        see("07:55:40", STOPPED, "F");
+
+        assertThat(call(5).isMeasured()).isFalse();
+        assertThat(trip.finalDelay()).isEmpty();
+    }
+
+    @Test
+    void shouldStayCancelledWhenTheStatusOfAParkedTrainFlickers() {
+        see("07:21:00", STOPPED, "C");
+        cancel();
+
+        see("07:21:20", ARRIVING, "C");
+        see("07:21:40", STOPPED, "C");
+
+        assertThat(trip.getProgress().cancelled()).isTrue();
+    }
+
+    @Test
+    void shouldNotCancelATripThatAdvancedWhileNobodySawIt() {
+        see("07:09:00", IN_TRANSIT, "B");
+        see("07:29:00", IN_TRANSIT, "D");
+
+        assertThat(cancel()).isFalse();
+    }
+
+    @Test
+    void shouldUseTheLastStopThatTheProviderExpectsWhenItDoesNotKnowWhereTheTrainIs() {
+        expect(arrival("B", "07:10:00"));
+        see("07:10:00", STOPPED, "B");
+        expect(arrival("C", "07:22:00"));
+        see("07:14:00", IN_TRANSIT, null);
+
+        assertThat(trip.liveDelay(at("07:14:10")).orElseThrow().delay()).isEqualTo(Duration.ofMinutes(2));
+    }
+
+    @Test
+    void shouldNotShowTheDelayOfTheLastStopWhenTheTrainIsHeldLongerThanItWasExpected() {
+        goToB();
+        expect(arrival("C", "07:24:00"));
+
+        see("07:29:01", STOPPED, "C");
+        see("07:29:20", STOPPED, "C");
+        expect(arrival("D", "07:31:00"));
+        see("07:36:01", STOPPED, "C");
+
+        assertThat(trip.liveDelay(at("07:36:10"))).isEmpty();
+    }
+
+    @Test
+    void shouldKeepTheHourExpectedWhenTheProviderNamesTheStopWithoutOne() {
+        expect(arrival("C", "07:25:00"));
+
+        assertThat(expect(new StopForecast("C", null, false))).isFalse();
+
+        assertThat(call(2).expectedAt()).isEqualTo(at("07:25:00"));
     }
 }

@@ -92,4 +92,16 @@ class WithdrawServiceDaysServiceTest {
 
         verify(port, times(2)).save(any());
     }
+
+    @Test
+    void shouldGoOnWithTheOtherDaysWhenOneFails() {
+        LineServiceDayId failing = new LineServiceDayId("renfe", "10", "C9", MONDAY.plusDays(1));
+        when(port.findAllOpenIds()).thenReturn(List.of(failing, WITHDRAWN));
+        when(port.findById(failing)).thenThrow(new IllegalStateException("the database is down"));
+        givenStored(TO_LEAVE);
+
+        withdraw();
+
+        verify(port).save(any());
+    }
 }

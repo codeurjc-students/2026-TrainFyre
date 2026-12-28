@@ -129,4 +129,17 @@ class CloseServiceDaysServiceTest {
         service.execute(Instant.parse("2026-12-28T11:00:01Z"));
         assertThat(summariesIn(output)).hasSize(1);
     }
+
+    @Test
+    void shouldNotTellHowADayWentUntilAllItsLinesCanBeRead(CapturedOutput output) {
+        givenATripOn(C4_ON_MONDAY);
+        Trip trip = givenATripOn(C5_ON_MONDAY);
+        when(tripPort.findAllOf(C5_ON_MONDAY)).thenThrow(new IllegalStateException("the database is down")).thenReturn(List.of(trip));
+
+        service.execute(ON_MONDAY_NIGHT);
+        assertThat(summariesIn(output)).isEmpty();
+
+        service.execute(ON_MONDAY_NIGHT);
+        assertThat(summariesIn(output)).singleElement().asString().contains("2 trips");
+    }
 }

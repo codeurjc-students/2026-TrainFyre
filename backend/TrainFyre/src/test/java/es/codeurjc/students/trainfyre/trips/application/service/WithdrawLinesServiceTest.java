@@ -41,4 +41,20 @@ class WithdrawLinesServiceTest {
         verify(synchronizeTrips).execute(new SynchronizeTripsCommand(withdrawn, MADRID, IMPORTED_AT, List.of()));
         verifyNoMoreInteractions(synchronizeTrips);
     }
+
+    @Test
+    void shouldGoOnWithTheOtherDaysWhenOneFails() {
+        TripPort tripPort = mock(TripPort.class);
+        SynchronizeTripsUseCase synchronizeTrips = mock(SynchronizeTripsUseCase.class);
+        LineDay today = new LineDay("renfe", "10", "C9", MONDAY);
+        LineDay tomorrow = new LineDay("renfe", "10", "C9", MONDAY.plusDays(1));
+        when(tripPort.findLineDays()).thenReturn(List.of(today, tomorrow));
+        when(synchronizeTrips.execute(new SynchronizeTripsCommand(today, MADRID, IMPORTED_AT, List.of())))
+                .thenThrow(new IllegalStateException("the database is down"));
+
+        new WithdrawLinesService(tripPort, synchronizeTrips).execute(new WithdrawLinesCommand(
+                "renfe", "10", Set.of("C5"), MADRID, IMPORTED_AT, Set.of(MONDAY, MONDAY.plusDays(1))));
+
+        verify(synchronizeTrips).execute(new SynchronizeTripsCommand(tomorrow, MADRID, IMPORTED_AT, List.of()));
+    }
 }

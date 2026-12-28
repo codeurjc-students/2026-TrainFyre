@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 /**
  * What a new timetable changes in the trips of a line on a day. It does not rewrite the past: a trip only moves if it leaves
  * after the timetable was imported, both with the hours that it had and with the new ones, and only a trip that has not left is
- * added or deleted. If the day had no trips, all of them are planned, also the ones that have already left.
+ * added or deleted. A cancelled trip stays, because the passengers have to know it. If the day had no trips, all of them are planned, also the ones that have already left.
  *
  * @param saved the trips that are new or change
  * @param deleted the trips that the new timetable does not have
@@ -35,7 +35,7 @@ public record TimetableChanges(List<Trip> saved, List<Trip> deleted, List<Trip> 
 
         for (Trip trip : stored) {
             Trip plan = plannedById.remove(trip.getId());
-            if (plan == null && trip.leavesAfter(importedAt)) {
+            if (plan == null && trip.leavesAfter(importedAt) && !trip.hasLeft() && !trip.getProgress().cancelled()) {
                 deleted.add(trip);
                 continue;
             }

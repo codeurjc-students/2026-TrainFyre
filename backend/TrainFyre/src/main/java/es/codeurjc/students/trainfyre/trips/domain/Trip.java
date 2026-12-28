@@ -7,9 +7,12 @@ import org.jmolecules.ddd.annotation.Identity;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * A trip of a line on a service day, with all its stops in the order in which the vehicle makes them. The {@code headsign} is
@@ -21,6 +24,9 @@ import java.util.Optional;
 public class Trip {
 
     private static final int MIN_CALLS = 2;
+    private static final Duration LIVE_DELAY_EXPIRY = Duration.ofMinutes(5);
+    /** Part of the stops, from the last one back, whose delay is the one of the whole trip. */
+    private static final double END_OF_THE_TRIP = 0.2;
 
     @Identity
     private final TripId id;
@@ -86,38 +92,181 @@ public class Trip {
     }
 
     /**
-     * Takes what a new timetable says of the trip.
+     * Takes what a new timetable says of the trip, unless it has already left. If its stops change, what was expected at them is
+     * forgotten.
      *
      * @return whether it is different from what it had
      * @throws IllegalArgumentException if there are less than two stops or they are not in order
      */
     public boolean reschedule(String newHeadsign, List<PlannedCall> newCalls) {
         List<Call> validCalls = unmeasured(newCalls);
-        if (Objects.equals(headsign, newHeadsign) && plannedCalls().equals(newCalls)) return false;
+        boolean sameCalls = plannedCalls().equals(newCalls);
+        if (hasLeft() || sameCalls && Objects.equals(headsign, newHeadsign)) return false;
 
         headsign = newHeadsign;
-        calls = validCalls;
+        if (!sameCalls) {
+            calls = validCalls;
+            progress = Progress.NONE.withCancelled(progress.cancelled());
+        }
         return true;
     }
 
+    /**
+     * Takes something new that the provider says of the trip.
+     *
+     * @return whether it changes anything
+     */
     public boolean apply(TripUpdate update) {
-        return false;
+        return switch (update) {
+            case Sighting sighting -> observe(sighting);
+            case Forecast forecast -> expect(forecast);
+            case Cancellation _ -> cancel();
+        };
     }
 
+    /** Whether its vehicle has been seen moving after the first stop. */
     public boolean hasLeft() {
-        return false;
+        return progress.currentCall() > 0 && calls.stream().anyMatch(Call::isMeasured);
     }
 
+    /**
+     * How late it is now: what is expected at its next stop or, if nothing is, what was measured at the last one. It is empty if
+     * it is not known, if the trip is cancelled or if its vehicle has not been seen for five minutes.
+     */
     public Optional<LiveDelay> liveDelay(Instant now) {
-        return Optional.empty();
+        Sighting last = progress.lastSighting();
+        if (progress.cancelled() || last == null || last.seenAt().plus(LIVE_DELAY_EXPIRY).isBefore(now)) return Optional.empty();
+
+        return expectedDelay(last).map(delay -> new LiveDelay(delay, DelaySource.FORECAST, last.seenAt()))
+                .or(() -> measuredDelay().map(delay -> new LiveDelay(delay, DelaySource.MEASURED, last.seenAt())));
     }
 
+    /**
+     * How late it was at the end, negative if it was early: the delay of the last measured stop, if it is in the last 20% of the
+     * trip. It is empty if nobody measured it or the trip is cancelled.
+     */
     public Optional<Duration> finalDelay() {
-        return Optional.empty();
+        if (progress.cancelled()) return Optional.empty();
+
+        int callsAtTheEnd = Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
+        return calls.subList(calls.size() - callsAtTheEnd, calls.size()).reversed().stream()
+                .filter(Call::isMeasured)
+                .findFirst()
+                .flatMap(call -> call.arrivalDelay().or(call::departureDelay));
     }
 
     public TripSummary summary() {
-        return new TripSummary(id.tripExternalId(), departure(), arrival(), false, 0, null);
+        int skippedCalls = (int) calls.stream().filter(Call::skipped).count();
+
+        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().orElse(null));
+    }
+
+    /** A sighting that is not after the last one is ignored. */
+    private boolean observe(Sighting sighting) {
+        Sighting last = progress.lastSighting();
+        if (last != null && !sighting.seenAt().isAfter(last.seenAt())) return false;
+
+        int from = progress.currentCall();
+        int to = findCall(sighting.stopExternalId(), from);
+        boolean found = to != Progress.UNSEEN;
+        if (found && isAtCurrentCall(last) && sighting.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, sighting, to);
+
+        progress = new Progress(progress.cancelled(), found ? to : from, sighting);
+        if (hasLeft()) progress = progress.withCancelled(false);
+        return true;
+    }
+
+    /** The first time that the trip passes by a stop, from a position on: a circular line passes twice by the same one. */
+    private int findCall(String stopExternalId, int from) {
+        return IntStream.range(Math.max(from, 0), calls.size())
+                .filter(call -> calls.get(call).isAt(stopExternalId))
+                .findFirst().orElse(Progress.UNSEEN);
+    }
+
+    private boolean isAtCurrentCall(Sighting last) {
+        return progress.currentCall() != Progress.UNSEEN && calls.get(progress.currentCall()).isAt(last.stopExternalId());
+    }
+
+    /** The next stop is the one where the vehicle stops, so the skipped ones do not count. */
+    private boolean isSameOrNext(int from, int to) {
+        return to <= from + 1 || calls.subList(from + 1, to).stream().allMatch(Call::skipped);
+    }
+
+    /**
+     * Notes what changes between two readings of the same stop or of two in a row. The first stop has no arrival, because the
+     * vehicle waits there before its hour, and the last one has no departure, because the trip is over.
+     */
+    private void measure(Sighting before, int from, Sighting now, int to) {
+        boolean stays = from == to && now.isStopped();
+        if (before.isStopped() && !stays && from < calls.size() - 1) change(from, call -> call.withDeparture(before.seenAt()));
+
+        boolean arrives = now.isStopped() && !(from == to && before.isStopped());
+        if (arrives && to > 0 && calls.get(to).arrivedAt() == null) change(to, call -> call.withArrival(now.seenAt()));
+    }
+
+    private void change(int position, UnaryOperator<Call> change) {
+        List<Call> changed = new ArrayList<>(calls);
+        changed.set(position, change.apply(calls.get(position)));
+        calls = List.copyOf(changed);
+    }
+
+    /** What the provider expects of a trip tells also that it is not cancelled. */
+    private boolean expect(Forecast forecast) {
+        List<Call> before = calls;
+        boolean wasCancelled = progress.cancelled();
+
+        progress = progress.withCancelled(false);
+        forecast.stops().stream().filter(stop -> !stop.skipped())
+                .mapToInt(stop -> findCall(stop.stopExternalId(), progress.currentCall()))
+                .filter(call -> call != Progress.UNSEEN)
+                .min().ifPresent(this::stopEverywhereFrom);
+        forecast.stops().forEach(this::expect);
+
+        return wasCancelled || !calls.equals(before);
+    }
+
+    /**
+     * The list of skipped stops gets shorter as the vehicle goes past them, so only the ones after its next stop can be taken as
+     * not skipped any more.
+     */
+    private void stopEverywhereFrom(int nextCall) {
+        for (int position = nextCall; position < calls.size(); position++) change(position, call -> call.withSkipped(false));
+    }
+
+    private void expect(StopForecast stop) {
+        int position = findCall(stop.stopExternalId(), progress.currentCall());
+        if (position == Progress.UNSEEN) return;
+
+        change(position, call -> stop.skipped() ? call.withSkipped(true) : call.withForecast(stop.arrival()));
+    }
+
+    /** A trip that has already left cannot be cancelled. */
+    private boolean cancel() {
+        if (progress.cancelled() || hasLeft()) return false;
+
+        progress = progress.withCancelled(true);
+        return true;
+    }
+
+    /** A vehicle that had not arrived when it was seen is at least as late as that hour, whatever was expected. */
+    private Optional<Duration> expectedDelay(Sighting last) {
+        int next = Math.max(1, last.isStopped() ? progress.currentCall() + 1 : progress.currentCall());
+
+        return calls.stream().skip(next)
+                .filter(call -> !call.skipped() && call.expectedAt() != null)
+                .findFirst()
+                .map(call -> Duration.between(call.planned().arrival(), latest(call.expectedAt(), last.seenAt())));
+    }
+
+    private static Instant latest(Instant first, Instant second) {
+        return first.isAfter(second) ? first : second;
+    }
+
+    private Optional<Duration> measuredDelay() {
+        return calls.reversed().stream()
+                .filter(Call::isMeasured)
+                .findFirst()
+                .flatMap(call -> call.departureDelay().or(call::arrivalDelay));
     }
 
     private static List<Call> unmeasured(List<PlannedCall> planned) {

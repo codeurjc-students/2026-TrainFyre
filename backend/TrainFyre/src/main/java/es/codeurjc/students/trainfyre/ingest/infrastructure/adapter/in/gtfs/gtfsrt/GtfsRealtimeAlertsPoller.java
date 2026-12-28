@@ -5,6 +5,8 @@ import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import lombok.extern.slf4j.Slf4j;
@@ -75,6 +77,7 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
                 .flatMap(entity -> reportsOf(mapping, entity).stream())
                 .toList();
         RepeatedAlerts.join(reports).forEach(report -> report(mapping, report));
+        noteReading(mapping);
     }
 
     private static List<IncidenceReported> reportsOf(GtfsAlertMapping mapping, FeedEntity entity) {
@@ -91,6 +94,15 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
             reportIncidenceUseCase.execute(report);
         } catch (RuntimeException e) {
             log.warn("The {} incidence {} could not be reported", mapping.provider(), report.externalId(), e);
+        }
+    }
+
+    /** Also when there are no alerts: it is what tells that there are no incidences from not knowing it. */
+    private void noteReading(GtfsAlertMapping mapping) {
+        try {
+            reportSourceReadUseCase.execute(new SourceRead(mapping.provider(), SourceKind.INCIDENCES, clock.instant()));
+        } catch (RuntimeException e) {
+            log.warn("The reading of the {} alerts could not be noted", mapping.provider(), e);
         }
     }
 }

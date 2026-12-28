@@ -8,10 +8,14 @@ import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The Renfe strategy for the trains that are running. Each feed has the trains of all the nuclei of Cercanías, and Renfe
- * publishes both again every 20 seconds.
+ * publishes both again every 20 seconds. The id of a trip starts with its nucleus and ends with its line
+ * ({@code 3060D23657C4}: nucleus 30, train 23657, line C4), and the label of a train may name its platform
+ * ({@code C4-23657-PLATF.(8)}).
  */
 @Component
 @Profile({"dev", "prod"})
@@ -21,6 +25,10 @@ public class RenfeTripMapping implements GtfsTripMapping {
     public static final String PROVIDER_ID = "renfe";
     public static final String DEFAULT_POSITIONS_URL = "https://gtfsrt.renfe.com/vehicle_positions.pb";
     public static final String DEFAULT_FORECASTS_URL = "https://gtfsrt.renfe.com/trip_updates.pb";
+
+    private static final Pattern TRIP = Pattern.compile("(\\d{2})\\d{2}[A-Z]\\d+[A-Z].*");
+    private static final Pattern PLATFORM = Pattern.compile("PLATF\\.\\(([^)]+)\\)");
+    private static final String UNKNOWN_STOP = "00000";
 
     private final URI positionsUri;
     private final URI forecastsUri;
@@ -49,16 +57,20 @@ public class RenfeTripMapping implements GtfsTripMapping {
 
     @Override
     public Optional<String> mapOf(String tripId) {
-        return Optional.empty();
+        Matcher trip = TRIP.matcher(tripId);
+
+        return trip.matches() ? Optional.of(trip.group(1)) : Optional.empty();
     }
 
     @Override
     public Optional<String> platformIn(String vehicleLabel) {
-        return Optional.empty();
+        Matcher platform = PLATFORM.matcher(vehicleLabel);
+
+        return platform.find() ? Optional.of(platform.group(1)) : Optional.empty();
     }
 
     @Override
     public boolean isStop(String stopId) {
-        return true;
+        return !stopId.isBlank() && !stopId.equals(UNKNOWN_STOP);
     }
 }

@@ -88,10 +88,15 @@ public class TripJPARepository implements TripPort {
     }
 
     @Override
-    @Transactional
-    public int deleteBefore(LocalDate serviceDate) {
-        Objects.requireNonNull(serviceDate, "service date should not be null");
+    public List<LineDay> findLineDays() {
+        return repository.findLineDays();
+    }
 
-        return repository.deleteBefore(serviceDate);
+    @Override
+    @Transactional
+    public int deleteAllOf(LineDay lineDay) {
+        Objects.requireNonNull(lineDay, "line day should not be null");
+
+        return repository.deleteAllOf(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate());
     }
 }

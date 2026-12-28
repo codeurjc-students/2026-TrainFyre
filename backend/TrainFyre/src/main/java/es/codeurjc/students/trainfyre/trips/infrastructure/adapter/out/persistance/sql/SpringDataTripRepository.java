@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -39,7 +40,17 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
                                     @Param("trips") Collection<String> tripExternalIds,
                                     @Param("first") LocalDate first, @Param("last") LocalDate last);
 
+    @Query("""
+        SELECT DISTINCT new es.codeurjc.students.trainfyre.trips.domain.LineDay(t.id.provider, t.id.mapExternalId, t.lineExternalId, t.id.serviceDate)
+        FROM TripEntity t
+    """)
+    List<LineDay> findLineDays();
+
     @Modifying
-    @Query("DELETE FROM TripEntity t WHERE t.id.serviceDate < :day")
-    int deleteBefore(@Param("day") LocalDate serviceDate);
+    @Query("""
+        DELETE FROM TripEntity t
+        WHERE t.id.provider = :provider AND t.id.mapExternalId = :map AND t.lineExternalId = :line AND t.id.serviceDate = :day
+    """)
+    int deleteAllOf(@Param("provider") String provider, @Param("map") String mapExternalId,
+                    @Param("line") String lineExternalId, @Param("day") LocalDate serviceDate);
 }

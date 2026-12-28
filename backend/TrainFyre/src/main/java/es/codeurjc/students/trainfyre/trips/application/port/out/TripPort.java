@@ -39,6 +39,9 @@ public interface TripPort {
      */
     void apply(TimetableChanges changes);
 
-    /** Deletes the trips of the service days before another, and tells how many. */
-    int deleteBefore(LocalDate serviceDate);
+    /** The lines and days that have any trip. */
+    List<LineDay> findLineDays();
+
+    /** Deletes the trips of a line on a day, and tells how many. */
+    int deleteAllOf(LineDay lineDay);
 }

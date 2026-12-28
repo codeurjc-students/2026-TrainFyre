@@ -129,15 +129,15 @@ class TripPersistenceIntegrationTest {
     }
 
     @Test
-    void shouldDeleteOnlyTheTripsOfTheDaysBeforeAnother() {
-        LocalDate sunday = MONDAY.minusDays(1);
-        LineDay c5OnSunday = new LineDay("renfe", "10", "C5", sunday);
-        save(aTrip("T1").on(c5OnSunday).build(), aTrip("T1").build());
+    void shouldTellWhichLinesAndDaysHaveTripsAndDeleteOnlyTheTripsOfOne() {
+        LineDay c5OnSunday = on(MONDAY.minusDays(1));
+        LineDay c4OnSunday = new LineDay("renfe", "10", "C4", MONDAY.minusDays(1));
+        save(aTrip("T1").on(c5OnSunday).build(), aTrip("T2").on(c5OnSunday).build(), aTrip("T3").on(c4OnSunday).build(), aTrip("T1").build());
+        assertThat(adapter.findLineDays()).containsExactlyInAnyOrder(c5OnSunday, c4OnSunday, C5_ON_MONDAY);
 
-        assertThat(adapter.deleteBefore(MONDAY)).isEqualTo(1);
+        assertThat(adapter.deleteAllOf(c5OnSunday)).isEqualTo(2);
 
-        assertThat(storedIds(c5OnSunday)).isEmpty();
-        assertThat(storedIds(C5_ON_MONDAY)).containsExactly("T1");
+        assertThat(adapter.findLineDays()).containsExactlyInAnyOrder(c4OnSunday, C5_ON_MONDAY);
     }
 
     private static final Instant SEEN_AT = Instant.parse("2026-12-28T07:10:00Z");

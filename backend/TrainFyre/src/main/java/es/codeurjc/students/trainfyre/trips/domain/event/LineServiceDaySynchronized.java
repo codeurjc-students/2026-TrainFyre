@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain.event;
 
+import es.codeurjc.students.trainfyre.trips.domain.LineDay;
+import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import org.jmolecules.event.annotation.DomainEvent;
 
 import java.time.LocalDate;
@@ -23,5 +25,12 @@ public record LineServiceDaySynchronized(String provider, String mapExternalId, 
         Objects.requireNonNull(serviceDate, "service date should not be null");
         Objects.requireNonNull(trips, "trips should not be null");
         trips = List.copyOf(trips);
+    }
+
+    /** What is known until now of the trips of a line on a day. */
+    public static LineServiceDaySynchronized of(LineDay lineDay, List<Trip> trips) {
+        return new LineServiceDaySynchronized(
+                lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
+                trips.stream().map(Trip::summary).toList());
     }
 }

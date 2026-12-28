@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.emtmadrid;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
-import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
@@ -11,11 +10,11 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.withoutTimetables;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -46,7 +45,7 @@ class EmtMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
         EmtMadridMapMapping mapping = new EmtMadridMapMapping(EmtMadridMapMapping.DEFAULT_FEED_URL);
 
         return new GtfsStaticMapsPoller(
-                useCase, mock(ReportTimetableUseCase.class), mock(GtfsTimetableArchive.class), (uri, timeout) -> routesZip(routes), List.of(mapping), List.of(), Clock.systemUTC());
+                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test

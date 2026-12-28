@@ -79,6 +79,15 @@ public class LineServiceDay {
         return replaceTrips(trips.stream().map(trip -> trip.affectedBy(highestSeverity(incidences, trip, now))).toList());
     }
 
+    /**
+     * Removes the trips that had not left when the line was withdrawn. A cancelled one stays, because it was going to run.
+     *
+     * @return whether something changes; a compacted day never does
+     */
+    public boolean withdraw(Instant withdrawnAt) {
+        return replaceTrips(trips.stream().filter(trip -> trip.cancelled() || !trip.departure().isAfter(withdrawnAt)).toList());
+    }
+
     /** Replaces the trips by the summary of each hour in which some of them should leave. */
     public void compact() {
         if (compacted) return;

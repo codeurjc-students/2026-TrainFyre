@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.schedule;
 
-import es.codeurjc.students.trainfyre.trips.application.port.in.DeleteOldTripsUseCase;
+import es.codeurjc.students.trainfyre.trips.application.port.in.CloseServiceDaysUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,32 +16,32 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class OldTripsSchedulerTest {
+class ServiceDaysSchedulerTest {
 
     private static final Instant NOW = Instant.parse("2027-01-08T10:00:00Z");
 
-    private final DeleteOldTripsUseCase deleteOldTrips = mock(DeleteOldTripsUseCase.class);
-    private final OldTripsScheduler scheduler = new OldTripsScheduler(deleteOldTrips, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final CloseServiceDaysUseCase closeServiceDays = mock(CloseServiceDaysUseCase.class);
+    private final ServiceDaysScheduler scheduler = new ServiceDaysScheduler(closeServiceDays, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @ParameterizedTest(name = "{0} old trips")
     @ValueSource(ints = {0, 40})
-    void shouldDeleteTheOldTripsAtTheCurrentInstant(int deleted) {
-        when(deleteOldTrips.execute(NOW)).thenReturn(deleted);
+    void shouldCloseTheDaysAtTheCurrentInstant(int deleted) {
+        when(closeServiceDays.execute(NOW)).thenReturn(deleted);
 
-        scheduler.deleteOldTrips();
+        scheduler.closeServiceDays();
 
-        verify(deleteOldTrips).execute(NOW);
+        verify(closeServiceDays).execute(NOW);
     }
 
     @Test
     void shouldNotFailWhenTheDatabaseDoesNotAnswer() {
-        when(deleteOldTrips.execute(NOW)).thenThrow(new IllegalStateException("the database is down"));
+        when(closeServiceDays.execute(NOW)).thenThrow(new IllegalStateException("the database is down"));
 
-        assertThatCode(scheduler::deleteOldTrips).doesNotThrowAnyException();
+        assertThatCode(scheduler::closeServiceDays).doesNotThrowAnyException();
     }
 
     @Test
     void shouldExistOnlyInTheDevAndProdProfiles() {
-        assertThat(OldTripsScheduler.class.getAnnotation(Profile.class).value()).containsExactlyInAnyOrder("dev", "prod");
+        assertThat(ServiceDaysScheduler.class.getAnnotation(Profile.class).value()).containsExactlyInAnyOrder("dev", "prod");
     }
 }

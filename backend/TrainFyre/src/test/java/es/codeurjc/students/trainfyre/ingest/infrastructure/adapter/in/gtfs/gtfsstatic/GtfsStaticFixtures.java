@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -12,6 +14,11 @@ import java.util.zip.ZipOutputStream;
 public final class GtfsStaticFixtures {
 
     private GtfsStaticFixtures() {
+    }
+
+    /** The reporter of the tests in which no provider has a timetable. */
+    public static GtfsTimetableReporter withoutTimetables() {
+        return new GtfsTimetableReporter(null, null, List.of(), Clock.systemUTC());
     }
 
     /** A zip with the given files, each with its name and its text. */

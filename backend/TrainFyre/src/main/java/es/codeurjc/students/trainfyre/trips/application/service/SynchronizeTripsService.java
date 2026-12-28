@@ -5,7 +5,6 @@ import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTrips
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
-import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.TripId;
@@ -37,7 +36,7 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
         LocalDate tomorrow = LocalDate.ofInstant(command.importedAt(), command.timezone()).plusDays(1);
         boolean kept = !command.lineDay().serviceDate().isAfter(tomorrow);
 
-        publisher.publish(summaryOf(command.lineDay(), kept ? synchronizeWithRetry(command) : command.trips()));
+        publisher.publish(LineServiceDaySynchronized.of(command.lineDay(), kept ? synchronizeWithRetry(command) : command.trips()));
         return null;
     }
 
@@ -58,11 +57,5 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
         if (!changes.isEmpty()) tripPort.apply(changes);
 
         return changes.trips();
-    }
-
-    private static LineServiceDaySynchronized summaryOf(LineDay lineDay, List<Trip> trips) {
-        return new LineServiceDaySynchronized(
-                lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
-                trips.stream().map(Trip::summary).toList());
     }
 }

@@ -144,4 +144,15 @@ class LineServiceDayTest {
     void shouldRejectNullValues(Executable creation) {
         assertThatThrownBy(creation::execute).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void shouldKeepOnlyTheTripsThatHaveLeftOrAreCancelledWhenItsLineIsWithdrawn() {
+        ServedTrip cancelled = ServedTrip.of("T3", LATE.departure(), LATE.arrival(), true, 0, null);
+        LineServiceDay day = aLineServiceDay().withTrips(EARLY, LATE, cancelled).build();
+
+        assertThat(day.withdraw(Instant.parse("2026-12-28T09:00:00Z"))).isTrue();
+        assertThat(day.getTrips()).containsExactly(EARLY, cancelled);
+
+        assertThat(day.withdraw(Instant.parse("2026-12-28T09:00:00Z"))).isFalse();
+    }
 }

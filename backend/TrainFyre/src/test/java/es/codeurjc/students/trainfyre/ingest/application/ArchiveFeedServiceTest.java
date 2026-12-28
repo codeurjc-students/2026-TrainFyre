@@ -101,6 +101,18 @@ class ArchiveFeedServiceTest {
     }
 
     @Test
+    void shouldKeepTheReadingWhenTheLastOneKeptIsDamagedAndNotAskForItAgain() {
+        when(archive.findLatestContent(POSITIONS)).thenThrow(new IllegalStateException("damaged"));
+
+        read(POSITIONS, READ_AT, "a");
+        read(POSITIONS, NEXT, "a");
+
+        verify(archive).save(new FeedReading(POSITIONS, READ_AT), bytes("a"));
+        verify(archive, never()).save(new FeedReading(POSITIONS, NEXT), bytes("a"));
+        verify(archive, times(1)).findLatestContent(POSITIONS);
+    }
+
+    @Test
     void shouldTryAgainWithTheNextReadingWhenOneCouldNotBeKept() {
         IllegalStateException failure = new IllegalStateException("the storage is down");
         doThrow(failure).doNothing().when(archive).save(any(), any());

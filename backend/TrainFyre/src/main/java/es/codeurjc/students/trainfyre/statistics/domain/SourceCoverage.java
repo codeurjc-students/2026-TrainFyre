@@ -5,6 +5,8 @@ import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -37,8 +39,15 @@ public class SourceCoverage {
         return new SourceCoverage(id, hours);
     }
 
+    /**
+     * @return whether the hour was not noted yet
+     * @throws IllegalArgumentException if the reading is of another day
+     */
     public boolean noteReading(Instant readAt) {
-        return false;
+        ZonedDateTime reading = readAt.atZone(ZoneOffset.UTC);
+        if (!reading.toLocalDate().equals(id.date())) throw new IllegalArgumentException("the reading should be of " + id.date());
+
+        return hours.add(reading.getHour());
     }
 
     public SortedSet<Integer> getHours() {

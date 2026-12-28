@@ -29,6 +29,16 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
     List<TripEntityId> findIdsInOtherLines(@Param("provider") String provider, @Param("map") String mapExternalId, @Param("line") String lineExternalId,
                                            @Param("day") LocalDate serviceDate, @Param("trips") Collection<String> tripExternalIds);
 
+    @Query("""
+        SELECT t
+        FROM TripEntity t
+        WHERE t.id.provider = :provider AND t.id.mapExternalId = :map AND t.id.tripExternalId IN :trips
+            AND t.id.serviceDate BETWEEN :first AND :last
+    """)
+    List<TripEntity> findAllBetween(@Param("provider") String provider, @Param("map") String mapExternalId,
+                                    @Param("trips") Collection<String> tripExternalIds,
+                                    @Param("first") LocalDate first, @Param("last") LocalDate last);
+
     @Modifying
     @Query("DELETE FROM TripEntity t WHERE t.id.serviceDate < :day")
     int deleteBefore(@Param("day") LocalDate serviceDate);

@@ -94,7 +94,9 @@ public class Trip {
 
     /** How far an instant is from the hours of its plan: zero while it should be running. */
     public Duration timeTo(Instant instant) {
-        return Duration.ZERO;
+        if (instant.isBefore(departure())) return Duration.between(instant, departure());
+
+        return instant.isAfter(arrival()) ? Duration.between(arrival(), instant) : Duration.ZERO;
     }
 
     /**

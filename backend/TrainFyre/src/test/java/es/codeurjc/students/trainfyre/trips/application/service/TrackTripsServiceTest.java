@@ -127,17 +127,18 @@ class TrackTripsServiceTest {
 
     @Test
     void shouldReadTheTripsAgainOnceWhenATimetableChangesThemAtTheSameTime() {
-        givenStored(aTrip("T1").build());
+        when(tripPort.findAllBetween(any(), any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
         doThrow(new ConcurrentTripUpdateException("changed")).doNothing().when(tripPort).saveAll(any());
 
         track(seen("T1"));
 
         verify(tripPort, times(2)).findAllBetween(any(), any(), any(), any(), any());
+        verify(tripPort, times(2)).saveAll(any());
     }
 
     @Test
     void shouldGiveUpAtTheSecondConflict() {
-        givenStored(aTrip("T1").build());
+        when(tripPort.findAllBetween(any(), any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
         ConcurrentTripUpdateException conflict = new ConcurrentTripUpdateException("changed");
         doThrow(conflict).when(tripPort).saveAll(any());
 

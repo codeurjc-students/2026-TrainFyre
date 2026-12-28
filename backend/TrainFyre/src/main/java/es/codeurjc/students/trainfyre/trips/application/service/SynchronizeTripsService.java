@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTrips
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
@@ -36,8 +37,17 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
         LocalDate tomorrow = LocalDate.ofInstant(command.importedAt(), command.timezone()).plusDays(1);
         boolean kept = !command.lineDay().serviceDate().isAfter(tomorrow);
 
-        publisher.publish(summaryOf(command.lineDay(), kept ? synchronize(command) : command.trips()));
+        publisher.publish(summaryOf(command.lineDay(), kept ? synchronizeWithRetry(command) : command.trips()));
         return null;
+    }
+
+    private List<Trip> synchronizeWithRetry(SynchronizeTripsCommand command) {
+        try {
+            return synchronize(command);
+        } catch (ConcurrentTripUpdateException conflict) {
+            // A reading of the trains changed the trips at the same time: read them again, once.
+            return synchronize(command);
+        }
     }
 
     private List<Trip> synchronize(SynchronizeTripsCommand command) {

@@ -1,12 +1,14 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.TripId;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,13 +50,30 @@ public class TripJPARepository implements TripPort {
 
     @Override
     public List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last) {
-        return List.of();
+        Objects.requireNonNull(externalIds, "external ids should not be null");
+
+        return repository.findAllBetween(provider, mapExternalId, externalIds, first, last).stream().map(TripEntity::toDomain).toList();
     }
 
     @Override
     @Transactional
     public void saveAll(Collection<Trip> trips) {
         Objects.requireNonNull(trips, "trips should not be null");
+
+        write(() -> {
+            // Loads them all with one query, so saving each one does not read it again.
+            repository.findAllById(trips.stream().map(trip -> TripEntityId.of(trip.getId())).toList());
+            repository.saveAll(trips.stream().map(TripEntity::new).toList());
+        });
+    }
+
+    private void write(Runnable changes) {
+        try {
+            changes.run();
+            repository.flush();
+        } catch (OptimisticLockingFailureException e) {
+            throw new ConcurrentTripUpdateException("the trips were changed by another transaction");
+        }
     }
 
     @Override
@@ -62,8 +81,10 @@ public class TripJPARepository implements TripPort {
     public void apply(TimetableChanges changes) {
         Objects.requireNonNull(changes, "changes should not be null");
 
-        repository.deleteAllByIdInBatch(changes.deleted().stream().map(trip -> TripEntityId.of(trip.getId())).toList());
-        repository.saveAll(changes.saved().stream().map(TripEntity::new).toList());
+        write(() -> {
+            repository.deleteAll(changes.deleted().stream().map(TripEntity::new).toList());
+            repository.saveAll(changes.saved().stream().map(TripEntity::new).toList());
+        });
     }
 
     @Override

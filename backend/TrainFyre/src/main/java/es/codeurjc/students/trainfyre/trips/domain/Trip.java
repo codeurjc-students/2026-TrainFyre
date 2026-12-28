@@ -303,10 +303,13 @@ public class Trip {
         return call.expectedAt().plus(EXPIRY).isBefore(last.seenAt());
     }
 
-    /** What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. */
+    /**
+     * What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. Some
+     * providers name for a moment a trip of hours ago, so it is only taken from one that has left.
+     */
     private Optional<Duration> lastForecast() {
         Call end = calls.getLast();
-        if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
+        if (!hasLeft() || end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
 
         return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()));
     }

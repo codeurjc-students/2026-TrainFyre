@@ -9,7 +9,6 @@ import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.TripId;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
-import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
@@ -54,11 +53,6 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
     private static LineServiceDaySynchronized summaryOf(LineDay lineDay, List<Trip> trips) {
         return new LineServiceDaySynchronized(
                 lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
-                trips.stream().map(SynchronizeTripsService::summaryOf).toList());
-    }
-
-    /** Nothing is known yet about how a trip goes, only how it was planned. */
-    private static TripSummary summaryOf(Trip trip) {
-        return new TripSummary(trip.getId().tripExternalId(), trip.departure(), trip.arrival(), false, 0, null);
+                trips.stream().map(Trip::summary).toList());
     }
 }

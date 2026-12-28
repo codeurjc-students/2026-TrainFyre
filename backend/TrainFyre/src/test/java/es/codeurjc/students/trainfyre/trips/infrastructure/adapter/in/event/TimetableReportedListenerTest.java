@@ -55,7 +55,7 @@ class TimetableReportedListenerTest {
             assertThat(trip.getId()).isEqualTo(new TripId("renfe", "10", "T1", MONDAY));
             assertThat(trip.getLineExternalId()).isEqualTo("C5");
             assertThat(trip.getHeadsign()).isEqualTo("Humanes");
-            assertThat(trip.getCalls()).containsExactly(new PlannedCall("35012", ARRIVAL, DEPARTURE), new PlannedCall("35001", END, END));
+            assertThat(trip.plannedCalls()).containsExactly(new PlannedCall("35012", ARRIVAL, DEPARTURE), new PlannedCall("35001", END, END));
         });
     }
 

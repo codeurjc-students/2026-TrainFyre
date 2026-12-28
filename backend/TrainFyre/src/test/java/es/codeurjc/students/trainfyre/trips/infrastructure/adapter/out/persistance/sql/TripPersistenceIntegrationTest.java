@@ -63,7 +63,7 @@ class TripPersistenceIntegrationTest {
             assertThat(stored.getId()).isEqualTo(trip.getId());
             assertThat(stored.getLineExternalId()).isEqualTo("C5");
             assertThat(stored.getHeadsign()).isEqualTo("Móstoles");
-            assertThat(stored.getCalls()).isEqualTo(calls);
+            assertThat(stored.plannedCalls()).isEqualTo(calls);
             assertThat(stored.getVersion()).isZero();
         });
     }
@@ -91,7 +91,7 @@ class TripPersistenceIntegrationTest {
         assertThat(adapter.findAllOf(C5_ON_MONDAY)).singleElement().satisfies(trip -> {
             assertThat(trip.getId().tripExternalId()).isEqualTo("T1");
             assertThat(trip.getHeadsign()).isNull();
-            assertThat(trip.getCalls()).isEqualTo(callsFrom("2026-12-28T07:30:00Z"));
+            assertThat(trip.plannedCalls()).isEqualTo(callsFrom("2026-12-28T07:30:00Z"));
             assertThat(trip.getVersion()).isEqualTo(1L);
         });
     }

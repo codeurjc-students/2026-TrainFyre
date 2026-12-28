@@ -30,7 +30,7 @@ class TripTest {
         assertThat(trip.getId()).isEqualTo(new TripId("renfe", "10", "T1", MONDAY));
         assertThat(trip.getLineExternalId()).isEqualTo("C5");
         assertThat(trip.getHeadsign()).isEqualTo("Humanes");
-        assertThat(trip.getCalls()).isEqualTo(CALLS);
+        assertThat(trip.plannedCalls()).isEqualTo(CALLS);
         assertThat(trip.getVersion()).isNull();
     }
 
@@ -66,7 +66,7 @@ class TripTest {
         assertThat(trip.reschedule(headsign, calls)).isEqualTo(changes);
 
         assertThat(trip.getHeadsign()).isEqualTo(headsign);
-        assertThat(trip.getCalls()).isEqualTo(calls);
+        assertThat(trip.plannedCalls()).isEqualTo(calls);
     }
 
     static Stream<Arguments> invalidCalls() {
@@ -90,7 +90,8 @@ class TripTest {
                 () -> Trip.plan(null, "T1", null, CALLS),
                 () -> Trip.plan(C5_ON_MONDAY, null, null, CALLS),
                 () -> Trip.plan(C5_ON_MONDAY, "T1", null, null),
-                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), null, "C5", null, CALLS));
+                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), null, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE),
+                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), null));
     }
 
     @ParameterizedTest(name = "null value {index}")
@@ -101,7 +102,7 @@ class TripTest {
 
     @Test
     void shouldKeepItsVersionWhenItIsRebuiltFromItsStoredState() {
-        Trip trip = Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS);
+        Trip trip = Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE);
 
         assertThat(trip.getVersion()).isEqualTo(3L);
         assertThat(trip.getLineExternalId()).isEqualTo("C5");

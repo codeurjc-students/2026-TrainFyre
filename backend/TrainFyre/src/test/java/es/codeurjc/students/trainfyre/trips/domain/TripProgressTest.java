@@ -1,0 +1,426 @@
+package es.codeurjc.students.trainfyre.trips.domain;
+
+import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+
+import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.aTrip;
+import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.callsFrom;
+import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.ARRIVING;
+import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.IN_TRANSIT;
+import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.STOPPED;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * A trip that leaves the stop A at 07:00 and stops at B, C, D, E and F every ten minutes. It arrives at each one on the hour and
+ * leaves one minute later.
+ */
+class TripProgressTest {
+
+    private Trip trip;
+
+    @BeforeEach
+    void setUp() {
+        trip = tripBy("A", "B", "C", "D", "E", "F");
+    }
+
+    private static Trip tripBy(String... stops) {
+        Instant start = at("07:00:00");
+        return aTrip("T1").withCalls(IntStream.range(0, stops.length).mapToObj(i -> {
+            Instant arrival = start.plus(Duration.ofMinutes(10L * i));
+            boolean isEnd = i == 0 || i == stops.length - 1;
+            return new PlannedCall(stops[i], arrival, isEnd ? arrival : arrival.plusSeconds(60));
+        }).toList()).build();
+    }
+
+    private static Instant at(String time) {
+        return time == null ? null : Instant.parse("2026-12-28T" + time + "Z");
+    }
+
+    private boolean see(String time, VehicleStatus status, String stop) {
+        return trip.apply(new Sighting(at(time), status, stop, null, null));
+    }
+
+    private boolean expect(StopForecast... stops) {
+        return trip.apply(new Forecast(List.of(stops)));
+    }
+
+    private static StopForecast arrival(String stop, String time) {
+        return new StopForecast(stop, at(time), false);
+    }
+
+    private static StopForecast skipped(String stop) {
+        return new StopForecast(stop, null, true);
+    }
+
+    private boolean cancel() {
+        return trip.apply(new Cancellation());
+    }
+
+    private Call call(int position) {
+        return trip.getCalls().get(position);
+    }
+
+    private List<Integer> skippedCalls() {
+        return IntStream.range(0, trip.getCalls().size()).filter(i -> call(i).skipped()).boxed().toList();
+    }
+
+    /** From A to B, where it arrives at 07:12:20 and that it leaves at 07:14:00. */
+    private void goToB() {
+        see("07:01:00", STOPPED, "A");
+        see("07:01:20", IN_TRANSIT, "B");
+        see("07:12:00", ARRIVING, "B");
+        see("07:12:20", STOPPED, "B");
+        see("07:14:00", STOPPED, "B");
+        see("07:14:20", IN_TRANSIT, "C");
+    }
+
+    @Test
+    void shouldArriveWithTheFirstReadingAtTheStopAndLeaveWithTheLastOne() {
+        goToB();
+
+        assertThat(call(1).arrivedAt()).isEqualTo(at("07:12:20"));
+        assertThat(call(1).leftAt()).isEqualTo(at("07:14:00"));
+        assertThat(call(2).isMeasured()).isFalse();
+    }
+
+    @Test
+    void shouldOnlyMeasureTheDepartureAtTheFirstStopBecauseTheTrainUsuallyWaitsThere() {
+        see("06:50:00", ARRIVING, "A");
+        see("06:50:20", STOPPED, "A");
+        see("07:01:00", STOPPED, "A");
+        see("07:01:20", IN_TRANSIT, "B");
+
+        assertThat(call(0).arrivedAt()).isNull();
+        assertThat(call(0).leftAt()).isEqualTo(at("07:01:00"));
+    }
+
+    @Test
+    void shouldNotMeasureTheDepartureFromTheLastStopBecauseTheTripIsOver() {
+        see("07:51:00", STOPPED, "F");
+        see("07:51:20", IN_TRANSIT, "F");
+
+        assertThat(call(5).isMeasured()).isFalse();
+    }
+
+    @Test
+    void shouldMeasureBothStopsWhenItGoesFromOneToTheNextBetweenTwoReadings() {
+        see("07:10:00", STOPPED, "B");
+        see("07:11:00", STOPPED, "C");
+
+        assertThat(call(1).leftAt()).isEqualTo(at("07:10:00"));
+        assertThat(call(2).arrivedAt()).isEqualTo(at("07:11:00"));
+    }
+
+    @Test
+    void shouldNotInventTheHourOfAChangeThatWasNotSeen() {
+        see("07:10:00", STOPPED, "B");
+        see("07:11:01", IN_TRANSIT, "C");
+        see("07:30:00", STOPPED, "C");
+
+        assertThat(trip.getCalls()).noneMatch(Call::isMeasured);
+    }
+
+    @Test
+    void shouldNotMeasureWhatHappensBetweenStopsThatAreNotConsecutive() {
+        see("07:10:00", STOPPED, "B");
+        see("07:10:20", STOPPED, "D");
+
+        assertThat(trip.getCalls()).noneMatch(Call::isMeasured);
+        assertThat(trip.getProgress().currentCall()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldTakeTheStopAfterASkippedOneAsTheNext() {
+        expect(arrival("B", "07:10:00"), skipped("C"));
+        see("07:10:00", STOPPED, "B");
+        see("07:10:20", IN_TRANSIT, "D");
+
+        assertThat(call(1).leftAt()).isEqualTo(at("07:10:00"));
+    }
+
+    @ParameterizedTest(name = "a reading at {0} of the stop {1}")
+    @CsvSource({"07:14:20, C", "07:14:00, C"})
+    void shouldIgnoreAReadingThatIsNotNew(String time, String stop) {
+        goToB();
+        List<Call> before = trip.getCalls();
+
+        assertThat(see(time, STOPPED, stop)).isFalse();
+
+        assertThat(trip.getCalls()).isEqualTo(before);
+        assertThat(trip.getProgress().lastSighting().status()).isEqualTo(IN_TRANSIT);
+    }
+
+    @Test
+    void shouldKeepWhereTheTrainIsAlthoughItsStopIsUnknownAndNotMeasureWithIt() {
+        see("07:10:00", STOPPED, "B");
+        assertThat(see("07:10:20", IN_TRANSIT, null)).isTrue();
+        see("07:10:40", STOPPED, "C");
+
+        assertThat(trip.getCalls()).noneMatch(Call::isMeasured);
+        assertThat(trip.getProgress().currentCall()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldNotGoBackToAStopThatItHasLeft() {
+        goToB();
+
+        see("07:14:40", STOPPED, "A");
+
+        assertThat(trip.getProgress().currentCall()).isEqualTo(2);
+        assertThat(call(0).leftAt()).isEqualTo(at("07:01:00"));
+    }
+
+    @Test
+    void shouldFollowTheStopsInOrderWhenALineEndsWhereItStarts() {
+        trip = tripBy("A", "B", "A");
+
+        see("07:00:00", STOPPED, "A");
+        assertThat(trip.getProgress().currentCall()).isZero();
+
+        see("07:00:20", IN_TRANSIT, "B");
+        see("07:20:40", ARRIVING, "A");
+        see("07:21:00", STOPPED, "A");
+
+        assertThat(call(0).leftAt()).isEqualTo(at("07:00:00"));
+        assertThat(call(2).arrivedAt()).isEqualTo(at("07:21:00"));
+    }
+
+    @Test
+    void shouldKeepTheLastForecastOfEachStopAndTellWhetherItChanges() {
+        assertThat(expect(arrival("B", "07:12:00"))).isTrue();
+        assertThat(expect(arrival("B", "07:12:00"))).isFalse();
+        assertThat(expect(arrival("B", "07:13:00"))).isTrue();
+
+        assertThat(call(1).expectedAt()).isEqualTo(at("07:13:00"));
+    }
+
+    @Test
+    void shouldIgnoreTheForecastOfAStopThatIsNotAheadOrThatTheTripDoesNotHave() {
+        goToB();
+
+        assertThat(expect(arrival("A", "07:20:00"), arrival("Z", "07:20:00"))).isFalse();
+
+        see("07:21:00", ARRIVING, "C");
+        see("07:21:20", STOPPED, "C");
+        assertThat(expect(arrival("C", "07:22:00"))).isFalse();
+    }
+
+    @Test
+    void shouldKeepSkippingAStopThatLeavesTheListBecauseTheTrainHasGonePastIt() {
+        expect(arrival("B", "07:10:00"), skipped("C"), skipped("D"));
+        assertThat(skippedCalls()).containsExactly(2, 3);
+
+        expect(arrival("E", "07:35:00"));
+
+        assertThat(skippedCalls()).containsExactly(2, 3);
+    }
+
+    @Test
+    void shouldStopAgainWhereTheProviderDoesNotSkipAnyMore() {
+        expect(arrival("B", "07:10:00"), skipped("C"), skipped("D"));
+
+        expect(arrival("B", "07:10:00"), skipped("D"));
+
+        assertThat(skippedCalls()).containsExactly(3);
+    }
+
+    @Test
+    void shouldNotTakeAnEmptyForecastAsThatTheTrainStopsEverywhere() {
+        expect(skipped("C"));
+
+        assertThat(expect()).isFalse();
+
+        assertThat(skippedCalls()).containsExactly(2);
+    }
+
+    @Test
+    void shouldBelieveTheLastThingThatTheProviderSaysOfACancellation() {
+        assertThat(cancel()).isTrue();
+        assertThat(cancel()).isFalse();
+        assertThat(trip.getProgress().cancelled()).isTrue();
+
+        assertThat(expect()).isTrue();
+        assertThat(trip.getProgress().cancelled()).isFalse();
+    }
+
+    @Test
+    void shouldNotCancelATripThatHasLeft() {
+        see("07:01:00", STOPPED, "A");
+        see("07:01:20", IN_TRANSIT, "B");
+
+        assertThat(cancel()).isFalse();
+
+        assertThat(trip.getProgress().cancelled()).isFalse();
+    }
+
+    @Test
+    void shouldStayCancelledWhileTheTrainWaitsAndRecoverWhenItLeaves() {
+        cancel();
+        see("07:01:00", STOPPED, "A");
+        assertThat(trip.getProgress().cancelled()).isTrue();
+
+        see("07:01:20", IN_TRANSIT, "B");
+
+        assertThat(trip.getProgress().cancelled()).isFalse();
+    }
+
+    @Test
+    void shouldCancelATripWhoseTrainIsParkedAtAnyStop() {
+        see("07:21:00", STOPPED, "C");
+        see("07:21:20", STOPPED, "C");
+
+        assertThat(cancel()).isTrue();
+    }
+
+    @Test
+    void shouldForgetWhatWasExpectedOfTheOldPlanButNotThatItIsCancelled() {
+        expect(arrival("B", "07:12:00"));
+        cancel();
+
+        assertThat(trip.reschedule(null, callsFrom("2026-12-28T08:00:00Z"))).isTrue();
+
+        assertThat(trip.getCalls()).isEqualTo(callsFrom("2026-12-28T08:00:00Z").stream().map(Call::of).toList());
+        assertThat(trip.getProgress()).isEqualTo(new Progress(true, Progress.UNSEEN, null));
+    }
+
+    @Test
+    void shouldKeepWhatIsKnownWhenOnlyTheHeadsignChanges() {
+        expect(arrival("B", "07:12:00"));
+
+        assertThat(trip.reschedule("Atocha", trip.plannedCalls())).isTrue();
+
+        assertThat(call(1).expectedAt()).isEqualTo(at("07:12:00"));
+    }
+
+    @Test
+    void shouldNotChangeThePlanOfATripThatHasLeft() {
+        goToB();
+
+        assertThat(trip.reschedule("Atocha", callsFrom("2026-12-28T08:00:00Z"))).isFalse();
+
+        assertThat(trip.departure()).isEqualTo(at("07:00:00"));
+        assertThat(call(1).isMeasured()).isTrue();
+    }
+
+    @Test
+    void shouldTakeTheDelayOfNowFromWhatIsExpectedAtTheNextStop() {
+        goToB();
+        expect(arrival("C", "07:25:00"));
+
+        assertThat(trip.liveDelay(at("07:15:00")))
+                .contains(new LiveDelay(Duration.ofMinutes(5), DelaySource.FORECAST, at("07:14:20")));
+    }
+
+    @Test
+    void shouldTakeTheDelayOfNowFromTheLastMeasuredHourWhenNothingIsExpected() {
+        goToB();
+
+        assertThat(trip.liveDelay(at("07:15:00")))
+                .contains(new LiveDelay(Duration.ofMinutes(3), DelaySource.MEASURED, at("07:14:20")));
+    }
+
+    @Test
+    void shouldUseTheArrivalWhileTheTrainIsStillAtTheStop() {
+        see("07:12:00", ARRIVING, "B");
+        see("07:12:20", STOPPED, "B");
+        expect(arrival("B", "07:15:00"));
+
+        assertThat(trip.liveDelay(at("07:12:30")).orElseThrow().delay()).isEqualTo(Duration.ofSeconds(140));
+    }
+
+    @Test
+    void shouldBeAtLeastAsLateAsTheHourInWhichTheTrainHadNotArrivedYet() {
+        expect(arrival("C", "07:21:00"));
+        see("07:30:00", IN_TRANSIT, "C");
+
+        assertThat(trip.liveDelay(at("07:30:10")).orElseThrow().delay()).isEqualTo(Duration.ofMinutes(10));
+    }
+
+    @Test
+    void shouldNotCallEarlyATrainThatArrivesAtItsFirstStopBeforeItsHour() {
+        see("06:45:00", ARRIVING, "A");
+        expect(arrival("A", "06:46:00"));
+
+        assertThat(trip.liveDelay(at("06:45:10"))).isEmpty();
+    }
+
+    @ParameterizedTest(name = "at {0} it is still known: {1}")
+    @CsvSource({"07:19:20, true", "07:19:21, false"})
+    void shouldNotKnowTheDelayOfATrainThatHasNotBeenSeenForFiveMinutes(String now, boolean known) {
+        goToB();
+
+        assertThat(trip.liveDelay(at(now)).isPresent()).isEqualTo(known);
+    }
+
+    @Test
+    void shouldNotHaveADelayWhenItHasNotBeenSeenOrItIsCancelled() {
+        expect(arrival("B", "07:12:00"));
+        assertThat(trip.liveDelay(at("07:00:00"))).isEmpty();
+
+        see("07:00:00", STOPPED, "A");
+        cancel();
+        assertThat(trip.liveDelay(at("07:00:00"))).isEmpty();
+    }
+
+    /** Two of the six stops are the last 20%. */
+    static Stream<Arguments> endsOfATrip() {
+        return Stream.of(
+                Arguments.of("the arrival at the last stop", new String[]{"07:55:00 ARRIVING F", "07:55:20 STOPPED F"}, 320),
+                Arguments.of("the arrival at the previous one, also if it leaves later",
+                        new String[]{"07:41:00 ARRIVING E", "07:41:20 STOPPED E", "07:44:00 STOPPED E", "07:44:20 IN_TRANSIT F"}, 80),
+                Arguments.of("the departure when nobody saw the arrival", new String[]{"07:44:00 STOPPED E", "07:44:20 IN_TRANSIT F"}, 180),
+                Arguments.of("nothing measured only before", new String[]{"07:31:00 ARRIVING D", "07:31:20 STOPPED D"}, null),
+                Arguments.of("an early one", new String[]{"07:48:00 ARRIVING F", "07:49:00 STOPPED F"}, -60));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("endsOfATrip")
+    void shouldTakeTheFinalDelayFromTheLastStopMeasuredAtTheEndOfTheTrip(String scenario, String[] readings, Integer seconds) {
+        Arrays.stream(readings).map(reading -> reading.split(" "))
+                .forEach(reading -> see(reading[0], VehicleStatus.valueOf(reading[1]), reading[2]));
+
+        assertThat(trip.finalDelay().map(Duration::toSeconds).orElse(null)).isEqualTo(seconds == null ? null : seconds.longValue());
+    }
+
+    @Test
+    void shouldLookAtTheLastStopOfATripThatHasFew() {
+        trip = tripBy("A", "B");
+        see("07:00:00", STOPPED, "A");
+        see("07:00:20", IN_TRANSIT, "B");
+        assertThat(trip.finalDelay()).isEmpty();
+
+        see("07:11:40", IN_TRANSIT, "B");
+        see("07:12:00", STOPPED, "B");
+        assertThat(trip.finalDelay()).contains(Duration.ofMinutes(2));
+    }
+
+    @Test
+    void shouldSummariseHowItWent() {
+        expect(arrival("B", "07:10:00"), skipped("C"));
+        see("07:55:00", ARRIVING, "F");
+        see("07:55:20", STOPPED, "F");
+
+        assertThat(trip.summary()).isEqualTo(new TripSummary(
+                "T1", at("07:00:00"), at("07:50:00"), false, 1, Duration.ofSeconds(320)));
+    }
+
+    @Test
+    void shouldSummariseACancelledTripWithoutADelay() {
+        cancel();
+
+        assertThat(trip.summary().cancelled()).isTrue();
+        assertThat(trip.summary().finalDelay()).isNull();
+    }
+}

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.trips.domain.Call;
+import es.codeurjc.students.trainfyre.trips.domain.Progress;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
@@ -51,11 +53,12 @@ public class TripEntity {
         this.lineExternalId = trip.getLineExternalId();
         this.headsign = trip.getHeadsign();
         this.departsAt = trip.departure();
-        this.calls = trip.getCalls().stream().map(PlannedCallJson::from).toList();
+        this.calls = trip.plannedCalls().stream().map(PlannedCallJson::from).toList();
         this.version = trip.getVersion();
     }
 
     public Trip toDomain() {
-        return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(PlannedCallJson::toDomain).toList());
+        return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(call -> Call.of(call.toDomain())).toList(),
+                Progress.NONE);
     }
 }

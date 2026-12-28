@@ -40,7 +40,7 @@ public record TimetableChanges(List<Trip> saved, List<Trip> deleted, List<Trip> 
                 continue;
             }
             if (plan != null && trip.leavesAfter(importedAt) && plan.leavesAfter(importedAt)
-                    && trip.reschedule(plan.getHeadsign(), plan.getCalls())) {
+                    && trip.reschedule(plan.getHeadsign(), plan.plannedCalls())) {
                 saved.add(trip);
             }
             trips.add(trip);

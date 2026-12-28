@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
@@ -13,6 +14,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -32,14 +34,23 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
     private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
     private final ReportIncidenceUseCase reportIncidenceUseCase;
+    private final ReportSourceReadUseCase reportSourceReadUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsAlertMapping> mappings;
+    private final Clock clock;
 
     public GtfsRealtimeAlertsPoller(
-            ReportIncidenceUseCase reportIncidenceUseCase, GtfsFeedReader feedReader, List<GtfsAlertMapping> mappings) {
+            ReportIncidenceUseCase reportIncidenceUseCase,
+            ReportSourceReadUseCase reportSourceReadUseCase,
+            GtfsFeedReader feedReader,
+            List<GtfsAlertMapping> mappings,
+            Clock clock
+    ) {
         this.reportIncidenceUseCase = reportIncidenceUseCase;
+        this.reportSourceReadUseCase = reportSourceReadUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
+        this.clock = clock;
     }
 
     @Scheduled(

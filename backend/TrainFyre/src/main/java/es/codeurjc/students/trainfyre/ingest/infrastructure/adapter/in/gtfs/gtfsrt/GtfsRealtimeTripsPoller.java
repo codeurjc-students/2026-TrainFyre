@@ -2,6 +2,8 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTripsUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
@@ -34,13 +36,23 @@ public class GtfsRealtimeTripsPoller {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private final ArchiveFeedUseCase archiveFeedUseCase;
+    private final ReportTripsUseCase reportTripsUseCase;
+    private final ReportSourceReadUseCase reportSourceReadUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsTripMapping> mappings;
     private final Clock clock;
 
     public GtfsRealtimeTripsPoller(
-            ArchiveFeedUseCase archiveFeedUseCase, GtfsFeedReader feedReader, List<GtfsTripMapping> mappings, Clock clock) {
+            ArchiveFeedUseCase archiveFeedUseCase,
+            ReportTripsUseCase reportTripsUseCase,
+            ReportSourceReadUseCase reportSourceReadUseCase,
+            GtfsFeedReader feedReader,
+            List<GtfsTripMapping> mappings,
+            Clock clock
+    ) {
         this.archiveFeedUseCase = archiveFeedUseCase;
+        this.reportTripsUseCase = reportTripsUseCase;
+        this.reportSourceReadUseCase = reportSourceReadUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
         this.clock = clock;

@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
+import java.util.Optional;
 
 /**
  * The Renfe strategy for the trains that are running. Each feed has the trains of all the nuclei of Cercanías, and Renfe
@@ -44,5 +45,20 @@ public class RenfeTripMapping implements GtfsTripMapping {
     @Override
     public URI forecastsUri() {
         return forecastsUri;
+    }
+
+    @Override
+    public Optional<String> mapOf(String tripId) {
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<String> platformIn(String vehicleLabel) {
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean isStop(String stopId) {
+        return true;
     }
 }

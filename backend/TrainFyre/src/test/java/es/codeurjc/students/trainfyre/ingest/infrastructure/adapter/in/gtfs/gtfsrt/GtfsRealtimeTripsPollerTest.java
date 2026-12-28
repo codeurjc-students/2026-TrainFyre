@@ -1,11 +1,27 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
+import com.google.transit.realtime.GtfsRealtime.FeedEntity;
+import com.google.transit.realtime.GtfsRealtime.VehiclePosition.VehicleStopStatus;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTripsUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
+import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
+import es.codeurjc.students.trainfyre.ingest.domain.StopForecast;
+import es.codeurjc.students.trainfyre.ingest.domain.TripForecast;
+import es.codeurjc.students.trainfyre.ingest.domain.TripPosition;
+import es.codeurjc.students.trainfyre.ingest.domain.TripReport;
+import es.codeurjc.students.trainfyre.ingest.domain.TripsReported;
+import es.codeurjc.students.trainfyre.ingest.domain.VehicleStatus;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Profile;
 
@@ -17,23 +33,34 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.EMPTY_FEED;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.alert;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.arrivalAt;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.feed;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.feedAt;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.forecast;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.position;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class GtfsRealtimeTripsPollerTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-27T16:22:25Z"), ZoneOffset.UTC);
+    private static final Instant A_WHILE_AGO = CLOCK.instant().minusSeconds(8);
     private static final byte[] POSITIONS = EMPTY_FEED;
     private static final byte[] FORECASTS = feed(alert("A1", 1796127120L, "Any entity", "route-1"));
     private static final StubMapping FIRST = new StubMapping("first");
@@ -50,16 +77,48 @@ class GtfsRealtimeTripsPollerTest {
         public URI forecastsUri() {
             return URI.create("http://" + provider + ".test/forecasts.pb");
         }
+
+        /** The first letter of the trip. */
+        @Override
+        public Optional<String> mapOf(String tripId) {
+            return Optional.of(tripId.substring(0, 1));
+        }
+
+        @Override
+        public Optional<String> platformIn(String vehicleLabel) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean isStop(String stopId) {
+            return true;
+        }
     }
 
     private final ArchiveFeedUseCase archive = mock(ArchiveFeedUseCase.class);
+    private final ReportTripsUseCase trips = mock(ReportTripsUseCase.class);
+    private final ReportSourceReadUseCase sources = mock(ReportSourceReadUseCase.class);
 
     private void poll(Map<URI, byte[]> feeds, GtfsTripMapping... mappings) {
-        new GtfsRealtimeTripsPoller(archive, (uri, timeout) -> {
+        pollerOver(feeds, mappings).poll();
+    }
+
+    private GtfsRealtimeTripsPoller pollerOver(Map<URI, byte[]> feeds, GtfsTripMapping... mappings) {
+        return new GtfsRealtimeTripsPoller(archive, trips, sources, (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
-        }, List.of(mappings), CLOCK).poll();
+        }, List.of(mappings), CLOCK);
+    }
+
+    private static byte[] positionsAt(Instant hour, String... tripIds) {
+        return feedAt(hour.getEpochSecond(), Arrays.stream(tripIds)
+                .map(tripId -> position(tripId, VehicleStopStatus.STOPPED_AT, "stop", "")).toArray(FeedEntity[]::new));
+    }
+
+    private static TripsReported tripsOfTheFirst(String map, Instant observedAt, String... tripIds) {
+        return new TripsReported("first", map, observedAt, Arrays.stream(tripIds)
+                .<TripReport>map(tripId -> new TripPosition(tripId, VehicleStatus.STOPPED, "stop", new GeoPoint(37.5, -5.25), null)).toList());
     }
 
     private List<ArchiveFeedCommand> archived() {
@@ -108,9 +167,85 @@ class GtfsRealtimeTripsPollerTest {
     }
 
     @Test
+    void shouldReportTheTripsOfEachMapWithTheHourOfTheFeed() {
+        poll(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1", "B1", "A2")), FIRST);
+
+        verify(trips).execute(tripsOfTheFirst("A", A_WHILE_AGO, "A1", "A2"));
+        verify(trips).execute(tripsOfTheFirst("B", A_WHILE_AGO, "B1"));
+        verifyNoMoreInteractions(trips);
+    }
+
+    @Test
+    void shouldReportTheForecastsWithoutNotingThatTheTripsWereReadBecauseTheyAreOnlyAForecast() {
+        byte[] forecasts = feedAt(A_WHILE_AGO.getEpochSecond(), forecast("A1", arrivalAt("stop", 1798398420L)));
+
+        poll(Map.of(FIRST.forecastsUri(), forecasts), FIRST);
+
+        verify(trips).execute(new TripsReported("first", "A", A_WHILE_AGO, List.of(
+                new TripForecast("A1", List.of(new StopForecast("stop", Instant.ofEpochSecond(1798398420L), false))))));
+        verifyNoInteractions(sources);
+    }
+
+    static Stream<Arguments> hoursThatCannotBeUsed() {
+        return Stream.of(
+                Arguments.of("absent", Instant.EPOCH),
+                Arguments.of("in the future", CLOCK.instant().plusSeconds(60)));
+    }
+
+    @ParameterizedTest(name = "when it is {0}")
+    @MethodSource("hoursThatCannotBeUsed")
+    void shouldUseTheHourOfTheReadingInsteadOfTheOneOfTheFeed(String scenario, Instant hour) {
+        poll(Map.of(FIRST.positionsUri(), positionsAt(hour, "A1")), FIRST);
+
+        verify(trips).execute(tripsOfTheFirst("A", CLOCK.instant(), "A1"));
+    }
+
+    @Test
+    void shouldNotReportAgainAFeedWhoseHourDoesNotAdvance() {
+        Map<URI, byte[]> feeds = new HashMap<>(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1")));
+        GtfsRealtimeTripsPoller poller = pollerOver(feeds, FIRST);
+
+        poller.poll();
+        poller.poll();
+        feeds.put(FIRST.positionsUri(), positionsAt(A_WHILE_AGO.minusSeconds(20), "A2"));
+        poller.poll();
+
+        verify(trips).execute(tripsOfTheFirst("A", A_WHILE_AGO, "A1"));
+        verifyNoMoreInteractions(trips);
+        verify(sources).execute(any());
+    }
+
+    @Test
+    void shouldNoteThatTheTripsOfAProviderWereReadWhenThereIsAnyPosition() {
+        poll(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1"), SECOND.positionsUri(), EMPTY_FEED), FIRST, SECOND);
+
+        verify(sources).execute(new SourceRead("first", SourceKind.TRIPS, A_WHILE_AGO));
+        verifyNoMoreInteractions(sources);
+    }
+
+    @Test
+    void shouldGoOnWithTheOtherMapsAndKeepTheReadingWhenOneCannotBeReported() {
+        when(trips.execute(tripsOfTheFirst("A", A_WHILE_AGO, "A1"))).thenThrow(new IllegalStateException("the database is down"));
+
+        poll(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1", "B1")), FIRST);
+
+        verify(trips).execute(tripsOfTheFirst("B", A_WHILE_AGO, "B1"));
+        assertThat(archived()).hasSize(1);
+    }
+
+    @Test
+    void shouldReportTheTripsAlthoughTheReadingCannotBeKept() {
+        when(archive.execute(any())).thenThrow(new IllegalStateException("the storage is down"));
+
+        poll(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1")), FIRST);
+
+        verify(trips).execute(tripsOfTheFirst("A", A_WHILE_AGO, "A1"));
+    }
+
+    @Test
     void shouldNotWaitLongForAFeedBecauseTheNextReadingIsNear() {
         List<Duration> timeouts = new ArrayList<>();
-        new GtfsRealtimeTripsPoller(archive, (uri, timeout) -> {
+        new GtfsRealtimeTripsPoller(archive, trips, sources, (uri, timeout) -> {
             timeouts.add(timeout);
             return POSITIONS;
         }, List.of(FIRST), CLOCK).poll();

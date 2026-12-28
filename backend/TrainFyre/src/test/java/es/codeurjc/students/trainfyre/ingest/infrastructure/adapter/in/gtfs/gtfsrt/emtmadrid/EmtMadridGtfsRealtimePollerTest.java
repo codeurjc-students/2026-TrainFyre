@@ -5,6 +5,7 @@ import com.google.transit.realtime.GtfsRealtime.EntitySelector;
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import com.google.transit.realtime.GtfsRealtime.TimeRange;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
@@ -66,7 +67,7 @@ class EmtMadridGtfsRealtimePollerTest extends IncidencePollerContractTest {
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, byte[] feed) {
         EmtMadridAlertMapping mapping = new EmtMadridAlertMapping(CLOCK, EmtMadridAlertMapping.DEFAULT_FEED_URL);
 
-        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> feed, List.of(mapping));
+        return new GtfsRealtimeAlertsPoller(useCase, mock(ReportSourceReadUseCase.class), (uri, timeout) -> feed, List.of(mapping), CLOCK);
     }
 
     @Test

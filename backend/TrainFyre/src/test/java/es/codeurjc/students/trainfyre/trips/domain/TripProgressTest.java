@@ -439,6 +439,15 @@ class TripProgressTest {
         assertThat(trip.finalDelay()).isEmpty();
     }
 
+    /** Some providers name for a moment a trip of hours ago. */
+    @Test
+    void shouldNotTakeTheFinalDelayFromTheForecastOfATrainThatWasOnlySeenAtTheEndOfTheTrip() {
+        expect(arrival("F", "11:43:00"));
+        see("11:38:00", IN_TRANSIT, "E");
+
+        assertThat(trip.finalDelay()).isEmpty();
+    }
+
     @Test
     void shouldNotTakeTheFinalDelayFromAForecastThatWasForgotten() {
         expect(arrival("F", "07:54:00"));

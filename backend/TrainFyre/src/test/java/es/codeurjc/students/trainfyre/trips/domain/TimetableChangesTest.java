@@ -49,7 +49,7 @@ class TimetableChangesTest {
     void shouldOnlyMoveATripWhenBothDeparturesAreAfterTheImport(String before, String planned, String after) {
         TimetableChanges changes = changes(List.of(departing("T1", before)), List.of(departing("T1", planned)));
 
-        assertThat(changes.trips()).singleElement().satisfies(trip -> assertThat(trip.getCalls()).isEqualTo(callsFrom(after)));
+        assertThat(changes.trips()).singleElement().satisfies(trip -> assertThat(trip.plannedCalls()).isEqualTo(callsFrom(after)));
         assertThat(changes.saved()).hasSize(before.equals(after) ? 0 : 1);
         assertThat(changes.deleted()).isEmpty();
     }
@@ -78,5 +78,27 @@ class TimetableChangesTest {
         assertThat(idsOf(changes.deleted())).containsExactly("T2");
         assertThat(changes.saved()).isEmpty();
         assertThat(idsOf(changes.trips())).containsExactly("T1");
+    }
+
+    @Test
+    void shouldNotDeleteATripThatIsCancelledBecauseThePassengersHaveToKnowIt() {
+        Trip cancelled = departing("T1", TO_LEAVE);
+        cancelled.apply(new Cancellation());
+
+        TimetableChanges changes = changes(List.of(cancelled), List.of());
+
+        assertThat(changes.isEmpty()).isTrue();
+        assertThat(idsOf(changes.trips())).containsExactly("T1");
+    }
+
+    @Test
+    void shouldNotDeleteATripThatHasLeftBeforeItsHour() {
+        Trip left = departing("T1", TO_LEAVE);
+        String first = left.plannedCalls().getFirst().stopExternalId();
+        String last = left.plannedCalls().getLast().stopExternalId();
+        left.apply(new Sighting(IMPORTED_AT, VehicleStatus.STOPPED, first, null, null));
+        left.apply(new Sighting(IMPORTED_AT.plusSeconds(20), VehicleStatus.IN_TRANSIT, last, null, null));
+
+        assertThat(changes(List.of(left), List.of()).deleted()).isEmpty();
     }
 }

@@ -52,7 +52,7 @@ class LineServiceDayPersistenceIntegrationTest {
     @Test
     void shouldKeepADayWithEverythingThatIsKnownOfItsTrips() {
         List<ServedTrip> trips = List.of(
-                new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(-90), Severity.HIGH), aTrip("T2", "2026-12-28T10:00:00Z"));
+                new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(-90), true, Severity.HIGH), aTrip("T2", "2026-12-28T10:00:00Z"));
 
         save(LineServiceDay.of(C5_ON_MONDAY));
         save(LineServiceDay.reconstitute(C5_ON_MONDAY, 0L, false, trips, List.of()));
@@ -64,9 +64,17 @@ class LineServiceDayPersistenceIntegrationTest {
     }
 
     @Test
+    void shouldReadTheTripsThatWereStoredBeforeKnowingWhereTheirDelayComesFrom() {
+        save(aLineServiceDay().withTrips(aTrip("T1", "2026-12-28T10:00:00Z")).build());
+        entityManager.createNativeQuery("update line_service_day set trips = trips #- '{0,forecastDelay}'").executeUpdate();
+
+        assertThat(stored().getTrips()).containsExactly(aTrip("T1", "2026-12-28T10:00:00Z"));
+    }
+
+    @Test
     void shouldKeepTheHoursOfACompactedDay() {
         LineServiceDay day = LineServiceDay.of(C5_ON_MONDAY);
-        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(200))));
+        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(200), true)));
         day.compact();
 
         save(day);

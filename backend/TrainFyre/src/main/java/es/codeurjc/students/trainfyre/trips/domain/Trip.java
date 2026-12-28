@@ -168,7 +168,7 @@ public class Trip {
     public TripSummary summary() {
         int skippedCalls = (int) calls.stream().filter(Call::skipped).count();
 
-        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().map(FinalDelay::delay).orElse(null));
+        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().map(FinalDelay::delay).orElse(null), false);
     }
 
     /** A sighting that is not after the last one is ignored. */

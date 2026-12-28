@@ -116,7 +116,7 @@ class CloseServiceDaysServiceTest {
         service.execute(ON_MONDAY_NIGHT);
 
         assertThat(summariesIn(output)).singleElement().asString()
-                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 0 measured, 1 cancelled");
+                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 0 measured, 0 forecast, 1 cancelled");
     }
 
     @Test

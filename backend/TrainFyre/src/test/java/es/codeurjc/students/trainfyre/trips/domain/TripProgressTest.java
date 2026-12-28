@@ -491,7 +491,16 @@ class TripProgressTest {
         see("07:55:20", STOPPED, "F");
 
         assertThat(trip.summary()).isEqualTo(new TripSummary(
-                "T1", at("07:00:00"), at("07:50:00"), false, 1, Duration.ofSeconds(320)));
+                "T1", at("07:00:00"), at("07:50:00"), false, 1, Duration.ofSeconds(320), false));
+    }
+
+    @Test
+    void shouldSummariseThatNobodySawTheArrival() {
+        goToF("07:49:00");
+        expect(arrival("F", "07:54:00"));
+
+        assertThat(trip.summary()).isEqualTo(new TripSummary(
+                "T1", at("07:00:00"), at("07:50:00"), false, 0, Duration.ofMinutes(4), true));
     }
 
     @Test

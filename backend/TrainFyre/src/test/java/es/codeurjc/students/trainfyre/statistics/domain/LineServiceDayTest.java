@@ -44,7 +44,7 @@ class LineServiceDayTest {
     void shouldReplaceItsTripsAndKeepTheSeverityOfTheOnesThatStay() {
         LineServiceDay day = aLineServiceDay().withTrips(EARLY).build();
         day.assess(List.of(allDay(Severity.HIGH)), NOW);
-        ServedTrip delayed = ServedTrip.of("T1", EARLY.departure(), EARLY.arrival(), false, 0, Duration.ofMinutes(4));
+        ServedTrip delayed = ServedTrip.of("T1", EARLY.departure(), EARLY.arrival(), false, 0, Duration.ofMinutes(4), false);
 
         assertThat(day.synchronizeWith(List.of(delayed, LATE))).isTrue();
 
@@ -87,11 +87,11 @@ class LineServiceDayTest {
         Instant seven = Instant.parse("2026-12-28T07:00:00Z");
         Instant nine = Instant.parse("2026-12-28T09:00:00Z");
         LineServiceDay day = aLineServiceDay().withTrips(
-                ServedTrip.of("T1", nine, nine.plus(length), false, 0, null),
-                ServedTrip.of("T2", seven, seven.plus(length), false, 2, Duration.ofMinutes(4)),
-                ServedTrip.of("T3", seven.plusSeconds(1200), seven.plus(length), true, 0, null),
-                ServedTrip.of("T4", seven.plusSeconds(3599), nine, false, 0, Duration.ofMinutes(-2)),
-                ServedTrip.of("T5", nine.plusSeconds(60), nine.plus(length), true, 0, null)).build();
+                ServedTrip.of("T1", nine, nine.plus(length), false, 0, null, false),
+                ServedTrip.of("T2", seven, seven.plus(length), false, 2, Duration.ofMinutes(4), false),
+                ServedTrip.of("T3", seven.plusSeconds(1200), seven.plus(length), true, 0, null, false),
+                ServedTrip.of("T4", seven.plusSeconds(3599), nine, false, 0, Duration.ofMinutes(-2), true),
+                ServedTrip.of("T5", nine.plusSeconds(60), nine.plus(length), true, 0, null, false)).build();
         day.assess(List.of(incidence(Severity.HIGH, "2026-12-28T07:00:00Z", Duration.ofMinutes(25))), NOW);
 
         day.compact();
@@ -100,8 +100,8 @@ class LineServiceDayTest {
         assertThat(day.getTrips()).isEmpty();
         assertThat(day.getHours()).containsExactly(
                 new ServiceHour(seven, 3, 1, 0, 1, Map.of(Severity.HIGH, 2),
-                        Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), Duration.ofMinutes(4)),
-                new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), Duration.ZERO));
+                        Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1, Duration.ofMinutes(4)),
+                new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), 0, Duration.ZERO));
     }
 
     @Test
@@ -147,7 +147,7 @@ class LineServiceDayTest {
 
     @Test
     void shouldKeepOnlyTheTripsThatHaveLeftOrAreCancelledWhenItsLineIsWithdrawn() {
-        ServedTrip cancelled = ServedTrip.of("T3", LATE.departure(), LATE.arrival(), true, 0, null);
+        ServedTrip cancelled = ServedTrip.of("T3", LATE.departure(), LATE.arrival(), true, 0, null, false);
         LineServiceDay day = aLineServiceDay().withTrips(EARLY, LATE, cancelled).build();
 
         assertThat(day.withdraw(Instant.parse("2026-12-28T09:00:00Z"))).isTrue();

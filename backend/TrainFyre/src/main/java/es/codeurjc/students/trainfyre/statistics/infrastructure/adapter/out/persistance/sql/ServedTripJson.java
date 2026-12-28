@@ -16,6 +16,6 @@ public record ServedTripJson(String trip, Instant departure, Instant arrival, bo
     }
 
     public ServedTrip toDomain() {
-        return new ServedTrip(trip, departure, arrival, cancelled, skippedCalls, delay, affectedBy);
+        return new ServedTrip(trip, departure, arrival, cancelled, skippedCalls, delay, false, affectedBy);
     }
 }

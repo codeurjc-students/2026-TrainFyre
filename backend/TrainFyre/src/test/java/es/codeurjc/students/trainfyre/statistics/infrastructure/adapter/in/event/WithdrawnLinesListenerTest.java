@@ -1,8 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
 import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawLinesUseCase;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawLinesCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawServiceDaysUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -13,17 +13,17 @@ import java.util.Set;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-class MapTimetableReportedListenerTest {
+class WithdrawnLinesListenerTest {
 
     @Test
     void shouldTellWhichLinesTheNewTimetableHas() {
-        WithdrawLinesUseCase useCase = mock(WithdrawLinesUseCase.class);
+        WithdrawServiceDaysUseCase useCase = mock(WithdrawServiceDaysUseCase.class);
         Instant importedAt = Instant.parse("2026-12-28T10:00:00Z");
         Set<LocalDate> days = Set.of(LocalDate.of(2026, 12, 28));
 
-        new MapTimetableReportedListener(useCase).onMapTimetableReported(
+        new WithdrawnLinesListener(useCase).onMapTimetableReported(
                 new MapTimetableReported("renfe", "10", Set.of("C5"), ZoneOffset.UTC, importedAt, days));
 
-        verify(useCase).execute(new WithdrawLinesCommand("renfe", "10", Set.of("C5"), importedAt, days));
+        verify(useCase).execute(new WithdrawServiceDaysCommand("renfe", "10", Set.of("C5"), importedAt, days));
     }
 }

@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.out.ReportPublisherPort;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.event.SpringReportPublisher;
@@ -15,6 +16,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -32,6 +37,8 @@ class SpringReportPublisherTest {
 
     private static final NetworkMapReported MAP = aNetworkMapReported().build();
     private static final TimetableReported TIMETABLE = aTimetableReported().build();
+    private static final MapTimetableReported LINES = new MapTimetableReported(
+            "renfe", "10", Set.of("C5"), ZoneOffset.UTC, Instant.parse("2026-12-28T10:00:00Z"), Set.of(LocalDate.of(2026, 12, 28)));
     private static final IncidenceReported INCIDENCE = anIncidenceReported().build();
 
     @Mock
@@ -47,6 +54,7 @@ class SpringReportPublisherTest {
         return Stream.of(
                 Arguments.of("a map", MAP, publishing(publisher -> publisher.publishMap(MAP))),
                 Arguments.of("a timetable", TIMETABLE, publishing(publisher -> publisher.publishTimetable(TIMETABLE))),
+                Arguments.of("the lines of a timetable", LINES, publishing(publisher -> publisher.publishMapTimetable(LINES))),
                 Arguments.of("an incidence", INCIDENCE, publishing(publisher -> publisher.publishIncidence(INCIDENCE))));
     }
 
@@ -54,6 +62,7 @@ class SpringReportPublisherTest {
         return Stream.of(
                 Arguments.of("a map", publishing(publisher -> publisher.publishMap(null))),
                 Arguments.of("a timetable", publishing(publisher -> publisher.publishTimetable(null))),
+                Arguments.of("the lines of a timetable", publishing(publisher -> publisher.publishMapTimetable(null))),
                 Arguments.of("an incidence", publishing(publisher -> publisher.publishIncidence(null))));
     }
 

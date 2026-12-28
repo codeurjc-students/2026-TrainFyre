@@ -13,6 +13,6 @@ import java.util.Set;
  * @param serviceDates the days that the timetable reaches
  */
 @Command
-public record WithdrawLinesCommand(
+public record WithdrawServiceDaysCommand(
         String provider, String mapExternalId, Set<String> lineExternalIds, Instant importedAt, Set<LocalDate> serviceDates) {
 }

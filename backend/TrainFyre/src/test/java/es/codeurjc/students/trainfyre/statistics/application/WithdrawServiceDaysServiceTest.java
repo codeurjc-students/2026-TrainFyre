@@ -1,8 +1,8 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawLinesCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
-import es.codeurjc.students.trainfyre.statistics.application.service.WithdrawLinesService;
+import es.codeurjc.students.trainfyre.statistics.application.service.WithdrawServiceDaysService;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class WithdrawLinesServiceTest {
+class WithdrawServiceDaysServiceTest {
 
     private static final Instant IMPORTED_AT = Instant.parse("2026-12-28T09:45:00Z");
     private static final ServedTrip GONE = aTrip("T1", "2026-12-28T07:10:00Z");
@@ -41,10 +41,10 @@ class WithdrawLinesServiceTest {
     @Mock
     private LineServiceDayPort port;
     @InjectMocks
-    private WithdrawLinesService service;
+    private WithdrawServiceDaysService service;
 
     private void withdraw() {
-        service.execute(new WithdrawLinesCommand("renfe", "10", Set.of("C5"), IMPORTED_AT, Set.of(MONDAY, MONDAY.plusDays(1))));
+        service.execute(new WithdrawServiceDaysCommand("renfe", "10", Set.of("C5"), IMPORTED_AT, Set.of(MONDAY, MONDAY.plusDays(1))));
     }
 
     private void givenStored(ServedTrip... trips) {

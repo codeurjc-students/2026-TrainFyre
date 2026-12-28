@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
-import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawLinesUseCase;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawLinesCommand;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawServiceDaysUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
@@ -14,20 +14,20 @@ import java.time.Instant;
 /** It includes the days that the trips module does not keep, which are the ones after tomorrow. */
 @Service
 @AllArgsConstructor
-public class WithdrawLinesService implements WithdrawLinesUseCase {
+public class WithdrawServiceDaysService implements WithdrawServiceDaysUseCase {
 
     private final LineServiceDayPort lineServiceDayPort;
 
     @CommandHandler
     @Override
-    public Void execute(WithdrawLinesCommand command) {
+    public Void execute(WithdrawServiceDaysCommand command) {
         lineServiceDayPort.findAllOpenIds().stream()
                 .filter(id -> isWithdrawn(id, command))
                 .forEach(id -> withdraw(id, command.importedAt()));
         return null;
     }
 
-    private static boolean isWithdrawn(LineServiceDayId id, WithdrawLinesCommand command) {
+    private static boolean isWithdrawn(LineServiceDayId id, WithdrawServiceDaysCommand command) {
         return id.provider().equals(command.provider())
                 && id.mapExternalId().equals(command.mapExternalId())
                 && command.serviceDates().contains(id.serviceDate())

@@ -15,10 +15,13 @@ import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Instant;
 
 @Service
 @AllArgsConstructor
 public class UpsertIncidenceService implements UpsertIncidenceUseCase {
+
+    private static final String NOTICE_SUFFIX = "/notice";
 
     private final IncidencePort incidencePort;
     private final IncidenceChangePublisherPort changePublisher;
@@ -57,10 +60,24 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
             return UpsertResult.UNCHANGED;
         }
 
+        if (stored.hasDisturbedTheServiceBefore(clock.instant()) && !reported.disturbsTheService()) return endAndUpsertNotice(stored, command);
+
         stored.changeDetails(command.affectedNetwork(), command.occurrence(), command.description(), command.classification());
         saveAndPublish(stored);
 
         return UpsertResult.UPDATED;
+    }
+
+    /**
+     * Its provider says that it is solved: it ends, but it keeps what it did to the service, and what the provider says now is
+     * another incidence.
+     */
+    private UpsertResult endAndUpsertNotice(Incidence stored, UpsertIncidenceCommand command) {
+        Instant now = clock.instant();
+        if (stored.endAt(now)) saveAndPublish(stored);
+        else incidencePort.noteReported(stored.getId(), now);
+
+        return upsert(command.withExternalId(command.externalId() + NOTICE_SUFFIX));
     }
 
     private void saveAndPublish(Incidence incidence) {

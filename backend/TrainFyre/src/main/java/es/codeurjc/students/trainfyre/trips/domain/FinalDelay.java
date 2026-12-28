@@ -18,4 +18,12 @@ public record FinalDelay(Duration delay, DelaySource source) {
         Objects.requireNonNull(delay, "delay should not be null");
         Objects.requireNonNull(source, "source should not be null");
     }
+
+    static FinalDelay measured(Duration delay) {
+        return new FinalDelay(delay, DelaySource.MEASURED);
+    }
+
+    static FinalDelay forecast(Duration delay) {
+        return new FinalDelay(delay, DelaySource.FORECAST);
+    }
 }

@@ -152,18 +152,17 @@ public class Trip {
     }
 
     /**
-     * How late it was at the end, negative if it was early: the delay of the last measured stop, if it is in the last 20% of the
-     * trip. It is empty if nobody measured it or the trip is cancelled.
+     * How late it was at the end. It is measured at the last stop or, if nobody saw the arrival, it is the last thing that the
+     * provider expected there. Without a forecast it is the delay of the last measured stop. It is empty if the vehicle was not
+     * seen in the last 20% of the trip or the trip is cancelled.
      */
     public Optional<FinalDelay> finalDelay() {
-        if (progress.cancelled()) return Optional.empty();
+        int firstCallAtTheEnd = calls.size() - Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
+        if (progress.cancelled() || progress.currentCall() < firstCallAtTheEnd) return Optional.empty();
 
-        int callsAtTheEnd = Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
-        return calls.subList(calls.size() - callsAtTheEnd, calls.size()).reversed().stream()
-                .filter(Call::isMeasured)
-                .findFirst()
-                .flatMap(call -> call.arrivalDelay().or(call::departureDelay))
-                .map(delay -> new FinalDelay(delay, DelaySource.MEASURED));
+        return calls.getLast().arrivalDelay().map(FinalDelay::measured)
+                .or(() -> lastForecast().map(FinalDelay::forecast))
+                .or(() -> lastMeasuredDelay(firstCallAtTheEnd).map(FinalDelay::measured));
     }
 
     public TripSummary summary() {
@@ -295,9 +294,28 @@ public class Trip {
      * is long gone, the provider has forgotten the trip and nobody knows how late it is.
      */
     private static Optional<Duration> expectedDelay(Call next, Sighting last) {
-        if (next.expectedAt().plus(EXPIRY).isBefore(last.seenAt())) return Optional.empty();
+        if (isForgotten(next, last)) return Optional.empty();
 
         return Optional.of(Duration.between(next.planned().arrival(), latest(next.expectedAt(), last.seenAt())));
+    }
+
+    private static boolean isForgotten(Call call, Sighting last) {
+        return call.expectedAt().plus(EXPIRY).isBefore(last.seenAt());
+    }
+
+    /** What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. */
+    private Optional<Duration> lastForecast() {
+        Call end = calls.getLast();
+        if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
+
+        return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()));
+    }
+
+    private Optional<Duration> lastMeasuredDelay(int firstCall) {
+        return calls.subList(firstCall, calls.size()).reversed().stream()
+                .filter(Call::isMeasured)
+                .findFirst()
+                .flatMap(call -> call.arrivalDelay().or(call::departureDelay));
     }
 
     private static Instant latest(Instant first, Instant second) {

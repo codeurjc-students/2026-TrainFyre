@@ -3,7 +3,10 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import com.google.transit.realtime.GtfsRealtime.FeedMessage;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +16,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -32,14 +36,23 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
     private static final Duration TIMEOUT = Duration.ofSeconds(20);
 
     private final ReportIncidenceUseCase reportIncidenceUseCase;
+    private final ReportSourceReadUseCase reportSourceReadUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsAlertMapping> mappings;
+    private final Clock clock;
 
     public GtfsRealtimeAlertsPoller(
-            ReportIncidenceUseCase reportIncidenceUseCase, GtfsFeedReader feedReader, List<GtfsAlertMapping> mappings) {
+            ReportIncidenceUseCase reportIncidenceUseCase,
+            ReportSourceReadUseCase reportSourceReadUseCase,
+            GtfsFeedReader feedReader,
+            List<GtfsAlertMapping> mappings,
+            Clock clock
+    ) {
         this.reportIncidenceUseCase = reportIncidenceUseCase;
+        this.reportSourceReadUseCase = reportSourceReadUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
+        this.clock = clock;
     }
 
     @Scheduled(
@@ -64,6 +77,7 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
                 .flatMap(entity -> reportsOf(mapping, entity).stream())
                 .toList();
         RepeatedAlerts.join(reports).forEach(report -> report(mapping, report));
+        noteReading(mapping);
     }
 
     private static List<IncidenceReported> reportsOf(GtfsAlertMapping mapping, FeedEntity entity) {
@@ -80,6 +94,15 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
             reportIncidenceUseCase.execute(report);
         } catch (RuntimeException e) {
             log.warn("The {} incidence {} could not be reported", mapping.provider(), report.externalId(), e);
+        }
+    }
+
+    /** Also when there are no alerts: it is what tells that there are no incidences from not knowing it. */
+    private void noteReading(GtfsAlertMapping mapping) {
+        try {
+            reportSourceReadUseCase.execute(new SourceRead(mapping.provider(), SourceKind.INCIDENCES, clock.instant()));
+        } catch (RuntimeException e) {
+            log.warn("The reading of the {} alerts could not be noted", mapping.provider(), e);
         }
     }
 }

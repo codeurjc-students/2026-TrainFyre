@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
@@ -52,7 +53,7 @@ class RenfeGtfsRealtimePollerTest extends IncidencePollerContractTest {
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, byte[] feed) {
         RenfeAlertMapping mapping = new RenfeAlertMapping(CLOCK, RenfeAlertMapping.DEFAULT_FEED_URL);
 
-        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> feed, List.of(mapping));
+        return new GtfsRealtimeAlertsPoller(useCase, mock(ReportSourceReadUseCase.class), (uri, timeout) -> feed, List.of(mapping), CLOCK);
     }
 
     private static List<IncidenceReported> reportedFrom(byte[] feed) {

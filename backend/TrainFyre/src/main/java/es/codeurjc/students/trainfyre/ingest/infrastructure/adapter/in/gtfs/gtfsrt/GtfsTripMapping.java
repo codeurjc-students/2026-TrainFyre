@@ -1,10 +1,11 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
 import java.net.URI;
+import java.util.Optional;
 
 /**
- * Everything that is specific to one GTFS-Realtime provider that says where its vehicles are: for now, where it publishes
- * it. The reading of the feeds and the error handling are the same for all of them.
+ * Everything that is specific to one GTFS-Realtime provider that says where its vehicles are: where it publishes it and
+ * how it writes its ids. The reading of the feeds and the error handling are the same for all of them.
  */
 public interface GtfsTripMapping {
 
@@ -16,4 +17,13 @@ public interface GtfsTripMapping {
 
     /** Where the provider publishes when it expects its vehicles at their stops, as a protobuf feed. */
     URI forecastsUri();
+
+    /** The external id of the map of a trip, or nothing if the id does not follow the format of the provider. */
+    Optional<String> mapOf(String tripId);
+
+    /** The platform that the label of a vehicle names, or nothing if it does not name any. */
+    Optional<String> platformIn(String vehicleLabel);
+
+    /** Whether a stop id is a real stop, and not the one that the provider writes when it does not know it. */
+    boolean isStop(String stopId);
 }

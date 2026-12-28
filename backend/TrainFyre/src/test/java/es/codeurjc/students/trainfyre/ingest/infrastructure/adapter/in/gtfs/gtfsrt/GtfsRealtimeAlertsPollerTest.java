@@ -4,12 +4,15 @@ import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Cause;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
 import es.codeurjc.students.trainfyre.ingest.domain.Description;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
+import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
@@ -24,6 +27,7 @@ import org.springframework.context.annotation.Profile;
 
 import java.io.IOException;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -41,13 +45,18 @@ import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gt
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
 
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-28T10:00:00Z"), ZoneOffset.UTC);
     private static final long START = 1796127120L;
     private static final URI FIRST_URI = URI.create("http://first.test/alerts.pb");
     private static final URI SECOND_URI = URI.create("http://second.test/alerts.pb");
@@ -91,11 +100,16 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
     }
 
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {
-        return new GtfsRealtimeAlertsPoller(useCase, (uri, timeout) -> {
+        return pollerOver(useCase, mock(ReportSourceReadUseCase.class), feeds, mappings);
+    }
+
+    private static IncidencePoller pollerOver(
+            ReportIncidenceUseCase useCase, ReportSourceReadUseCase sources, Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {
+        return new GtfsRealtimeAlertsPoller(useCase, sources, (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
-        }, List.of(mappings));
+        }, List.of(mappings), CLOCK);
     }
 
     private static List<IncidenceReported> reportedFrom(Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {
@@ -222,6 +236,27 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
         assertThatCode(pollerOver(useCase, Map.of(), FIRST)::poll).doesNotThrowAnyException();
 
         verifyNoInteractions(useCase);
+    }
+
+    @Test
+    void shouldNoteThatTheIncidencesWereReadAlsoWhenThereAreNone() {
+        ReportSourceReadUseCase sources = mock(ReportSourceReadUseCase.class);
+
+        pollerOver(mock(ReportIncidenceUseCase.class), sources, Map.of(FIRST_URI, EMPTY_FEED), FIRST, SECOND).poll();
+
+        verify(sources).execute(new SourceRead("first", SourceKind.INCIDENCES, CLOCK.instant()));
+        verifyNoMoreInteractions(sources);
+    }
+
+    @Test
+    void shouldGoOnWithTheOtherProvidersWhenAReadingCannotBeNoted() {
+        ReportIncidenceUseCase useCase = mock(ReportIncidenceUseCase.class);
+        ReportSourceReadUseCase sources = mock(ReportSourceReadUseCase.class);
+        when(sources.execute(any())).thenThrow(new IllegalStateException("the database is down"));
+
+        pollerOver(useCase, sources, Map.of(FIRST_URI, EMPTY_FEED, SECOND_URI, TWO_ALERTS), FIRST, SECOND).poll();
+
+        verify(useCase, times(2)).execute(any());
     }
 
     @Test

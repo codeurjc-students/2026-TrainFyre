@@ -31,3 +31,15 @@ databaseChangeLog:
             tableName: line_service_day
             columns:
               - column: { name: compacted }
+  # A few rows a day that are kept for ever: they tell which hours of a compacted day had data.
+  - changeSet:
+      id: 1.0.0-source-coverage
+      author: psainz
+      changes:
+        - createTable:
+            tableName: source_coverage
+            columns:
+              - column: { name: provider, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: kind, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: read_date, type: "date", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: hours, type: "integer[]", constraints: { nullable: false } }

@@ -34,6 +34,7 @@ databaseChangeLog:
             tableName: trip
             columns:
               - column: { name: cancelled, type: "boolean", defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: has_left, type: "boolean", defaultValueBoolean: false, constraints: { nullable: false } }
               - column: { name: current_call, type: "integer", defaultValueNumeric: -1, constraints: { nullable: false } }
               - column: { name: seen_at, type: "timestamp(6) with time zone" }
               - column: { name: seen_status, type: "varchar(255)" }

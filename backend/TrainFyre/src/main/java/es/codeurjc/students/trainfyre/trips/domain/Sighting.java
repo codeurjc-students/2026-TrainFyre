@@ -27,6 +27,11 @@ public record Sighting(Instant seenAt, VehicleStatus status, String stopExternal
         return status == VehicleStatus.STOPPED;
     }
 
+    /** The same one, of a vehicle that is known to be stopped. */
+    Sighting stopped() {
+        return new Sighting(seenAt, VehicleStatus.STOPPED, stopExternalId, location, platform);
+    }
+
     /** Whether it comes so soon after another that what changed between them happened now. */
     public boolean isRightAfter(Sighting other) {
         return Duration.between(other.seenAt, seenAt).compareTo(MAX_GAP) <= 0;

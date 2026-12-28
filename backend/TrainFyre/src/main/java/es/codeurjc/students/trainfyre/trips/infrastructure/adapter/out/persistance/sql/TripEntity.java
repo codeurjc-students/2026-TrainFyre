@@ -28,7 +28,7 @@ import java.util.List;
  * column, to order the trips of a day.
  * <p>
  * Where its vehicle was seen changes several times a minute, so it has its own columns: only the ones that change are written, and
- * they do not change the version, because nobody else writes them.
+ * they do not change the version, so a reading does not collide with a timetable.
  */
 @Entity
 @Table(name = "trip")
@@ -55,6 +55,9 @@ public class TripEntity {
 
     @Column(name = "cancelled", nullable = false)
     private boolean cancelled;
+
+    @Column(name = "has_left", nullable = false)
+    private boolean left;
 
     @OptimisticLock(excluded = true)
     @Column(name = "current_call", nullable = false)
@@ -98,6 +101,7 @@ public class TripEntity {
         this.calls = trip.getCalls().stream().map(CallJson::from).toList();
         this.version = trip.getVersion();
         this.cancelled = trip.getProgress().cancelled();
+        this.left = trip.getProgress().left();
         this.currentCall = trip.getProgress().currentCall();
         if (trip.getProgress().lastSighting() != null) setLastSighting(trip.getProgress().lastSighting());
     }
@@ -115,7 +119,7 @@ public class TripEntity {
 
     public Trip toDomain() {
         return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(CallJson::toDomain).toList(),
-                new Progress(cancelled, currentCall, seenAt == null ? null : lastSighting()));
+                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting()));
     }
 
     private Sighting lastSighting() {

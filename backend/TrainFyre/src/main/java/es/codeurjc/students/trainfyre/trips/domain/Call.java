@@ -12,7 +12,8 @@ import java.util.Optional;
  *
  * @param arrivedAt when the vehicle was seen arriving, or {@code null} if nobody saw it
  * @param leftAt when the vehicle was seen leaving, or {@code null} if nobody saw it
- * @param expectedAt when the provider expected it to arrive the last time that it said it, or {@code null} if it never did
+ * @param expectedAt when the provider expected it to arrive the last time that it said it, or {@code null} if it
+ *                   does not expect it any more
  * @param skipped whether the vehicle does not stop there
  * @throws NullPointerException if {@code planned} is {@code null}
  */
@@ -43,9 +44,13 @@ public record Call(PlannedCall planned, Instant arrivedAt, Instant leftAt, Insta
         return new Call(planned, arrivedAt, instant, expectedAt, skipped);
     }
 
-    /** The vehicle stops there; the forecast of a stop where it has already arrived says nothing. */
+    /** The vehicle stops there. The hour is ignored if it has already arrived, or if the provider does not say any. */
     Call withForecast(Instant instant) {
-        return new Call(planned, arrivedAt, leftAt, arrivedAt == null ? instant : expectedAt, false);
+        return new Call(planned, arrivedAt, leftAt, arrivedAt == null && instant != null ? instant : expectedAt, false);
+    }
+
+    Call withoutForecast() {
+        return new Call(planned, arrivedAt, leftAt, null, skipped);
     }
 
     Call withSkipped(boolean isSkipped) {

@@ -21,6 +21,31 @@ public class WithdrawLinesService implements WithdrawLinesUseCase {
     @CommandHandler
     @Override
     public Void execute(WithdrawLinesCommand command) {
+        lineServiceDayPort.findAllOpenIds().stream()
+                .filter(id -> isWithdrawn(id, command))
+                .forEach(id -> withdraw(id, command.importedAt()));
         return null;
+    }
+
+    private static boolean isWithdrawn(LineServiceDayId id, WithdrawLinesCommand command) {
+        return id.provider().equals(command.provider())
+                && id.mapExternalId().equals(command.mapExternalId())
+                && command.serviceDates().contains(id.serviceDate())
+                && !command.lineExternalIds().contains(id.lineExternalId());
+    }
+
+    private void withdraw(LineServiceDayId id, Instant withdrawnAt) {
+        try {
+            withdrawOnce(id, withdrawnAt);
+        } catch (ConcurrentLineServiceDayUpdateException conflict) {
+            // The day was changed at the same time: read it again and try once more.
+            withdrawOnce(id, withdrawnAt);
+        }
+    }
+
+    private void withdrawOnce(LineServiceDayId id, Instant withdrawnAt) {
+        lineServiceDayPort.findById(id)
+                .filter(day -> day.withdraw(withdrawnAt))
+                .ifPresent(lineServiceDayPort::save);
     }
 }

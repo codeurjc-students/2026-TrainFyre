@@ -85,7 +85,7 @@ public class LineServiceDay {
      * @return whether something changes; a compacted day never does
      */
     public boolean withdraw(Instant withdrawnAt) {
-        return false;
+        return replaceTrips(trips.stream().filter(trip -> trip.cancelled() || !trip.departure().isAfter(withdrawnAt)).toList());
     }
 
     /** Replaces the trips by the summary of each hour in which some of them should leave. */

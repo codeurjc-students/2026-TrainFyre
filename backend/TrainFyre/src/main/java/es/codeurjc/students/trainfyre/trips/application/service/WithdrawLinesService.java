@@ -26,6 +26,17 @@ public class WithdrawLinesService implements WithdrawLinesUseCase {
     @CommandHandler
     @Override
     public Void execute(WithdrawLinesCommand command) {
+        tripPort.findLineDays().stream()
+                .filter(lineDay -> isWithdrawn(lineDay, command))
+                .forEach(lineDay -> synchronizeTripsUseCase.execute(
+                        new SynchronizeTripsCommand(lineDay, command.timezone(), command.importedAt(), List.of())));
         return null;
+    }
+
+    private static boolean isWithdrawn(LineDay lineDay, WithdrawLinesCommand command) {
+        return lineDay.provider().equals(command.provider())
+                && lineDay.mapExternalId().equals(command.mapExternalId())
+                && command.serviceDates().contains(lineDay.serviceDate())
+                && !command.lineExternalIds().contains(lineDay.lineExternalId());
     }
 }

@@ -399,7 +399,68 @@ class TripProgressTest {
         Arrays.stream(readings).map(reading -> reading.split(" "))
                 .forEach(reading -> see(reading[0], VehicleStatus.valueOf(reading[1]), reading[2]));
 
-        assertThat(trip.finalDelay().map(Duration::toSeconds).orElse(null)).isEqualTo(seconds == null ? null : seconds.longValue());
+        assertThat(trip.finalDelay().orElse(null)).isEqualTo(seconds == null ? null : measured(seconds));
+    }
+
+    private static FinalDelay measured(int seconds) {
+        return new FinalDelay(Duration.ofSeconds(seconds), DelaySource.MEASURED);
+    }
+
+    /** It leaves E, where it arrived 80 seconds late, and it has not arrived at F yet. */
+    private void goToF(String lastSeen) {
+        see("07:41:00", ARRIVING, "E");
+        see("07:41:20", STOPPED, "E");
+        see(lastSeen, IN_TRANSIT, "F");
+    }
+
+    @Test
+    void shouldTakeTheFinalDelayFromTheLastForecastWhenNobodySawTheArrivalAtTheLastStop() {
+        expect(arrival("F", "07:52:00"));
+        goToF("07:49:00");
+        expect(arrival("F", "07:54:00"));
+
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST));
+    }
+
+    @Test
+    void shouldTakeTheFinalDelayFromTheArrivalAtTheLastStopWhateverWasExpected() {
+        expect(arrival("F", "07:54:00"));
+        see("07:55:00", ARRIVING, "F");
+        see("07:55:20", STOPPED, "F");
+
+        assertThat(trip.finalDelay()).contains(measured(320));
+    }
+
+    @Test
+    void shouldNotTakeTheFinalDelayFromTheForecastOfATrainThatWasNotSeenAtTheEndOfTheTrip() {
+        see("07:30:00", ARRIVING, "D");
+        expect(arrival("F", "07:54:00"));
+
+        assertThat(trip.finalDelay()).isEmpty();
+    }
+
+    @Test
+    void shouldNotTakeTheFinalDelayFromAForecastThatWasForgotten() {
+        expect(arrival("F", "07:54:00"));
+
+        goToF("07:59:00");
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST));
+
+        see("07:59:01", IN_TRANSIT, "F");
+        assertThat(trip.finalDelay()).contains(measured(80));
+    }
+
+    @Test
+    void shouldNotTakeTheFinalDelayFromTheForecastOfAStopWhereItDoesNotStopOrOfACancelledTrip() {
+        expect(arrival("F", "07:54:00"), skipped("F"));
+        goToF("07:49:00");
+        assertThat(trip.finalDelay()).contains(measured(80));
+
+        trip = tripBy("A", "B");
+        expect(arrival("B", "07:14:00"));
+        see("07:00:00", STOPPED, "A");
+        cancel();
+        assertThat(trip.finalDelay()).isEmpty();
     }
 
     @Test
@@ -411,7 +472,7 @@ class TripProgressTest {
 
         see("07:11:40", IN_TRANSIT, "B");
         see("07:12:00", STOPPED, "B");
-        assertThat(trip.finalDelay()).contains(Duration.ofMinutes(2));
+        assertThat(trip.finalDelay()).contains(measured(120));
     }
 
     @Test

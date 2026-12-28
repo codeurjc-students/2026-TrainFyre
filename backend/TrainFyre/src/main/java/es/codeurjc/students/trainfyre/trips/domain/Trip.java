@@ -155,20 +155,21 @@ public class Trip {
      * How late it was at the end, negative if it was early: the delay of the last measured stop, if it is in the last 20% of the
      * trip. It is empty if nobody measured it or the trip is cancelled.
      */
-    public Optional<Duration> finalDelay() {
+    public Optional<FinalDelay> finalDelay() {
         if (progress.cancelled()) return Optional.empty();
 
         int callsAtTheEnd = Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
         return calls.subList(calls.size() - callsAtTheEnd, calls.size()).reversed().stream()
                 .filter(Call::isMeasured)
                 .findFirst()
-                .flatMap(call -> call.arrivalDelay().or(call::departureDelay));
+                .flatMap(call -> call.arrivalDelay().or(call::departureDelay))
+                .map(delay -> new FinalDelay(delay, DelaySource.MEASURED));
     }
 
     public TripSummary summary() {
         int skippedCalls = (int) calls.stream().filter(Call::skipped).count();
 
-        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().orElse(null));
+        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().map(FinalDelay::delay).orElse(null));
     }
 
     /** A sighting that is not after the last one is ignored. */

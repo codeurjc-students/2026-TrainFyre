@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
@@ -398,5 +399,27 @@ class IncidenceTest {
 
         assertThrows(IllegalStateException.class, incidence::dismiss);
         assertThat(incidence.isDismissed()).isFalse();
+    }
+
+    static Stream<Arguments> endsOfAnIncidence() {
+        ZonedDateTime start = ZonedDateTime.parse("2026-12-28T08:00:00Z");
+
+        return Stream.of(
+                Arguments.of("whose end was calculated", new Occurrence(start, Duration.ofHours(4), true), new Occurrence(start, Duration.ofHours(2)), true),
+                Arguments.of("whose known end was later", new Occurrence(start, Duration.ofHours(4)), new Occurrence(start, Duration.ofHours(2)), true),
+                Arguments.of("that had already ended", new Occurrence(start, Duration.ofHours(1)), new Occurrence(start, Duration.ofHours(1)), false)
+        );
+    }
+
+    @ParameterizedTest(name = "should end one {0}")
+    @MethodSource("endsOfAnIncidence")
+    void shouldEndAnIncidenceAtTheGivenInstantUnlessItHadAlreadyEnded(String scenario, Occurrence before, Occurrence after, boolean changes) {
+        Incidence incidence = anIncidence().withOccurrence(before).build();
+
+        boolean changed = incidence.endAt(Instant.parse("2026-12-28T10:00:00Z"));
+
+        assertThat(changed).isEqualTo(changes);
+        assertThat(incidence.getOccurrence()).isEqualTo(after);
+        assertThat(incidence.getRevision()).isEqualTo(changes ? 1L : 0L);
     }
 }

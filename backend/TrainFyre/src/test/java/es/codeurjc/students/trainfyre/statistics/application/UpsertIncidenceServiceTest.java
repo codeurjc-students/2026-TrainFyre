@@ -65,6 +65,9 @@ class UpsertIncidenceServiceTest {
     private static final Classification CLASSIFICATION = generateDefaultClassification();
     private static final Description NEW_DESCRIPTION = new Description("New name", "New summary");
     private static final Occurrence INSTANTANEOUS = new Occurrence(OCCURRENCE.timestamp(), Duration.ZERO);
+    private static final Occurrence TOMORROW = new Occurrence(NOW.atZone(ZoneOffset.UTC).plusDays(1), Duration.ofHours(1));
+    private static final Occurrence SINCE_AN_HOUR_AGO = new Occurrence(NOW.atZone(ZoneOffset.UTC).minusHours(1), Duration.ofHours(3), true);
+    private static final String NOTICE_ID = EXTERNAL_ID + "/notice";
     private static final Classification INFORMATIONAL = new Classification(Severity.INFORMATIONAL, Cause.MAINTENANCE);
 
     @Mock
@@ -196,9 +199,9 @@ class UpsertIncidenceServiceTest {
                 Arguments.of("informational without duration to moderate with duration",
                         anIncidence().withExternalId(EXTERNAL_ID).withClassification(INFORMATIONAL).withOccurrence(INSTANTANEOUS).build(),
                         commandWithTheDefaultData()),
-                Arguments.of("moderate with duration to informational without duration",
-                        storedWithTheDefaultData(),
-                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, INSTANTANEOUS, DESCRIPTION, INFORMATIONAL)),
+                Arguments.of("moderate that has not started to informational",
+                        anIncidence().withExternalId(EXTERNAL_ID).withOccurrence(TOMORROW).build(),
+                        new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, TOMORROW, DESCRIPTION, INFORMATIONAL)),
                 Arguments.of("informational without duration to informational with duration",
                         anIncidence().withExternalId(EXTERNAL_ID).withClassification(INFORMATIONAL).withOccurrence(INSTANTANEOUS).build(),
                         new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, OCCURRENCE, DESCRIPTION, INFORMATIONAL))
@@ -364,6 +367,46 @@ class UpsertIncidenceServiceTest {
         assertThat(published.revision()).isEqualTo(4L);
         assertThat(published.openEnded()).isTrue();
         assertThat(published.end()).isEqualTo(oneHourLater.endsAt().toInstant());
+    }
+
+    @Test
+    void shouldEndTheIncidenceThatDisturbedTheServiceAndCreateTheNoticeWhenItsProviderSaysThatItIsSolved() {
+        Incidence stored = anIncidence().withExternalId(EXTERNAL_ID).withOccurrence(SINCE_AN_HOUR_AGO).build();
+        whenTheStoreHas(stored);
+        when(incidencePort.findByExternalId(PROVIDER, NOTICE_ID)).thenReturn(Optional.empty());
+
+        UpsertResult result = upsertIncidenceUseCase.execute(solvedReport());
+
+        ArgumentCaptor<Incidence> captor = ArgumentCaptor.forClass(Incidence.class);
+        verify(incidencePort, times(2)).save(captor.capture());
+        assertThat(result).isEqualTo(UpsertResult.CREATED);
+        assertThat(captor.getAllValues()).extracting(Incidence::getIncidenceDetails).containsExactly(
+                new IncidenceDetails(NETWORK, new Occurrence(SINCE_AN_HOUR_AGO.timestamp(), Duration.ofHours(1)),
+                        DESCRIPTION, CLASSIFICATION, EXTERNAL_ID),
+                new IncidenceDetails(NETWORK, SINCE_AN_HOUR_AGO, NEW_DESCRIPTION, INFORMATIONAL, NOTICE_ID));
+        captor.getAllValues().forEach(saved -> verify(changePublisher).publish(IncidenceChanged.of(saved)));
+    }
+
+    @Test
+    void shouldOnlyNoteBothIncidencesWhenItsProviderRepeatsThatItIsSolved() {
+        Incidence ended = anIncidence().withExternalId(EXTERNAL_ID)
+                .withOccurrence(new Occurrence(SINCE_AN_HOUR_AGO.timestamp(), Duration.ofMinutes(50))).build();
+        Incidence notice = anIncidence().withExternalId(NOTICE_ID).withOccurrence(SINCE_AN_HOUR_AGO)
+                .withDescription(NEW_DESCRIPTION).withClassification(INFORMATIONAL).build();
+        whenTheStoreHas(ended);
+        when(incidencePort.findByExternalId(PROVIDER, NOTICE_ID)).thenReturn(Optional.of(notice));
+
+        UpsertResult result = upsertIncidenceUseCase.execute(solvedReport());
+
+        assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
+        verify(incidencePort).noteReported(ended.getId(), NOW);
+        verify(incidencePort).noteReported(notice.getId(), NOW);
+        verify(incidencePort, never()).save(any(Incidence.class));
+        verifyNoInteractions(changePublisher);
+    }
+
+    private static UpsertIncidenceCommand solvedReport() {
+        return new UpsertIncidenceCommand(EXTERNAL_ID, NETWORK, SINCE_AN_HOUR_AGO, NEW_DESCRIPTION, INFORMATIONAL);
     }
 
     private IncidenceChanged publishedChange() {

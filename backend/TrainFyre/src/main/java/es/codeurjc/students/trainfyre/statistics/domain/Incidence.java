@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -136,6 +137,10 @@ public class Incidence {
         this.occurrence = newOccurrence;
         this.description = newDescription;
         this.classification = newClassification;
+    }
+
+    public boolean endAt(Instant end) {
+        return false;
     }
 
     /**

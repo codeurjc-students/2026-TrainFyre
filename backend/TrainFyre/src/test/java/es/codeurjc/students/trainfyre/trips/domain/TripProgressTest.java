@@ -517,4 +517,50 @@ class TripProgressTest {
 
         assertThat(call(2).expectedAt()).isEqualTo(at("07:25:00"));
     }
+
+    @Test
+    void shouldGoBackToItsStopWhenAReadingNamedOneFurtherOn() {
+        goToB();
+        see("07:14:40", ARRIVING, "F");
+
+        see("07:15:00", IN_TRANSIT, "C");
+        see("07:21:00", ARRIVING, "C");
+        see("07:21:20", STOPPED, "C");
+
+        assertThat(trip.getProgress().currentCall()).isEqualTo(2);
+        assertThat(call(2).arrivedAt()).isEqualTo(at("07:21:20"));
+        assertThat(call(5).isMeasured()).isFalse();
+    }
+
+    @Test
+    void shouldTakeBackTheDepartureWhenTheTrainIsSeenAgainAtTheStopThatItSeemedToLeave() {
+        see("07:12:00", ARRIVING, "B");
+        see("07:12:20", STOPPED, "B");
+        see("07:12:40", ARRIVING, "C");
+        see("07:13:00", STOPPED, "B");
+        see("07:14:00", STOPPED, "B");
+        see("07:14:20", IN_TRANSIT, "C");
+
+        assertThat(call(1).arrivedAt()).isEqualTo(at("07:12:20"));
+        assertThat(call(1).leftAt()).isEqualTo(at("07:14:00"));
+    }
+
+    @Test
+    void shouldNotMeasureAnythingWhenItGoesBack() {
+        see("07:21:00", STOPPED, "C");
+        see("07:21:20", STOPPED, "B");
+
+        assertThat(trip.getCalls()).noneMatch(Call::isMeasured);
+    }
+
+    @Test
+    void shouldNotHaveLeftWhenItIsSeenAgainAtItsFirstStop() {
+        see("06:20:00", STOPPED, "A");
+        see("06:20:20", ARRIVING, "B");
+        see("06:20:40", STOPPED, "A");
+
+        assertThat(trip.hasLeft()).isFalse();
+        assertThat(call(0).isMeasured()).isFalse();
+        assertThat(cancel()).isTrue();
+    }
 }

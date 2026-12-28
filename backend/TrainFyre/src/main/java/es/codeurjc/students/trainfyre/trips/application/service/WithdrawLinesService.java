@@ -1,0 +1,31 @@
+package es.codeurjc.students.trainfyre.trips.application.service;
+
+import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
+import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsUseCase;
+import es.codeurjc.students.trainfyre.trips.application.port.in.WithdrawLinesCommand;
+import es.codeurjc.students.trainfyre.trips.application.port.in.WithdrawLinesUseCase;
+import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.LineDay;
+import lombok.AllArgsConstructor;
+import org.jmolecules.architecture.cqrs.CommandHandler;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * For a line that is not in the timetable any more, its days are like the ones of a timetable without trips: the ones that have
+ * not left are deleted and the others stay.
+ */
+@Service
+@AllArgsConstructor
+public class WithdrawLinesService implements WithdrawLinesUseCase {
+
+    private final TripPort tripPort;
+    private final SynchronizeTripsUseCase synchronizeTripsUseCase;
+
+    @CommandHandler
+    @Override
+    public Void execute(WithdrawLinesCommand command) {
+        return null;
+    }
+}

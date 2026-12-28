@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
-import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
@@ -28,11 +27,8 @@ import org.springframework.context.annotation.Profile;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +38,7 @@ import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.withoutTimetables;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.atLeast;
@@ -54,7 +51,6 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     private static final URI FIRST_URI = URI.create("http://first.test/gtfs.zip");
     private static final URI SECOND_URI = URI.create("http://second.test/gtfs.zip");
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-27T07:20:00Z"), ZoneOffset.UTC);
     private static final String ROUTES = "route_id,route_short_name,route_long_name,route_type\n"
             + "R1,1,First line,3\nR2,2,Second line,3\n";
 
@@ -105,7 +101,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     private static NetworkMapPoller pollerOver(
             ReportNetworkMapUseCase useCase, GtfsTimetableArchive archive, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
-        return new GtfsStaticMapsPoller(useCase, mock(ReportTimetableUseCase.class), archive, readerOf(feeds), List.of(mappings), List.of(), CLOCK);
+        return new GtfsStaticMapsPoller(useCase, withoutTimetables(), archive, readerOf(feeds), List.of(mappings));
     }
 
     private static GtfsFeedReader readerOf(Map<URI, byte[]> feeds) {
@@ -128,10 +124,10 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     @Test
     void shouldWaitAMinuteForAMapBecauseItIsBigAndNotReadAgainForHours() {
         List<Duration> timeouts = new ArrayList<>();
-        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), mock(ReportTimetableUseCase.class), mock(GtfsTimetableArchive.class), (uri, timeout) -> {
+        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> {
             timeouts.add(timeout);
             return TWO_ROUTES;
-        }, List.of(FIRST), List.of(), CLOCK).poll();
+        }, List.of(FIRST)).poll();
 
         assertThat(timeouts).containsExactly(Duration.ofMinutes(1));
     }

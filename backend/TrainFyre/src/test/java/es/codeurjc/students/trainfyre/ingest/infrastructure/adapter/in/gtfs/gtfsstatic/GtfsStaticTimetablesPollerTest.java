@@ -1,7 +1,9 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportMapTimetableUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
+import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
@@ -18,11 +20,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.routesZip;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.zip;
@@ -52,6 +57,8 @@ class GtfsStaticTimetablesPollerTest {
     @Mock
     private ReportTimetableUseCase reportTimetableUseCase;
     @Mock
+    private ReportMapTimetableUseCase reportMapTimetableUseCase;
+    @Mock
     private GtfsTimetableArchive archive;
 
     private static byte[] zipWithTrip(String tripId) {
@@ -71,8 +78,10 @@ class GtfsStaticTimetablesPollerTest {
     }
 
     private void poll(GtfsFeedReader feedReader) {
-        new GtfsStaticMapsPoller(reportNetworkMapUseCase, reportTimetableUseCase, archive, feedReader,
-                List.of(new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL)), List.of(new RenfeTimetableMapping()), CLOCK).poll();
+        new GtfsStaticMapsPoller(
+                reportNetworkMapUseCase,
+                new GtfsTimetableReporter(reportTimetableUseCase, reportMapTimetableUseCase, List.of(new RenfeTimetableMapping()), CLOCK),
+                archive, feedReader, List.of(new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL))).poll();
     }
 
     /** The first trip of each day that was reported. */
@@ -128,5 +137,25 @@ class GtfsStaticTimetablesPollerTest {
         poll((uri, timeout) -> DOWNLOADED);
 
         assertThat(reportedTrips()).containsExactly("NEW", "TUESDAY");
+    }
+
+    @Test
+    void shouldTellTheLinesAndTheDaysOfEachMapOnceItsWholeTimetableIsReported() {
+        poll((uri, timeout) -> DOWNLOADED);
+
+        InOrder order = inOrder(reportTimetableUseCase, reportMapTimetableUseCase);
+        order.verify(reportTimetableUseCase, times(2)).execute(any());
+        order.verify(reportMapTimetableUseCase).execute(new MapTimetableReported(
+                "renfe", "10", Set.of("C5"), ZoneId.of("Europe/Madrid"), CLOCK.instant(),
+                Set.of(LocalDate.of(2026, 12, 28), LocalDate.of(2026, 12, 29))));
+    }
+
+    @Test
+    void shouldKeepTheZipAlthoughItsLinesCannotBeTold() {
+        when(reportMapTimetableUseCase.execute(any())).thenThrow(new IllegalStateException("a listener failed"));
+
+        poll((uri, timeout) -> DOWNLOADED);
+
+        verify(archive).keep("renfe", DOWNLOADED);
     }
 }

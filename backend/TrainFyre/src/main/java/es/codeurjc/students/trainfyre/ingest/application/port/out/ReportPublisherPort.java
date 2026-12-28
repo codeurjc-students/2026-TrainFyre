@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.application.port.out;
 
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
+import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
@@ -26,6 +27,13 @@ public interface ReportPublisherPort {
      * @throws NullPointerException if {@code report} is {@code null}
      */
     void publishTimetable(TimetableReported report);
+
+    /**
+     * Failures of whoever receives the report are not caught here: they reach the caller.
+     *
+     * @throws NullPointerException if {@code report} is {@code null}
+     */
+    void publishMapTimetable(MapTimetableReported report);
 
     /**
      * Failures of whoever receives the report are not caught here: they reach the caller.

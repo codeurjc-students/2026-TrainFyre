@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.trips.application.port.in.WithdrawLinesUse
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,7 @@ import java.util.List;
  * For a line that is not in the timetable any more, its days are like the ones of a timetable without trips: the ones that have
  * not left are deleted and the others stay.
  */
+@Slf4j
 @Service
 @AllArgsConstructor
 public class WithdrawLinesService implements WithdrawLinesUseCase {
@@ -28,8 +30,7 @@ public class WithdrawLinesService implements WithdrawLinesUseCase {
     public Void execute(WithdrawLinesCommand command) {
         tripPort.findLineDays().stream()
                 .filter(lineDay -> isWithdrawn(lineDay, command))
-                .forEach(lineDay -> synchronizeTripsUseCase.execute(
-                        new SynchronizeTripsCommand(lineDay, command.timezone(), command.importedAt(), List.of())));
+                .forEach(lineDay -> withdraw(lineDay, command));
         return null;
     }
 
@@ -38,5 +39,14 @@ public class WithdrawLinesService implements WithdrawLinesUseCase {
                 && lineDay.mapExternalId().equals(command.mapExternalId())
                 && command.serviceDates().contains(lineDay.serviceDate())
                 && !command.lineExternalIds().contains(lineDay.lineExternalId());
+    }
+
+    private void withdraw(LineDay lineDay, WithdrawLinesCommand command) {
+        try {
+            synchronizeTripsUseCase.execute(new SynchronizeTripsCommand(lineDay, command.timezone(), command.importedAt(), List.of()));
+        } catch (RuntimeException failure) {
+            log.error("The withdrawn line {}/{}/{} could not lose its trips on {}",
+                    lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(), failure);
+        }
     }
 }

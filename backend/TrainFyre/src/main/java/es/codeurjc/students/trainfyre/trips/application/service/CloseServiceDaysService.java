@@ -60,6 +60,7 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         boolean kept = !day.serviceDate().isBefore(retention.firstDayKept(now));
         List<TripSummary> trips = new ArrayList<>();
         int deleted = 0;
+        boolean complete = true;
 
         for (LineDay line : lines) {
             try {
@@ -68,10 +69,11 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
                 trips.addAll(event.trips());
                 if (!kept) deleted += tripPort.deleteAllOf(line);
             } catch (RuntimeException failure) {
+                complete = false;
                 log.error("The trips of the line {}/{} on {} could not be closed", day.map(), line.lineExternalId(), day.serviceDate(), failure);
             }
         }
-        if (isOver(trips, now)) logSummary(day, ServiceDaySummary.of(trips));
+        if (complete && isOver(trips, now)) logSummary(day, ServiceDaySummary.of(trips));
 
         return deleted;
     }

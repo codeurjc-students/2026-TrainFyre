@@ -19,6 +19,10 @@ public record FinalDelay(Duration delay, DelaySource source) {
         Objects.requireNonNull(source, "source should not be null");
     }
 
+    public boolean isForecast() {
+        return source == DelaySource.FORECAST;
+    }
+
     static FinalDelay measured(Duration delay) {
         return new FinalDelay(delay, DelaySource.MEASURED);
     }

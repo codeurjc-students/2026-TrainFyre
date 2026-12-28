@@ -90,8 +90,8 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         if (last != null && !day.serviceDate().isAfter(last)) return;
 
         summarisedDays.put(day.map(), day.serviceDate());
-        log.info("The day {} of the map {} is over: {} trips, {} measured, {} cancelled, median delay {}, maximum delay {}",
-                day.serviceDate(), day.map(), summary.trips(), summary.measured(), summary.cancelled(),
+        log.info("The day {} of the map {} is over: {} trips, {} measured, {} forecast, {} cancelled, median delay {}, maximum delay {}",
+                day.serviceDate(), day.map(), summary.trips(), summary.measured(), summary.forecast(), summary.cancelled(),
                 summary.medianDelay(), summary.maxDelay());
     }
 

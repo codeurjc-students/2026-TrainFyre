@@ -32,6 +32,6 @@ public class LineServiceDaySynchronizedListener {
     private static ServedTrip toServedTrip(TripSummary trip) {
         return ServedTrip.of(
                 trip.tripExternalId(), trip.departure(), trip.arrival(), trip.cancelled(), trip.skippedCalls(),
-                trip.finalDelay(), false);
+                trip.finalDelay(), trip.forecastDelay());
     }
 }

@@ -8,14 +8,14 @@ import java.time.Instant;
 
 /** A trip as it is written in the JSON column of a stored service day. */
 public record ServedTripJson(String trip, Instant departure, Instant arrival, boolean cancelled, int skippedCalls, Duration delay,
-                             Severity affectedBy) {
+                             boolean forecastDelay, Severity affectedBy) {
 
     public static ServedTripJson from(ServedTrip trip) {
         return new ServedTripJson(trip.tripExternalId(), trip.departure(), trip.arrival(), trip.cancelled(), trip.skippedCalls(),
-                trip.finalDelay(), trip.affectedBy());
+                trip.finalDelay(), trip.forecastDelay(), trip.affectedBy());
     }
 
     public ServedTrip toDomain() {
-        return new ServedTrip(trip, departure, arrival, cancelled, skippedCalls, delay, false, affectedBy);
+        return new ServedTrip(trip, departure, arrival, cancelled, skippedCalls, delay, forecastDelay, affectedBy);
     }
 }

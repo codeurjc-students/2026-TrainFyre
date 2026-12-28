@@ -21,9 +21,10 @@ public record ServiceDaySummary(int trips, int measured, int forecast, int cance
 
     public static ServiceDaySummary of(Collection<TripSummary> trips) {
         List<Duration> delays = trips.stream().map(TripSummary::finalDelay).filter(Objects::nonNull).sorted().toList();
+        int forecast = (int) trips.stream().filter(TripSummary::forecastDelay).count();
         int cancelled = (int) trips.stream().filter(TripSummary::cancelled).count();
 
-        return new ServiceDaySummary(trips.size(), delays.size(), 0, cancelled,
+        return new ServiceDaySummary(trips.size(), delays.size() - forecast, forecast, cancelled,
                 delays.isEmpty() ? null : delays.get(delays.size() / 2),
                 delays.isEmpty() ? null : delays.getLast());
     }

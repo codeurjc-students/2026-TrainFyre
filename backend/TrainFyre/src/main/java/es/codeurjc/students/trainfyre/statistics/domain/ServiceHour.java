@@ -37,12 +37,14 @@ public record ServiceHour(Instant start, int planned, int cancelled, int cancell
         int cancelled = 0;
         int cancelledUnaffected = 0;
         int withSkippedCalls = 0;
+        int forecastDelays = 0;
         Duration totalDelay = Duration.ZERO;
 
         for (ServedTrip trip : trips) {
             if (trip.cancelled()) cancelled++;
             if (trip.cancelled() && trip.affectedBy() == null) cancelledUnaffected++;
             if (trip.skippedCalls() > 0) withSkippedCalls++;
+            if (trip.forecastDelay()) forecastDelays++;
             if (trip.affectedBy() != null) affected.merge(trip.affectedBy(), 1, Integer::sum);
             if (trip.finalDelay() != null) {
                 delays.merge(DelayBand.of(trip.finalDelay()), 1, Integer::sum);
@@ -51,6 +53,6 @@ public record ServiceHour(Instant start, int planned, int cancelled, int cancell
         }
 
         return new ServiceHour(
-                start, trips.size(), cancelled, cancelledUnaffected, withSkippedCalls, affected, delays, 0, totalDelay);
+                start, trips.size(), cancelled, cancelledUnaffected, withSkippedCalls, affected, delays, forecastDelays, totalDelay);
     }
 }

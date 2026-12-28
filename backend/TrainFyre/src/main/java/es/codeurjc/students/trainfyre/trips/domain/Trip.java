@@ -201,7 +201,7 @@ public class Trip {
     private int locate(String stopExternalId) {
         int ahead = findCall(stopExternalId, progress.currentCall());
 
-        return ahead != Progress.UNSEEN ? ahead : findCall(stopExternalId, lastMeasuredCall());
+        return ahead == Progress.UNSEEN ? findCall(stopExternalId, lastMeasuredCall()) : ahead;
     }
 
     private int lastMeasuredCall() {

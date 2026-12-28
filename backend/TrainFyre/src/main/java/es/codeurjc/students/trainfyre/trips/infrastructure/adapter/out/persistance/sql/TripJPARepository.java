@@ -95,8 +95,6 @@ public class TripJPARepository implements TripPort {
     @Override
     @Transactional
     public int deleteAllOf(LineDay lineDay) {
-        Objects.requireNonNull(lineDay, "line day should not be null");
-
         return repository.deleteAllOf(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate());
     }
 }

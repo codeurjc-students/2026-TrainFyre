@@ -3,6 +3,8 @@ package es.codeurjc.students.trainfyre.trips.application.service;
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
+import es.codeurjc.students.trainfyre.trips.domain.Cancellation;
+import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -125,5 +128,27 @@ class SynchronizeTripsServiceTest {
         assertThatThrownBy(() -> service.execute(command(C5_ON_MONDAY, IMPORTED_AT, List.of(aTrip("T1").build())))).isSameAs(failure);
 
         verifyNoInteractions(publisher);
+    }
+
+    @Test
+    void shouldPublishHowTheTripsOfTodayGoAndNotOnlyTheirPlan() {
+        Trip cancelled = aTrip("T1").departingAt(TO_LEAVE).build();
+        cancelled.apply(new Cancellation());
+        when(tripPort.findAllOf(C5_ON_MONDAY)).thenReturn(List.of(cancelled));
+
+        service.execute(command(C5_ON_MONDAY, IMPORTED_AT, List.of(aTrip("T1").departingAt(TO_LEAVE).build())));
+
+        assertThat(published().trips()).singleElement().satisfies(trip -> assertThat(trip.cancelled()).isTrue());
+    }
+
+    @Test
+    void shouldReadTheTripsAgainWhenAReadingOfTheTrainsChangesThemAtTheSameTime() {
+        Trip added = aTrip("T1").departingAt(TO_LEAVE).build();
+        doThrow(new ConcurrentTripUpdateException("changed")).doNothing().when(tripPort).apply(any());
+
+        service.execute(command(C5_ON_MONDAY, IMPORTED_AT, List.of(added)));
+
+        verify(tripPort, times(2)).findAllOf(C5_ON_MONDAY);
+        assertThat(published().trips()).hasSize(1);
     }
 }

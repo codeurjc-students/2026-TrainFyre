@@ -47,6 +47,17 @@ public class TripJPARepository implements TripPort {
     }
 
     @Override
+    public List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last) {
+        return List.of();
+    }
+
+    @Override
+    @Transactional
+    public void saveAll(Collection<Trip> trips) {
+        Objects.requireNonNull(trips, "trips should not be null");
+    }
+
+    @Override
     @Transactional
     public void apply(TimetableChanges changes) {
         Objects.requireNonNull(changes, "changes should not be null");

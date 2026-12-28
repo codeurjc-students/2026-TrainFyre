@@ -1,17 +1,25 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.trips.domain.Call;
+import es.codeurjc.students.trainfyre.trips.domain.Cancellation;
+import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
+import es.codeurjc.students.trainfyre.trips.domain.Forecast;
+import es.codeurjc.students.trainfyre.trips.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.PlannedCall;
+import es.codeurjc.students.trainfyre.trips.domain.Progress;
+import es.codeurjc.students.trainfyre.trips.domain.Sighting;
+import es.codeurjc.students.trainfyre.trips.domain.StopForecast;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
+import es.codeurjc.students.trainfyre.trips.domain.VehicleStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.OptimisticLockingFailureException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -117,7 +125,7 @@ class TripPersistenceIntegrationTest {
         second.reschedule(null, callsFrom("2026-12-28T07:45:00Z"));
         save(first);
 
-        assertThatThrownBy(() -> save(second)).isInstanceOf(OptimisticLockingFailureException.class);
+        assertThatThrownBy(() -> save(second)).isInstanceOf(ConcurrentTripUpdateException.class);
     }
 
     @Test
@@ -130,5 +138,111 @@ class TripPersistenceIntegrationTest {
 
         assertThat(storedIds(c5OnSunday)).isEmpty();
         assertThat(storedIds(C5_ON_MONDAY)).containsExactly("T1");
+    }
+
+    private static final Instant SEEN_AT = Instant.parse("2026-12-28T07:10:00Z");
+
+    private Trip stored(String externalId) {
+        return adapter.findAllBetween("renfe", "10", List.of(externalId), MONDAY, MONDAY).getFirst();
+    }
+
+    private void saveAll(Trip... trips) {
+        adapter.saveAll(List.of(trips));
+        entityManager.clear();
+    }
+
+    private static Sighting sighting(Instant seenAt, VehicleStatus status, String stop) {
+        return new Sighting(seenAt, status, stop, new GeoPoint(40.25, -3.75), "9AM");
+    }
+
+    @Test
+    void shouldKeepHowATripGoes() {
+        save(aTrip("T1").build());
+        Trip trip = stored("T1");
+        trip.apply(new Forecast(List.of(new StopForecast("35001", SEEN_AT.plusSeconds(3600), false))));
+        trip.apply(sighting(SEEN_AT, VehicleStatus.STOPPED, "35012"));
+        trip.apply(sighting(SEEN_AT.plusSeconds(20), VehicleStatus.IN_TRANSIT, "35001"));
+
+        saveAll(trip);
+
+        assertThat(stored("T1").getCalls()).isEqualTo(trip.getCalls()).anyMatch(Call::isMeasured);
+        assertThat(stored("T1").getProgress()).isEqualTo(trip.getProgress());
+        assertThat(stored("T1").getVersion()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldKeepACancelledTripThatNobodyHasSeen() {
+        save(aTrip("T1").build());
+        Trip trip = stored("T1");
+        trip.apply(new Cancellation());
+
+        saveAll(trip);
+
+        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, Progress.UNSEEN, null));
+    }
+
+    @Test
+    void shouldKeepASightingOfWhichOnlyTheStatusIsKnown() {
+        save(aTrip("T1").build());
+        Trip trip = stored("T1");
+        trip.apply(new Sighting(SEEN_AT, VehicleStatus.IN_TRANSIT, null, null, null));
+
+        saveAll(trip);
+
+        assertThat(stored("T1").getProgress()).isEqualTo(trip.getProgress());
+    }
+
+    @Test
+    void shouldNotTakeAsAChangeThatTheTrainWasSeenAgain() {
+        save(aTrip("T1").build());
+        Trip trip = stored("T1");
+        trip.apply(sighting(SEEN_AT, VehicleStatus.STOPPED, "35012"));
+
+        saveAll(trip);
+
+        assertThat(stored("T1").getProgress().lastSighting().seenAt()).isEqualTo(SEEN_AT);
+        assertThat(stored("T1").getVersion()).isZero();
+    }
+
+    @Test
+    void shouldReadATripThatWasStoredBeforeItsProgressWasKept() {
+        save(aTrip("T1").build());
+        entityManager.createNativeQuery("""
+                UPDATE trip SET calls = '[{"stop": "35012", "arrival": "2026-12-28T07:10:00Z", "departure": "2026-12-28T07:10:00Z"},
+                                          {"stop": "35001", "arrival": "2026-12-28T08:00:00Z", "departure": "2026-12-28T08:00:00Z"}]'
+                """).executeUpdate();
+
+        assertThat(stored("T1").getCalls()).isEqualTo(aTrip("T1").build().getCalls());
+    }
+
+    @Test
+    void shouldFindTheTripsOfAMapByTheirIdsAroundADay() {
+        save(aTrip("T1").on(on(MONDAY.minusDays(2))).build(), aTrip("T1").on(on(MONDAY.minusDays(1))).build(), aTrip("T1").build(),
+                aTrip("T1").on(on(MONDAY.plusDays(1))).build(), aTrip("T1").on(on(MONDAY.plusDays(2))).build(),
+                aTrip("T2").build(), aTrip("T1").on(new LineDay("renfe", "20", "C5", MONDAY)).build());
+
+        assertThat(adapter.findAllBetween("renfe", "10", List.of("T1", "T3"), MONDAY.minusDays(1), MONDAY.plusDays(1)))
+                .extracting(trip -> trip.getId().serviceDate())
+                .containsExactlyInAnyOrder(MONDAY.minusDays(1), MONDAY, MONDAY.plusDays(1));
+    }
+
+    private static LineDay on(LocalDate serviceDate) {
+        return new LineDay("renfe", "10", "C5", serviceDate);
+    }
+
+    @Test
+    void shouldNotSaveNorDeleteATripThatAnotherTransactionChanged() {
+        save(aTrip("T1").build());
+        Trip first = stored("T1");
+        Trip second = stored("T1");
+        first.apply(new Cancellation());
+        second.apply(new Cancellation());
+        saveAll(first);
+        List<Trip> outdated = List.of(second);
+        TimetableChanges deletion = new TimetableChanges(List.of(), outdated, List.of());
+
+        assertThatThrownBy(() -> adapter.saveAll(outdated)).isInstanceOf(ConcurrentTripUpdateException.class);
+        entityManager.clear();
+        assertThatThrownBy(() -> adapter.apply(deletion)).isInstanceOf(ConcurrentTripUpdateException.class);
     }
 }

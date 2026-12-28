@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
@@ -111,5 +112,11 @@ class TripTest {
     @Test
     void shouldRejectABlankExternalId() {
         assertThatThrownBy(() -> Trip.plan(C5_ON_MONDAY, " ", null, CALLS)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest(name = "at {0} it is {1} minutes away")
+    @CsvSource({"2026-12-28T07:10:00Z, 0", "2026-12-28T07:40:00Z, 0", "2026-12-28T08:00:00Z, 0", "2026-12-28T06:50:00Z, 20", "2026-12-29T08:00:00Z, 1440"})
+    void shouldTellHowFarAnInstantIsFromItsPlan(Instant instant, long minutes) {
+        assertThat(aTrip("T1").withCalls(CALLS).build().timeTo(instant)).isEqualTo(Duration.ofMinutes(minutes));
     }
 }

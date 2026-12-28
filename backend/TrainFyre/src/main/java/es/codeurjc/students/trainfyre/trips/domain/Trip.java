@@ -24,7 +24,8 @@ import java.util.stream.IntStream;
 public class Trip {
 
     private static final int MIN_CALLS = 2;
-    private static final Duration LIVE_DELAY_EXPIRY = Duration.ofMinutes(5);
+    /** How long a reading, or the hour of a forecast, can be old and still tell the delay of now. */
+    private static final Duration EXPIRY = Duration.ofMinutes(5);
     /** Part of the stops, from the last one back, whose delay is the one of the whole trip. */
     private static final double END_OF_THE_TRIP = 0.2;
 
@@ -91,6 +92,11 @@ public class Trip {
         return calls.stream().map(Call::planned).toList();
     }
 
+    /** How far an instant is from the hours of its plan: zero while it should be running. */
+    public Duration timeTo(Instant instant) {
+        return Duration.ZERO;
+    }
+
     /**
      * Takes what a new timetable says of the trip, unless it has already left. If its stops change, what was expected at them is
      * forgotten.
@@ -135,7 +141,7 @@ public class Trip {
      */
     public Optional<LiveDelay> liveDelay(Instant now) {
         Sighting last = progress.lastSighting();
-        if (progress.cancelled() || last == null || last.seenAt().plus(LIVE_DELAY_EXPIRY).isBefore(now)) return Optional.empty();
+        if (progress.cancelled() || last == null || last.seenAt().plus(EXPIRY).isBefore(now)) return Optional.empty();
 
         return expectedDelay(last).map(delay -> new LiveDelay(delay, DelaySource.FORECAST, last.seenAt()))
                 .or(() -> measuredDelay().map(delay -> new LiveDelay(delay, DelaySource.MEASURED, last.seenAt())));
@@ -248,13 +254,17 @@ public class Trip {
         return true;
     }
 
-    /** A vehicle that had not arrived when it was seen is at least as late as that hour, whatever was expected. */
+    /**
+     * A vehicle that has not arrived when it is seen is at least as late as that hour, whatever was expected. If the hour expected
+     * is long gone, the provider has forgotten the trip and says nothing of it.
+     */
     private Optional<Duration> expectedDelay(Sighting last) {
         int next = Math.max(1, last.isStopped() ? progress.currentCall() + 1 : progress.currentCall());
 
         return calls.stream().skip(next)
                 .filter(call -> !call.skipped() && call.expectedAt() != null)
                 .findFirst()
+                .filter(call -> !call.expectedAt().plus(EXPIRY).isBefore(last.seenAt()))
                 .map(call -> Duration.between(call.planned().arrival(), latest(call.expectedAt(), last.seenAt())));
     }
 

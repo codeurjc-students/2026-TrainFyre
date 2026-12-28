@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.port.out;
 
+import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
@@ -21,7 +22,21 @@ public interface TripPort {
      */
     Set<TripId> findIdsInOtherLines(LineDay lineDay, Collection<TripId> ids);
 
-    /** Saves and deletes the trips that change, all of them or none. */
+    /** The trips of a map with any of these external ids, on the service days from the first to the last one, both included. */
+    List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last);
+
+    /**
+     * Saves trips that already exist, all of them or none.
+     *
+     * @throws ConcurrentTripUpdateException if any of them was changed since it was loaded
+     */
+    void saveAll(Collection<Trip> trips);
+
+    /**
+     * Saves and deletes the trips that change, all of them or none.
+     *
+     * @throws ConcurrentTripUpdateException if any of them was changed since it was loaded
+     */
     void apply(TimetableChanges changes);
 
     /** Deletes the trips of the service days before another, and tells how many. */

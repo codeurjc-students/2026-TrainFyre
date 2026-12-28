@@ -343,9 +343,17 @@ class TripProgressTest {
     @Test
     void shouldBeAtLeastAsLateAsTheHourInWhichTheTrainHadNotArrivedYet() {
         expect(arrival("C", "07:21:00"));
-        see("07:30:00", IN_TRANSIT, "C");
+        see("07:26:00", IN_TRANSIT, "C");
 
-        assertThat(trip.liveDelay(at("07:30:10")).orElseThrow().delay()).isEqualTo(Duration.ofMinutes(10));
+        assertThat(trip.liveDelay(at("07:26:10")).orElseThrow().delay()).isEqualTo(Duration.ofMinutes(6));
+    }
+
+    @Test
+    void shouldNotBelieveAForecastThatTheProviderHasForgotten() {
+        expect(arrival("C", "07:21:00"));
+        see("07:26:01", IN_TRANSIT, "C");
+
+        assertThat(trip.liveDelay(at("07:26:10"))).isEmpty();
     }
 
     @Test

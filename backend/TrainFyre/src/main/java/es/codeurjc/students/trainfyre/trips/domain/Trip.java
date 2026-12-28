@@ -132,7 +132,7 @@ public class Trip {
         };
     }
 
-    /** Whether its vehicle has been seen going from one stop to another. */
+    /** Whether its vehicle has been seen going from one stop to another, and not at the first one again. */
     public boolean hasLeft() {
         return progress.left();
     }
@@ -177,20 +177,35 @@ public class Trip {
         if (last != null && !sighting.seenAt().isAfter(last.seenAt())) return false;
 
         int from = progress.currentCall();
-        int to = findCall(sighting.stopExternalId(), from);
-        boolean found = to != Progress.UNSEEN;
+        int position = locate(sighting.stopExternalId());
+        boolean found = position != Progress.UNSEEN;
+        int to = found ? position : from;
         Sighting seen = found && to == from && isStillStopped(last, sighting) ? sighting.stopped() : sighting;
         if (found && isAtCurrentCall(last) && seen.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, seen, to);
-        if (found && to == from && seen.isStopped()) change(to, call -> call.withDeparture(null));
+        if (found && to <= from && seen.isStopped()) change(to, call -> call.withDeparture(null));
 
-        boolean left = progress.left() || from != Progress.UNSEEN && to > from;
-        progress = new Progress(progress.cancelled() && !left, left, found ? to : from, seen);
+        boolean left = to > 0 && (progress.left() || from != Progress.UNSEEN && to > from);
+        progress = new Progress(progress.cancelled() && !left, left, to, seen);
         return true;
     }
 
     /** Some providers say that a vehicle that waits at a stop is arriving at it. */
     private boolean isStillStopped(Sighting last, Sighting sighting) {
         return isAtCurrentCall(last) && last.isStopped() && sighting.status() == VehicleStatus.ARRIVING;
+    }
+
+    /**
+     * Some providers name for a moment a stop that is further on, so the vehicle can go back, but not beyond the last stop where
+     * it was measured.
+     */
+    private int locate(String stopExternalId) {
+        int ahead = findCall(stopExternalId, progress.currentCall());
+
+        return ahead == Progress.UNSEEN ? findCall(stopExternalId, lastMeasuredCall()) : ahead;
+    }
+
+    private int lastMeasuredCall() {
+        return IntStream.range(0, calls.size()).filter(call -> calls.get(call).isMeasured()).max().orElse(0);
     }
 
     /** The first time that the trip passes by a stop, from a position on: a circular line passes twice by the same one. */
@@ -206,7 +221,7 @@ public class Trip {
 
     /** The next stop is the one where the vehicle stops, so the skipped ones do not count. */
     private boolean isSameOrNext(int from, int to) {
-        return to <= from + 1 || calls.subList(from + 1, to).stream().allMatch(Call::skipped);
+        return to >= from && (to <= from + 1 || calls.subList(from + 1, to).stream().allMatch(Call::skipped));
     }
 
     /**

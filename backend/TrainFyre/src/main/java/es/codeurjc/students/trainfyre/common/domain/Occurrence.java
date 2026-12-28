@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.common.domain;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.Objects;
 
@@ -34,6 +35,11 @@ public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean ope
 
     public ZonedDateTime endsAt() {
         return timestamp.plus(duration);
+    }
+
+    /** The same start with a known end. */
+    public Occurrence endingAt(Instant end) {
+        return new Occurrence(timestamp, Duration.between(timestamp.toInstant(), end));
     }
 
     /**

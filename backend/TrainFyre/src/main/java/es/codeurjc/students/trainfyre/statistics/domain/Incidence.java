@@ -6,6 +6,7 @@ import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -136,6 +137,21 @@ public class Incidence {
         this.occurrence = newOccurrence;
         this.description = newDescription;
         this.classification = newClassification;
+    }
+
+    public boolean hasDisturbedTheServiceBefore(Instant instant) {
+        return getIncidenceDetails().disturbsTheService() && occurrence.timestamp().toInstant().isBefore(instant);
+    }
+
+    /**
+     * Ends it at an instant, and forgets any later end.
+     *
+     * @return whether it had not ended before
+     */
+    public boolean endAt(Instant end) {
+        if (!occurrence.endsAt().toInstant().isAfter(end)) return false;
+        changeOccurrence(occurrence.endingAt(end));
+        return true;
     }
 
     /**

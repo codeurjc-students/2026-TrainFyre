@@ -27,4 +27,8 @@ public record UpsertIncidenceCommand(String externalId, AffectedNetwork affected
         Objects.requireNonNull(classification, "classification should not be null");
         if (externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
     }
+
+    public UpsertIncidenceCommand withExternalId(String otherExternalId) {
+        return new UpsertIncidenceCommand(otherExternalId, affectedNetwork, occurrence, description, classification);
+    }
 }

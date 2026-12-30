@@ -47,14 +47,14 @@ public class EmtMadridMapMapping extends GeometryGtfsStaticMapMapping {
         List<ReportedLine> lines = feed.routes().stream().map(route -> lineOf(route, feed)).toList();
         if (lines.isEmpty()) return List.of();
 
-        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines, feed.stops().stopsOf(lines)));
     }
 
     private static ReportedLine lineOf(GtfsRoute route, GtfsStaticFeed feed) {
         ReportedLine standard = route.toLine();
 
         return new ReportedLine(standard.externalId(), nameOf(standard.name()), standard.mode(), standard.colors(),
-                GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS));
+                GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS), feed.stops().of(List.of(route.routeId())));
     }
 
     /** EMT only writes the first of two places joined by a slash with a capital letter: {@code Puerta del Sol/sevilla}. */

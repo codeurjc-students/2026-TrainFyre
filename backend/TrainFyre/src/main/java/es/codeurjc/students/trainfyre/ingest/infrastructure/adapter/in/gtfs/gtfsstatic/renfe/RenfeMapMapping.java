@@ -91,16 +91,18 @@ public class RenfeMapMapping extends GeometryGtfsStaticMapMapping {
         String name = NAMES.getOrDefault(nucleus, "Renfe Cercanías " + lines.getFirst().name().longName());
         MapDescription description = new MapDescription(name, ZONE, COUNTRY, WEBSITE);
 
-        return new NetworkMapReported(PROVIDER_ID, nucleus, description, GtfsGeometry.boundsOf(lines), lines);
+        return new NetworkMapReported(PROVIDER_ID, nucleus, description, GtfsGeometry.boundsOf(lines), lines, feed.stops().stopsOf(lines));
     }
 
-    /** The line takes the name, mode and colors of its first route and the paths of all of them. */
+    /** The line takes the name, mode and colors of its first route, and the paths and stops of all of them. */
     private static ReportedLine lineOf(String code, List<GtfsRoute> routes, GtfsStaticFeed feed) {
         GtfsRoute first = routes.getFirst();
         ReportedLine standard = first.toLine();
         String longName = first.longName() == null ? null : PADDED_DASH.matcher(first.longName()).replaceAll(" - ");
-        LineGeometry geometry = GtfsGeometry.of(feed, routes.stream().map(GtfsRoute::routeId).toList(), SIMPLIFICATION_TOLERANCE_METERS);
+        List<String> routeIds = routes.stream().map(GtfsRoute::routeId).toList();
+        LineGeometry geometry = GtfsGeometry.of(feed, routeIds, SIMPLIFICATION_TOLERANCE_METERS);
 
-        return new ReportedLine(code, new LineName(code, longName), standard.mode(), standard.colors(), geometry);
+        return new ReportedLine(code, new LineName(code, longName), standard.mode(), standard.colors(), geometry,
+                feed.stops().of(routeIds));
     }
 }

@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapsPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsTimetableArchive;
 import org.junit.jupiter.api.Test;
@@ -48,7 +49,7 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
         MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
 
         return new GtfsStaticMapsPoller(
-                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> routesZip(routes), List.of(mapping));
+                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), mock(SourceStatusNoter.class), (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test
@@ -73,7 +74,7 @@ class MetroMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
         ReportNetworkMapUseCase useCase = mock(ReportNetworkMapUseCase.class);
         MetroMadridMapMapping mapping = new MetroMadridMapMapping(MetroMadridMapMapping.DEFAULT_FEED_URL);
         new GtfsStaticMapsPoller(
-                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> zip, List.of(mapping)).poll();
+                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), mock(SourceStatusNoter.class), (uri, timeout) -> zip, List.of(mapping)).poll();
 
         ArgumentCaptor<NetworkMapReported> captor = ArgumentCaptor.forClass(NetworkMapReported.class);
         verify(useCase).execute(captor.capture());

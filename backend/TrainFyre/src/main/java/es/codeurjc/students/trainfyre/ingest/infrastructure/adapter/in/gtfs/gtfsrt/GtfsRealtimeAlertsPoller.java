@@ -7,8 +7,11 @@ import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceRea
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;
@@ -39,6 +42,7 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
     private final ReportSourceReadUseCase reportSourceReadUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsAlertMapping> mappings;
+    private final SourceStatusNoter sourceStatusNoter;
     private final Clock clock;
 
     public GtfsRealtimeAlertsPoller(
@@ -46,12 +50,14 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
             ReportSourceReadUseCase reportSourceReadUseCase,
             GtfsFeedReader feedReader,
             List<GtfsAlertMapping> mappings,
+            SourceStatusNoter sourceStatusNoter,
             Clock clock
     ) {
         this.reportIncidenceUseCase = reportIncidenceUseCase;
         this.reportSourceReadUseCase = reportSourceReadUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
+        this.sourceStatusNoter = sourceStatusNoter;
         this.clock = clock;
     }
 
@@ -64,11 +70,13 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
     }
 
     private void poll(GtfsAlertMapping mapping) {
+        FeedSource source = new FeedSource(mapping.provider(), FeedKind.ALERTS);
         FeedMessage feed;
         try {
             feed = FeedMessage.parseFrom(feedReader.read(mapping.feedUri(), TIMEOUT));
         } catch (IOException e) {
             log.warn("The {} alerts could not be read from {}", mapping.provider(), mapping.feedUri(), e);
+            sourceStatusNoter.failed(source, e);
             return;
         }
 
@@ -78,6 +86,7 @@ public class GtfsRealtimeAlertsPoller implements IncidencePoller {
                 .toList();
         RepeatedAlerts.join(reports).forEach(report -> report(mapping, report));
         noteReading(mapping);
+        sourceStatusNoter.good(source);
     }
 
     private static List<IncidenceReported> reportsOf(GtfsAlertMapping mapping, FeedEntity entity) {

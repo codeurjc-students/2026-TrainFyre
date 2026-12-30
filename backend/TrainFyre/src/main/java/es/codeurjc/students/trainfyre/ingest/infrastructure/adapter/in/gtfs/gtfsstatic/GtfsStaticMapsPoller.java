@@ -2,8 +2,12 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceError;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;
@@ -12,6 +16,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -40,15 +45,17 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
     private final ReportNetworkMapUseCase reportNetworkMapUseCase;
     private final GtfsTimetableReporter timetableReporter;
     private final GtfsTimetableArchive archive;
+    private final SourceStatusNoter sourceStatusNoter;
     private final GtfsFeedReader feedReader;
     private final List<GtfsStaticMapMapping> mappings;
 
     public GtfsStaticMapsPoller(
             ReportNetworkMapUseCase reportNetworkMapUseCase, GtfsTimetableReporter timetableReporter,
-            GtfsTimetableArchive archive, GtfsFeedReader feedReader, List<GtfsStaticMapMapping> mappings) {
+            GtfsTimetableArchive archive, SourceStatusNoter sourceStatusNoter, GtfsFeedReader feedReader, List<GtfsStaticMapMapping> mappings) {
         this.reportNetworkMapUseCase = reportNetworkMapUseCase;
         this.timetableReporter = timetableReporter;
         this.archive = archive;
+        this.sourceStatusNoter = sourceStatusNoter;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
     }
@@ -79,6 +86,7 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
             return Optional.of(feedReader.read(mapping.feedUri(), TIMEOUT));
         } catch (IOException | RuntimeException e) {
             log.warn("The {} maps could not be read from {}", mapping.provider(), mapping.feedUri(), e);
+            sourceStatusNoter.failed(sourceOf(mapping), SourceError.UNREACHABLE);
             return Optional.empty();
         }
     }
@@ -87,8 +95,30 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
         List<NetworkMapReported> maps = mapsOf(mapping, zip);
         maps.forEach(this::report);
 
-        return maps.isEmpty() ? TimetableReading.NOTHING
-                : timetableReporter.report(mapping.provider(), maps, zip, TimetableReading.NOTHING);
+        if (maps.isEmpty()) {
+            sourceStatusNoter.failed(sourceOf(mapping), SourceError.INVALID);
+            return TimetableReading.NOTHING;
+        }
+
+        TimetableReading reading = timetableReporter.report(mapping.provider(), maps, zip, TimetableReading.NOTHING);
+        if (reading.complete()) sourceStatusNoter.good(sourceOf(mapping), lastDayOf(mapping, zip));
+        else sourceStatusNoter.failed(sourceOf(mapping), SourceError.INCOMPLETE);
+
+        return reading;
+    }
+
+    private static FeedSource sourceOf(GtfsStaticMapMapping mapping) {
+        return new FeedSource(mapping.provider(), FeedKind.TIMETABLE);
+    }
+
+    /** The maps are still useful without a calendar, so not reading it only means that its last day is not known. */
+    private static LocalDate lastDayOf(GtfsStaticMapMapping mapping, byte[] zip) {
+        try {
+            return ServiceCalendar.lastDayWithTrips(zip).orElse(null);
+        } catch (IOException | RuntimeException e) {
+            log.warn("The last day of the {} calendar could not be read: {}", mapping.provider(), e.toString());
+            return null;
+        }
     }
 
     private List<NetworkMapReported> mapsOf(GtfsStaticMapMapping mapping, byte[] zip) {

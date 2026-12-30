@@ -64,6 +64,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v2/maps/**").permitAll()
                         .requestMatchers("/api/v2/maps/**").hasRole(Role.ADMIN.name())
                         .requestMatchers(HttpMethod.GET, "/api/v2/statistics", "/api/v2/statistics/lines", "/api/v2/statistics/range").permitAll()
+                        .requestMatchers("/api/v2/sources").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )

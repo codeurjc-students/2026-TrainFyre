@@ -1,12 +1,19 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.application.port.in.NoteSourceReadingUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportMapTimetableUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTimetableUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.NoteSourceReadingCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceError;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceReading;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.renfe.RenfeMapMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.renfe.RenfeTimetableMapping;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +68,8 @@ class GtfsStaticTimetablesPollerTest {
     private ReportMapTimetableUseCase reportMapTimetableUseCase;
     @Mock
     private GtfsTimetableArchive archive;
+    @Mock
+    private NoteSourceReadingUseCase status;
 
     private static byte[] zipWithTrip(String tripId) {
         Map<String, String> files = new HashMap<>();
@@ -82,7 +91,7 @@ class GtfsStaticTimetablesPollerTest {
         new GtfsStaticMapsPoller(
                 reportNetworkMapUseCase,
                 new GtfsTimetableReporter(reportTimetableUseCase, reportMapTimetableUseCase, List.of(new RenfeTimetableMapping()), CLOCK),
-                archive, feedReader, List.of(new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL))).poll();
+                archive, new SourceStatusNoter(status, CLOCK), feedReader, List.of(new RenfeMapMapping(RenfeMapMapping.DEFAULT_FEED_URL))).poll();
     }
 
     /** The first trip of each day that was reported. */
@@ -148,6 +157,18 @@ class GtfsStaticTimetablesPollerTest {
         assertThat(reportedTrips()).containsExactlyInAnyOrder(
                 "NEW-MON-C3", "NEW-MON-C4", "NEW-MON-C5", "KEPT-TUE-C3", "KEPT-TUE-C4", "KEPT-TUE-C5");
         verify(archive, never()).keep(any(), any());
+        verify(status).execute(noteOf(new SourceReading.Failed(CLOCK.instant(), SourceError.INCOMPLETE)));
+    }
+
+    private static NoteSourceReadingCommand noteOf(SourceReading reading) {
+        return new NoteSourceReadingCommand(new FeedSource("renfe", FeedKind.TIMETABLE), reading);
+    }
+
+    @Test
+    void shouldNoteTheLastDayOfTheTimetable() {
+        poll((uri, timeout) -> DOWNLOADED);
+
+        verify(status).execute(noteOf(new SourceReading.Good(CLOCK.instant(), LocalDate.of(2026, 12, 29))));
     }
 
     @Test

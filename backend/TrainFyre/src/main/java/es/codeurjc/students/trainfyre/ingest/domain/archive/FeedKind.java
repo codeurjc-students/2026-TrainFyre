@@ -3,12 +3,15 @@ package es.codeurjc.students.trainfyre.ingest.domain.archive;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 /**
- * What a reading that is kept says. The notices are not here because their incidences are already stored.
+ * What a source of a provider says.
  */
 @ValueObject
 public enum FeedKind {
 
-    /** The whole timetable of a provider: it is valid until another one replaces it. */
+    /** The notices of the provider. Their readings are not kept, because their incidences are already stored. */
+    ALERTS,
+
+    /** The maps and the whole timetable of a provider: they are valid until others replace them. */
     TIMETABLE,
 
     /** Where the vehicles are at an instant. */

@@ -1,6 +1,8 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.application.port.in.NoteSourceReadingUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMapUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.NoteSourceReadingCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
@@ -10,9 +12,14 @@ import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedStop;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceError;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceReading;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapMapping;
@@ -28,8 +35,12 @@ import org.springframework.context.annotation.Profile;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +89,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     private static final GtfsStaticMapMapping FIRST = mappingOf("first", FIRST_URI);
     private static final GtfsStaticMapMapping SECOND = mappingOf("second", SECOND_URI);
     private static final byte[] TWO_ROUTES = routesZip(ROUTES);
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-30T12:00:00Z"), ZoneOffset.UTC);
 
     @Override
     protected NetworkMapPoller newPoller(ReportNetworkMapUseCase reportNetworkMapUseCase) {
@@ -102,7 +114,35 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
 
     private static NetworkMapPoller pollerOver(
             ReportNetworkMapUseCase useCase, GtfsTimetableArchive archive, Map<URI, byte[]> feeds, GtfsStaticMapMapping... mappings) {
-        return new GtfsStaticMapsPoller(useCase, withoutTimetables(), archive, readerOf(feeds), List.of(mappings));
+        return pollerOver(useCase, archive, mock(NoteSourceReadingUseCase.class), feeds, mappings);
+    }
+
+    private static NetworkMapPoller pollerOver(
+            ReportNetworkMapUseCase useCase, GtfsTimetableArchive archive, NoteSourceReadingUseCase status, Map<URI, byte[]> feeds,
+            GtfsStaticMapMapping... mappings) {
+        return new GtfsStaticMapsPoller(
+                useCase, withoutTimetables(), archive, new SourceStatusNoter(status, CLOCK), readerOf(feeds), List.of(mappings));
+    }
+
+    @Test
+    void shouldNoteHowTheReadingOfEachProviderEndedWithTheLastDayOfItsCalendar() {
+        NoteSourceReadingUseCase status = mock(NoteSourceReadingUseCase.class);
+        URI thirdUri = URI.create("http://third.test/gtfs.zip");
+        byte[] withCalendar = zip(Map.of("routes.txt", ROUTES, "trips.txt", "trip_id,service_id\nT1,MAY\n",
+                "calendar_dates.txt", "service_id,date,exception_type\nMAY,20260527,1\n"));
+
+        pollerOver(mock(ReportNetworkMapUseCase.class), mock(GtfsTimetableArchive.class), status,
+                Map.of(FIRST_URI, withCalendar, SECOND_URI, TWO_ROUTES, thirdUri, new byte[0]),
+                FIRST, SECOND, mappingOf("third", thirdUri), mappingOf("fourth", URI.create("http://fourth.test/gtfs.zip"))).poll();
+
+        verify(status).execute(noteOf("first", new SourceReading.Good(CLOCK.instant(), LocalDate.of(2026, 5, 27))));
+        verify(status).execute(noteOf("second", new SourceReading.Good(CLOCK.instant(), null)));
+        verify(status).execute(noteOf("third", new SourceReading.Failed(CLOCK.instant(), SourceError.INVALID)));
+        verify(status).execute(noteOf("fourth", new SourceReading.Failed(CLOCK.instant(), SourceError.UNREACHABLE)));
+    }
+
+    private static NoteSourceReadingCommand noteOf(String provider, SourceReading reading) {
+        return new NoteSourceReadingCommand(new FeedSource(provider, FeedKind.TIMETABLE), reading);
     }
 
     private static GtfsFeedReader readerOf(Map<URI, byte[]> feeds) {
@@ -125,7 +165,7 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
     @Test
     void shouldWaitAMinuteForAMapBecauseItIsBigAndNotReadAgainForHours() {
         List<Duration> timeouts = new ArrayList<>();
-        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> {
+        new GtfsStaticMapsPoller(mock(ReportNetworkMapUseCase.class), withoutTimetables(), mock(GtfsTimetableArchive.class), mock(SourceStatusNoter.class), (uri, timeout) -> {
             timeouts.add(timeout);
             return TWO_ROUTES;
         }, List.of(FIRST)).poll();

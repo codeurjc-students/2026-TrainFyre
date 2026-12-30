@@ -12,7 +12,9 @@ import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfs
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
 import java.time.Clock;
@@ -122,7 +124,7 @@ class EmtMadridAlertMappingTest {
     void shouldNameTheIncidenceWithTheHeaderAndSummarizeItWithTheDescription() {
         IncidenceReported report = single(alert("006"));
 
-        assertThat(report.description().name()).isEqualTo(HEADER);
+        assertThat(report.description().name()).isEqualTo("Obras: Plaza de Jacinto Benavente");
         assertThat(report.description().summary()).isEqualTo(DESCRIPTION);
     }
 
@@ -141,6 +143,31 @@ class EmtMadridAlertMappingTest {
     @MethodSource("languages")
     void shouldReadTheHeaderFromTheBestTranslation(String scenario, TranslatedString header, String name) {
         assertThat(single(alert("006").setHeaderText(header)).description().name()).isEqualTo(name);
+    }
+
+    @ParameterizedTest(name = "«{0}» is named «{1}»")
+    @CsvSource({
+            "Obras: Marianistas. Afectadas 3 líneas de EMT., Obras: Marianistas",
+            "Obras: Calle Ciclón. Afectada línea 105 de EMT., Obras: Calle Ciclón",
+            "Huelga. Afectadas todas las líneas de EMT., Huelga",
+            "Gran Vía. Afectadas 12 líneas de EMT, Gran Vía",
+            "CORTE EN SOL. AFECTADAS 3 LÍNEAS DE EMT., CORTE EN SOL",
+            "Sol. Afectadas 3 li\u0301neas de EMT., Sol"})
+    void shouldLeaveOutOfTheNameTheLinesThatEmtCountsAtTheEnd(String header, String name) {
+        assertThat(single(alert("006").setHeaderText(translated(header))).description().name()).isEqualTo(name);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Manifestación en Sol",
+            "Afectadas 3 líneas de EMT.",
+            "Afectadas 3 líneas de EMT. Desvío por obras",
+            "Obras en Sol (afectadas 3 líneas de EMT)",
+            "Desafectadas 3 líneas de EMT.",
+            "Corte. Afectadas todas las líneas de la zona afectada.",
+            "Zona afectada por obras"})
+    void shouldKeepTheWholeHeaderWhenItSaysSomethingElse(String header) {
+        assertThat(single(alert("006").setHeaderText(translated(header))).description().name()).isEqualTo(header);
     }
 
     @Test

@@ -51,6 +51,7 @@ public class GtfsRealtimeTripsPoller {
     private final SourceStatusNoter sourceStatusNoter;
     private final Clock clock;
     private final Map<FeedSource, Instant> lastObserved = new ConcurrentHashMap<>();
+    private final Map<FeedSource, ConfirmedForecasts> confirmedForecasts = new ConcurrentHashMap<>();
 
     public GtfsRealtimeTripsPoller(
             ArchiveFeedUseCase archiveFeedUseCase,
@@ -114,7 +115,8 @@ public class GtfsRealtimeTripsPoller {
         lastObserved.put(source, observedAt);
         sourceStatusNoter.good(source);
 
-        Map<String, List<TripReport>> reports = GtfsTripReports.byMap(feed, mapping);
+        Map<String, List<TripReport>> reports = confirmedForecasts.computeIfAbsent(source, key -> new ConfirmedForecasts())
+                .of(GtfsTripReports.byMap(feed, mapping));
         reports.forEach((map, ofTheMap) -> attempt(source, "reported",
                 () -> reportTripsUseCase.execute(new TripsReported(source.provider(), map, observedAt, ofTheMap))));
         if (source.kind() == FeedKind.VEHICLE_POSITIONS && !reports.isEmpty()) {

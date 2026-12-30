@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
 /**
  * A trip of a line on a service day, with all its stops in the order in which the vehicle makes them. The {@code headsign} is
  * {@code null} when the provider does not say it. The real hours come from what changes between two readings of its vehicle, so
- * the ones that nobody saw are missing.
+ * the ones that nobody saw are missing. {@code detailKept} tells whether it is worth keeping with its stops once its day is over.
  */
 @AggregateRoot
 @Getter
@@ -39,25 +39,28 @@ public class Trip {
     private String headsign;
     private List<Call> calls;
     private Progress progress;
+    private final boolean detailKept;
 
-    private Trip(TripId id, Long version, String lineExternalId, String headsign, List<Call> calls, Progress progress) {
+    private Trip(TripId id, Long version, String lineExternalId, String headsign, List<Call> calls, Progress progress,
+                 boolean detailKept) {
         this.id = id;
         this.version = version;
         this.lineExternalId = Objects.requireNonNull(lineExternalId, "line external id should not be null");
         this.headsign = headsign;
         this.calls = calls;
         this.progress = progress;
+        this.detailKept = detailKept;
     }
 
     /**
      * @throws NullPointerException if any argument but the headsign is {@code null}
      * @throws IllegalArgumentException if the external id is blank, there are less than two stops or they are not in order
      */
-    public static Trip plan(LineDay lineDay, String externalId, String headsign, List<PlannedCall> calls) {
+    public static Trip plan(LineDay lineDay, String externalId, String headsign, List<PlannedCall> calls, boolean detailKept) {
         Objects.requireNonNull(lineDay, "line day should not be null");
         TripId id = new TripId(lineDay.provider(), lineDay.mapExternalId(), externalId, lineDay.serviceDate());
 
-        return new Trip(id, null, lineDay.lineExternalId(), headsign, unmeasured(calls), Progress.NONE);
+        return new Trip(id, null, lineDay.lineExternalId(), headsign, unmeasured(calls), Progress.NONE, detailKept);
     }
 
     /**
@@ -66,14 +69,15 @@ public class Trip {
      * @throws NullPointerException if any argument but the headsign is {@code null}
      */
     public static Trip reconstitute(
-            TripId id, Long version, String lineExternalId, String headsign, List<Call> calls, Progress progress) {
+            TripId id, Long version, String lineExternalId, String headsign, List<Call> calls, Progress progress,
+            boolean detailKept) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(version, "version should not be null");
 
         Objects.requireNonNull(progress, "progress should not be null");
         requireATrip(calls.stream().map(Call::planned).toList());
 
-        return new Trip(id, version, lineExternalId, headsign, List.copyOf(calls), progress);
+        return new Trip(id, version, lineExternalId, headsign, List.copyOf(calls), progress, detailKept);
     }
 
     /** When it should leave its first stop. */

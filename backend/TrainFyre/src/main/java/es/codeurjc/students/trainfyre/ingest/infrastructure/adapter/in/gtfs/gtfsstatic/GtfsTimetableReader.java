@@ -102,7 +102,8 @@ final class GtfsTimetableReader {
                 .toList();
 
         return new TimetableReported(
-                mapping.provider(), line.mapExternalId(), line.lineExternalId(), day, map.description().timezone(), importedAt, tripsOfTheDay);
+                mapping.provider(), line.mapExternalId(), line.lineExternalId(), day, map.description().timezone(), importedAt,
+                tripsOfTheDay, mapping.keepsDetail());
     }
 
     /** The external id of a trip. Of the ones that leave at once, as a reinforcement does, the second one ends in {@code -2}. */

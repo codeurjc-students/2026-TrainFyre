@@ -32,4 +32,10 @@ public class EmtMadridTimetableMapping implements GtfsTimetableMapping {
     public boolean keepsTripIds() {
         return false;
     }
+
+    /** There are more than 37,000 on a working day and nothing is known of how the buses go. */
+    @Override
+    public boolean keepsDetail() {
+        return false;
+    }
 }

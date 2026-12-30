@@ -88,6 +88,9 @@ public class TripEntity {
     @Column(name = "seen_platform")
     private String seenPlatform;
 
+    @Column(name = "detail_kept", nullable = false)
+    private boolean detailKept;
+
     /** Optimistic locking token; a trip without it is new. */
     @Version
     @Column(name = "version", nullable = false)
@@ -100,6 +103,7 @@ public class TripEntity {
         this.departsAt = trip.departure();
         this.calls = trip.getCalls().stream().map(CallJson::from).toList();
         this.version = trip.getVersion();
+        this.detailKept = trip.isDetailKept();
         this.cancelled = trip.getProgress().cancelled();
         this.left = trip.getProgress().left();
         this.currentCall = trip.getProgress().currentCall();
@@ -119,7 +123,7 @@ public class TripEntity {
 
     public Trip toDomain() {
         return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(CallJson::toDomain).toList(),
-                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting()));
+                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting()), detailKept);
     }
 
     private Sighting lastSighting() {

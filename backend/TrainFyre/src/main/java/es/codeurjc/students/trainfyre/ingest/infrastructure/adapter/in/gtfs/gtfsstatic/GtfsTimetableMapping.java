@@ -21,4 +21,12 @@ public interface GtfsTimetableMapping {
     default boolean keepsTripIds() {
         return true;
     }
+
+    /**
+     * Whether its trips are worth keeping with all their stops once their day is over. They are not if the provider never says
+     * how they go, because then they are only a copy of the timetable, which is already archived.
+     */
+    default boolean keepsDetail() {
+        return true;
+    }
 }

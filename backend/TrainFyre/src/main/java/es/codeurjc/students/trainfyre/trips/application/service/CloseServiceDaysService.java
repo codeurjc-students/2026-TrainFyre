@@ -56,6 +56,7 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
     private int close(MapDay day, List<LineDay> lines, Instant now) {
         boolean kept = !day.serviceDate().isBefore(retention.firstDayKept(now));
         List<TripSummary> trips = new ArrayList<>();
+        List<LineDay> onlyForItsDay = new ArrayList<>();
         int deleted = 0;
         boolean over = true;
 
@@ -66,15 +67,30 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
                 LineServiceDaySynchronized event = LineServiceDaySynchronized.of(line, stored);
                 publisher.publish(event);
                 trips.addAll(event.trips());
-                if (!kept) deleted += tripPort.deleteAllOf(line);
+                if (!kept) deleted += delete(line);
+                else if (!stored.stream().allMatch(Trip::isDetailKept)) onlyForItsDay.add(line);
             } catch (RuntimeException failure) {
                 over = false;
                 log.error("The trips of the line {}/{} on {} could not be closed", day.map(), line.lineExternalId(), day.serviceDate(), failure);
             }
         }
-        if (over) logSummary(day, ServiceDaySummary.of(trips));
+        if (over) {
+            logSummary(day, ServiceDaySummary.of(trips));
+            deleted += onlyForItsDay.stream().mapToInt(this::delete).sum();
+        }
 
         return deleted;
+    }
+
+    /** Returns how many trips were deleted; the next run tries again the ones that could not be. */
+    private int delete(LineDay line) {
+        try {
+            return tripPort.deleteAllOf(line);
+        } catch (RuntimeException failure) {
+            log.error("The trips of the line {}/{}/{} on {} could not be deleted",
+                    line.provider(), line.mapExternalId(), line.lineExternalId(), line.serviceDate(), failure);
+            return 0;
+        }
     }
 
     /** Only once, and only of the last day that is over. The days come from the newest to the oldest. */
@@ -83,9 +99,14 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         if (last != null && !day.serviceDate().isAfter(last)) return;
 
         summarisedDays.put(day.map(), day.serviceDate());
-        log.info("The day {} of the map {} is over: {} trips, {} measured, {} forecast, {} cancelled, median delay {}, maximum delay {}",
-                day.serviceDate(), day.map(), summary.trips(), summary.measured(), summary.forecast(), summary.cancelled(),
-                summary.medianDelay(), summary.maxDelay());
+        if (summary.maxDelay() == null) {
+            log.info("The day {} of the map {} is over: {} trips, {} cancelled, no delay is known",
+                    day.serviceDate(), day.map(), summary.trips(), summary.cancelled());
+        } else {
+            log.info("The day {} of the map {} is over: {} trips, {} measured, {} forecast, {} cancelled, median delay {}, maximum delay {}",
+                    day.serviceDate(), day.map(), summary.trips(), summary.measured(), summary.forecast(), summary.cancelled(),
+                    summary.medianDelay(), summary.maxDelay());
+        }
     }
 
     /** A day of a map, by the ids of its provider. */

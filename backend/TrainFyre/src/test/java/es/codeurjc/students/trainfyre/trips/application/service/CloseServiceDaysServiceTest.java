@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.trips.TripTestBuilder;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.Cancellation;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,7 +60,11 @@ class CloseServiceDaysServiceTest {
 
     /** One trip that leaves at 07:10 and arrives at 08:00. */
     private Trip givenATripOn(LineDay lineDay) {
-        Trip trip = aTrip("T1").on(lineDay).departingAt(lineDay.serviceDate() + "T07:10:00Z").build();
+        return givenATrip(aTrip("T1"), lineDay);
+    }
+
+    private Trip givenATrip(TripTestBuilder builder, LineDay lineDay) {
+        Trip trip = builder.on(lineDay).departingAt(lineDay.serviceDate() + "T07:10:00Z").build();
         lineDays.add(lineDay);
         when(tripPort.findAllOf(lineDay)).thenReturn(List.of(trip));
         return trip;
@@ -97,6 +103,27 @@ class CloseServiceDaysServiceTest {
     }
 
     @Test
+    void shouldDeleteTheTripsWhoseDetailIsNotKeptAsSoonAsTheyAreOver() {
+        givenATrip(aTrip("T1").withoutKeepingItsDetail(), C5_ON_MONDAY);
+        when(tripPort.deleteAllOf(C5_ON_MONDAY)).thenReturn(1);
+
+        assertThat(service.execute(Instant.parse("2026-12-28T11:00:00Z"))).isZero();
+        assertThat(service.execute(Instant.parse("2026-12-28T11:00:01Z"))).isEqualTo(1);
+
+        verify(publisher, times(2)).publish(LineServiceDaySynchronized.of(C5_ON_MONDAY, tripPort.findAllOf(C5_ON_MONDAY)));
+    }
+
+    @Test
+    void shouldGoOnWithTheOtherLinesWhenTheTripsOfOneCannotBeDeleted() {
+        givenATrip(aTrip("T1").withoutKeepingItsDetail(), C5_ON_MONDAY);
+        givenATrip(aTrip("T1").withoutKeepingItsDetail(), C4_ON_MONDAY);
+        when(tripPort.deleteAllOf(C5_ON_MONDAY)).thenThrow(new IllegalStateException("the database is down"));
+        when(tripPort.deleteAllOf(C4_ON_MONDAY)).thenReturn(1);
+
+        assertThat(service.execute(ON_MONDAY_NIGHT)).isEqualTo(1);
+    }
+
+    @Test
     void shouldKeepTheTripsThatCouldNotBePublishedAndGoOnWithTheOtherLines() {
         LineDay old = c5On(MONDAY.minusDays(8));
         LineServiceDaySynchronized failing = LineServiceDaySynchronized.of(old, List.of(givenATripOn(old)));
@@ -119,7 +146,16 @@ class CloseServiceDaysServiceTest {
         service.execute(ON_MONDAY_NIGHT);
 
         assertThat(summariesIn(output)).singleElement().asString()
-                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 0 measured, 0 forecast, 1 cancelled");
+                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 1 cancelled, no delay is known");
+    }
+
+    @Test
+    void shouldNotSayAnyDelayOfADayWhenNoneIsKnown(CapturedOutput output) {
+        givenATripOn(C5_ON_MONDAY);
+
+        service.execute(ON_MONDAY_NIGHT);
+
+        assertThat(summariesIn(output)).singleElement().asString().endsWith("1 trips, 0 cancelled, no delay is known");
     }
 
     @Test

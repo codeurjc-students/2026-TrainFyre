@@ -42,3 +42,12 @@ databaseChangeLog:
               - column: { name: seen_latitude, type: "double precision" }
               - column: { name: seen_longitude, type: "double precision" }
               - column: { name: seen_platform, type: "varchar(255)" }
+  # The trips of some timetables are deleted when their day is over.
+  - changeSet:
+      id: 1.0.0-trip-detail-kept
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: trip
+            columns:
+              - column: { name: detail_kept, type: "boolean", defaultValueBoolean: true, constraints: { nullable: false } }

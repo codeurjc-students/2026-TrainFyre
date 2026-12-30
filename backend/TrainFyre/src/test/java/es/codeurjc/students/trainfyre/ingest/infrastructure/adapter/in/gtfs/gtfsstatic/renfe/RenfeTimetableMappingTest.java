@@ -26,4 +26,10 @@ class RenfeTimetableMappingTest {
     void shouldReadTheTimetableOfTheSameProviderAsTheMaps() {
         assertThat(mapping.provider()).isEqualTo(RenfeMapMapping.PROVIDER_ID);
     }
+
+    @Test
+    void shouldKeepTheIdsOfTheTripsAndTheirDetail() {
+        assertThat(mapping.keepsTripIds()).isTrue();
+        assertThat(mapping.keepsDetail()).isTrue();
+    }
 }

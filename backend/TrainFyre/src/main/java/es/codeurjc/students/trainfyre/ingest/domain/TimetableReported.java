@@ -15,7 +15,8 @@ import java.util.Set;
  * the one it has. A day without trips says that the line has no service; a day that the provider does not know is not reported.
  * <p>
  * The service day is the one the trips belong to, in the time zone of the map: a trip that leaves after midnight may belong
- * to the day before. {@code importedAt} tells which trips had already left when the timetable was read.
+ * to the day before. {@code importedAt} tells which trips had already left when the timetable was read. {@code detailKept} tells
+ * whether the trips are worth keeping with all their stops once their day is over, or how the day went is enough.
  *
  * @throws NullPointerException if any value, or any trip, is {@code null}
  * @throws IllegalArgumentException if an id is blank, or two trips share an external id
@@ -28,7 +29,8 @@ public record TimetableReported(
         LocalDate serviceDate,
         ZoneId timezone,
         Instant importedAt,
-        List<ScheduledTrip> trips
+        List<ScheduledTrip> trips,
+        boolean detailKept
 ) {
 
     public TimetableReported {

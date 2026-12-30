@@ -28,12 +28,13 @@ public class TimetableReportedListener {
         LineDay lineDay = new LineDay(event.provider(), event.mapExternalId(), event.lineExternalId(), event.serviceDate());
 
         synchronizeTripsUseCase.execute(new SynchronizeTripsCommand(
-                lineDay, event.timezone(), event.importedAt(), event.trips().stream().map(trip -> toTrip(lineDay, trip)).toList()));
+                lineDay, event.timezone(), event.importedAt(),
+                event.trips().stream().map(trip -> toTrip(lineDay, trip, event.detailKept())).toList()));
     }
 
-    private static Trip toTrip(LineDay lineDay, ScheduledTrip trip) {
+    private static Trip toTrip(LineDay lineDay, ScheduledTrip trip, boolean detailKept) {
         return Trip.plan(lineDay, trip.externalId(), trip.headsign(), trip.calls().stream()
                 .map(call -> new PlannedCall(call.stopExternalId(), call.arrival(), call.departure()))
-                .toList());
+                .toList(), detailKept);
     }
 }

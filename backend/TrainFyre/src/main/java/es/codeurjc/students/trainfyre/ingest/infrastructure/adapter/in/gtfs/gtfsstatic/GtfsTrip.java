@@ -15,8 +15,11 @@ import java.util.List;
  */
 final class GtfsTrip {
 
+    private static final Comparator<StopTime> BY_SEQUENCE = Comparator.comparingInt(StopTime::sequence);
+
     private final String externalId;
     private final String headsign;
+    private final String direction;
     private final MapLine line;
     private final List<LocalDate> days;
     private final List<StopTime> stopTimes = new ArrayList<>();
@@ -26,15 +29,27 @@ final class GtfsTrip {
     private record StopTime(int sequence, String stopId, int arrival, int departure) {
     }
 
-    GtfsTrip(String externalId, String headsign, MapLine line, List<LocalDate> days) {
+    GtfsTrip(String externalId, String headsign, String direction, MapLine line, List<LocalDate> days) {
         this.externalId = externalId;
         this.headsign = headsign;
+        this.direction = direction;
         this.line = line;
         this.days = List.copyOf(days);
     }
 
     MapLine line() {
         return line;
+    }
+
+    String externalId() {
+        return externalId;
+    }
+
+    /** Its line, its direction and the hour it leaves: {@code 001-0-07:00}. */
+    String nameByDeparture() {
+        int departure = stopTimes.stream().min(BY_SEQUENCE).orElseThrow().departure();
+
+        return "%s-%s-%s".formatted(line.lineExternalId(), direction, new GtfsTime(departure));
     }
 
     boolean runsOn(LocalDate day) {
@@ -56,18 +71,19 @@ final class GtfsTrip {
     /** Whether its stops make a trip, which does not depend on the day. */
     boolean isUsable() {
         try {
-            return readable && on(LocalDate.EPOCH, ZoneOffset.UTC) != null;
+            return readable && on(LocalDate.EPOCH, ZoneOffset.UTC, externalId) != null;
         } catch (IllegalArgumentException notATrip) {
             return false;
         }
     }
 
     /**
+     * @param name the external id that it is reported with
      * @throws IllegalArgumentException if its stops do not make a trip
      */
-    ScheduledTrip on(LocalDate day, ZoneId timezone) {
-        return new ScheduledTrip(externalId, headsign, stopTimes.stream()
-                .sorted(Comparator.comparingInt(StopTime::sequence))
+    ScheduledTrip on(LocalDate day, ZoneId timezone, String name) {
+        return new ScheduledTrip(name, headsign, stopTimes.stream()
+                .sorted(BY_SEQUENCE)
                 .map(stop -> new ScheduledCall(stop.stopId(),
                         new GtfsTime(stop.arrival()).on(day, timezone), new GtfsTime(stop.departure()).on(day, timezone)))
                 .toList());

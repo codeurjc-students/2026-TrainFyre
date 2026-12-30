@@ -26,7 +26,7 @@ class TimetableReportedTest {
         ZoneId timezone = ZoneId.of("Europe/Madrid");
         Instant importedAt = Instant.parse("2026-12-27T20:00:00Z");
 
-        TimetableReported report = new TimetableReported("renfe", "10", "C5", serviceDate, timezone, importedAt, List.of(aTrip("T1")));
+        TimetableReported report = new TimetableReported("renfe", "10", "C5", serviceDate, timezone, importedAt, List.of(aTrip("T1")), false);
 
         assertThat(report.provider()).isEqualTo("renfe");
         assertThat(report.mapExternalId()).isEqualTo("10");
@@ -35,6 +35,7 @@ class TimetableReportedTest {
         assertThat(report.timezone()).isEqualTo(timezone);
         assertThat(report.importedAt()).isEqualTo(importedAt);
         assertThat(report.trips()).containsExactly(aTrip("T1"));
+        assertThat(report.detailKept()).isFalse();
     }
 
     @Test

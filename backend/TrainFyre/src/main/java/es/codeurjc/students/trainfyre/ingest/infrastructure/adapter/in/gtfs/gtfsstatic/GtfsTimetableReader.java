@@ -25,7 +25,7 @@ import java.util.stream.Stream;
  * empty. A trip whose stops cannot be read, or that has less than two, is left out and counted.
  * <p>
  * The file of the hours may take hundreds of megabytes, so only the trips of these days are kept, and they are turned into
- * reports one by one, as the caller asks for them. The trips of {@code frequencies.txt} are not read.
+ * reports one by one, as the caller asks for them.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -105,13 +105,24 @@ final class GtfsTimetableReader {
     }
 
     private TimetableReported reportOf(NetworkMapReported map, MapLine line, LocalDate day, List<GtfsTrip> trips) {
+        Map<String, Integer> names = new HashMap<>();
         List<ScheduledTrip> tripsOfTheDay = trips.stream()
                 .filter(trip -> trip.runsOn(day))
-                .map(trip -> trip.on(day, map.description().timezone()))
+                .map(trip -> trip.on(day, map.description().timezone(), nameOf(trip, names)))
                 .toList();
 
         return new TimetableReported(
-                mapping.provider(), line.mapExternalId(), line.lineExternalId(), day, map.description().timezone(), importedAt, tripsOfTheDay);
+                mapping.provider(), line.mapExternalId(), line.lineExternalId(), day, map.description().timezone(), importedAt,
+                tripsOfTheDay, mapping.keepsDetail());
+    }
+
+    /** The external id of a trip. Of the ones that leave at once, as a reinforcement does, the second one ends in {@code -2}. */
+    private String nameOf(GtfsTrip trip, Map<String, Integer> names) {
+        if (mapping.keepsTripIds()) return trip.externalId();
+
+        String name = trip.nameByDeparture();
+        int times = names.merge(name, 1, Integer::sum);
+        return times == 1 ? name : name + "-" + times;
     }
 
     /** The trips by id of the lines of the maps that run on any of the days, in the order of the file. */
@@ -127,7 +138,7 @@ final class GtfsTimetableReader {
                     .toList();
             String tripId = file.value(TRIP_ID);
             if (tripId != null && !days.isEmpty()) {
-                trips.putIfAbsent(tripId, new GtfsTrip(tripId, file.value("trip_headsign"), line, days));
+                trips.putIfAbsent(tripId, new GtfsTrip(tripId, file.value("trip_headsign"), file.value("direction_id"), line, days));
             }
         });
         return trips;

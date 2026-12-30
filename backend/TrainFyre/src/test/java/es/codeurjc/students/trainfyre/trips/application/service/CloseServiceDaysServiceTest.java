@@ -114,6 +114,16 @@ class CloseServiceDaysServiceTest {
     }
 
     @Test
+    void shouldGoOnWithTheOtherLinesWhenTheTripsOfOneCannotBeDeleted() {
+        givenATrip(aTrip("T1").withoutKeepingItsDetail(), C5_ON_MONDAY);
+        givenATrip(aTrip("T1").withoutKeepingItsDetail(), C4_ON_MONDAY);
+        when(tripPort.deleteAllOf(C5_ON_MONDAY)).thenThrow(new IllegalStateException("the database is down"));
+        when(tripPort.deleteAllOf(C4_ON_MONDAY)).thenReturn(1);
+
+        assertThat(service.execute(ON_MONDAY_NIGHT)).isEqualTo(1);
+    }
+
+    @Test
     void shouldKeepTheTripsThatCouldNotBePublishedAndGoOnWithTheOtherLines() {
         LineDay old = c5On(MONDAY.minusDays(8));
         LineServiceDaySynchronized failing = LineServiceDaySynchronized.of(old, List.of(givenATripOn(old)));

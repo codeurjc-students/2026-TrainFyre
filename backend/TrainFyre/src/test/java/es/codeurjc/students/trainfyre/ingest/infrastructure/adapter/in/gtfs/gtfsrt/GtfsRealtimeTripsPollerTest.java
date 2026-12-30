@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
+import com.google.transit.realtime.GtfsRealtime.TripUpdate.StopTimeUpdate;
 import com.google.transit.realtime.GtfsRealtime.VehiclePosition.VehicleStopStatus;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
@@ -61,6 +62,7 @@ class GtfsRealtimeTripsPollerTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-27T16:22:25Z"), ZoneOffset.UTC);
     private static final Instant A_WHILE_AGO = CLOCK.instant().minusSeconds(8);
+    private static final long EXPECTED = 1798398420L;
     private static final byte[] POSITIONS = EMPTY_FEED;
     private static final byte[] FORECASTS = feed(alert("A1", 1796127120L, "Any entity", "route-1"));
     private static final StubMapping FIRST = new StubMapping("first");
@@ -177,13 +179,67 @@ class GtfsRealtimeTripsPollerTest {
 
     @Test
     void shouldReportTheForecastsWithoutNotingThatTheTripsWereReadBecauseTheyAreOnlyAForecast() {
-        byte[] forecasts = feedAt(A_WHILE_AGO.getEpochSecond(), forecast("A1", arrivalAt("stop", 1798398420L)));
+        pollForecasts(arrivalAt("stop", EXPECTED), arrivalAt("stop", EXPECTED));
 
-        poll(Map.of(FIRST.forecastsUri(), forecasts), FIRST);
-
-        verify(trips).execute(new TripsReported("first", "A", A_WHILE_AGO, List.of(
-                new TripForecast("A1", List.of(new StopForecast("stop", Instant.ofEpochSecond(1798398420L), false))))));
+        assertThat(lastForecast()).containsExactly(expectedAt("stop", EXPECTED));
         verifyNoInteractions(sources);
+    }
+
+    /** One reading of the trip A1 every 20 seconds, with one stop in each. */
+    private void pollForecasts(StopTimeUpdate.Builder... stops) {
+        Map<URI, byte[]> feeds = new HashMap<>();
+        GtfsRealtimeTripsPoller poller = pollerOver(feeds, FIRST);
+        for (int i = 0; i < stops.length; i++) {
+            Instant hour = A_WHILE_AGO.minusSeconds(20L * (stops.length - i));
+            feeds.put(FIRST.forecastsUri(), feedAt(hour.getEpochSecond(), forecast("A1", stops[i])));
+            poller.poll();
+        }
+    }
+
+    private List<StopForecast> lastForecast() {
+        ArgumentCaptor<TripsReported> captor = ArgumentCaptor.forClass(TripsReported.class);
+        verify(trips, atLeast(1)).execute(captor.capture());
+        return ((TripForecast) captor.getValue().reports().getFirst()).stops();
+    }
+
+    private static StopForecast expectedAt(String stop, long epochSeconds) {
+        return new StopForecast(stop, Instant.ofEpochSecond(epochSeconds), false);
+    }
+
+    static Stream<Arguments> forecastsOfTwoReadings() {
+        return Stream.of(
+                Arguments.of("the first time that it is read", new long[]{EXPECTED}, false),
+                Arguments.of("five minutes later than in the last reading", new long[]{EXPECTED, EXPECTED + 300}, true),
+                Arguments.of("five minutes earlier than in the last reading", new long[]{EXPECTED, EXPECTED - 300}, true),
+                Arguments.of("more than five minutes later", new long[]{EXPECTED, EXPECTED + 301}, false),
+                Arguments.of("more than five minutes earlier", new long[]{EXPECTED, EXPECTED - 301}, false),
+                Arguments.of("right again after a wrong reading", new long[]{EXPECTED, EXPECTED + 7200, EXPECTED}, false),
+                Arguments.of("hours later in two readings in a row", new long[]{EXPECTED, EXPECTED + 7200, EXPECTED + 7200}, true));
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("forecastsOfTwoReadings")
+    void shouldOnlyReportTheHourExpectedAtAStopWhenTwoReadingsInARowAgree(String scenario, long[] hours, boolean reported) {
+        pollForecasts(Arrays.stream(hours).mapToObj(hour -> arrivalAt("stop", hour)).toArray(StopTimeUpdate.Builder[]::new));
+
+        assertThat(lastForecast()).isEqualTo(reported ? List.of(expectedAt("stop", hours[hours.length - 1])) : List.of());
+    }
+
+    @Test
+    void shouldNotTakeTheHourOfAnotherStopAsTheOneOfTheLastReading() {
+        pollForecasts(arrivalAt("stop", EXPECTED), arrivalAt("next", EXPECTED));
+
+        assertThat(lastForecast()).isEmpty();
+    }
+
+    @Test
+    void shouldReportAStopThatIsSkippedOrHasNoHourWithoutWaitingForAnotherReading() {
+        StopTimeUpdate.Builder skipped = arrivalAt("stop", EXPECTED).setScheduleRelationship(StopTimeUpdate.ScheduleRelationship.SKIPPED);
+        pollForecasts(skipped);
+        assertThat(lastForecast()).containsExactly(new StopForecast("stop", Instant.ofEpochSecond(EXPECTED), true));
+
+        pollForecasts(StopTimeUpdate.newBuilder().setStopId("stop"));
+        assertThat(lastForecast()).containsExactly(new StopForecast("stop", null, false));
     }
 
     static Stream<Arguments> hoursThatCannotBeUsed() {

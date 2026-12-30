@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayP
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.ServiceDaySummary;
+import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.TripRetention;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
@@ -13,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,9 +33,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class CloseServiceDaysService implements CloseServiceDaysUseCase {
-
-    /** How long after its last planned arrival a day is over, so the late trains have arrived. */
-    private static final Duration MARGIN = Duration.ofHours(3);
 
     private final TripPort tripPort;
     private final LineServiceDayPublisherPort publisher;
@@ -60,28 +57,24 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         boolean kept = !day.serviceDate().isBefore(retention.firstDayKept(now));
         List<TripSummary> trips = new ArrayList<>();
         int deleted = 0;
-        boolean complete = true;
+        boolean over = true;
 
         for (LineDay line : lines) {
             try {
-                LineServiceDaySynchronized event = LineServiceDaySynchronized.of(line, tripPort.findAllOf(line));
+                List<Trip> stored = tripPort.findAllOf(line);
+                over &= stored.stream().allMatch(trip -> trip.isOver(now));
+                LineServiceDaySynchronized event = LineServiceDaySynchronized.of(line, stored);
                 publisher.publish(event);
                 trips.addAll(event.trips());
                 if (!kept) deleted += tripPort.deleteAllOf(line);
             } catch (RuntimeException failure) {
-                complete = false;
+                over = false;
                 log.error("The trips of the line {}/{} on {} could not be closed", day.map(), line.lineExternalId(), day.serviceDate(), failure);
             }
         }
-        if (complete && isOver(trips, now)) logSummary(day, ServiceDaySummary.of(trips));
+        if (over) logSummary(day, ServiceDaySummary.of(trips));
 
         return deleted;
-    }
-
-    private static boolean isOver(List<TripSummary> trips, Instant now) {
-        return trips.stream().map(TripSummary::arrival).max(Comparator.naturalOrder())
-                .filter(lastArrival -> lastArrival.plus(MARGIN).isBefore(now))
-                .isPresent();
     }
 
     /** Only once, and only of the last day that is over. The days come from the newest to the oldest. */

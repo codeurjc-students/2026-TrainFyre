@@ -1,20 +1,26 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.event;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
+import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
+import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.service.MapChangeAnnouncer;
 import es.codeurjc.students.trainfyre.network.application.service.UpsertTransportMapService;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineStops;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.Stop;
+import es.codeurjc.students.trainfyre.network.domain.StopSequence;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.event.SpringMapChangePublisher;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql.StopJPARepository;
@@ -70,6 +76,8 @@ class NetworkMapReportedListenerIntegrationTest {
     private TransportMapJPARepository repository;
     @Autowired
     private StopJPARepository stops;
+    @Autowired
+    private UpsertTransportMapUseCase upsertTransportMapUseCase;
     @Autowired
     private EntityManager entityManager;
 
@@ -167,5 +175,20 @@ class NetworkMapReportedListenerIntegrationTest {
         TransportMap map = stored(EMT);
         assertThat(map.findLine("027").getStops().stopExternalIds()).containsExactly("A", "B");
         assertThat(stops.findAllOf(map.getId())).extracting(Stop::name).containsExactlyInAnyOrder("Stop A", "Stop B");
+    }
+
+    @Test
+    void shouldFindTheSameStopsWhenTheyAreReportedAgain() {
+        LineStops lineStops = new LineStops(List.of(new StopSequence(null, List.of("A", "B", "A"))), List.of("A", "B"));
+        UpsertTransportMapCommand report = new UpsertTransportMapCommand(
+                stored(EMT).getMapMetadata(), null,
+                List.of(Line.createLine("C9", new es.codeurjc.students.trainfyre.network.domain.LineName("C9", null), LineType.RAIL, null, null, lineStops)),
+                List.of(new Stop("A", "S1", "Cercedilla", new GeoPoint(40.7376129, -4.0662985)), new Stop("B", null, "Los Cotos", new GeoPoint(40.8223419, -3.9644961))),
+                NOW);
+
+        assertThat(upsertTransportMapUseCase.execute(report)).isEqualTo(UpsertResult.UPDATED);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(upsertTransportMapUseCase.execute(report)).isEqualTo(UpsertResult.UNCHANGED);
     }
 }

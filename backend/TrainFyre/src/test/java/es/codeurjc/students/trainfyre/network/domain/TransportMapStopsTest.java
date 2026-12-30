@@ -92,4 +92,13 @@ class TransportMapStopsTest {
         assertThat(map.stopsOfItsLines(stopsNamed("Old ", "A", "B", "C"), stopsNamed("New ", "D")))
                 .containsExactlyInAnyOrderElementsOf(stopsNamed("Old ", "A", "B"));
     }
+
+    @Test
+    void shouldKeepTheStopsOfALineWhenAnAdministratorChangesItsName() {
+        TransportMap map = mapWith(reported("C5", stops("A", "B")));
+
+        map.updateLine("C5", new LineChanges(new LineName("C5", "Humanes - Móstoles"), null, null), NOW);
+
+        assertThat(map.findLine("C5").getStops()).isEqualTo(stops("A", "B"));
+    }
 }

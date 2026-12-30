@@ -25,7 +25,8 @@ import java.util.Set;
  * with the same identity is reported, so two reports do not overwrite each other on every poll.
  * <p>
  * A zip is kept when everything that is read from it is right. If the provider does not answer or its timetable is incomplete,
- * the last one that was kept is reported, because it still says the trips of the next days.
+ * the last one that was kept is reported, because it still says the trips of the next days. The stops are optional: a zip whose
+ * stops cannot be read is kept too.
  */
 @Slf4j
 @Component

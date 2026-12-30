@@ -94,6 +94,33 @@ class GtfsStopsTest {
     }
 
     @Test
+    void shouldReturnThroughTheSameStopsWhenTheProviderDoesNotGiveTheDirectionAndATripDoes() throws IOException {
+        trips(5, "R1", "", "", "ABCD");
+        trips(3, "R1", "", "", "ECBA");
+        trips(1, "R1", "", "", "DCBA");
+
+        assertThat(read().of(List.of("R1")).sequences()).containsExactly(sequence(null, "ABCD"), sequence(null, "DCBA"));
+    }
+
+    @Test
+    void shouldReturnThroughTheMostFrequentRouteWhenNoTripMakesTheSameStopsBack() throws IOException {
+        trips(5, "R1", "", "", "ABCD");
+        trips(3, "R1", "", "", "ECBA");
+        trips(1, "R1", "", "", "DBA");
+
+        assertThat(read().of(List.of("R1")).sequences()).containsExactly(sequence(null, "ABCD"), sequence(null, "ECBA"));
+    }
+
+    @Test
+    void shouldKeepTheMostFrequentRouteOfEachDirectionThatTheProviderGives() throws IOException {
+        trips(5, "R1", "0", "", "ABCD");
+        trips(3, "R1", "1", "", "ECBA");
+        trips(1, "R1", "1", "", "DCBA");
+
+        assertThat(read().of(List.of("R1")).sequences()).containsExactly(sequence(null, "ABCD"), sequence(null, "ECBA"));
+    }
+
+    @Test
     void shouldTellTheWayOfACircularLine() throws IOException {
         trips(2, "R1", "", "", "ABCDA");
         trips(1, "R1", "", "", "BCDAB");

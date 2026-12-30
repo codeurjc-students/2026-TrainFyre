@@ -67,7 +67,7 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
                 LineServiceDaySynchronized event = LineServiceDaySynchronized.of(line, stored);
                 publisher.publish(event);
                 trips.addAll(event.trips());
-                if (!kept) deleted += tripPort.deleteAllOf(line);
+                if (!kept) deleted += delete(line);
                 else if (!stored.stream().allMatch(Trip::isDetailKept)) onlyForItsDay.add(line);
             } catch (RuntimeException failure) {
                 over = false;
@@ -76,10 +76,21 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         }
         if (over) {
             logSummary(day, ServiceDaySummary.of(trips));
-            deleted += onlyForItsDay.stream().mapToInt(tripPort::deleteAllOf).sum();
+            deleted += onlyForItsDay.stream().mapToInt(this::delete).sum();
         }
 
         return deleted;
+    }
+
+    /** Returns how many trips were deleted; the next run tries again the ones that could not be. */
+    private int delete(LineDay line) {
+        try {
+            return tripPort.deleteAllOf(line);
+        } catch (RuntimeException failure) {
+            log.error("The trips of the line {}/{}/{} on {} could not be deleted",
+                    line.provider(), line.mapExternalId(), line.lineExternalId(), line.serviceDate(), failure);
+            return 0;
+        }
     }
 
     /** Only once, and only of the last day that is over. The days come from the newest to the oldest. */

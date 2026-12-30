@@ -357,4 +357,37 @@
         </plugins>
     </build>
 
+    <profiles>
+        <!--
+            Only the unit tests, without Docker and without coverage: ./mvnw test -Punit. The classes run in parallel in the same
+            process, which is faster than several, but it is not for the tests that share a Spring context or a database.
+        -->
+        <profile>
+            <id>unit</id>
+            <properties>
+                <test>!*IntegrationTest,!*E2ETest,!TrainFyreApplicationTests</test>
+                <surefire.failIfNoSpecifiedTests>false</surefire.failIfNoSpecifiedTests>
+                <forkCount>1</forkCount>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <properties>
+                                <configurationParameters>
+                                    junit.jupiter.execution.parallel.enabled = true
+                                    junit.jupiter.execution.parallel.mode.default = same_thread
+                                    junit.jupiter.execution.parallel.mode.classes.default = concurrent
+                                </configurationParameters>
+                            </properties>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>

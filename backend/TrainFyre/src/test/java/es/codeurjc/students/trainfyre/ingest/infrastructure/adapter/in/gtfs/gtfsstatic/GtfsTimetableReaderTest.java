@@ -40,7 +40,9 @@ class GtfsTimetableReaderTest {
     private static final String TRIPS_HEADER = "route_id,service_id,trip_id,trip_headsign\n";
     private static final String STOP_TIMES_HEADER = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n";
 
-    private static final GtfsTimetableMapping MAPPING = new GtfsTimetableMapping() {
+    private static final GtfsTimetableMapping MAPPING = new StubMapping(true);
+
+    private record StubMapping(boolean keepsTripIds) implements GtfsTimetableMapping {
 
         @Override
         public String provider() {
@@ -52,7 +54,7 @@ class GtfsTimetableReaderTest {
             String[] parts = routeId.split("-");
             return parts.length < 2 ? Optional.empty() : Optional.of(new MapLine(parts[0], parts[1]));
         }
-    };
+    }
 
     private final Map<String, String> files = new HashMap<>();
 
@@ -131,6 +133,24 @@ class GtfsTimetableReaderTest {
         addTrip("unknown", "MON", "T3", "10:00:00,10:00:00,A,1", "11:00:00,11:00:00,B,2");
 
         assertThat(read(aMap("10", "C5"))).singleElement().satisfies(report -> assertThat(tripsOf(report)).containsExactly("T1"));
+    }
+
+    @Test
+    void shouldNameTheTripsByTheirLineDirectionAndDepartureWhenTheProviderChangesTheirIds() throws IOException {
+        files.put("trips.txt", "route_id,service_id,trip_id,direction_id\n10-C5-1,MON,T1,0\n10-C5-1,MON,T2,1\n10-C5-1,MON,T3,0\n"
+                + "10-C5-1,MON,REINFORCEMENT,0\n10-C5-1,TUE,T5,0\n");
+        files.put("stop_times.txt", STOP_TIMES_HEADER
+                + "T1,08:10:00,08:11:00,A,1\nT1,09:00:00,09:00:00,B,2\n"
+                + "T2,08:11:00,08:11:00,B,1\nT2,09:00:00,09:00:00,A,2\n"
+                + "T3,25:05:00,25:05:00,A,1\nT3,25:30:00,25:30:00,B,2\n"
+                + "REINFORCEMENT,08:11:00,08:11:00,A,1\nREINFORCEMENT,09:00:00,09:00:00,B,2\n"
+                + "T5,08:11:00,08:11:00,A,1\nT5,09:00:00,09:00:00,B,2\n");
+
+        List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(false), List.of(aMap("10", "C5")), IMPORTED_AT)
+                .read(zip(files)).reports().toList();
+
+        assertThat(reports).extracting(GtfsTimetableReaderTest::tripsOf).containsExactly(
+                List.of("C5-0-08:11", "C5-1-08:11", "C5-0-25:05", "C5-0-08:11-2"), List.of("C5-0-08:11"));
     }
 
     @Test

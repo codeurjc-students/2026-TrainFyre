@@ -21,4 +21,9 @@ record TripPattern(String direction, String headsign, List<String> stopIds) {
 
         return backward > forward;
     }
+
+    /** Whether it makes exactly the stops of the other one in the opposite order. */
+    boolean isReverseOf(TripPattern other) {
+        return stopIds.equals(other.stopIds.reversed());
+    }
 }

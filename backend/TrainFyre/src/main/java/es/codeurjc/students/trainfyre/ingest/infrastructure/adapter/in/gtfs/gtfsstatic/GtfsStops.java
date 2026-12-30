@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  * <p>
  * The main sequences of a line are the ones that most of its trips make for each direction and headsign or, if there are
  * several, the longest of them. If the feed does not give the direction, there are two at most: the most frequent one and
- * the most frequent of the trips that make its stops in the opposite order.
+ * the same one back or, if no trip makes it, the most frequent of the ones that go in the opposite way.
  *
  * @param stops the stops by id
  * @param tripsByPattern how many trips each route has with each pattern, by route id
@@ -71,17 +71,19 @@ public record GtfsStops(Map<String, ReportedStop> stops, Map<String, Map<TripPat
     }
 
     private static List<StopSequence> mainSequencesOf(Map<TripPattern, Integer> patterns) {
-        TripPattern main = patterns.entrySet().stream().reduce(mostFrequent()).orElseThrow().getKey();
+        TripPattern main = patterns.entrySet().stream().max(BY_TRIPS_AND_LENGTH).orElseThrow().getKey();
 
         return patterns.entrySet().stream()
-                .collect(Collectors.groupingBy(pattern -> wayOf(pattern.getKey(), main), LinkedHashMap::new, Collectors.reducing(mostFrequent())))
+                .collect(Collectors.groupingBy(pattern -> wayOf(pattern.getKey(), main), LinkedHashMap::new,
+                        Collectors.reducing(BinaryOperator.maxBy(returnOf(main).thenComparing(BY_TRIPS_AND_LENGTH)))))
                 .entrySet().stream()
                 .map(way -> new StopSequence(way.getKey().headsign(), way.getValue().orElseThrow().getKey().stopIds()))
                 .toList();
     }
 
-    private static BinaryOperator<Map.Entry<TripPattern, Integer>> mostFrequent() {
-        return BinaryOperator.maxBy(BY_TRIPS_AND_LENGTH);
+    /** The way back of the main pattern goes first. A feed that gives the direction already says which trips come back. */
+    private static Comparator<Map.Entry<TripPattern, Integer>> returnOf(TripPattern main) {
+        return Comparator.comparing(pattern -> pattern.getKey().direction() == null && pattern.getKey().isReverseOf(main));
     }
 
     /** Each of the ways in which a line runs, which has its own main sequence. */

@@ -14,8 +14,10 @@ import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
+import es.codeurjc.students.trainfyre.network.domain.Stop;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.event.SpringMapChangePublisher;
+import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql.StopJPARepository;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql.TransportMapJPARepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +38,9 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLineWithStops;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aNetworkMapReported;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aStop;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -46,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         TransportMapJPARepository.class,
+        StopJPARepository.class,
         UpsertTransportMapService.class,
         MapChangeAnnouncer.class,
         SpringMapChangePublisher.class,
@@ -62,6 +68,8 @@ class NetworkMapReportedListenerIntegrationTest {
     private ApplicationEventPublisher events;
     @Autowired
     private TransportMapJPARepository repository;
+    @Autowired
+    private StopJPARepository stops;
     @Autowired
     private EntityManager entityManager;
 
@@ -147,5 +155,17 @@ class NetworkMapReportedListenerIntegrationTest {
         Clock clock() {
             return Clock.fixed(NOW, ZoneOffset.UTC);
         }
+    }
+
+    @Test
+    void shouldStoreTheStopsOfTheReportedLinesAndKeepThemWhenTheNextReportHasNone() {
+        NetworkMapReported withStops = aNetworkMapReported().withLines(List.of(aLineWithStops("A", "B"))).withStops(aStop("A"), aStop("B")).build();
+
+        events.publishEvent(withStops);
+        events.publishEvent(aNetworkMapReported().withLines(List.of(line("027", "27", "Embajadores - Castilla"))).build());
+
+        TransportMap map = stored(EMT);
+        assertThat(map.findLine("027").getStops().stopExternalIds()).containsExactly("A", "B");
+        assertThat(stops.findAllOf(map.getId())).extracting(Stop::name).containsExactlyInAnyOrder("Stop A", "Stop B");
     }
 }

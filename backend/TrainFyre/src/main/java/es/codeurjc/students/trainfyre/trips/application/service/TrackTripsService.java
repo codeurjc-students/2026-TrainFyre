@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 
 /**
  * A provider names a trip by its id and may not say its service day, so it is the one whose plan is nearest to the hour of the
- * reading. A trip that is not stored is ignored, because without a plan there is nothing to compare it with.
+ * reading. A trip that is not stored is ignored, because without a plan there is nothing to compare it with, and also one that
+ * is over.
  */
 @Slf4j
 @Service
@@ -55,7 +56,7 @@ public class TrackTripsService implements TrackTripsUseCase {
         for (ReportedTrip reported : command.trips()) {
             stored.getOrDefault(reported.externalId(), List.of()).stream()
                     .min(Comparator.comparing(trip -> trip.timeTo(command.observedAt())))
-                    .filter(trip -> trip.apply(reported.update()))
+                    .filter(trip -> !trip.isOver(command.observedAt()) && trip.apply(reported.update()))
                     .ifPresent(changed::add);
         }
         if (!changed.isEmpty()) tripPort.saveAll(changed);

@@ -26,7 +26,8 @@ public class Trip {
     private static final int MIN_CALLS = 2;
     /** How long a reading, or the hour of a forecast, can be old and still tell the delay of now. */
     private static final Duration EXPIRY = Duration.ofMinutes(5);
-    private static final Duration LONGEST_FORECAST_DELAY = Duration.ofHours(1);
+    /** How long after its planned arrival a trip is over, so a late vehicle has arrived. */
+    private static final Duration MARGIN = Duration.ofHours(3);
     /** Part of the stops, from the last one back, whose delay is the one of the whole trip. */
     private static final double END_OF_THE_TRIP = 0.2;
 
@@ -87,6 +88,11 @@ public class Trip {
 
     public boolean leavesAfter(Instant instant) {
         return departure().isAfter(instant);
+    }
+
+    /** Whether it arrived so long ago, by its plan, that what is said of it now says nothing. */
+    public boolean isOver(Instant now) {
+        return arrival().plus(MARGIN).isBefore(now);
     }
 
     public List<PlannedCall> plannedCalls() {
@@ -193,14 +199,14 @@ public class Trip {
         return true;
     }
 
-    /** Some providers say that a vehicle that waits at a stop is arriving at it. */
+    /** A vehicle that was stopped at a stop cannot be arriving at it: it has not left. */
     private boolean isStillStopped(Sighting last, Sighting sighting) {
         return isAtCurrentCall(last) && last.isStopped() && sighting.status() == VehicleStatus.ARRIVING;
     }
 
     /**
-     * Some providers name for a moment a stop that is further on, so the vehicle can go back, but not beyond the last stop where
-     * it was measured.
+     * A vehicle can be placed by mistake at a stop that is further on, so it can go back, but not beyond the last stop where it
+     * was measured.
      */
     private int locate(String stopExternalId) {
         int ahead = findCall(stopExternalId, progress.currentCall());
@@ -307,16 +313,12 @@ public class Trip {
         return call.expectedAt().plus(EXPIRY).isBefore(last.seenAt());
     }
 
-    /**
-     * What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. Some
-     * providers name for a moment a trip of hours ago, so nobody believes a delay of more than an hour that was not measured.
-     */
+    /** What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. */
     private Optional<Duration> lastForecast() {
         Call end = calls.getLast();
         if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
 
-        return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()))
-                .filter(delay -> delay.abs().compareTo(LONGEST_FORECAST_DELAY) <= 0);
+        return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()));
     }
 
     private Optional<Duration> lastMeasuredDelay(int firstCall) {

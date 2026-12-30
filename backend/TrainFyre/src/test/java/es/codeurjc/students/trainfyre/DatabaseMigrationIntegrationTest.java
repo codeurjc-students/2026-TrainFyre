@@ -6,6 +6,7 @@ import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -109,6 +110,34 @@ class DatabaseMigrationIntegrationTest {
         liquibase.afterPropertiesSet();
 
         assertThat(jdbcTemplate.queryForObject("select open_ended from incidence where id = ?", Boolean.class, id)).isEqualTo(openEnded);
+        assertThat(jdbcTemplate.queryForObject("select revision from incidence where id = ?", Long.class, id)).isZero();
+    }
+
+    @ParameterizedTest(name = "{0}: «{1}» is named «{2}»")
+    @CsvSource({
+            "emt-madrid, Obras: Marianistas. Afectadas 3 líneas de EMT., Obras: Marianistas",
+            "emt-madrid, Obras: Calle Ciclón. Afectada línea 105 de EMT., Obras: Calle Ciclón",
+            "emt-madrid, CORTE EN SOL. AFECTADAS 3 LÍNEAS DE EMT, CORTE EN SOL",
+            "emt-madrid, Afectadas 3 líneas de EMT., Afectadas 3 líneas de EMT.",
+            "emt-madrid, Obras en la plaza. Afectadas 14…, Obras en la plaza",
+            "emt-madrid, Obras en la plaza. Afectadas 14 líneas de…, Obras en la plaza",
+            "emt-madrid, Zona norte afectada por obras en la calle…, Zona norte afectada por obras en la calle…",
+            "emt-madrid, Obras en Sol (afectadas 3 líneas de EMT), Obras en Sol (afectadas 3 líneas de EMT)",
+            "emt-madrid, Corte. Afectadas todas las líneas de la zona afectada., Corte. Afectadas todas las líneas de la zona afectada.",
+            "emt-madrid, Zona afectada por obras, Zona afectada por obras",
+            "renfe, Obras. Afectadas 3 líneas de EMT., Obras. Afectadas 3 líneas de EMT."})
+    void shouldLeaveOutOfTheStoredNamesTheLinesThatEmtCountsSoNobodyIsToldAboutThemAgain(String provider, String name, String newName)
+            throws LiquibaseException {
+        UUID id = UUID.randomUUID();
+        jdbcTemplate.update("""
+                insert into incidence (id, external_id, map_provider, map_external_id, line_external_ids, timestamp, duration, name,
+                                       summary, severity, cause, ends_at)
+                values (?, ?, ?, 'map', '{39}', now(), 0, ?, 'Resumen', 'LOW', 'OTHER', now())""", id, id.toString(), provider, name);
+
+        jdbcTemplate.update("delete from databasechangelog where id = '1.0.0-names-of-emt-madrid-incidences'");
+        liquibase.afterPropertiesSet();
+
+        assertThat(jdbcTemplate.queryForObject("select name from incidence where id = ?", String.class, id)).isEqualTo(newName);
         assertThat(jdbcTemplate.queryForObject("select revision from incidence where id = ?", Long.class, id)).isZero();
     }
 }

@@ -41,11 +41,7 @@ jobs:
       # What remains: domain, commands/queries, services (Mockito), controllers (MockMvc standalone)
       # and ArchitectureTest (Spring Modulith).
       - name: Run unit tests
-        run: >
-          mvn -B -ntp test
-          -Dtest='!*IntegrationTest,!*E2ETest,!TrainFyreApplicationTests'
-          -Dsurefire.failIfNoSpecifiedTests=false
-          -DforkCount=0.75C
+        run: mvn -B -ntp test -Punit
 
       - name: Upload test reports
         if: failure()

@@ -178,9 +178,9 @@ class GtfsRealtimeTripsPollerTest {
     void shouldNoteHowTheReadingOfEachFeedEnded() {
         byte[] page = "<html>Under maintenance</html>".getBytes(StandardCharsets.UTF_8);
 
-        poll(Map.of(FIRST.positionsUri(), POSITIONS, SECOND.positionsUri(), page), FIRST, SECOND);
+        poll(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1"), SECOND.positionsUri(), page), FIRST, SECOND);
 
-        verify(status).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(CLOCK.instant(), null)));
+        verify(status).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(A_WHILE_AGO, null)));
         verify(status).execute(noteOf(FIRST, FeedKind.TRIP_UPDATES, new SourceReading.Failed(CLOCK.instant(), SourceError.UNREACHABLE)));
         verify(status).execute(noteOf(SECOND, FeedKind.VEHICLE_POSITIONS, new SourceReading.Failed(CLOCK.instant(), SourceError.INVALID)));
     }

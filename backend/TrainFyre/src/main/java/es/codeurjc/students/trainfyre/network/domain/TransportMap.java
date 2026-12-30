@@ -359,8 +359,8 @@ public class TransportMap {
 
     /**
      * Makes the map match what its provider reports, like {@link #synchronizeWith(MapMetadata, Collection, Instant)},
-     * and also the bounds that frame it and the geometry of its lines. A report with no bounds, or with a line
-     * that has no geometry, means that the provider has no information and not that it must be erased, so the
+     * and also the bounds that frame it and the geometry and stops of its lines. A report with no bounds, or with a
+     * line that has no geometry or no stops, means that the provider has no information and not that it must be erased, so the
      * stored ones are kept; the ones it gives replace the stored ones if they differ.
      *
      * @return whether anything changed
@@ -390,6 +390,28 @@ public class TransportMap {
         return changed;
     }
 
+    /**
+     * The stops that the map has after a report: the ones where any of its lines stops, as they are reported or, if the
+     * report does not have them, as they were stored. The map does not hold them, because there may be thousands and
+     * almost nobody who reads a map needs them.
+     *
+     * @throws NullPointerException if any argument, or any stop, is {@code null}
+     */
+    public List<Stop> stopsOfItsLines(Collection<Stop> stored, Collection<Stop> reported) {
+        Map<String, Stop> stops = new HashMap<>();
+        stored.forEach(stop -> stops.put(stop.externalId(), stop));
+        reported.forEach(stop -> stops.put(stop.externalId(), stop));
+
+        return linesByExternalId.values().stream()
+                .map(Line::getStops)
+                .filter(Objects::nonNull)
+                .flatMap(line -> line.stopExternalIds().stream())
+                .distinct()
+                .map(stops::get)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     private static TransportMap build(MapId id, Long version, MapMetadata mapMetadata, MapBounds mapBounds, Instant lastUpdatedAt, Collection<Line> lines) {
         Objects.requireNonNull(id, "id should not be null");
         Objects.requireNonNull(mapMetadata, MAP_METADATA_REQUIRED);
@@ -414,7 +436,7 @@ public class TransportMap {
     private boolean synchronizeLine(Line reported) {
         Line stored = linesByExternalId.get(reported.getExternalId());
         if (stored == null) {
-            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors(), reported.getGeometry()));
+            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors(), reported.getGeometry(), reported.getStops()));
             return true;
         }
 
@@ -422,11 +444,12 @@ public class TransportMap {
         LineType type = differing(stored.getType(), reported.getType());
         LineColors colors = differing(stored.getColors(), reported.getColors());
         LineGeometry geometry = reported.getGeometry() == null ? null : differing(stored.getGeometry(), reported.getGeometry());
-        if (name == null && type == null && colors == null && geometry == null) {
+        LineStops stops = reported.getStops() == null ? null : differing(stored.getStops(), reported.getStops());
+        if (name == null && type == null && colors == null && geometry == null && stops == null) {
             return false;
         }
 
-        stored.update(new LineChanges(name, type, colors, geometry));
+        stored.update(new LineChanges(name, type, colors, geometry, stops));
         return true;
     }
 

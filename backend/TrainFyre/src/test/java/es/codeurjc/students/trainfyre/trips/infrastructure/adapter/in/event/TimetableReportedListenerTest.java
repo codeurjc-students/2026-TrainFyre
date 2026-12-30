@@ -56,7 +56,17 @@ class TimetableReportedListenerTest {
             assertThat(trip.getLineExternalId()).isEqualTo("C5");
             assertThat(trip.getHeadsign()).isEqualTo("Humanes");
             assertThat(trip.plannedCalls()).containsExactly(new PlannedCall("35012", ARRIVAL, DEPARTURE), new PlannedCall("35001", END, END));
+            assertThat(trip.isDetailKept()).isTrue();
         });
+    }
+
+    @Test
+    void shouldTellTheTripsWhoseDetailIsNotKept() {
+        listener.onTimetableReported(aTimetableReported().withoutKeepingItsDetail().build());
+
+        ArgumentCaptor<SynchronizeTripsCommand> captor = ArgumentCaptor.forClass(SynchronizeTripsCommand.class);
+        verify(synchronizeTripsUseCase).execute(captor.capture());
+        assertThat(captor.getValue().trips()).singleElement().satisfies(trip -> assertThat(trip.isDetailKept()).isFalse());
     }
 
     @Test

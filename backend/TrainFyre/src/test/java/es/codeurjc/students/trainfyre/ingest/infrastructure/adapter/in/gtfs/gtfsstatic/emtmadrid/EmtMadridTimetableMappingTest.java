@@ -20,4 +20,9 @@ class EmtMadridTimetableMappingTest {
     void shouldNotTrustTheTripIdsBecauseTheyAreOrdinalsThatChangeWithEachFile() {
         assertThat(mapping.keepsTripIds()).isFalse();
     }
+
+    @Test
+    void shouldNotKeepTheDetailOfADayThatIsOverBecauseNobodySaysHowTheBusesWent() {
+        assertThat(mapping.keepsDetail()).isFalse();
+    }
 }

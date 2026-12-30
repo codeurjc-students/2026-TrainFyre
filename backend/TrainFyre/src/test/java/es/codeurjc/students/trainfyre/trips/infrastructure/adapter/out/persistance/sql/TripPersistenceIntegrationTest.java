@@ -73,7 +73,15 @@ class TripPersistenceIntegrationTest {
             assertThat(stored.getHeadsign()).isEqualTo("Móstoles");
             assertThat(stored.plannedCalls()).isEqualTo(calls);
             assertThat(stored.getVersion()).isZero();
+            assertThat(stored.isDetailKept()).isTrue();
         });
+    }
+
+    @Test
+    void shouldRememberThatTheDetailOfATripIsNotKept() {
+        save(aTrip("T1").withoutKeepingItsDetail().build());
+
+        assertThat(adapter.findAllOf(C5_ON_MONDAY)).singleElement().satisfies(stored -> assertThat(stored.isDetailKept()).isFalse());
     }
 
     @Test

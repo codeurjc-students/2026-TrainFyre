@@ -26,7 +26,7 @@ class TripTest {
 
     @Test
     void shouldBeIdentifiedInsideItsMapByItsExternalIdAndServiceDay() {
-        Trip trip = Trip.plan(C5_ON_MONDAY, "T1", "Humanes", CALLS);
+        Trip trip = Trip.plan(C5_ON_MONDAY, "T1", "Humanes", CALLS, true);
 
         assertThat(trip.getId()).isEqualTo(new TripId("renfe", "10", "T1", MONDAY));
         assertThat(trip.getLineExternalId()).isEqualTo("C5");
@@ -83,16 +83,16 @@ class TripTest {
         Trip trip = aTrip("T1").build();
 
         assertThatThrownBy(() -> trip.reschedule(null, calls)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Trip.plan(C5_ON_MONDAY, "T1", null, calls)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Trip.plan(C5_ON_MONDAY, "T1", null, calls, true)).isInstanceOf(IllegalArgumentException.class);
     }
 
     static Stream<Executable> nullValues() {
         return Stream.of(
-                () -> Trip.plan(null, "T1", null, CALLS),
-                () -> Trip.plan(C5_ON_MONDAY, null, null, CALLS),
-                () -> Trip.plan(C5_ON_MONDAY, "T1", null, null),
-                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), null, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE),
-                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), null));
+                () -> Trip.plan(null, "T1", null, CALLS, true),
+                () -> Trip.plan(C5_ON_MONDAY, null, null, CALLS, true),
+                () -> Trip.plan(C5_ON_MONDAY, "T1", null, null, true),
+                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), null, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true),
+                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), null, true));
     }
 
     @ParameterizedTest(name = "null value {index}")
@@ -103,7 +103,7 @@ class TripTest {
 
     @Test
     void shouldKeepItsVersionWhenItIsRebuiltFromItsStoredState() {
-        Trip trip = Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE);
+        Trip trip = Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true);
 
         assertThat(trip.getVersion()).isEqualTo(3L);
         assertThat(trip.getLineExternalId()).isEqualTo("C5");
@@ -111,7 +111,7 @@ class TripTest {
 
     @Test
     void shouldRejectABlankExternalId() {
-        assertThatThrownBy(() -> Trip.plan(C5_ON_MONDAY, " ", null, CALLS)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Trip.plan(C5_ON_MONDAY, " ", null, CALLS, true)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @ParameterizedTest(name = "at {0} it is {1} minutes away")

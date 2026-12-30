@@ -20,6 +20,7 @@ public class TripTestBuilder {
     private LineDay lineDay = C5_ON_MONDAY;
     private String headsign = "Humanes";
     private List<PlannedCall> calls = callsFrom("2026-12-28T07:10:00Z");
+    private boolean detailKept = true;
 
     public static TripTestBuilder aTrip(String externalId) {
         TripTestBuilder builder = new TripTestBuilder();
@@ -53,7 +54,12 @@ public class TripTestBuilder {
         return withCalls(callsFrom(departure));
     }
 
+    public TripTestBuilder withoutKeepingItsDetail() {
+        this.detailKept = false;
+        return this;
+    }
+
     public Trip build() {
-        return Trip.plan(lineDay, externalId, headsign, calls);
+        return Trip.plan(lineDay, externalId, headsign, calls, detailKept);
     }
 }

@@ -40,9 +40,9 @@ class GtfsTimetableReaderTest {
     private static final String TRIPS_HEADER = "route_id,service_id,trip_id,trip_headsign\n";
     private static final String STOP_TIMES_HEADER = "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n";
 
-    private static final GtfsTimetableMapping MAPPING = new StubMapping(true);
+    private static final GtfsTimetableMapping MAPPING = new StubMapping(true, true);
 
-    private record StubMapping(boolean keepsTripIds) implements GtfsTimetableMapping {
+    private record StubMapping(boolean keepsTripIds, boolean keepsDetail) implements GtfsTimetableMapping {
 
         @Override
         public String provider() {
@@ -95,7 +95,7 @@ class GtfsTimetableReaderTest {
         assertThat(read(aMap("10", "C5"))).containsExactly(new TimetableReported(PROVIDER, "10", "C5", MONDAY, MADRID, IMPORTED_AT, List.of(
                 new ScheduledTrip("T1", "Humanes", List.of(
                         new ScheduledCall("A", Instant.parse("2026-12-28T07:10:00Z"), Instant.parse("2026-12-28T07:11:00Z")),
-                        new ScheduledCall("B", arrival, arrival))))));
+                        new ScheduledCall("B", arrival, arrival)))), true));
     }
 
     @Test
@@ -146,11 +146,19 @@ class GtfsTimetableReaderTest {
                 + "REINFORCEMENT,08:11:00,08:11:00,A,1\nREINFORCEMENT,09:00:00,09:00:00,B,2\n"
                 + "T5,08:11:00,08:11:00,A,1\nT5,09:00:00,09:00:00,B,2\n");
 
-        List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(false), List.of(aMap("10", "C5")), IMPORTED_AT)
+        List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(false, true), List.of(aMap("10", "C5")), IMPORTED_AT)
                 .read(zip(files)).reports().toList();
 
         assertThat(reports).extracting(GtfsTimetableReaderTest::tripsOf).containsExactly(
                 List.of("C5-0-08:11", "C5-1-08:11", "C5-0-25:05", "C5-0-08:11-2"), List.of("C5-0-08:11"));
+    }
+
+    @Test
+    void shouldTellThatTheDetailIsNotKeptWhenItsStrategySaysSo() throws IOException {
+        List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(true, false), List.of(aMap("10", "C5")), IMPORTED_AT)
+                .read(zip(files)).reports().toList();
+
+        assertThat(reports).extracting(TimetableReported::detailKept).containsExactly(false);
     }
 
     @Test

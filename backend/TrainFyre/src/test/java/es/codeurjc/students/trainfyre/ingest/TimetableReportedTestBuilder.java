@@ -18,6 +18,7 @@ public class TimetableReportedTestBuilder {
     private ZoneId timezone = ZoneId.of("Europe/Madrid");
     private Instant importedAt = Instant.parse("2026-12-27T20:00:00Z");
     private List<ScheduledTrip> trips = List.of(aTrip("1061L27757C5"));
+    private boolean detailKept = true;
 
     public static TimetableReportedTestBuilder aTimetableReported() {
         return new TimetableReportedTestBuilder();
@@ -67,7 +68,12 @@ public class TimetableReportedTestBuilder {
         return this;
     }
 
+    public TimetableReportedTestBuilder withoutKeepingItsDetail() {
+        this.detailKept = false;
+        return this;
+    }
+
     public TimetableReported build() {
-        return new TimetableReported(provider, mapExternalId, lineExternalId, serviceDate, timezone, importedAt, trips);
+        return new TimetableReported(provider, mapExternalId, lineExternalId, serviceDate, timezone, importedAt, trips, detailKept);
     }
 }

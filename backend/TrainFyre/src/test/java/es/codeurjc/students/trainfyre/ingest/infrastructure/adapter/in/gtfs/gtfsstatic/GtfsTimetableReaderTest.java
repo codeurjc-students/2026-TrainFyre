@@ -151,6 +151,16 @@ class GtfsTimetableReaderTest {
     }
 
     @Test
+    void shouldNotReportADayOnWhichLessThanHalfOfTheLinesOfTheMapHaveTrips() throws IOException {
+        addTrip("10-C9-1", "TUE", "T2", "10:00:00,10:00:00,A,1", "11:00:00,11:00:00,B,2");
+        addTrip("10-C5-1", "TUE", "T3", "10:00:00,10:00:00,A,1", "11:00:00,11:00:00,B,2");
+
+        assertThat(read(aMap("10", "C5", "C9", "C4", "C3")))
+                .extracting(TimetableReported::serviceDate, TimetableReported::lineExternalId)
+                .containsExactly(tuple(TUESDAY, "C5"), tuple(TUESDAY, "C9"), tuple(TUESDAY, "C4"), tuple(TUESDAY, "C3"));
+    }
+
+    @Test
     void shouldReportNothingWhenTheCalendarHasExpired() throws IOException {
         assertThat(read(Instant.parse("2027-06-01T09:00:00Z"), aMap("10", "C5"))).isEmpty();
     }

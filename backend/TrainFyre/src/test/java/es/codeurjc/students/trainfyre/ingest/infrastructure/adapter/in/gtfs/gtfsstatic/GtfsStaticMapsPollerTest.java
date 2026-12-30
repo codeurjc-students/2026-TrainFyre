@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
 import es.codeurjc.students.trainfyre.ingest.domain.MapDescription;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
+import es.codeurjc.students.trainfyre.ingest.domain.ReportedStop;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
@@ -249,5 +250,31 @@ class GtfsStaticMapsPollerTest extends NetworkMapPollerContractTest {
                 ? new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(40.0, -3.0), new GeoPoint(40.1, -3.1)))))
                 : null;
         assertThat(reports.getFirst().lines().getFirst().geometry()).isEqualTo(expected);
+    }
+
+    private static final GtfsStaticMapMapping WITH_STOPS = new StubMapping("first", FIRST_URI, false, feed -> {
+        List<ReportedLine> lines = List.of(new ReportedLine(
+                "R1", new LineName("1", "One"), TransportMode.BUS, null, null, feed.stops().of(List.of("R1"))));
+        return List.of(new NetworkMapReported("first", "map", new MapDescription("First", ZONE, null, null), null, lines, feed.stops().stopsOf(lines)));
+    });
+
+    @Test
+    void shouldReadTheStopsOfTheFeed() {
+        byte[] zip = zip(Map.of(
+                "routes.txt", ROUTES,
+                "trips.txt", "route_id,trip_id\nR1,T1\n",
+                "stops.txt", "stop_id,stop_name,stop_lat,stop_lon\nA,Alfa,40.0,-3.0\nB,Bravo,40.1,-3.1\n",
+                "stop_times.txt", "trip_id,stop_id,stop_sequence\nT1,A,1\nT1,B,2\n"));
+
+        assertThat(reportedFrom(Map.of(FIRST_URI, zip), WITH_STOPS)).singleElement()
+                .satisfies(report -> assertThat(report.stops()).extracting(ReportedStop::name).containsExactly("Alfa", "Bravo"));
+    }
+
+    @Test
+    void shouldReportTheMapWithoutStopsWhenTheyCannotBeRead() {
+        assertThat(reportedFrom(Map.of(FIRST_URI, TWO_ROUTES), WITH_STOPS)).singleElement().satisfies(report -> {
+            assertThat(report.stops()).isEmpty();
+            assertThat(report.lines().getFirst().stops()).isNull();
+        });
     }
 }

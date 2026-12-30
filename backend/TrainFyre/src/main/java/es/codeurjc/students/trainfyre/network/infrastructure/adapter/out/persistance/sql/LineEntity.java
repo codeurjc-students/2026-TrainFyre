@@ -83,6 +83,11 @@ public class LineEntity {
     @Column(columnDefinition = "jsonb")
     private List<List<List<Double>>> geometry;
 
+    /** Where the line stops, or {@code null} if its provider does not say it. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private LineStopsJson stops;
+
     public LineEntity(Line line, TransportMapEntity map) {
         this.id = line.getId() != null ? line.getId().value() : null;
         this.map = map;
@@ -93,6 +98,7 @@ public class LineEntity {
         this.color = line.getColors().color().value();
         this.textColor = line.getColors().textColor().value();
         this.geometry = line.getGeometry() != null ? GeometryCoordinates.from(line.getGeometry()) : null;
+        this.stops = line.getStops() != null ? LineStopsJson.from(line.getStops()) : null;
     }
 
     public Line toDomain() {
@@ -102,7 +108,8 @@ public class LineEntity {
                 new LineName(shortName, longName),
                 type,
                 new LineColors(new HexColor(color), new HexColor(textColor)),
-                geometry != null ? GeometryCoordinates.toGeometry(geometry) : null
+                geometry != null ? GeometryCoordinates.toGeometry(geometry) : null,
+                stops != null ? stops.toDomain() : null
         );
     }
 }

@@ -20,6 +20,9 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stop;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfALine;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfRoutes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EmtMadridMapMappingTest {
@@ -119,5 +122,14 @@ class EmtMadridMapMappingTest {
 
         assertThat(withShapes.bounds()).isEqualTo(new MapBounds(new GeoPoint(40.000, -3.200), new GeoPoint(40.002, -3.000)));
         assertThat(mapping.toReports(feedWith(Map.of())).getFirst().bounds()).isNull();
+    }
+
+    @Test
+    void shouldReportTheStopsOfEachLineAndTheOnesOfTheMap() {
+        NetworkMapReported report = mapping.toReports(new GtfsStaticFeed(FEED.routes(), Map.of(), stopsOfRoutes("001"))).getFirst();
+
+        assertThat(report.stops()).containsExactly(stop("A"), stop("B"));
+        assertThat(report.lines().getFirst().stops()).isEqualTo(stopsOfALine());
+        assertThat(report.lines().getLast().stops()).isNull();
     }
 }

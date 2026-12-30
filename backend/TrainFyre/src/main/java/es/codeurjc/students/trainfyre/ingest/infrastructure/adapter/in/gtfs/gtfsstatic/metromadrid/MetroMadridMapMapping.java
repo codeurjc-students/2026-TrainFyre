@@ -67,7 +67,7 @@ public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
         if (linesByCode.isEmpty()) return List.of();
 
         List<ReportedLine> lines = List.copyOf(linesByCode.values());
-        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines, feed.stops().stopsOf(lines)));
     }
 
     /** {@code L1} for the short name {@code 1}, the short name as it is for {@code R} or {@code ML1}, the route id with none. */
@@ -81,6 +81,7 @@ public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
         ReportedLine standard = route.toLine();
         LineGeometry geometry = GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS);
 
-        return new ReportedLine(code, new LineName(code, route.longName()), standard.mode(), standard.colors(), geometry);
+        return new ReportedLine(code, new LineName(code, route.longName()), standard.mode(), standard.colors(), geometry,
+                feed.stops().of(List.of(route.routeId())));
     }
 }

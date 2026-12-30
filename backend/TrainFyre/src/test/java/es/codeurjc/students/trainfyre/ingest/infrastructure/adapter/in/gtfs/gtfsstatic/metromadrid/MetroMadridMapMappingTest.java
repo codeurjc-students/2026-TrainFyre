@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.metromadrid;
 
-import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.ingest.domain.LineColors;
 import es.codeurjc.students.trainfyre.ingest.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.ingest.domain.LineName;
 import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
@@ -20,6 +20,9 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stop;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfALine;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfRoutes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MetroMadridMapMappingTest {
@@ -144,5 +147,14 @@ class MetroMadridMapMappingTest {
     @Test
     void shouldReportNoBoundsWhenNoLineHasGeometry() {
         assertThat(mapping.toReports(feedWith(Map.of())).getFirst().bounds()).isNull();
+    }
+
+    @Test
+    void shouldReportTheStopsOfEachLineAndTheOnesOfTheMap() {
+        NetworkMapReported report = mapping.toReports(new GtfsStaticFeed(List.of(L1, L2), Map.of(), stopsOfRoutes("4__1___"))).getFirst();
+
+        assertThat(report.stops()).containsExactly(stop("A"), stop("B"));
+        assertThat(report.lines().getFirst().stops()).isEqualTo(stopsOfALine());
+        assertThat(report.lines().getLast().stops()).isNull();
     }
 }

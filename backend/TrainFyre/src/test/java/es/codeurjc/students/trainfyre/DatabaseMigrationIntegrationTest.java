@@ -64,6 +64,19 @@ class DatabaseMigrationIntegrationTest {
                 where table_name = 'incidence' and column_name = 'summary'""", Integer.class)).isEqualTo(2000);
     }
 
+    @Test
+    void shouldDeleteTheStopsOfAMapWithItAlsoForAVersionThatDoesNotKnowThem() {
+        UUID mapId = UUID.randomUUID();
+        jdbcTemplate.update("""
+                insert into transport_map (id, version, provider, external_id, name, timezone, last_updated_at)
+                values (?, 0, 'renfe', ?, 'Map', 'Europe/Madrid', now())""", mapId, mapId.toString());
+        jdbcTemplate.update("insert into stop (map_id, external_id, name, latitude, longitude) values (?, 'A', 'Alfa', 40.0, -3.0)", mapId);
+
+        jdbcTemplate.update("delete from transport_map where id = ?", mapId);
+
+        assertThat(jdbcTemplate.queryForObject("select count(*) from stop where map_id = ?", Integer.class, mapId)).isZero();
+    }
+
     static Stream<Arguments> storedIncidencesAndWhetherTheirEndIsUnknown() {
         String works = "Desde el 21 de diciembre a fin de obras, la línea 39 traslada su parada.";
         String notice = "Entran en vigor nuevos horarios.";

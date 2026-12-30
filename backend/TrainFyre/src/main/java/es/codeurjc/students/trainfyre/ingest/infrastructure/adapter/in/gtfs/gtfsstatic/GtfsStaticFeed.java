@@ -25,8 +25,9 @@ import java.util.zip.ZipInputStream;
  * two lines with the same external id. {@link #readWithGeometry(byte[])} also reads where each route runs, from the
  * shapes of its trips in {@code trips.txt} and {@code shapes.txt}: a shape with less than two valid points, or a
  * row with a coordinate or sequence that is not a valid number, is ignored, and a route with none has no geometry.
+ * The stops are read apart, because the feed is useful without them.
  */
-public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> geometries) {
+public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> geometries, GtfsStops stops) {
 
     private static final String ROUTES_FILE = "routes.txt";
     private static final String TRIPS_FILE = "trips.txt";
@@ -40,7 +41,17 @@ public record GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> g
         geometries = Map.copyOf(geometries);
     }
 
-    /** A feed whose routes have no geometry. */
+    /** A feed that does not give its stops. */
+    public GtfsStaticFeed(List<GtfsRoute> routes, Map<String, LineGeometry> geometries) {
+        this(routes, geometries, GtfsStops.none());
+    }
+
+    /** The same feed with its stops. */
+    GtfsStaticFeed with(GtfsStops stops) {
+        return new GtfsStaticFeed(routes, geometries, stops);
+    }
+
+    /** A feed whose routes have no geometry nor stops. */
     public GtfsStaticFeed(List<GtfsRoute> routes) {
         this(routes, Map.of());
     }

@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLine;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLineWithStops;
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aNetworkMapReported;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aStop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -42,6 +44,35 @@ class NetworkMapReportedTest {
     @Test
     void shouldHaveNoBoundsWhenTheProviderDoesNotKnowThem() {
         assertThat(aNetworkMapReported().build().bounds()).isNull();
+    }
+
+    @Test
+    void shouldKeepTheStopsOfItsLinesWhateverTheirOrder() {
+        NetworkMapReported report = aNetworkMapReported().withLines(List.of(aLineWithStops("A", "B"))).withStops(aStop("A"), aStop("B")).build();
+
+        assertThat(report.stops()).containsExactly(aStop("A"), aStop("B"));
+        assertThat(report)
+                .isEqualTo(aNetworkMapReported().withLines(List.of(aLineWithStops("A", "B"))).withStops(aStop("B"), aStop("A")).build())
+                .isNotEqualTo(aNetworkMapReported().withLines(List.of(aLineWithStops("A", "B"))).withStops(aStop("A"), aStop("B"), aStop("C")).build());
+    }
+
+    @Test
+    void shouldHaveNoStopsWhenTheProviderDoesNotGiveThem() {
+        assertThat(aNetworkMapReported().build().stops()).isEmpty();
+    }
+
+    @Test
+    void shouldRejectTwoStopsWithTheSameExternalId() {
+        var report = aNetworkMapReported().withStops(aStop("A"), aStop("A"));
+
+        assertThatThrownBy(report::build).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldRejectALineWithAStopThatIsNotOfTheMap() {
+        var report = aNetworkMapReported().withLines(List.of(aLineWithStops("A", "B"))).withStops(aStop("A"));
+
+        assertThatThrownBy(report::build).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

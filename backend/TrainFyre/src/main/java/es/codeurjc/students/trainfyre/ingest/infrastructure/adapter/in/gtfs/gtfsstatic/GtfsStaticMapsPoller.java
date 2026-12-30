@@ -25,7 +25,8 @@ import java.util.Set;
  * with the same identity is reported, so two reports do not overwrite each other on every poll.
  * <p>
  * A zip is kept when everything that is read from it is right. If the provider does not answer or its timetable is incomplete,
- * the last one that was kept is reported, because it still says the trips of the next days.
+ * the last one that was kept is reported, because it still says the trips of the next days. The stops are optional: a zip whose
+ * stops cannot be read is kept too.
  */
 @Slf4j
 @Component
@@ -94,12 +95,22 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
             GtfsStaticFeed feed = mapping.readsGeometry() ? GtfsStaticFeed.readWithGeometry(zip) : GtfsStaticFeed.read(zip);
             Set<String> reported = new HashSet<>();
 
-            return mapping.toReports(feed).stream()
+            return mapping.toReports(feed.with(stopsOf(mapping, zip))).stream()
                     .filter(report -> reported.add(report.provider() + "/" + report.externalId()))
                     .toList();
         } catch (IOException | RuntimeException e) {
             log.warn("The {} maps could not be translated", mapping.provider(), e);
             return List.of();
+        }
+    }
+
+    /** The maps are still useful without their stops, so not reading them only means that this report does not have them. */
+    private static GtfsStops stopsOf(GtfsStaticMapMapping mapping, byte[] zip) {
+        try {
+            return GtfsStops.read(zip);
+        } catch (IOException | RuntimeException e) {
+            log.warn("The stops of the {} maps could not be read", mapping.provider(), e);
+            return GtfsStops.none();
         }
     }
 

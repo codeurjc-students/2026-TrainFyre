@@ -460,15 +460,21 @@ class TripProgressTest {
     }
 
     @Test
-    void shouldNotTakeTheFinalDelayFromTheForecastOfAStopWhereItDoesNotStopOrOfACancelledTrip() {
+    void shouldNotTakeTheFinalDelayFromTheForecastOfAStopWhereItDoesNotStop() {
         expect(arrival("F", "07:54:00"), skipped("F"));
         goToF("07:49:00");
         assertThat(trip.finalDelay()).contains(measured(80));
+    }
 
-        trip = tripBy("A", "B");
-        expect(arrival("B", "07:14:00"));
-        see("07:00:00", STOPPED, "A");
+    /** It is only seen at E, so it has not left and it can still be cancelled. */
+    @Test
+    void shouldNotHaveAFinalDelayWhenItIsCancelledAlsoIfItWasMeasuredAtTheEnd() {
+        see("07:41:00", ARRIVING, "E");
+        see("07:41:20", STOPPED, "E");
+        assertThat(trip.finalDelay()).contains(measured(80));
+
         cancel();
+
         assertThat(trip.finalDelay()).isEmpty();
     }
 

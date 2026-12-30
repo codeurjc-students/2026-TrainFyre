@@ -11,7 +11,7 @@ import java.util.Objects;
 /**
  * How the trips of a map went on a day.
  *
- * @param measured the trips whose final delay was measured
+ * @param measured the trips whose final delay was measured, at the last stop or near the end
  * @param forecast the trips whose final delay is the one that the provider expected
  * @param medianDelay the one in the middle of the known ones, or {@code null} if there are none
  * @param maxDelay the highest one, or {@code null} if none is known

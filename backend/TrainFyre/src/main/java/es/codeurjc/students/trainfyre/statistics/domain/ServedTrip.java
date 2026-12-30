@@ -13,7 +13,7 @@ import java.util.Objects;
  * @param arrival when it should arrive at its last stop
  * @param skippedCalls the stops where it did not stop
  * @param finalDelay how late it was at the end, negative if it was early, or {@code null} if it is not known
- * @param forecastDelay whether nobody saw the arrival, so the final delay is the one that the provider expected
+ * @param forecastDelay whether the final delay is the last one that the provider expected, because nobody saw the arrival
  * @param affectedBy {@code null} if no incidence affects it
  * @throws NullPointerException if the id, the departure or the arrival is {@code null}
  * @throws IllegalArgumentException if the id is blank, the arrival is before the departure or {@code skippedCalls} is negative

@@ -60,15 +60,25 @@ final class GtfsTimetableReader {
         if (unusable > 0 && usableTrips.isEmpty()) throw new IOException("the GTFS feed has no trip with its hours");
         if (unusable > 0) log.info("{} trips of {} are left out because their stops do not make a trip", unusable, mapping.provider());
 
-        Map<Boolean, List<MapDay>> daysWithTrips = maps.stream()
-                .flatMap(map -> daysOf(map).stream().map(day -> new MapDay(map, day)))
-                .filter(day -> day.linesIn(usableTrips) > 0)
+        Map<Boolean, List<MapDay>> days = maps.stream()
+                .flatMap(map -> daysInTheCalendar(map, usableTrips).stream())
                 .collect(Collectors.partitioningBy(day -> day.linesIn(usableTrips) * 2 >= day.map().lines().size()));
-        List<MapDay> almostEmpty = daysWithTrips.get(false);
+        List<MapDay> reported = days.get(true);
+        List<MapDay> almostEmpty = days.get(false);
         almostEmpty.forEach(day -> log.warn("The timetable of the {} map {} on {} is left out: only {} of its {} lines have trips",
                 mapping.provider(), day.map().externalId(), day.date(), day.linesIn(usableTrips), day.map().lines().size()));
 
-        return new GtfsTimetable(daysWithTrips.get(true).stream().flatMap(day -> reportsOf(day, usableTrips)), almostEmpty.isEmpty());
+        return new GtfsTimetable(
+                reported.stream().flatMap(day -> reportsOf(day, usableTrips)), !reported.isEmpty() && almostEmpty.isEmpty());
+    }
+
+    /** The days of a map until the last one with trips: the calendar of the feed may end before the last day that is read. */
+    private List<MapDay> daysInTheCalendar(NetworkMapReported map, Map<MapLine, List<GtfsTrip>> trips) {
+        List<MapDay> days = daysOf(map).stream().map(day -> new MapDay(map, day)).toList();
+        int end = days.size();
+        while (end > 0 && days.get(end - 1).linesIn(trips) == 0) end--;
+
+        return days.subList(0, end);
     }
 
     private record MapDay(NetworkMapReported map, LocalDate date) {

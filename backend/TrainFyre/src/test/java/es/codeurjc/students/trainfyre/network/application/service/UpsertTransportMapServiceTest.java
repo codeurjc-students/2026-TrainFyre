@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.network.application.service;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
+import es.codeurjc.students.trainfyre.network.application.port.out.StopPort;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
@@ -15,12 +16,15 @@ import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.LineStops;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapId;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.OutdatedUpdateException;
+import es.codeurjc.students.trainfyre.network.domain.Stop;
+import es.codeurjc.students.trainfyre.network.domain.StopSequence;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -70,12 +75,14 @@ class UpsertTransportMapServiceTest {
     @Mock
     private TransportMapPort transportMapPort;
     @Mock
+    private StopPort stopPort;
+    @Mock
     private MapChangeAnnouncer mapChangeAnnouncer;
     private UpsertTransportMapUseCase upsertTransportMapUseCase;
 
     @BeforeEach
     void setUp() {
-        upsertTransportMapUseCase = new UpsertTransportMapService(transportMapPort, mapChangeAnnouncer);
+        upsertTransportMapUseCase = new UpsertTransportMapService(transportMapPort, stopPort, mapChangeAnnouncer);
     }
 
     private static Line reported(String externalId) {
@@ -309,5 +316,55 @@ class UpsertTransportMapServiceTest {
         assertThatThrownBy(() -> upsertTransportMapUseCase.execute(command(METADATA, "027"))).isInstanceOf(RuntimeException.class);
 
         verifyNoInteractions(mapChangeAnnouncer);
+    }
+
+    private static final LineStops LINE_STOPS = new LineStops(List.of(new StopSequence(null, List.of("A", "B"))), List.of("A", "B"));
+
+    private static UpsertTransportMapCommand commandWithStops(Stop... stops) {
+        return new UpsertTransportMapCommand(
+                METADATA, null, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, null, LINE_STOPS)), List.of(stops), NOW);
+    }
+
+    private static TransportMap storedWithStops() {
+        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, null, LINE_STOPS);
+        return TransportMap.reconstitute(MAP_ID, 4L, METADATA, STORED_AT, List.of(line));
+    }
+
+    private static Stop stop(String externalId, String name) {
+        return new Stop(externalId, null, name, new GeoPoint(40.0, -3.0));
+    }
+
+    @Test
+    void shouldSaveTheStopsOfTheMapAfterCreatingIt() {
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.empty());
+
+        upsertTransportMapUseCase.execute(commandWithStops(stop("A", "Alfa"), stop("B", "Bravo"), stop("C", "Where no line stops")));
+
+        MapId created = savedMap().getId();
+        InOrder inOrder = inOrder(transportMapPort, stopPort);
+        inOrder.verify(transportMapPort).save(any());
+        inOrder.verify(stopPort).replaceAllOf(created, List.of(stop("A", "Alfa"), stop("B", "Bravo")));
+    }
+
+    @Test
+    void shouldReplaceTheStopsAndReturnUpdatedWhenOnlyTheyDiffer() {
+        when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(storedWithStops()));
+        when(stopPort.findAllOf(MAP_ID)).thenReturn(List.of(stop("A", "Alfa"), stop("B", "Old name")));
+
+        UpsertResult result = upsertTransportMapUseCase.execute(commandWithStops(stop("A", "Alfa"), stop("B", "Bravo")));
+
+        assertThat(result).isEqualTo(UpsertResult.UPDATED);
+        verify(transportMapPort, never()).save(any());
+        verify(stopPort).replaceAllOf(MAP_ID, List.of(stop("A", "Alfa"), stop("B", "Bravo")));
+    }
+
+    @Test
+    void shouldNotTouchTheStopsWhenTheyAreTheSameOrTheReportHasNone() {
+        when(transportMapPort.findBySource(SOURCE)).thenAnswer(call -> Optional.of(storedWithStops()));
+        when(stopPort.findAllOf(MAP_ID)).thenReturn(List.of(stop("B", "Bravo"), stop("A", "Alfa")));
+
+        assertThat(upsertTransportMapUseCase.execute(commandWithStops(stop("A", "Alfa"), stop("B", "Bravo")))).isEqualTo(UpsertResult.UNCHANGED);
+        assertThat(upsertTransportMapUseCase.execute(command(METADATA, "027"))).isEqualTo(UpsertResult.UNCHANGED);
+        verify(stopPort, never()).replaceAllOf(any(), any());
     }
 }

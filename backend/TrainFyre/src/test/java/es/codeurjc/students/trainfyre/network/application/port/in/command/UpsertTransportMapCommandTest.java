@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
+import es.codeurjc.students.trainfyre.network.domain.Stop;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -88,5 +89,17 @@ class UpsertTransportMapCommandTest {
                 Arguments.of("null map metadata", null, List.of(LINE), NOW),
                 Arguments.of("null now", METADATA, List.of(LINE), null),
                 Arguments.of("null line", METADATA, Arrays.asList(LINE, null), NOW));
+    }
+
+    @Test
+    void shouldCopyTheStopsAndHaveNoneWhenTheReportDoesNotGiveThem() {
+        List<Stop> given = new ArrayList<>(List.of(new Stop("A", null, "Alfa", new GeoPoint(40.0, -3.0))));
+        UpsertTransportMapCommand command = new UpsertTransportMapCommand(METADATA, BOUNDS, List.of(LINE), given, NOW);
+
+        given.clear();
+
+        assertThat(command.stops()).extracting(Stop::name).containsExactly("Alfa");
+        assertThat(new UpsertTransportMapCommand(METADATA, BOUNDS, List.of(LINE), null, NOW).stops()).isEmpty();
+        assertThat(new UpsertTransportMapCommand(METADATA, BOUNDS, List.of(LINE), NOW).stops()).isEmpty();
     }
 }

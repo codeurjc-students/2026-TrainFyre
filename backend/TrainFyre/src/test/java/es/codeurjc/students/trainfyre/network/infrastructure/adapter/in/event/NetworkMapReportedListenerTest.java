@@ -12,13 +12,16 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Upsert
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
-import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
-import es.codeurjc.students.trainfyre.network.domain.LinePath;
-import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
+import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.LineStops;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
+import es.codeurjc.students.trainfyre.network.domain.MapBounds;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
+import es.codeurjc.students.trainfyre.network.domain.Stop;
+import es.codeurjc.students.trainfyre.network.domain.StopSequence;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +44,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLine;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLineWithStops;
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aNetworkMapReported;
+import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aStop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -212,5 +217,20 @@ class NetworkMapReportedListenerTest {
 
     static Stream<RuntimeException> failuresOfTheUpsert() {
         return Stream.of(new IllegalStateException("the upsert failed"), new ConcurrentMapUpdateException("changed"));
+    }
+
+    @Test
+    void shouldUpsertTheStopsOfTheMapAndTheOnesOfEachLine() {
+        listener.onNetworkMapReported(aNetworkMapReported()
+                .withLines(List.of(aLineWithStops("A", "B"), aLine("044", "44", "Cibeles - Hortaleza"))).withStops(aStop("A"), aStop("B")).build());
+
+        UpsertTransportMapCommand command = capturedCommand();
+        List<Line> lines = List.copyOf(command.lines());
+        assertThat(command.stops()).containsExactly(
+                new Stop("A", null, "Stop A", new GeoPoint(40.4, -3.7)), new Stop("B", null, "Stop B", new GeoPoint(40.4, -3.7)));
+        assertThat(lines.getFirst().getStops()).isEqualTo(new LineStops(
+                List.of(new StopSequence("Plaza de Castilla", List.of("A", "B")), new StopSequence("Embajadores", List.of("B", "A"))),
+                List.of("A", "B")));
+        assertThat(lines.getLast().getStops()).isNull();
     }
 }

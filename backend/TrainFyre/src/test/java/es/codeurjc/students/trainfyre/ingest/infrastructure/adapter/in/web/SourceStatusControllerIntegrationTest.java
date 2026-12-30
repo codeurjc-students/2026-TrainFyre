@@ -9,7 +9,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.status.SourceStatus;
 import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
-import es.codeurjc.students.trainfyre.security.infrastructure.config.AuthenticatedUserJwtConverter;
+import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
 import org.junit.jupiter.api.Test;

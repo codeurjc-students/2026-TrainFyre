@@ -104,6 +104,18 @@ class TrackTripsServiceTest {
     }
 
     @Test
+    void shouldIgnoreWhatIsSaidOfATripThreeHoursAfterItsPlannedArrival() {
+        Trip over = aTrip("T1").departingAt("2026-12-28T03:39:59Z").build();
+        Trip late = aTrip("T2").departingAt("2026-12-28T03:40:00Z").build();
+        givenStored(over, late);
+
+        track(seen("T1", "T2"));
+
+        verify(tripPort).saveAll(Set.of(late));
+        assertThat(over.getProgress().lastSighting()).isNull();
+    }
+
+    @Test
     void shouldIgnoreATripThatTheTimetableDoesNotHaveAndGoOnWithTheOthers() {
         Trip known = aTrip("T1").build();
         givenStored(known);

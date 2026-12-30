@@ -56,7 +56,7 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 
     private static final String LINE_COUNT_START = "afectad";
     private static final Pattern LINE_COUNT = Pattern.compile(
-            LINE_COUNT_START + "[ao]s? (?:todas las líneas|\\d+ líneas?|líneas? \\S+) de [^.]+\\.?",
+            LINE_COUNT_START + "[ao]s? (?:todas las líneas|\\d+ líneas?|líneas? \\S+) de EMT\\.?",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.CANON_EQ);
 
     private static final Pattern UNTIL_THE_END_OF_THE_WORKS =
@@ -96,12 +96,13 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
     }
 
     private static String withoutLineCount(String header) {
-        int end = header.toLowerCase(Locale.ROOT).lastIndexOf(LINE_COUNT_START);
-        if (end < 0 || !LINE_COUNT.matcher(header.substring(end)).matches()) return header;
+        int start = header.toLowerCase(Locale.ROOT).lastIndexOf(LINE_COUNT_START);
+        if (start < 0 || !LINE_COUNT.matcher(header.substring(start)).matches()) return header;
 
+        int end = start;
         while (end > 0 && ". ".indexOf(header.charAt(end - 1)) >= 0) end--;
 
-        return end == 0 ? header : header.substring(0, end);
+        return end == 0 || end == start ? header : header.substring(0, end);
     }
 
     private static List<String> linesOf(Alert alert) {

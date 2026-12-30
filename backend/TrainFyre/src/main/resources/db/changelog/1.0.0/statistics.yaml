@@ -44,7 +44,8 @@ databaseChangeLog:
               - column: { name: read_date, type: "date", constraints: { primaryKey: true, nullable: false } }
               - column: { name: hours, type: "integer[]", constraints: { nullable: false } }
   # EMT Madrid ended the names with the lines that it counts, which are not read any more. Without this the next reading would
-  # change every one, and whoever follows its lines would receive an email.
+  # change every one, and whoever follows its lines would receive an email. The second expression is for the names that were
+  # shortened in the middle of that sentence.
   - changeSet:
       id: 1.0.0-names-of-emt-madrid-incidences
       author: psainz
@@ -52,5 +53,7 @@ databaseChangeLog:
         - sql:
             sql: >-
               update incidence
-              set name = regexp_replace(name, '^(.*?[^. ])[. ]+afectad[ao]s? (todas las líneas|\d+ líneas?|líneas? \S+) de [^.]+\.?$', '\1', 'i')
+              set name = regexp_replace(
+              regexp_replace(name, '^(.*?[^. ])[. ]+afectad[ao]s? (todas las líneas|\d+ líneas?|líneas? \S+) de EMT\.?$', '\1', 'i'),
+              '^(.*?[^. ])\. afectad[ao]s?( (todas|\d+|líneas?)[^.]*)?…$', '\1', 'i')
               where map_provider = 'emt-madrid' and external_id is not null

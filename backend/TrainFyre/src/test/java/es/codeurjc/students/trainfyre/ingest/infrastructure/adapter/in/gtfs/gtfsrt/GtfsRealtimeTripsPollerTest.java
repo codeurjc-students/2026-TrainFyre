@@ -3,9 +3,11 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import com.google.transit.realtime.GtfsRealtime.VehiclePosition.VehicleStopStatus;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ArchiveFeedUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.NoteSourceReadingUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportTripsUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.command.ArchiveFeedCommand;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.NoteSourceReadingCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
@@ -18,6 +20,9 @@ import es.codeurjc.students.trainfyre.ingest.domain.VehicleStatus;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceError;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceReading;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -98,6 +103,7 @@ class GtfsRealtimeTripsPollerTest {
     private final ArchiveFeedUseCase archive = mock(ArchiveFeedUseCase.class);
     private final ReportTripsUseCase trips = mock(ReportTripsUseCase.class);
     private final ReportSourceReadUseCase sources = mock(ReportSourceReadUseCase.class);
+    private final NoteSourceReadingUseCase status = mock(NoteSourceReadingUseCase.class);
 
     private void poll(Map<URI, byte[]> feeds, GtfsTripMapping... mappings) {
         pollerOver(feeds, mappings).poll();
@@ -108,7 +114,7 @@ class GtfsRealtimeTripsPollerTest {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
-        }, List.of(mappings), CLOCK);
+        }, List.of(mappings), new SourceStatusNoter(status, CLOCK), CLOCK);
     }
 
     private static byte[] positionsAt(Instant hour, String... tripIds) {
@@ -164,6 +170,31 @@ class GtfsRealtimeTripsPollerTest {
         poll(Map.of(FIRST.positionsUri(), POSITIONS, FIRST.forecastsUri(), FORECASTS), FIRST);
 
         verify(archive, times(2)).execute(any());
+    }
+
+    @Test
+    void shouldNoteHowTheReadingOfEachFeedEnded() {
+        byte[] page = "<html>Under maintenance</html>".getBytes(StandardCharsets.UTF_8);
+
+        poll(Map.of(FIRST.positionsUri(), POSITIONS, SECOND.positionsUri(), page), FIRST, SECOND);
+
+        verify(status).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(CLOCK.instant(), null)));
+        verify(status).execute(noteOf(FIRST, FeedKind.TRIP_UPDATES, new SourceReading.Failed(CLOCK.instant(), SourceError.UNREACHABLE)));
+        verify(status).execute(noteOf(SECOND, FeedKind.VEHICLE_POSITIONS, new SourceReading.Failed(CLOCK.instant(), SourceError.INVALID)));
+    }
+
+    @Test
+    void shouldNotNoteAGoodReadingOfAFeedWhoseHourDoesNotAdvance() {
+        GtfsRealtimeTripsPoller poller = pollerOver(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1")), FIRST);
+
+        poller.poll();
+        poller.poll();
+
+        verify(status, times(1)).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(CLOCK.instant(), null)));
+    }
+
+    private static NoteSourceReadingCommand noteOf(GtfsTripMapping mapping, FeedKind kind, SourceReading reading) {
+        return new NoteSourceReadingCommand(new FeedSource(mapping.provider(), kind), reading);
     }
 
     @Test
@@ -248,7 +279,7 @@ class GtfsRealtimeTripsPollerTest {
         new GtfsRealtimeTripsPoller(archive, trips, sources, (uri, timeout) -> {
             timeouts.add(timeout);
             return POSITIONS;
-        }, List.of(FIRST), CLOCK).poll();
+        }, List.of(FIRST), new SourceStatusNoter(status, CLOCK), CLOCK).poll();
 
         assertThat(timeouts).containsExactly(Duration.ofSeconds(10), Duration.ofSeconds(10));
     }

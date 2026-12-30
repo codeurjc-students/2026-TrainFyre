@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceRea
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsRealtimeAlertsPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe.RenfeAlertMapping;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class RenfeGtfsRealtimePollerTest extends IncidencePollerContractTest {
     private static IncidencePoller pollerOver(ReportIncidenceUseCase useCase, byte[] feed) {
         RenfeAlertMapping mapping = new RenfeAlertMapping(CLOCK, RenfeAlertMapping.DEFAULT_FEED_URL);
 
-        return new GtfsRealtimeAlertsPoller(useCase, mock(ReportSourceReadUseCase.class), (uri, timeout) -> feed, List.of(mapping), CLOCK);
+        return new GtfsRealtimeAlertsPoller(useCase, mock(ReportSourceReadUseCase.class), (uri, timeout) -> feed, List.of(mapping), mock(SourceStatusNoter.class), CLOCK);
     }
 
     private static List<IncidenceReported> reportedFrom(byte[] feed) {

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -43,6 +44,26 @@ class ServiceCalendarTest {
         ServiceCalendar calendar = read(Map.of("calendar.txt", CALENDAR, "calendar_dates.txt", EXCEPTIONS));
 
         assertThat(calendar.runsOn(service, day)).isEqualTo(runs);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "the last day of the week that it runs, WORK,          2027-01-08",
+            "the last one of all the services,      WORK;FESTIVE,  2027-01-10",
+            "an added day after its dates,          EXTRA,         2027-02-01",
+            "the last day is removed,               SHORTENED,     2027-01-07"
+    })
+    void shouldEndOnTheLastDayThatAServiceWithTripsRuns(String scenario, String services, LocalDate last) throws IOException {
+        ServiceCalendar calendar = read(Map.of(
+                "calendar.txt", CALENDAR + "EXTRA,1,0,0,0,0,0,0,20261228,20270110\nSHORTENED,1,1,1,1,1,0,0,20261228,20270110\n",
+                "calendar_dates.txt", EXCEPTIONS + "EXTRA,20270201,1\nSHORTENED,20270108,2\n"));
+
+        assertThat(calendar.lastDayOf(Set.of(services.split(";")))).contains(last);
+    }
+
+    @Test
+    void shouldHaveNoLastDayWhenNoServiceHasTrips() throws IOException {
+        assertThat(read(Map.of("calendar.txt", CALENDAR)).lastDayOf(Set.of("OTHER"))).isEmpty();
     }
 
     @Test

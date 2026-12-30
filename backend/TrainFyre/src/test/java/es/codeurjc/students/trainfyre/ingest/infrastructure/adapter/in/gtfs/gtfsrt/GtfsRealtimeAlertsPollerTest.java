@@ -3,8 +3,10 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 import com.google.transit.realtime.GtfsRealtime.Alert;
 import com.google.transit.realtime.GtfsRealtime.FeedEntity;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.NoteSourceReadingUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportIncidenceUseCase;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportSourceReadUseCase;
+import es.codeurjc.students.trainfyre.ingest.application.port.in.command.NoteSourceReadingCommand;
 import es.codeurjc.students.trainfyre.ingest.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.ingest.domain.Cause;
 import es.codeurjc.students.trainfyre.ingest.domain.Classification;
@@ -13,10 +15,16 @@ import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceKind;
 import es.codeurjc.students.trainfyre.ingest.domain.SourceRead;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceError;
+import es.codeurjc.students.trainfyre.ingest.domain.status.SourceReading;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.IncidencePollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsAlertMapping;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsRealtimeAlertsPoller;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -105,11 +113,46 @@ class GtfsRealtimeAlertsPollerTest extends IncidencePollerContractTest {
 
     private static IncidencePoller pollerOver(
             ReportIncidenceUseCase useCase, ReportSourceReadUseCase sources, Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {
+        return pollerOver(useCase, sources, mock(NoteSourceReadingUseCase.class), feeds, mappings);
+    }
+
+    private static IncidencePoller pollerOver(
+            ReportIncidenceUseCase useCase, ReportSourceReadUseCase sources, NoteSourceReadingUseCase status, Map<URI, byte[]> feeds,
+            GtfsAlertMapping... mappings) {
         return new GtfsRealtimeAlertsPoller(useCase, sources, (uri, timeout) -> {
             byte[] bytes = feeds.get(uri);
             if (bytes == null) throw new IOException("connection refused: " + uri);
             return bytes;
-        }, List.of(mappings), CLOCK);
+        }, List.of(mappings), new SourceStatusNoter(status, CLOCK), CLOCK);
+    }
+
+    @Test
+    void shouldNoteHowTheReadingOfEachProviderEnded() {
+        NoteSourceReadingUseCase status = mock(NoteSourceReadingUseCase.class);
+        GtfsAlertMapping third = new StubMapping("third", URI.create("http://third.test/alerts.pb"));
+        byte[] page = "<html>Under maintenance</html>".getBytes(StandardCharsets.UTF_8);
+
+        pollerOver(mock(ReportIncidenceUseCase.class), mock(ReportSourceReadUseCase.class), status,
+                Map.of(FIRST_URI, EMPTY_FEED, SECOND_URI, page), FIRST, SECOND, third).poll();
+
+        verify(status).execute(noteOf("first", new SourceReading.Good(CLOCK.instant(), null)));
+        verify(status).execute(noteOf("second", new SourceReading.Failed(CLOCK.instant(), SourceError.INVALID)));
+        verify(status).execute(noteOf("third", new SourceReading.Failed(CLOCK.instant(), SourceError.UNREACHABLE)));
+    }
+
+    @Test
+    void shouldGoOnWithTheOtherProvidersWhenTheReadingCannotBeNoted() {
+        ReportIncidenceUseCase useCase = mock(ReportIncidenceUseCase.class);
+        NoteSourceReadingUseCase status = mock(NoteSourceReadingUseCase.class);
+        when(status.execute(any())).thenThrow(new IllegalStateException("the database is down"));
+
+        pollerOver(useCase, mock(ReportSourceReadUseCase.class), status, Map.of(SECOND_URI, TWO_ALERTS), FIRST, SECOND).poll();
+
+        verify(useCase, times(2)).execute(any());
+    }
+
+    private static NoteSourceReadingCommand noteOf(String provider, SourceReading reading) {
+        return new NoteSourceReadingCommand(new FeedSource(provider, FeedKind.ALERTS), reading);
     }
 
     private static List<IncidenceReported> reportedFrom(Map<URI, byte[]> feeds, GtfsAlertMapping... mappings) {

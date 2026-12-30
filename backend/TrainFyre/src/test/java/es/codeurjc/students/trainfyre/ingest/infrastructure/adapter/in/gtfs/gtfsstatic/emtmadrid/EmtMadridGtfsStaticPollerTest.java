@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportNetworkMa
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.NetworkMapPollerContractTest;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticMapsPoller;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsTimetableArchive;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.emtmadrid.EmtMadridMapMapping;
@@ -45,7 +46,7 @@ class EmtMadridGtfsStaticPollerTest extends NetworkMapPollerContractTest {
         EmtMadridMapMapping mapping = new EmtMadridMapMapping(EmtMadridMapMapping.DEFAULT_FEED_URL);
 
         return new GtfsStaticMapsPoller(
-                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), (uri, timeout) -> routesZip(routes), List.of(mapping));
+                useCase, withoutTimetables(), mock(GtfsTimetableArchive.class), mock(SourceStatusNoter.class), (uri, timeout) -> routesZip(routes), List.of(mapping));
     }
 
     @Test

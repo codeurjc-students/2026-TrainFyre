@@ -26,6 +26,7 @@ public class Trip {
     private static final int MIN_CALLS = 2;
     /** How long a reading, or the hour of a forecast, can be old and still tell the delay of now. */
     private static final Duration EXPIRY = Duration.ofMinutes(5);
+    private static final Duration LONGEST_FORECAST_DELAY = Duration.ofHours(1);
     /** Part of the stops, from the last one back, whose delay is the one of the whole trip. */
     private static final double END_OF_THE_TRIP = 0.2;
 
@@ -308,13 +309,14 @@ public class Trip {
 
     /**
      * What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. Some
-     * providers name for a moment a trip of hours ago, so it is only taken from one that has left.
+     * providers name for a moment a trip of hours ago, so nobody believes a delay of more than an hour that was not measured.
      */
     private Optional<Duration> lastForecast() {
         Call end = calls.getLast();
-        if (!hasLeft() || end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
+        if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
 
-        return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()));
+        return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()))
+                .filter(delay -> delay.compareTo(LONGEST_FORECAST_DELAY) <= 0);
     }
 
     private Optional<Duration> lastMeasuredDelay(int firstCall) {

@@ -25,7 +25,7 @@ import java.util.Set;
  * with the same identity is reported, so two reports do not overwrite each other on every poll.
  * <p>
  * A zip is kept when everything that is read from it is right. If the provider does not answer or its timetable is incomplete,
- * the last one that was kept is reported, because it still says the trips of the next days. The stops are optional: a zip whose
+ * the last one that was kept says the trips of the days that were not reported. The stops are optional: a zip whose
  * stops cannot be read is kept too.
  */
 @Slf4j
@@ -63,12 +63,13 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
 
     private void poll(GtfsStaticMapMapping mapping) {
         Optional<byte[]> downloaded = download(mapping);
-        if (downloaded.isPresent() && report(mapping, downloaded.get())) {
-            archive.keep(mapping.provider(), downloaded.get());
+        TimetableReading reading = downloaded.map(zip -> report(mapping, zip)).orElse(TimetableReading.NOTHING);
+        if (reading.complete()) {
+            downloaded.ifPresent(zip -> archive.keep(mapping.provider(), zip));
         } else if (timetableReporter.hasTimetable(mapping.provider())) {
             archive.latest(mapping.provider()).ifPresent(kept -> {
                 log.info("The last {} timetable that was kept is used instead", mapping.provider());
-                timetableReporter.report(mapping.provider(), mapsOf(mapping, kept), kept);
+                timetableReporter.report(mapping.provider(), mapsOf(mapping, kept), kept, reading);
             });
         }
     }
@@ -82,12 +83,12 @@ public class GtfsStaticMapsPoller implements NetworkMapPoller {
         }
     }
 
-    /** Reports the maps and the timetable of the zip; returns whether it has everything that it should have. */
-    private boolean report(GtfsStaticMapMapping mapping, byte[] zip) {
+    private TimetableReading report(GtfsStaticMapMapping mapping, byte[] zip) {
         List<NetworkMapReported> maps = mapsOf(mapping, zip);
         maps.forEach(this::report);
 
-        return !maps.isEmpty() && timetableReporter.report(mapping.provider(), maps, zip);
+        return maps.isEmpty() ? TimetableReading.NOTHING
+                : timetableReporter.report(mapping.provider(), maps, zip, TimetableReading.NOTHING);
     }
 
     private List<NetworkMapReported> mapsOf(GtfsStaticMapMapping mapping, byte[] zip) {

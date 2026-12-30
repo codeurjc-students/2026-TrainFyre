@@ -21,7 +21,8 @@ import java.util.stream.Stream;
  * joined by line, as the maps do, and the ones of a route that is not in the maps are left out.
  * <p>
  * Nothing is reported for a day on which a map has no trips, because the feed may not reach it and that is not the same as a
- * day without service. A trip whose stops cannot be read, or that has less than two, is left out and counted.
+ * day without service. Neither is a day on which less than half of its lines have trips, because a feed can be published almost
+ * empty. A trip whose stops cannot be read, or that has less than two, is left out and counted.
  * <p>
  * The file of the hours may take hundreds of megabytes, so only the trips of these days are kept, and they are turned into
  * reports one by one, as the caller asks for them. The trips of {@code frequencies.txt} are not read.
@@ -48,7 +49,7 @@ final class GtfsTimetableReader {
     /**
      * @throws IOException if the zip has no calendar, trips or hours, or none of its trips can be used
      */
-    Stream<TimetableReported> read(byte[] zip) throws IOException {
+    GtfsTimetable read(byte[] zip) throws IOException {
         Map<String, GtfsTrip> trips = readTrips(zip, ServiceCalendar.read(zip));
         readStopTimes(zip, trips);
 
@@ -59,7 +60,36 @@ final class GtfsTimetableReader {
         if (unusable > 0 && usableTrips.isEmpty()) throw new IOException("the GTFS feed has no trip with its hours");
         if (unusable > 0) log.info("{} trips of {} are left out because their stops do not make a trip", unusable, mapping.provider());
 
-        return maps.stream().flatMap(map -> daysOf(map).stream().flatMap(day -> reportsOf(map, day, usableTrips)));
+        Map<Boolean, List<MapDay>> days = maps.stream()
+                .flatMap(map -> daysInTheCalendar(map, usableTrips).stream())
+                .collect(Collectors.partitioningBy(day -> day.linesIn(usableTrips) * 2 >= day.map().lines().size()));
+        List<MapDay> reported = days.get(true);
+        List<MapDay> almostEmpty = days.get(false);
+        almostEmpty.forEach(day -> log.warn("The timetable of the {} map {} on {} is left out: only {} of its {} lines have trips",
+                mapping.provider(), day.map().externalId(), day.date(), day.linesIn(usableTrips), day.map().lines().size()));
+
+        return new GtfsTimetable(
+                reported.stream().flatMap(day -> reportsOf(day, usableTrips)), !reported.isEmpty() && almostEmpty.isEmpty());
+    }
+
+    /** The days of a map until the last one with trips: the calendar of the feed may end before the last day that is read. */
+    private List<MapDay> daysInTheCalendar(NetworkMapReported map, Map<MapLine, List<GtfsTrip>> trips) {
+        List<MapDay> days = daysOf(map).stream().map(day -> new MapDay(map, day)).toList();
+        int end = days.size();
+        while (end > 0 && days.get(end - 1).linesIn(trips) == 0) end--;
+
+        return days.subList(0, end);
+    }
+
+    private record MapDay(NetworkMapReported map, LocalDate date) {
+
+        /** How many lines of the map have trips on the day. */
+        private long linesIn(Map<MapLine, List<GtfsTrip>> trips) {
+            return map.lines().stream()
+                    .map(line -> trips.getOrDefault(new MapLine(map.externalId(), line.externalId()), List.of()))
+                    .filter(ofTheLine -> ofTheLine.stream().anyMatch(trip -> trip.runsOn(date)))
+                    .count();
+        }
     }
 
     private List<LocalDate> daysOf(NetworkMapReported map) {
@@ -68,14 +98,10 @@ final class GtfsTimetableReader {
         return today.datesUntil(today.plusDays(DAYS_AFTER_TODAY + 1L)).toList();
     }
 
-    private Stream<TimetableReported> reportsOf(NetworkMapReported map, LocalDate day, Map<MapLine, List<GtfsTrip>> trips) {
-        List<TimetableReported> reports = map.lines().stream()
-                .map(line -> new MapLine(map.externalId(), line.externalId()))
-                .map(line -> reportOf(map, line, day, trips.getOrDefault(line, List.of())))
-                .toList();
-        boolean hasService = reports.stream().anyMatch(report -> !report.trips().isEmpty());
-
-        return hasService ? reports.stream() : Stream.empty();
+    private Stream<TimetableReported> reportsOf(MapDay day, Map<MapLine, List<GtfsTrip>> trips) {
+        return day.map().lines().stream()
+                .map(line -> new MapLine(day.map().externalId(), line.externalId()))
+                .map(line -> reportOf(day.map(), line, day.date(), trips.getOrDefault(line, List.of())));
     }
 
     private TimetableReported reportOf(NetworkMapReported map, MapLine line, LocalDate day, List<GtfsTrip> trips) {

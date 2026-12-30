@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -118,6 +119,34 @@ class GtfsStaticTimetablesPollerTest {
 
         verify(reportNetworkMapUseCase).execute(any());
         assertThat(reportedTrips()).containsExactly("KEPT", "TUESDAY");
+        verify(archive, never()).keep(any(), any());
+    }
+
+    /** Three lines with a trip on Monday, and the given ones on Tuesday. */
+    private static byte[] zipWithTripsOnTuesday(String name, String... linesOnTuesday) {
+        StringBuilder routes = new StringBuilder("route_id,route_short_name,route_long_name,route_type\n");
+        StringBuilder trips = new StringBuilder("route_id,service_id,trip_id\n");
+        StringBuilder stopTimes = new StringBuilder("trip_id,arrival_time,departure_time,stop_id,stop_sequence\n");
+        for (String line : List.of("C3", "C4", "C5")) {
+            routes.append("10T0017%s,%s,%s,2\n".formatted(line, line, line));
+            for (String day : Arrays.asList(linesOnTuesday).contains(line) ? List.of("MON", "TUE") : List.of("MON")) {
+                String trip = name + "-" + day + "-" + line;
+                trips.append("10T0017%s,%s,%s\n".formatted(line, day, trip));
+                stopTimes.append("%s,10:10:00,10:10:00,A,1\n%s,11:00:00,11:00:00,B,2\n".formatted(trip, trip));
+            }
+        }
+        return zip(Map.of("routes.txt", routes.toString(), "trips.txt", trips.toString(), "stop_times.txt", stopTimes.toString(),
+                "calendar_dates.txt", "service_id,date,exception_type\nMON,20261228,1\nTUE,20261229,1\n"));
+    }
+
+    @Test
+    void shouldTakeOnlyTheDaysThatTheNewTimetableDoesNotHaveFromTheLastOneThatWasKept() {
+        when(archive.latest("renfe")).thenReturn(Optional.of(zipWithTripsOnTuesday("KEPT", "C3", "C4", "C5")));
+
+        poll((uri, timeout) -> zipWithTripsOnTuesday("NEW", "C3"));
+
+        assertThat(reportedTrips()).containsExactlyInAnyOrder(
+                "NEW-MON-C3", "NEW-MON-C4", "NEW-MON-C5", "KEPT-TUE-C3", "KEPT-TUE-C4", "KEPT-TUE-C5");
         verify(archive, never()).keep(any(), any());
     }
 

@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.NetworkMapReportedTestBuilder.aLine;
@@ -74,7 +75,7 @@ class GtfsTimetableReaderTest {
     }
 
     private List<TimetableReported> read(Instant importedAt, NetworkMapReported... maps) throws IOException {
-        return new GtfsTimetableReader(MAPPING, List.of(maps), importedAt).read(zip(files)).toList();
+        return new GtfsTimetableReader(MAPPING, List.of(maps), importedAt).read(zip(files)).reports().toList();
     }
 
     private void addTrip(String route, String service, String trip, String... stopTimes) {
@@ -148,6 +149,42 @@ class GtfsTimetableReaderTest {
         assertThat(read(aMap("10", "C5"), aMap("20", "C1")))
                 .extracting(TimetableReported::mapExternalId, TimetableReported::serviceDate)
                 .containsExactly(tuple("10", MONDAY), tuple("20", TUESDAY));
+    }
+
+    @Test
+    void shouldNotReportADayOnWhichLessThanHalfOfTheLinesOfTheMapHaveTrips() throws IOException {
+        addTrip("10-C9-1", "TUE", "T2", "10:00:00,10:00:00,A,1", "11:00:00,11:00:00,B,2");
+        addTrip("10-C5-1", "TUE", "T3", "10:00:00,10:00:00,A,1", "11:00:00,11:00:00,B,2");
+
+        assertThat(read(aMap("10", "C5", "C9", "C4", "C3")))
+                .extracting(TimetableReported::serviceDate, TimetableReported::lineExternalId)
+                .containsExactly(tuple(TUESDAY, "C5"), tuple(TUESDAY, "C9"), tuple(TUESDAY, "C4"), tuple(TUESDAY, "C3"));
+    }
+
+    static Stream<Arguments> daysWithTrips() {
+        return Stream.of(
+                Arguments.of("every day until the end of the calendar", "20261228 20261229", true),
+                Arguments.of("today is missing", "20261229 20261230", false),
+                Arguments.of("a day in the middle is missing", "20261228 20261230", false),
+                Arguments.of("the calendar has expired", "20261227", false),
+                Arguments.of("it starts after the days that are read", "20270201", false));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("daysWithTrips")
+    void shouldBeCompleteWhenOnlyTheDaysAfterTheEndOfTheCalendarHaveNoTrips(String scenario, String days, boolean complete) throws IOException {
+        files.put("calendar_dates.txt", Arrays.stream(days.split(" "))
+                .map(day -> "MON," + day + ",1\n")
+                .collect(Collectors.joining("", "service_id,date,exception_type\n", "")));
+
+        assertThat(new GtfsTimetableReader(MAPPING, List.of(aMap("10", "C5")), IMPORTED_AT).read(zip(files)).complete()).isEqualTo(complete);
+    }
+
+    @Test
+    void shouldNotBeCompleteWithoutAnyTrip() throws IOException {
+        files.put("trips.txt", TRIPS_HEADER);
+
+        assertThat(new GtfsTimetableReader(MAPPING, List.of(aMap("10", "C5")), IMPORTED_AT).read(zip(files)).complete()).isFalse();
     }
 
     @Test

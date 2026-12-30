@@ -119,6 +119,11 @@ class DatabaseMigrationIntegrationTest {
             "emt-madrid, Obras: Calle Ciclón. Afectada línea 105 de EMT., Obras: Calle Ciclón",
             "emt-madrid, CORTE EN SOL. AFECTADAS 3 LÍNEAS DE EMT, CORTE EN SOL",
             "emt-madrid, Afectadas 3 líneas de EMT., Afectadas 3 líneas de EMT.",
+            "emt-madrid, Obras en la plaza. Afectadas 14…, Obras en la plaza",
+            "emt-madrid, Obras en la plaza. Afectadas 14 líneas de…, Obras en la plaza",
+            "emt-madrid, Zona norte afectada por obras en la calle…, Zona norte afectada por obras en la calle…",
+            "emt-madrid, Obras en Sol (afectadas 3 líneas de EMT), Obras en Sol (afectadas 3 líneas de EMT)",
+            "emt-madrid, Corte. Afectadas todas las líneas de la zona afectada., Corte. Afectadas todas las líneas de la zona afectada.",
             "emt-madrid, Zona afectada por obras, Zona afectada por obras",
             "renfe, Obras. Afectadas 3 líneas de EMT., Obras. Afectadas 3 líneas de EMT."})
     void shouldLeaveOutOfTheStoredNamesTheLinesThatEmtCountsSoNobodyIsToldAboutThemAgain(String provider, String name, String newName)

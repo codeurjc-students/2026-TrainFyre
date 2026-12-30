@@ -162,6 +162,9 @@ class EmtMadridAlertMappingTest {
             "Manifestación en Sol",
             "Afectadas 3 líneas de EMT.",
             "Afectadas 3 líneas de EMT. Desvío por obras",
+            "Obras en Sol (afectadas 3 líneas de EMT)",
+            "Desafectadas 3 líneas de EMT.",
+            "Corte. Afectadas todas las líneas de la zona afectada.",
             "Zona afectada por obras"})
     void shouldKeepTheWholeHeaderWhenItSaysSomethingElse(String header) {
         assertThat(single(alert("006").setHeaderText(translated(header))).description().name()).isEqualTo(header);

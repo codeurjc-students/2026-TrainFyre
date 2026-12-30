@@ -439,13 +439,35 @@ class TripProgressTest {
         assertThat(trip.finalDelay()).isEmpty();
     }
 
-    /** Some providers name for a moment a trip of hours ago. */
     @Test
-    void shouldNotTakeTheFinalDelayFromTheForecastOfATrainThatWasOnlySeenAtTheEndOfTheTrip() {
-        expect(arrival("F", "11:43:00"));
-        see("11:38:00", IN_TRANSIT, "E");
+    void shouldTakeTheFinalDelayFromTheForecastOfATrainThatWasOnlySeenAtTheEndOfTheTrip() {
+        see("07:43:00", STOPPED, "E");
+        expect(arrival("F", "07:54:00"));
 
-        assertThat(trip.finalDelay()).isEmpty();
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST));
+    }
+
+    /** Some providers name for a moment a trip of hours ago, or expect a train that is on time hours later. */
+    @Test
+    void shouldNotTakeTheFinalDelayFromAForecastOfMoreThanAnHourLate() {
+        goToF("07:49:00");
+
+        expect(arrival("F", "08:50:00"));
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofHours(1), DelaySource.FORECAST));
+
+        expect(arrival("F", "08:50:01"));
+        assertThat(trip.finalDelay()).contains(measured(80));
+    }
+
+    @Test
+    void shouldNotTakeTheFinalDelayFromTheForecastOfATripThatIsNamedAgainHoursLater() {
+        expect(arrival("F", "07:54:00"));
+        goToF("07:49:00");
+
+        see("11:38:00", IN_TRANSIT, "F");
+        expect(arrival("F", "11:43:00"));
+
+        assertThat(trip.finalDelay()).contains(measured(80));
     }
 
     @Test

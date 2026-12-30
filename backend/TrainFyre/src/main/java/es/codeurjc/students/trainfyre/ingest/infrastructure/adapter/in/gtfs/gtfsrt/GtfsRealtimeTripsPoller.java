@@ -113,7 +113,7 @@ public class GtfsRealtimeTripsPoller {
         Instant last = lastObserved.get(source);
         if (last != null && !observedAt.isAfter(last)) return;
         lastObserved.put(source, observedAt);
-        sourceStatusNoter.good(source);
+        sourceStatusNoter.good(source, observedAt);
 
         Map<String, List<TripReport>> reports = confirmedForecasts.computeIfAbsent(source, key -> new ConfirmedForecasts())
                 .of(GtfsTripReports.byMap(feed, mapping));

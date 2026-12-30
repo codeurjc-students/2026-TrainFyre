@@ -186,13 +186,13 @@ class GtfsRealtimeTripsPollerTest {
     }
 
     @Test
-    void shouldNotNoteAGoodReadingOfAFeedWhoseHourDoesNotAdvance() {
+    void shouldNoteOnceTheHourOfAFeedThatDoesNotAdvance() {
         GtfsRealtimeTripsPoller poller = pollerOver(Map.of(FIRST.positionsUri(), positionsAt(A_WHILE_AGO, "A1")), FIRST);
 
         poller.poll();
         poller.poll();
 
-        verify(status, times(1)).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(CLOCK.instant(), null)));
+        verify(status, times(1)).execute(noteOf(FIRST, FeedKind.VEHICLE_POSITIONS, new SourceReading.Good(A_WHILE_AGO, null)));
     }
 
     private static NoteSourceReadingCommand noteOf(GtfsTripMapping mapping, FeedKind kind, SourceReading reading) {

@@ -18,8 +18,7 @@ public class NoteSourceReadingService implements NoteSourceReadingUseCase {
     @Override
     public Void execute(NoteSourceReadingCommand input) {
         SourceStatus status = sourceStatusPort.findBySource(input.source()).orElseGet(() -> SourceStatus.of(input.source()));
-        status.note(input.reading());
-        sourceStatusPort.save(status);
+        sourceStatusPort.save(status.after(input.reading()));
 
         return null;
     }

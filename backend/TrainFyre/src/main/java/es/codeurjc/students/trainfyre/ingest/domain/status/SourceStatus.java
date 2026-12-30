@@ -22,10 +22,10 @@ public class SourceStatus {
 
     @Identity
     private final FeedSource source;
-    private Instant lastReadAt;
-    private Instant lastErrorAt;
-    private SourceError lastError;
-    private LocalDate validUntil;
+    private final Instant lastReadAt;
+    private final Instant lastErrorAt;
+    private final SourceError lastError;
+    private final LocalDate validUntil;
 
     public static SourceStatus of(FeedSource source) {
         return reconstitute(source, null, null, null, null);
@@ -36,16 +36,11 @@ public class SourceStatus {
         return new SourceStatus(Objects.requireNonNull(source, "source should not be null"), lastReadAt, lastErrorAt, lastError, validUntil);
     }
 
-    public void note(SourceReading reading) {
-        switch (reading) {
-            case SourceReading.Good good -> {
-                lastReadAt = good.at();
-                validUntil = good.validUntil();
-            }
-            case SourceReading.Failed failed -> {
-                lastErrorAt = failed.at();
-                lastError = failed.error();
-            }
-        }
+    /** The status of the source once another reading has ended. */
+    public SourceStatus after(SourceReading reading) {
+        return switch (reading) {
+            case SourceReading.Good good -> new SourceStatus(source, good.at(), lastErrorAt, lastError, good.validUntil());
+            case SourceReading.Failed failed -> new SourceStatus(source, lastReadAt, failed.at(), failed.error(), validUntil);
+        };
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /**
@@ -29,7 +30,12 @@ public class SourceStatusNoter {
 
     /** A good reading of a source without a calendar. */
     public void good(FeedSource source) {
-        good(source, null);
+        good(source, clock.instant());
+    }
+
+    /** A good reading of a source that tells the hour of its data, so one that repeats the same data for hours is not up to date. */
+    public void good(FeedSource source, Instant observedAt) {
+        note(source, new SourceReading.Good(observedAt, null));
     }
 
     /** A good reading, with the last day of its calendar or {@code null} if it is not known. */

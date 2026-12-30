@@ -22,7 +22,8 @@ final class GtfsTrip {
     private final List<StopTime> stopTimes = new ArrayList<>();
     private boolean readable = true;
 
-    private record StopTime(long sequence, String stopId, GtfsTime arrival, GtfsTime departure) {
+    /** The hours are kept in seconds, because a feed can have millions of them and an object for each one takes twice as much. */
+    private record StopTime(int sequence, String stopId, int arrival, int departure) {
     }
 
     GtfsTrip(String externalId, String headsign, MapLine line, List<LocalDate> days) {
@@ -45,7 +46,8 @@ final class GtfsTrip {
         try {
             if (stopId == null) throw new IllegalArgumentException("a stop time has no stop");
             // Thousands of trips repeat the same few stops, so all of them share the text.
-            stopTimes.add(new StopTime(Long.parseLong(sequence), stopId.intern(), GtfsTime.parse(arrival), GtfsTime.parse(departure)));
+            stopTimes.add(new StopTime(
+                    Integer.parseInt(sequence), stopId.intern(), GtfsTime.parse(arrival).seconds(), GtfsTime.parse(departure).seconds()));
         } catch (IllegalArgumentException unreadable) {
             readable = false;
         }
@@ -65,8 +67,9 @@ final class GtfsTrip {
      */
     ScheduledTrip on(LocalDate day, ZoneId timezone) {
         return new ScheduledTrip(externalId, headsign, stopTimes.stream()
-                .sorted(Comparator.comparingLong(StopTime::sequence))
-                .map(stop -> new ScheduledCall(stop.stopId(), stop.arrival().on(day, timezone), stop.departure().on(day, timezone)))
+                .sorted(Comparator.comparingInt(StopTime::sequence))
+                .map(stop -> new ScheduledCall(stop.stopId(),
+                        new GtfsTime(stop.arrival()).on(day, timezone), new GtfsTime(stop.departure()).on(day, timezone)))
                 .toList());
     }
 }

@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 /**
  * The EMT Madrid strategy for GTFS static feeds: its public zip holds the whole bus network of Madrid, so it is
- * reported as one map whose lines are the routes, by {@code route_id} ({@code 027}, {@code N1}), the same ids its
+ * reported as one map whose lines are the routes, by {@code route_id} ({@code 027}, or {@code 501} for the N1), the same ids its
  * alerts use. Each line also gets its geometry, simplified to five meters, from the shapes of the feed, and the map
  * the smallest rectangle that contains them as bounds. A feed with no routes reports nothing, so a broken or empty file never replaces the map.
  */

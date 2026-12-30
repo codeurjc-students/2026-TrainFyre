@@ -60,6 +60,14 @@ class ReportedLineTest {
     }
 
     @Test
+    void shouldKeepItsStopsWhenTheProviderPublishesThem() {
+        LineStops stops = new LineStops(List.of(new StopSequence(null, List.of("A", "B"))), List.of("A", "B"));
+
+        assertThat(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, GEOMETRY, stops).stops()).isEqualTo(stops);
+        assertThat(new ReportedLine(EXTERNAL_ID, NAME, TransportMode.BUS, COLORS, GEOMETRY).stops()).isNull();
+    }
+
+    @Test
     void shouldStripTheExternalId() {
         ReportedLine line = new ReportedLine("  " + EXTERNAL_ID + "\t", NAME, TransportMode.BUS, COLORS);
 

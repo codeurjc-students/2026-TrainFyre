@@ -460,6 +460,14 @@ class TripProgressTest {
     }
 
     @Test
+    void shouldNotTakeTheFinalDelayFromAForecastOfMoreThanAnHourEarly() {
+        see("04:00:00", IN_TRANSIT, "E");
+        expect(arrival("F", "04:05:00"));
+
+        assertThat(trip.finalDelay()).isEmpty();
+    }
+
+    @Test
     void shouldNotTakeTheFinalDelayFromTheForecastOfATripThatIsNamedAgainHoursLater() {
         expect(arrival("F", "07:54:00"));
         goToF("07:49:00");

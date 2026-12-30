@@ -316,7 +316,7 @@ public class Trip {
         if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
 
         return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()))
-                .filter(delay -> delay.compareTo(LONGEST_FORECAST_DELAY) <= 0);
+                .filter(delay -> delay.abs().compareTo(LONGEST_FORECAST_DELAY) <= 0);
     }
 
     private Optional<Duration> lastMeasuredDelay(int firstCall) {

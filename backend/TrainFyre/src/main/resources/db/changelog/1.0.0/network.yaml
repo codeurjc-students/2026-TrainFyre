@@ -1,0 +1,31 @@
+# Stops of the maps and of their lines (module network).
+databaseChangeLog:
+  # Version 0.2.2 does not know the stops, and can still delete a map: the database deletes its stops with it.
+  - changeSet:
+      id: 1.0.0-stop
+      author: psainz
+      changes:
+        - createTable:
+            tableName: stop
+            columns:
+              - column: { name: map_id, type: "uuid", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: external_id, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: station_external_id, type: "varchar(255)" }
+              - column: { name: name, type: "varchar(255)", constraints: { nullable: false } }
+              - column: { name: latitude, type: "double precision", constraints: { nullable: false } }
+              - column: { name: longitude, type: "double precision", constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            constraintName: fk_stop_transport_map
+            baseTableName: stop
+            baseColumnNames: map_id
+            referencedTableName: transport_map
+            referencedColumnNames: id
+            onDelete: CASCADE
+  - changeSet:
+      id: 1.0.0-line-stops
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: line
+            columns:
+              - column: { name: stops, type: "jsonb" }

@@ -12,6 +12,8 @@ import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.VehicleStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
+@ResourceLock(Resources.SYSTEM_OUT)
 class TrackTripsServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T07:30:00Z");

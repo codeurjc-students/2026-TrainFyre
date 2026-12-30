@@ -74,7 +74,7 @@ class GtfsTimetableReaderTest {
     }
 
     private List<TimetableReported> read(Instant importedAt, NetworkMapReported... maps) throws IOException {
-        return new GtfsTimetableReader(MAPPING, List.of(maps), importedAt).read(zip(files)).toList();
+        return new GtfsTimetableReader(MAPPING, List.of(maps), importedAt).read(zip(files)).reports().toList();
     }
 
     private void addTrip(String route, String service, String trip, String... stopTimes) {

@@ -46,24 +46,28 @@ public class GtfsTimetableReporter {
         return mappings.containsKey(provider);
     }
 
-    /** Returns whether the timetable could be read; a provider that has none has nothing to read. */
-    public boolean report(String provider, List<NetworkMapReported> maps, byte[] zip) {
-        if (!hasTimetable(provider)) return true;
+    /**
+     * Reports the days that have not been reported yet by another reading. A provider that has no timetable has nothing to read,
+     * so its reading is complete.
+     */
+    public TimetableReading report(String provider, List<NetworkMapReported> maps, byte[] zip, TimetableReading before) {
+        if (!hasTimetable(provider)) return new TimetableReading(true, Map.of());
 
         Instant importedAt = clock.instant();
         Map<String, Set<LocalDate>> daysByMap = new HashMap<>();
         try {
-            new GtfsTimetableReader(mappings.get(provider), maps, importedAt).read(zip).forEach(report -> {
+            GtfsTimetable timetable = new GtfsTimetableReader(mappings.get(provider), maps, importedAt).read(zip);
+            timetable.reports().filter(report -> !before.has(report.mapExternalId(), report.serviceDate())).forEach(report -> {
                 report(report);
                 daysByMap.computeIfAbsent(report.mapExternalId(), _ -> new HashSet<>()).add(report.serviceDate());
             });
             maps.stream()
                     .filter(map -> daysByMap.containsKey(map.externalId()))
                     .forEach(map -> reportLines(map, importedAt, daysByMap.get(map.externalId())));
-            return true;
+            return new TimetableReading(timetable.complete(), daysByMap);
         } catch (IOException | RuntimeException e) {
             log.warn("The {} timetable could not be translated", provider, e);
-            return false;
+            return new TimetableReading(false, daysByMap);
         }
     }
 

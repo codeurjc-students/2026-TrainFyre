@@ -30,6 +30,14 @@ record GtfsTime(int seconds) {
         return new GtfsTime(minutes * SECONDS_OF_A_MINUTE + Integer.parseInt(time.group(3)));
     }
 
+    /** The hour and the minute, which also pass 24. */
+    @Override
+    public String toString() {
+        int minutes = seconds / SECONDS_OF_A_MINUTE;
+
+        return "%02d:%02d".formatted(minutes / MINUTES_OF_AN_HOUR, minutes % MINUTES_OF_AN_HOUR);
+    }
+
     Instant on(LocalDate serviceDate, ZoneId timezone) {
         return serviceDate.atTime(LocalTime.NOON).atZone(timezone)
                 .minusHours(HOURS_FROM_THE_START_TO_NOON)

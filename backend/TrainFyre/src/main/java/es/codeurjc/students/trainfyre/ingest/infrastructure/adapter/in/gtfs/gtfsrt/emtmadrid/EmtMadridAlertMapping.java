@@ -36,7 +36,8 @@ import java.util.regex.Pattern;
  * only the UUID and the poller joins the lines. That suffix is the code of the line for the public ({@code M1}), not
  * its id ({@code 601}). All the lines belong to the single map of EMT Madrid, and each route id is the external id of
  * its line. Two things are deduced: the severity, which EMT does not give, from the effect; and that the end is not
- * known when the text says "a fin de obras", because the period then ends on a made up date, months later.
+ * known when the text says "a fin de obras", because the period then ends on a made up date, months later. The header ends
+ * with the lines that EMT counts ("Afectadas 3 líneas de EMT."), which are left out of the name.
  * <p>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without a
  * line there is no network to affect.
@@ -52,6 +53,11 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
 
     private static final Pattern NOTICE_AND_LINE =
             Pattern.compile("(\\p{XDigit}{8}(?:-\\p{XDigit}{4}){3}-\\p{XDigit}{12})-.+");
+
+    private static final String LINE_COUNT_START = "afectad";
+    private static final Pattern LINE_COUNT = Pattern.compile(
+            LINE_COUNT_START + "[ao]s? (?:todas las líneas|\\d+ líneas?|líneas? \\S+) de [^.]+\\.?",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.CANON_EQ);
 
     private static final Pattern UNTIL_THE_END_OF_THE_WORKS =
             Pattern.compile("\\ba fin de (?:las )?obras\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -78,7 +84,7 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
                 occurrenceOf(currentOrNext(periods), description),
                 new Description(
-                        shorten(header.isBlank() ? description : header, NAME_MAX_LENGTH),
+                        shorten(header.isBlank() ? description : withoutLineCount(header), NAME_MAX_LENGTH),
                         shorten(description.isBlank() ? header : description, SUMMARY_MAX_LENGTH)),
                 classification));
     }
@@ -87,6 +93,15 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
         Matcher matcher = NOTICE_AND_LINE.matcher(alertId);
 
         return matcher.matches() ? matcher.group(1) : alertId;
+    }
+
+    private static String withoutLineCount(String header) {
+        int end = header.toLowerCase(Locale.ROOT).lastIndexOf(LINE_COUNT_START);
+        if (end < 0 || !LINE_COUNT.matcher(header.substring(end)).matches()) return header;
+
+        while (end > 0 && ". ".indexOf(header.charAt(end - 1)) >= 0) end--;
+
+        return end == 0 ? header : header.substring(0, end);
     }
 
     private static List<String> linesOf(Alert alert) {

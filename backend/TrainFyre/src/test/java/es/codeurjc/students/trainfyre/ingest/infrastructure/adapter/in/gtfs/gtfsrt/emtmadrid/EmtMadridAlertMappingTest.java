@@ -124,7 +124,7 @@ class EmtMadridAlertMappingTest {
     void shouldNameTheIncidenceWithTheHeaderAndSummarizeItWithTheDescription() {
         IncidenceReported report = single(alert("006"));
 
-        assertThat(report.description().name()).isEqualTo(HEADER);
+        assertThat(report.description().name()).isEqualTo("Obras: Plaza de Jacinto Benavente");
         assertThat(report.description().summary()).isEqualTo(DESCRIPTION);
     }
 

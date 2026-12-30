@@ -43,3 +43,14 @@ databaseChangeLog:
               - column: { name: kind, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
               - column: { name: read_date, type: "date", constraints: { primaryKey: true, nullable: false } }
               - column: { name: hours, type: "integer[]", constraints: { nullable: false } }
+  # EMT Madrid ended the names with the lines that it counts, which are not read any more. Without this the next reading would
+  # change every one, and whoever follows its lines would receive an email.
+  - changeSet:
+      id: 1.0.0-names-of-emt-madrid-incidences
+      author: psainz
+      changes:
+        - sql:
+            sql: >-
+              update incidence
+              set name = regexp_replace(name, '^(.*?[^. ])[. ]+afectad[ao]s? (todas las líneas|\d+ líneas?|líneas? \S+) de [^.]+\.?$', '\1', 'i')
+              where map_provider = 'emt-madrid' and external_id is not null

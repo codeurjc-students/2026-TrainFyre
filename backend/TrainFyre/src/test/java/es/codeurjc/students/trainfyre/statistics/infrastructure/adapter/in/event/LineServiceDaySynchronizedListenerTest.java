@@ -26,9 +26,9 @@ class LineServiceDaySynchronizedListenerTest {
         Duration delay = Duration.ofMinutes(4);
 
         new LineServiceDaySynchronizedListener(useCase).onLineServiceDaySynchronized(new LineServiceDaySynchronized(
-                "renfe", "10", "C5", MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2, delay))));
+                "renfe", "10", "C5", MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2, delay, true))));
 
         verify(useCase).execute(new SynchronizeLineServiceDayCommand(
-                C5_ON_MONDAY, List.of(ServedTrip.of("T1", departure, arrival, true, 2, delay))));
+                C5_ON_MONDAY, List.of(ServedTrip.of("T1", departure, arrival, true, 2, delay, true))));
     }
 }

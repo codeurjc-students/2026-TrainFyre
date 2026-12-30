@@ -76,8 +76,8 @@ class SynchronizeTripsServiceTest {
         InOrder order = inOrder(tripPort, publisher);
         order.verify(tripPort).apply(new TimetableChanges(List.of(added), List.of(missing), List.of(gone, added)));
         order.verify(publisher).publish(new LineServiceDaySynchronized("renfe", "10", "C5", MONDAY, List.of(
-                new TripSummary("T1", gone.departure(), gone.arrival(), false, 0, null),
-                new TripSummary("T3", added.departure(), added.arrival(), false, 0, null))));
+                new TripSummary("T1", gone.departure(), gone.arrival(), false, 0, null, false),
+                new TripSummary("T3", added.departure(), added.arrival(), false, 0, null, false))));
     }
 
     @Test

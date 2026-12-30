@@ -13,19 +13,20 @@ class ServiceDaySummaryTest {
 
     private static final Instant DEPARTURE = Instant.parse("2026-12-28T07:00:00Z");
 
-    private static TripSummary trip(boolean cancelled, Integer minutesLate) {
+    private static TripSummary trip(boolean cancelled, Integer minutesLate, boolean forecast) {
         return new TripSummary("T1", DEPARTURE, DEPARTURE.plusSeconds(3600), cancelled, 0,
-                minutesLate == null ? null : Duration.ofMinutes(minutesLate));
+                minutesLate == null ? null : Duration.ofMinutes(minutesLate), forecast);
     }
 
     @Test
-    void shouldCountTheTripsAndTakeTheMedianAndTheHighestDelayOfTheMeasuredOnes() {
-        assertThat(ServiceDaySummary.of(List.of(trip(false, 12), trip(false, -1), trip(false, 3), trip(false, null), trip(true, null))))
-                .isEqualTo(new ServiceDaySummary(5, 3, 1, Duration.ofMinutes(3), Duration.ofMinutes(12)));
+    void shouldCountTheTripsAndTakeTheMedianAndTheHighestDelayOfTheKnownOnes() {
+        assertThat(ServiceDaySummary.of(List.of(
+                        trip(false, 12, false), trip(false, -1, true), trip(false, 3, false), trip(false, null, false), trip(true, null, false))))
+                .isEqualTo(new ServiceDaySummary(5, 2, 1, 1, Duration.ofMinutes(3), Duration.ofMinutes(12)));
     }
 
     @Test
-    void shouldHaveNoDelaysWhenNothingWasMeasured() {
-        assertThat(ServiceDaySummary.of(List.of(trip(false, null)))).isEqualTo(new ServiceDaySummary(1, 0, 0, null, null));
+    void shouldHaveNoDelaysWhenNoneIsKnown() {
+        assertThat(ServiceDaySummary.of(List.of(trip(false, null, false)))).isEqualTo(new ServiceDaySummary(1, 0, 0, 0, null, null));
     }
 }

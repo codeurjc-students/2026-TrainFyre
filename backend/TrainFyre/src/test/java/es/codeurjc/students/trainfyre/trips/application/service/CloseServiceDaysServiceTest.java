@@ -10,6 +10,8 @@ import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchroni
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.mockito.InOrder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -33,6 +35,7 @@ import static org.mockito.Mockito.when;
 
 /** The trips last until 08:00 and their detail is kept for 7 days. */
 @ExtendWith(OutputCaptureExtension.class)
+@ResourceLock(Resources.SYSTEM_OUT)
 class CloseServiceDaysServiceTest {
 
     private static final Instant ON_MONDAY_NIGHT = Instant.parse("2026-12-28T23:00:00Z");
@@ -116,7 +119,7 @@ class CloseServiceDaysServiceTest {
         service.execute(ON_MONDAY_NIGHT);
 
         assertThat(summariesIn(output)).singleElement().asString()
-                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 0 measured, 1 cancelled");
+                .contains("The day 2026-12-28 of the map renfe/10 is over: 2 trips, 0 measured, 0 forecast, 1 cancelled");
     }
 
     @Test

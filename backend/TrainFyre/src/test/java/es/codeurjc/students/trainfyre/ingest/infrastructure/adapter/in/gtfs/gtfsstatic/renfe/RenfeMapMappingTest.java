@@ -23,6 +23,9 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stop;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfALine;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfRoutes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RenfeMapMappingTest {
@@ -185,5 +188,14 @@ class RenfeMapMappingTest {
     @Test
     void shouldReportNoBoundsWhenNoLineHasShapes() {
         assertThat(mapping.toReports(feedWith(Map.of(), C1)).getFirst().bounds()).isNull();
+    }
+
+    @Test
+    void shouldReportTheStopsOfEachLineAndTheOnesOfTheMap() {
+        NetworkMapReported report = mapping.toReports(new GtfsStaticFeed(List.of(C4, C4A, C1), Map.of(), stopsOfRoutes("10T0013C4a"))).getFirst();
+
+        assertThat(report.stops()).containsExactly(stop("A"), stop("B"));
+        assertThat(report.lines().getFirst().stops()).isEqualTo(stopsOfALine());
+        assertThat(report.lines().getLast().stops()).isNull();
     }
 }

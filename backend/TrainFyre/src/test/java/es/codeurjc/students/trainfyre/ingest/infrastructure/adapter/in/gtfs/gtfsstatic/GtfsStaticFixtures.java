@@ -1,10 +1,16 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic;
 
+import es.codeurjc.students.trainfyre.ingest.domain.GeoPoint;
+import es.codeurjc.students.trainfyre.ingest.domain.LineStops;
+import es.codeurjc.students.trainfyre.ingest.domain.ReportedStop;
+import es.codeurjc.students.trainfyre.ingest.domain.StopSequence;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -39,5 +45,23 @@ public final class GtfsStaticFixtures {
     /** A zip that only has a {@code routes.txt} with the given text. */
     public static byte[] routesZip(String routes) {
         return zip(Map.of("routes.txt", routes));
+    }
+
+    /** The stops of a feed in which each of these routes has a trip that goes through A and B. */
+    public static GtfsStops stopsOfRoutes(String... routeIds) {
+        Map<String, Map<TripPattern, Integer>> tripsByPattern = new HashMap<>();
+        for (String routeId : routeIds) {
+            tripsByPattern.put(routeId, Map.of(new TripPattern("0", null, List.of("A", "B")), 1));
+        }
+        return new GtfsStops(Map.of("A", stop("A"), "B", stop("B")), tripsByPattern);
+    }
+
+    public static ReportedStop stop(String externalId) {
+        return new ReportedStop(externalId, null, "Stop " + externalId, new GeoPoint(40.0, -3.0));
+    }
+
+    /** The stops of a line of {@link #stopsOfRoutes(String...)}. */
+    public static LineStops stopsOfALine() {
+        return new LineStops(List.of(new StopSequence(null, List.of("A", "B"))), List.of("A", "B"));
     }
 }

@@ -5,13 +5,16 @@ import java.time.DateTimeException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The days that each service of a GTFS feed runs: the days of the week between two dates of {@code calendar.txt}, with the
@@ -21,6 +24,7 @@ final class ServiceCalendar {
 
     private static final String CALENDAR_FILE = "calendar.txt";
     private static final String EXCEPTIONS_FILE = "calendar_dates.txt";
+    private static final String TRIPS_FILE = "trips.txt";
     private static final String SERVICE_ID = "service_id";
     private static final String START_DATE = "start_date";
     private static final String END_DATE = "end_date";
@@ -60,6 +64,18 @@ final class ServiceCalendar {
         return calendar;
     }
 
+    /**
+     * The last day of the feed that has trips, or empty if none has.
+     *
+     * @throws IOException as {@link #read}
+     */
+    static Optional<LocalDate> lastDayWithTrips(byte[] zip) throws IOException {
+        Set<String> services = new HashSet<>();
+        GtfsZip.readRows(zip, TRIPS_FILE, List.of(SERVICE_ID), trip -> services.add(trip.value(SERVICE_ID)));
+
+        return read(zip).lastDayOf(services);
+    }
+
     boolean runsOn(String serviceId, LocalDate day) {
         ServiceDay serviceDay = new ServiceDay(serviceId, day);
         if (addedDays.contains(serviceDay)) return true;
@@ -67,6 +83,22 @@ final class ServiceCalendar {
 
         WeeklyService service = weekly.get(serviceId);
         return service != null && service.runsOn(day);
+    }
+
+    /** The last day on which one of the services runs, or empty if none does. */
+    Optional<LocalDate> lastDayOf(Set<String> serviceIds) {
+        Stream<LocalDate> weeklyEnds = weekly.entrySet().stream()
+                .filter(service -> serviceIds.contains(service.getKey()))
+                .flatMap(service -> lastDayOf(service.getKey(), service.getValue()).stream());
+        Stream<LocalDate> added = addedDays.stream().filter(day -> serviceIds.contains(day.serviceId())).map(ServiceDay::day);
+
+        return Stream.concat(weeklyEnds, added).max(Comparator.naturalOrder());
+    }
+
+    private Optional<LocalDate> lastDayOf(String serviceId, WeeklyService service) {
+        return Stream.iterate(service.end(), day -> !day.isBefore(service.start()), day -> day.minusDays(1))
+                .filter(day -> runsOn(serviceId, day))
+                .findFirst();
     }
 
     private void readWeek(CsvTable row) throws IOException {

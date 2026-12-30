@@ -13,6 +13,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedSource;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.GtfsFeedReader;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.SourceStatusNoter;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.context.annotation.Profile;
@@ -47,6 +48,7 @@ public class GtfsRealtimeTripsPoller {
     private final ReportSourceReadUseCase reportSourceReadUseCase;
     private final GtfsFeedReader feedReader;
     private final List<GtfsTripMapping> mappings;
+    private final SourceStatusNoter sourceStatusNoter;
     private final Clock clock;
     private final Map<FeedSource, Instant> lastObserved = new ConcurrentHashMap<>();
 
@@ -56,6 +58,7 @@ public class GtfsRealtimeTripsPoller {
             ReportSourceReadUseCase reportSourceReadUseCase,
             GtfsFeedReader feedReader,
             List<GtfsTripMapping> mappings,
+            SourceStatusNoter sourceStatusNoter,
             Clock clock
     ) {
         this.archiveFeedUseCase = archiveFeedUseCase;
@@ -63,6 +66,7 @@ public class GtfsRealtimeTripsPoller {
         this.reportSourceReadUseCase = reportSourceReadUseCase;
         this.feedReader = feedReader;
         this.mappings = List.copyOf(mappings);
+        this.sourceStatusNoter = sourceStatusNoter;
         this.clock = clock;
     }
 
@@ -87,6 +91,7 @@ public class GtfsRealtimeTripsPoller {
             feed = FeedMessage.parseFrom(content);
         } catch (IOException e) {
             log.warn("The {} {} could not be read from {}: {}", source.provider(), source.kind(), uri, e.toString());
+            sourceStatusNoter.failed(source, e);
             return;
         }
 
@@ -107,6 +112,7 @@ public class GtfsRealtimeTripsPoller {
         Instant last = lastObserved.get(source);
         if (last != null && !observedAt.isAfter(last)) return;
         lastObserved.put(source, observedAt);
+        sourceStatusNoter.good(source);
 
         Map<String, List<TripReport>> reports = GtfsTripReports.byMap(feed, mapping);
         reports.forEach((map, ofTheMap) -> attempt(source, "reported",

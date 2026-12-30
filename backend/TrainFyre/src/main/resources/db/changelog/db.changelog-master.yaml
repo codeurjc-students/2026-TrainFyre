@@ -11,3 +11,4 @@ databaseChangeLog:
   - include: { file: 1.0.0/network.yaml, relativeToChangelogFile: true }
   - include: { file: 1.0.0/statistics.yaml, relativeToChangelogFile: true }
   - include: { file: 1.0.0/trips.yaml, relativeToChangelogFile: true }
+  - include: { file: 1.0.0/ingest.yaml, relativeToChangelogFile: true }

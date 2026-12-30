@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.persistence;
+package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.persistance;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;

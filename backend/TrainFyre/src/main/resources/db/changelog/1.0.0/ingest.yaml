@@ -1,0 +1,15 @@
+# The state of the sources (module ingest).
+databaseChangeLog:
+  - changeSet:
+      id: 1.0.0-source-status
+      author: psainz
+      changes:
+        - createTable:
+            tableName: source_status
+            columns:
+              - column: { name: provider, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: kind, type: "varchar(255)", constraints: { primaryKey: true, nullable: false } }
+              - column: { name: last_read_at, type: "timestamp(6) with time zone" }
+              - column: { name: last_error_at, type: "timestamp(6) with time zone" }
+              - column: { name: last_error, type: "varchar(255)" }
+              - column: { name: valid_until, type: "date" }

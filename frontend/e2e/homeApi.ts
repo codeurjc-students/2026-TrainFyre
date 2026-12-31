@@ -16,8 +16,22 @@ function linesOf(count: number) {
     }))
 }
 
-/** Opens the home page with a network that has paths, and an incidence in its line L6. */
-export async function openHome(page: Page, { lines: count = 1 } = {}) {
+/** Every line stops in these stations, from north to south; the way back is the reverse. */
+const STATIONS = ['Norte', 'Plaza Mayor', 'Universidad Pontificia de Comillas', 'Río', 'Sur']
+
+function stopsOf(lines: ReturnType<typeof linesOf>) {
+    const ids = STATIONS.map((_, index) => `p${index}`)
+
+    return {
+        stops: STATIONS.map((name, index) => ({ externalId: ids[index], name, latitude: 40.48 - index * 0.0175, longitude: -3.65 - index * 0.025 })),
+        lines: lines.map(({ id, externalId }) => ({
+            lineId: id, externalId, stopExternalIds: ids, stopSequences: [{ stopExternalIds: ids }, { stopExternalIds: ids.toReversed() }],
+        })),
+    }
+}
+
+/** Opens the home page with a network that has paths, and an incidence that affects its first lines, from L6 on. */
+export async function openHome(page: Page, { lines: count = 1, affected = 1, path = '/' } = {}) {
     const lines = linesOf(count)
     // The same start in every answer: a refresh without changes brings the same data.
     const start = new Date(Date.now() - 30 * 60_000).toISOString()
@@ -32,10 +46,12 @@ export async function openHome(page: Page, { lines: count = 1 } = {}) {
             geometry: { type: 'MultiLineString', coordinates: [[[-3.75, 40.41 + index * 0.0005], [-3.65, 40.48 + index * 0.0005]]] },
         })),
     })))
+    await page.route(`${API}/maps/${MAP_ID}/stops`, route => route.fulfill(reply(stopsOf(lines))))
+    await page.route(`${API}/maps/sources/seed/1`, route => route.fulfill(reply({ ...map, lines: lines.map(line => ({ ...line, hasGeometry: true })) })))
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({
         content: [{
             id: '00000000-0000-4000-8000-000000000002',
-            affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: ['106'] },
+            affectedNetwork: { provider: 'seed', mapExternalId: '1', lineExternalIds: lines.slice(0, affected).map(line => line.externalId) },
             occurrence: { timestamp: start, duration: 'PT2H' },
             description: { name: 'Retrasos en la línea 6', summary: 'Retrasos de 10 minutos.' },
             classification: { severity: 'MODERATE', cause: 'TECHNICAL_PROBLEM' },
@@ -43,5 +59,5 @@ export async function openHome(page: Page, { lines: count = 1 } = {}) {
         page: 0, size: 100, totalElements: 1,
     })))
 
-    await page.goto('/')
+    await page.goto(path)
 }

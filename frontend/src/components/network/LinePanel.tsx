@@ -1,4 +1,6 @@
-import { displayName, routeName, severityLabels, timingLabel } from '../../model'
+import { Link } from 'react-router'
+
+import { displayName, lineAddress, routeName, severityLabels, timingLabel } from '../../model'
 import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
@@ -11,28 +13,8 @@ interface LinePanelProps {
     readonly status: LineStatus
     /** Single-row version, for the lines without incidences. */
     readonly compact?: boolean
-    /** The line being looked at on the map. */
-    readonly selected?: boolean
-    /** If given and the line has geometry, the panel offers to show it on the map. */
-    readonly onLocate?: (lineIds: readonly number[]) => void
-}
-
-interface LocateProps {
-    readonly line: LineStatus['line']
-    readonly onLocate?: (lineIds: readonly number[]) => void
-    /** The whole row is the button (a line without incidences has no other action). */
-    readonly row?: boolean
-}
-
-/** Take the map to the line; only if there is a map to handle it and the line has geometry. */
-function Locate({ line, onLocate, row = false }: LocateProps) {
-    if (!onLocate || !line.hasGeometry) return null
-
-    return (
-        <button type="button" className={classNames(styles.locate, row && styles.locateRow)} onClick={() => onLocate([line.id])}>
-            Ver en el mapa{' '}<span className="sr-only">la línea {line.shortName}</span>
-        </button>
-    )
+    /** Only the state: whoever shows it already says which line it is. */
+    readonly bare?: boolean
 }
 
 /**
@@ -50,25 +32,44 @@ function Verdict({ status, hidden }: { readonly status: LineStatus, readonly hid
     )
 }
 
-export function LinePanel({ status, compact = false, selected = false, onLocate }: LinePanelProps) {
-    const { line, map, severity, incidence, others } = status
+/** When it ends; an instant notice does not say it. */
+function Until({ status: { incidence, map } }: { readonly status: LineStatus }) {
+    if (!incidence || incidence.occurrence.duration === 'PT0S') return null
+
+    return <p className={styles.until}>{timingLabel(incidence, map)}</p>
+}
+
+/** Opens the line. If it has no incidences there is nothing else to do with it: its whole row is the link. */
+function LineLink({ status: { line, map }, row }: { readonly status: LineStatus, readonly row: boolean }) {
+    return (
+        <Link to={lineAddress(map, line)} className={classNames(styles.locate, row && styles.locateRow)}>
+            Ver la línea{' '}<span className="sr-only">{line.shortName}</span>
+        </Link>
+    )
+}
+
+export function LinePanel({ status, compact = false, bare = false }: LinePanelProps) {
+    const { line, severity, incidence, others } = status
     const tone = severity ?? 'OK'
-    const instant = incidence?.occurrence.duration === 'PT0S'
-    const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact, selected && styles.selected)
+    /** A quiet line in a single row: the title of its block already says that it runs well. */
+    const quiet = compact && !incidence && !bare
+    const className = classNames(styles.panel, styles[`tone-${tone}`], compact && styles.compact, bare && styles.bare)
 
     return (
-        <article data-lines={line.id} className={className} aria-label={`Línea ${line.shortName}`} aria-current={selected || undefined}>
-            <span
-                className={styles.plate}
-                style={{ background: `#${line.color}`, color: `#${line.textColor}` }}
-            >
-                {line.shortName}
-            </span>
+        <article data-lines={line.id} className={className} aria-label={`Línea ${line.shortName}`}>
+            {!bare && (
+                <span
+                    className={styles.plate}
+                    style={{ background: `#${line.color}`, color: `#${line.textColor}` }}
+                >
+                    {line.shortName}
+                </span>
+            )}
 
             <div className={styles.body}>
-                <Verdict status={status} hidden={compact && !incidence} />
-                <p className={styles.route}>{routeName(line.longName)}</p>
-                {incidence && !instant && <p className={styles.until}>{timingLabel(incidence, map)}</p>}
+                <Verdict status={status} hidden={quiet} />
+                {!bare && <p className={styles.route}>{routeName(line.longName)}</p>}
+                <Until status={status} />
             </div>
 
             <SeverityMark kind={tone} size={compact ? 28 : 36} />
@@ -79,7 +80,7 @@ export function LinePanel({ status, compact = false, selected = false, onLocate 
                 </IncidenceLink>
             )}
 
-            <Locate line={line} onLocate={onLocate} row={compact && !incidence} />
+            {!bare && <LineLink status={status} row={quiet} />}
             <MoreIncidences incidences={others} />
         </article>
     )

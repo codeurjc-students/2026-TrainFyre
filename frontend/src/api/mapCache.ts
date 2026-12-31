@@ -1,6 +1,6 @@
-import { loadGeometry, loadMap, loadMapBySource, loadMapSummaryPage } from './client'
+import { loadGeometry, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage } from './client'
 
-import type { LineFeatureCollection, NetworkLine, TransportMap, TransportMapSummary } from '../model'
+import type { NetworkLine, TransportMap, TransportMapSummary } from '../model'
 
 /** How long what is downloaded of a map lives in memory before it is requested again. */
 export const CACHE_TTL_MS = 10 * 60_000
@@ -33,7 +33,6 @@ const EMPTY_CATALOG: Catalog = { maps: [], nextPage: 0, complete: false, expires
 let generation = 0
 let version = 0
 let maps = new Map<string, Entry<TransportMap>>()
-let geometries = new Map<string, Entry<LineFeatureCollection>>()
 let sources = new Map<string, Entry<string>>()
 let linesById = new Map<number, Entry<CachedLine>>()
 let linesBySource = new Map<string, Entry<CachedLine>>()
@@ -69,7 +68,8 @@ export function mapCacheVersion(): number {
 export function clearMapCache(): void {
     generation++
     maps = new Map()
-    geometries = new Map()
+    geometries.clear()
+    stops.clear()
     sources = new Map()
     linesById = new Map()
     linesBySource = new Map()
@@ -93,6 +93,41 @@ function shared<T>(key: string, task: () => Promise<T>): Promise<T> {
 
     return promise
 }
+
+/** What is requested apart of a map, because it is heavy and not every page needs it: once, and stored. */
+function partOfMap<T>(name: string, load: (id: string) => Promise<T>) {
+    const entries = new Map<string, Entry<T>>()
+    const cached = (id: string) => alive(entries.get(id))
+
+    function get(id: string): Promise<T> {
+        const hit = cached(id)
+
+        if (hit) return Promise.resolve(hit)
+
+        const startedIn = generation
+
+        return shared(`${name}:${id}`, async () => {
+            const value = await load(id)
+
+            if (startedIn === generation) entries.set(id, { value, expires: Date.now() + CACHE_TTL_MS })
+
+            return value
+        })
+    }
+
+    return { cached, get, clear: () => entries.clear() }
+}
+
+const geometries = partOfMap('geometry', id => loadGeometry(id, NEVER_ABORTED))
+const stops = partOfMap('stops', id => loadMapStops(id, NEVER_ABORTED))
+
+/** The geometry of a map (it can weigh more than 1 MB), and the one in memory that has not expired. */
+export const getGeometry = geometries.get
+export const cachedGeometry = geometries.cached
+
+/** The stops of a map and of each of its lines, and the ones in memory that have not expired. */
+export const getMapStops = stops.get
+export const cachedMapStops = stops.cached
 
 function storeMap(map: TransportMap, startedIn: number): TransportMap {
     // A download started before the cache was emptied may bring outdated data: it is delivered but not stored.
@@ -286,26 +321,4 @@ async function scanLines(pending: Set<number>, visited: Set<string>): Promise<vo
     for (const id of pending) if (cachedLine(id)) pending.delete(id)
 
     return scanLines(pending, visited)
-}
-
-/** The geometry of a map if it is in memory and has not expired. */
-export function cachedGeometry(id: string): LineFeatureCollection | undefined {
-    return alive(geometries.get(id))
-}
-
-/** The geometry of a map: from the cache if it has it and, if not, it is downloaded once (it can weigh more than 1 MB) and stored. */
-export function getGeometry(id: string): Promise<LineFeatureCollection> {
-    const hit = cachedGeometry(id)
-
-    if (hit) return Promise.resolve(hit)
-
-    const startedIn = generation
-
-    return shared(`geometry:${id}`, async () => {
-        const collection = await loadGeometry(id, NEVER_ABORTED)
-
-        if (startedIn === generation) geometries.set(id, { value: collection, expires: Date.now() + CACHE_TTL_MS })
-
-        return collection
-    })
 }

@@ -10,6 +10,7 @@ import type {
     IncidenceDetails,
     IncidenceScope,
     LineFeatureCollection,
+    MapStops,
     Page,
     Slice,
     TransportMap,
@@ -274,4 +275,15 @@ export async function loadGeometry(id: string, signal: AbortSignal): Promise<Lin
     }
 
     return collection
+}
+
+/** The stops of a map and of each of its lines, in order. Public read. */
+export async function loadMapStops(id: string, signal: AbortSignal): Promise<MapStops> {
+    const network = await request<MapStops>(`${MAPS_PATH}/${encode(id)}/stops`, { signal, public: true })
+
+    if (!Array.isArray(network?.stops) || !Array.isArray(network.lines)) {
+        throw new TypeError('La API devolvió unas paradas no válidas.')
+    }
+
+    return network
 }

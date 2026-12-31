@@ -10,6 +10,7 @@ import type { ExpressionSpecification, FilterSpecification, LayerSpecification, 
 export const WORLD_SOURCE = 'world'
 export const SPAIN_SOURCE = 'spain'
 export const LINES_SOURCE = 'lines'
+export const STOPS_SOURCE = 'stops'
 
 export const LINE_LAYERS = {
     halo: 'lines-halo',
@@ -21,6 +22,8 @@ export const LINE_LAYERS = {
     selectedLine: 'lines-selected-line',
     hit: 'lines-hit',
 } as const
+
+export const STOP_LAYERS = { dot: 'stops-dot', hit: 'stops-hit' } as const
 
 export const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>'
 
@@ -38,6 +41,8 @@ interface Palette {
     readonly boundary: string
     /** The outline of the lines: ink on the light map, light ink on the dark one. */
     readonly outline: string
+    /** The inside of a stop, against its outline. */
+    readonly stop: string
 }
 
 /** The colors of the base map and of the outline of the lines, in the light and the dark theme. */
@@ -52,6 +57,7 @@ const PALETTES: Readonly<Record<'light' | 'dark', Palette>> = {
         rail: '#b9c4cf',
         boundary: '#b3bfcb',
         outline: '#12263a',
+        stop: '#ffffff',
     },
     dark: {
         land: '#0f1c27',
@@ -63,6 +69,7 @@ const PALETTES: Readonly<Record<'light' | 'dark', Palette>> = {
         rail: '#35495c',
         boundary: '#3b566e',
         outline: '#e8eef4',
+        stop: '#0f1c27',
     },
 }
 
@@ -209,6 +216,30 @@ export function lineLayers(outline: string = PALETTES.light.outline): LayerSpeci
     ] as LayerSpecification[]
 }
 
+/** The stops of the line that is open: a dot with the outline of the line, larger the chosen one. */
+function stopLayers({ outline, stop }: Palette): LayerSpecification[] {
+    const bigger = (dot: number, chosen: number): ExpressionSpecification => ['case', ['get', 'chosen'], chosen, dot]
+
+    return [
+        {
+            id: STOP_LAYERS.dot, source: STOPS_SOURCE, type: 'circle',
+            // The chosen one goes over the ones around it.
+            layout: { 'circle-sort-key': bigger(0, 1) },
+            paint: {
+                'circle-color': stop,
+                'circle-radius': zoomWidth([9, bigger(2.5, 8)], [13, bigger(5, 10)]),
+                'circle-stroke-color': outline,
+                'circle-stroke-width': zoomWidth([9, bigger(1.5, 4)], [13, bigger(3, 5)]),
+            },
+        },
+        {
+            // As with the lines: the finger does not need to hit a dot.
+            id: STOP_LAYERS.hit, source: STOPS_SOURCE, type: 'circle',
+            paint: { 'circle-color': '#000000', 'circle-opacity': 0, 'circle-radius': 16 },
+        },
+    ]
+}
+
 /** The filter that lets only these lines through (the chosen one, or all the ones of an incidence). Without any, it lets nothing through. */
 export function selectedFilter(lineIds: readonly number[]): FilterSpecification {
     return ['in', ['get', 'lineId'], ['literal', [...lineIds]]]
@@ -232,12 +263,14 @@ export function mapStyle(origin: string, dark = false): StyleSpecification {
             [WORLD_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/world.pmtiles` },
             [SPAIN_SOURCE]: { type: 'vector', url: `pmtiles://${origin}/basemap/spain.pmtiles` },
             [LINES_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+            [STOPS_SOURCE]: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
         layers: [
             { id: 'background', type: 'background', paint: { 'background-color': colors.land } },
             ...basemapLayers(WORLD_SOURCE, colors, WORLD_MAX_ZOOM),
             ...basemapLayers(SPAIN_SOURCE, colors),
             ...lineLayers(colors.outline),
+            ...stopLayers(colors),
         ],
     }
 }

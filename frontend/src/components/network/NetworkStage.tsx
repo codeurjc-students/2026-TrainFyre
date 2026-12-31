@@ -12,6 +12,7 @@ import { DiagramSkeleton, Loading } from '../ui/Skeleton'
 import { NetworkDiagram } from './NetworkDiagram'
 import shared from '../../styles/shared.module.css'
 
+import type { LineView } from '../../hooks/useLineView'
 import type { LineStatus, TransportMap } from '../../model'
 
 // MapLibre weighs about 250 KB: it is only downloaded when there is a map to draw.
@@ -47,7 +48,9 @@ interface NetworkStageProps {
     /** The status of the lines is not known yet. */
     readonly neutral: boolean
     readonly selectedIds: readonly number[]
-    readonly onSelect: (lineIds: readonly number[]) => void
+    /** The line that is open, whose stops are drawn. */
+    readonly openLine?: LineView
+    readonly onOpen: (lineId: number) => void
     /** Why the map failed, if it did: the diagram takes its place. */
     readonly failure?: MapFailure
     readonly onFailure: (failure: MapFailure) => void
@@ -65,7 +68,7 @@ interface NetworkStageProps {
  * What takes the center of the screen: the real map if some line has geometry and, if not (or if it fails), the
  * generated diagram. This way a map without geometry looks as always and nothing is made up.
  */
-export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSelect, failure, onFailure, sharesScroll, active, inset, coveredBy }: NetworkStageProps) {
+export function NetworkStage({ map, statuses, mine, neutral, selectedIds, openLine, onOpen, failure, onFailure, sharesScroll, active, inset, coveredBy }: NetworkStageProps) {
     const drawable = !failure && map.lines.some(line => line.hasGeometry)
     const geometry = useGeometry(map.id, active && drawable)
     const dark = useMediaQuery('(prefers-color-scheme: dark)')
@@ -103,7 +106,8 @@ export function NetworkStage({ map, statuses, mine, neutral, selectedIds, onSele
                     mine={mine}
                     neutral={neutral}
                     selectedIds={selectedIds}
-                    onSelect={onSelect}
+                    openLine={openLine}
+                    onOpen={onOpen}
                     inset={inset}
                     coveredBy={coveredBy}
                     sharesScroll={sharesScroll}

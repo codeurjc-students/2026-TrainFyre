@@ -88,10 +88,12 @@
 .compact .verdict { font-size: var(--text-base); }
 .compact .route { margin-top: 0; }
 
-/* A line that runs well is a quiet row, not a signal panel: thin border, and the whole row leads to the map. */
+/* A line that runs well is a quiet row, not a signal panel: thin border, and the whole row leads to the line. */
 .compact.tone-OK { border-width: 2px; border-color: var(--line-strong); }
 .compact.tone-OK .route { font-size: var(--text-base); font-weight: 700; opacity: 1; }
 .compact .locateRow {
+    /* Without it, the link would only take the width of its text, which is hidden. */
+    justify-self: stretch;
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -105,9 +107,11 @@
 }
 .compact .locateRow:focus-visible { outline-offset: -3px; }
 
-/* Take the map to this line. It is above the link that covers the panel and takes its own row. */
+/* Open this line, or take the map to several. It is above the link that covers the panel and takes its own row. */
 .locate {
     position: relative;
+    display: inline-flex;
+    align-items: center;
     grid-column: 1 / -1;
     justify-self: start;
     min-height: var(--target);
@@ -124,5 +128,9 @@
 .locate:active { background: var(--pressed); }
 .locate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
 
-/* The line being looked at on the map: an ink ring, not just a change of color. */
+/* Only the state of the line, without its plate. */
+.bare { grid-template-areas: "body mark" "link link"; grid-template-columns: 1fr auto; }
+.bare.compact { grid-template-areas: "body mark"; min-height: var(--target); }
+
+/* The lines being looked at on the map: an ink ring, not just a change of color. */
 .selected { outline: 4px solid var(--ink); outline-offset: 3px; }

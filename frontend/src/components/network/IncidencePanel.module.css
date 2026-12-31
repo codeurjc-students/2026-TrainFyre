@@ -28,12 +28,17 @@
 
 .group .actions > a { flex: 1 1 10rem; margin-top: 0; }
 
-/* The plate of each line: its code in Overpass 800 with the border that separates it from the color of the panel. */
+/*
+ * The plate of each line, which leads to it: its code in Overpass 800 with the border that separates it from the color
+ * of the panel. It is above the link that covers the panel.
+ */
 .plate {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    min-width: 2.75rem;
-    min-height: 2.25rem;
+    min-width: var(--target);
+    min-height: var(--target);
     padding: 0 var(--space-2);
     border: 3px solid #ffffff;
     border-radius: var(--radius-control);
@@ -42,7 +47,10 @@
     font-weight: 800;
     line-height: var(--leading-none);
     white-space: nowrap;
+    text-decoration: none;
 }
+
+.plate:focus-visible { outline: 3px solid var(--panel-fg); outline-offset: 2px; }
 
 /*
  * A single affected line: the plate on the left, as in the panel of a line, and the title at a smaller size and three

@@ -51,6 +51,9 @@
 .rail { grid-area: rail; display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .rail h2 { margin: var(--space-3) 0 0; font-size: var(--text-lg); }
 .list { display: grid; gap: var(--space-3); }
+.panels { display: grid; gap: var(--space-3); min-width: 0; }
+.panels[hidden] { display: none; }
+.head h1:focus { outline: none; }
 .diagram { grid-area: diagram; min-width: 0; }
 
 @media (min-width: 1000px) {
@@ -140,6 +143,22 @@
         "head"
         "diagram"
         "rail";
+}
+
+/*
+ * With a line open, a page in a column is the one of that line: of the header of the network only its title is left, for
+ * screen readers. With a real map, this one goes between the state of the line and its stops.
+ */
+@media (max-width: 1199.98px) {
+    .withLine { grid-template-areas: "rail" "diagram"; }
+    .withLine .head { position: absolute; }
+    .withLine .head > :not(h1) { display: none; }
+    .withLine .head h1 { width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    .floating.withLine { grid-template-areas: "line" "diagram" "stops"; gap: var(--space-3); }
+    .floating.withLine .rail { display: contents; }
+    .floating.withLine .rail > :nth-child(1) { grid-area: line; }
+    .floating.withLine .rail > :nth-child(2) { grid-area: stops; }
 }
 
 /* The keyboard skip link: invisible until it receives the focus. */

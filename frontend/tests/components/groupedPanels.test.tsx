@@ -114,6 +114,7 @@ describe('IncidencePanel', () => {
     it.each([
         ['without a map to handle it', group(), undefined],
         ['without any line with geometry', group([line(1), line(2)]), vi.fn()],
+        ['with a single line, which has its own link', group([line(1, true)]), vi.fn()],
     ])('does not offer to show it on the map %s', (_name, value, onLocate) => {
         render(<IncidencePanel group={value} selected={false} onLocate={onLocate} />)
 
@@ -180,10 +181,16 @@ describe('IncidencePanel: names and compact version', () => {
         expect(screen.getByRole('article', { name: 'Alta. Manifestación. 2 líneas' })).toBeInTheDocument()
     })
 
-    it('the texts for screen readers say "la línea L1" or "las 2 líneas" and have no double periods', async () => {
+    it('each line leads to its page, from its plate or, with a single one, also from the row of actions', () => {
+        render(<><IncidencePanel group={group([line(1)])} selected={false} /><IncidencePanel group={group([line(2), line(3)])} selected={false} /></>)
+        const hrefs = screen.getAllByRole('link', { name: /Ver la línea/ }).map(link => link.getAttribute('href'))
+
+        expect(hrefs).toEqual(['101', '101', '102', '103'].map(id => `/?proveedor=seed&mapa=1&linea=${id}`))
+    })
+
+    it('the texts for screen readers say which lines and have no double periods', () => {
         render(<><IncidencePanel group={group([line(1, true)])} selected={false} onLocate={vi.fn()} /><IncidencePanel group={group()} selected={false} onLocate={vi.fn()} /></>)
 
-        expect(screen.getByRole('button', { name: 'Ver en el mapa la línea L1' })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Ver en el mapa las 2 líneas de Manifestación' })).toBeInTheDocument()
         expect(screen.getAllByRole('link', { name: 'Ver incidencia Manifestación' })).toHaveLength(2)
     })

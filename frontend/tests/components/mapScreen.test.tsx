@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearMapCache } from '../../src/api'
-import { loadGeometry, loadIncidences, loadMap, loadMapSummaryPage } from '../../src/api/client'
+import { loadGeometry, loadIncidences, loadMap, loadMapStops, loadMapSummaryPage } from '../../src/api/client'
 import { Home } from '../../src/pages/Home'
 import { render } from './render'
 
@@ -16,6 +16,7 @@ vi.mock('../../src/api/client', async importOriginal => ({
     loadGeometry: vi.fn(),
     loadIncidences: vi.fn(),
     loadMap: vi.fn(),
+    loadMapStops: vi.fn(),
     loadMapSummaryPage: vi.fn(),
 }))
 
@@ -23,14 +24,14 @@ const created = vi.hoisted(() => vi.fn())
 
 // MapLibre needs WebGL, which does not exist here: the map is replaced by a double that shows what it receives.
 vi.mock('../../src/components/network/NetworkMap', () => ({
-    default: function MapDouble(props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, sharesScroll: boolean, onSelect: (ids: readonly number[]) => void }) {
+    default: function MapDouble(props: { geometry: LineFeatureCollection, selectedIds: readonly number[], neutral: boolean, sharesScroll: boolean, onOpen: (lineId: number) => void }) {
         useEffect(() => { created() }, [])
 
         return (
             <div data-testid="map" data-selected={props.selectedIds.join(',')} data-neutral={String(props.neutral)} data-shares-scroll={String(props.sharesScroll)}>
                 {props.geometry.features.length} trazados
                 {props.geometry.features.map(feature => (
-                    <button key={feature.id} type="button" onClick={() => props.onSelect([feature.id])}>elegir la línea {feature.id} en el mapa</button>
+                    <button key={feature.id} type="button" onClick={() => props.onOpen(feature.id)}>elegir la línea {feature.id} en el mapa</button>
                 ))}
             </div>
         )
@@ -78,7 +79,7 @@ const delay: Incidence = {
 
 const scrollIntoView = vi.fn()
 
-function show(map: TransportMap, { wide }: { wide: boolean }) {
+function show(map: TransportMap, { wide, affected = ['102'] }: { wide: boolean, affected?: string[] }) {
     Element.prototype.scrollIntoView = scrollIntoView
     vi.stubGlobal('matchMedia', (query: string) => ({
         matches: wide && query.includes('1200px'),
@@ -87,8 +88,9 @@ function show(map: TransportMap, { wide }: { wide: boolean }) {
     }))
     vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [map], page: 0, hasNext: false })
     vi.mocked(loadMap).mockResolvedValue(map)
-    vi.mocked(loadIncidences).mockResolvedValue([delay])
+    vi.mocked(loadIncidences).mockResolvedValue([{ ...delay, affectedNetwork: { ...delay.affectedNetwork, lineExternalIds: affected } }])
     vi.mocked(loadGeometry).mockResolvedValue(geometry)
+    vi.mocked(loadMapStops).mockResolvedValue({ stops: [], lines: [] })
 
     return render(<Home />)
 }
@@ -119,39 +121,28 @@ describe('home with real paths on a wide screen', () => {
         expect(loadGeometry).toHaveBeenCalledWith('22222222-2222-4222-8222-222222222201', expect.any(AbortSignal))
     })
 
-    it('"Ver en el mapa" chooses the line and its panel is marked as the current one', async () => {
-        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
+    it('"Ver en el mapa" chooses every line of an incidence and marks its panel', async () => {
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true, affected: ['101', '102'] })
 
-        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. 2 líneas' })
+
+        expect(panel).not.toHaveAttribute('aria-current')
 
         await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
 
         expect(panel).toHaveAttribute('aria-current', 'true')
-        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '2')
-        expect(screen.getByRole('article', { name: 'Línea L1' })).not.toHaveAttribute('aria-current')
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '1,2')
+        // The map is already in view.
+        expect(scrollIntoView).not.toHaveBeenCalled()
     })
 
-    it('choosing on the map a line with an incidence marks its panel and brings it into view', async () => {
+    it('choosing a line on the map opens it', async () => {
         show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
-        await user.click(await screen.findByRole('button', { name: 'elegir la línea 2 en el mapa' }))
+        await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: 'elegir la línea 1 en el mapa' }))
 
-        expect(await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })).toHaveAttribute('aria-current', 'true')
-        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' }))
-    })
-
-    it('choosing on the map a line that runs well opens the group of lines without incidences to show its panel', async () => {
-        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: true })
-        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-        const group = (await screen.findByText('1 línea sin incidencias')).closest('details')!
-
-        expect(group).not.toHaveAttribute('open')
-
-        await user.click(await screen.findByRole('button', { name: 'elegir la línea 1 en el mapa' }))
-
-        await waitFor(() => expect(group).toHaveAttribute('open'))
-        expect(screen.getByRole('article', { name: 'Línea L1' })).toHaveAttribute('aria-current', 'true')
+        expect(await screen.findByRole('heading', { name: 'Línea L1: Norte - Sur' })).toBeInTheDocument()
+        expect(screen.getByTestId('map')).toHaveAttribute('data-selected', '1')
     })
 
     it('if the geometry fails, says so with a button to retry and leaves the diagram', async () => {
@@ -216,13 +207,13 @@ describe('home with a map without paths', () => {
 
 describe('phones: "Ver en el mapa" unfolds the map', () => {
     it('pressing it in a panel opens the folded map, scrolls to it and downloads the geometry', async () => {
-        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false })
+        show(network([line(1, 'L1', true), line(2, 'L2', true)]), { wide: false, affected: ['101', '102'] })
         const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. 2 líneas' })
 
         await user.click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
 
-        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '2')
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-selected', '1,2')
         expect(document.getElementById('mapa-red')).toHaveAttribute('open')
         await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' }))
     })

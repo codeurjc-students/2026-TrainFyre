@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T12:15:47.228Z",
+  "generatedAt": "2026-12-31T18:16:34.052Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -602,6 +602,14 @@
       "description": "A running vehicle on the band of the line, with its delay in words in the row of its stop.",
       "html": "<div class=\"ds-vs\"><span class=\"ds-vs-m\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM5 11h14M8.5 17 7 21M15.5 17l1.5 4\"/></svg></span><span class=\"ds-vs-n\">Madrid-Nuevos Ministerios</span><span class=\"ds-vs-t\"><b>7 min de retraso</b> · Llegando por la vía 8</span></div>",
       "css": ".ds-vs{--c:#2C2A86;position:relative;display:grid;gap:4px;width:340px;padding:12px 8px 12px 44px;box-sizing:border-box;color:#12263a;font:400 1.0625rem/1.3 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-vs::before{content:'';position:absolute;inset:0 auto 0 16px;width:8px;box-sizing:border-box;background:var(--c);border-inline:1px solid #12263a}.ds-vs-m{position:absolute;top:8px;left:6px;display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;background:#12263a;border:2px solid #fff;border-radius:8px;color:#fff}.ds-vs-t{font-size:.9375rem}.ds-vs-t b{font-weight:800}"
+    },
+    {
+      "name": "Departure Row",
+      "kind": "custom",
+      "refersTo": "departure-row",
+      "description": "What leaves the chosen stop next: the expected hour, the minutes left and how sure it is.",
+      "html": "<div class=\"ds-dp\"><h4>Próximas salidas</h4><ol><li><b class=\"ds-dp-h\">19:15</b> <b>11 min</b> <b>2 min de retraso</b></li><li><b class=\"ds-dp-h ds-dp-x\">19:58</b> <b></b> <b>Cancelado</b></li><li><b class=\"ds-dp-h\">20:13</b> <b></b> <span>Según horario<br><i>a Fuenlabrada</i></span></li></ol></div>",
+      "css": ".ds-dp{width:340px;padding:0 8px 12px 44px;box-sizing:border-box;background:#eef1f4;color:#12263a;font:400 .9375rem/1.3 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-dp h4{margin:4px 0 8px;font-size:.9375rem}.ds-dp ol{display:grid;grid-template-columns:auto auto 1fr;gap:8px 12px;margin:0;padding:0;list-style:none}.ds-dp li{display:grid;grid-template-columns:subgrid;grid-column:1/-1;align-items:baseline}.ds-dp-h{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}.ds-dp-x{text-decoration:line-through;text-decoration-thickness:2px}.ds-dp span{color:#46586a}.ds-dp i{color:#12263a;font-style:normal}"
     }
   ],
   "narrative": {
@@ -1027,7 +1035,7 @@
       },
       {
         "name": "The Open Line Rule",
-        "body": "A line opens inside the network page, never on a page of its own that repeats it: in the panel, the line takes the place of the list, which stays hidden and is as it was on coming back. The panel says, in this order, the way back (\"Estado de la red\", with a drawn chevron), the plate with the route name, how the line runs (its sign panel without plate, route or link, because the title already says them) and its stops. Its address is the home page with proveedor, mapa and linea, so it can be shared, and Back closes it. Opening it starts at the top, focuses the title and names the tab (\"Línea C4: …\"); closing it returns the focus to what opened it. Every plate or link that names a line leads here.",
+        "body": "A line opens inside the network page, never on a page of its own that repeats it: in the panel, the line takes the place of the list, which stays hidden and is as it was on coming back. The panel says, in this order, the way back (\"Estado de la red\", with a drawn chevron), the plate with the route name, how the line runs (its sign panel without plate, route or link, because the title already says them) and its stops. Its address is the home page with proveedor, mapa and linea, so it can be shared, and Back closes it. Opening it starts at the top, focuses the title and names the tab (\"Línea C4: …\"), and with a stop chosen it brings that stop into view; closing it returns the focus to what opened it. Every plate or link that names a line leads here.",
         "section": "components"
       },
       {
@@ -1037,7 +1045,7 @@
       },
       {
         "name": "The Transfers On Request Rule",
-        "body": "A stop names at most three transfer lines, with their small plates, and then \"+N\"; choosing it unfolds all of them as 44px links, each to its line. The summary is part of the button of the stop, never a link inside a button.",
+        "body": "A stop names at most three transfer lines, with their small plates, and then \"+N\"; choosing it unfolds all of them as 44px links, each to its line, which opens at the same stop: in the direction that stops there and, if it is another platform of the station, at that one. The summary is part of the button of the stop, never a link inside a button.",
         "section": "components"
       },
       {
@@ -1057,12 +1065,22 @@
       },
       {
         "name": "The Vehicle Near And Far Rule",
-        "body": "On the map a vehicle is the same sign as on the list below zoom 13. From there on it is a drawing from above of what runs on that type of line (rail, metro, tram, bus, ferry or other), with a white body, a 2.5px #12263a outline and the colour of the line in both themes, turned along the path towards where it goes, and larger as the map gets nearer. If it is not known which way it looks, it stays a sign. The names of the stops go over the vehicles. Pressing a vehicle chooses its stop; like the names, vehicles on the map are for the eye only, because the list says all of them.",
+        "body": "On the map a vehicle is the same sign as on the list below zoom 13. From there on it is a drawing from above of what runs on that type of line (rail, metro, tram, bus, ferry or other), with a white body, a 2.5px #12263a outline and the colour of the line in both themes, turned along the path towards where it goes, and larger as the map gets nearer. The change follows the zoom while it moves, never when it ends: one fades into the other in --duration-base (180ms, --ease-out), at once under reduced motion. If it is not known which way it looks, it stays a sign. The names of the stops go over the vehicles. Pressing a vehicle chooses its stop; like the names, vehicles on the map are for the eye only, because the list says all of them.",
         "section": "components"
       },
       {
         "name": "The Extra Leaves In Silence Rule",
-        "body": "What is an extra to the page, like the vehicles, never breaks it: if it is not known, nothing is shown and nothing is said, neither an error nor \"no hay trenes\", because there may be some. Above the stops, one line says how many run and how old that is (\"7 trenes en marcha en este sentido. Actualizado hace menos de 1 min.\"); the age is always there, so nothing moves when it changes. They are renewed every 20 seconds while the page is in view, without animation; if that fails, the last ones stay for five minutes and then leave.",
+        "body": "What is an extra to the page, like the vehicles, never breaks it: if it is not known, nothing is shown and nothing is said, neither an error nor \"no hay trenes\", because there may be some. Above the stops, one line says how many run and how old that is (\"7 trenes en marcha en este sentido. Actualizado hace menos de 1 min.\"); the age is always there, so nothing moves when it changes. They are renewed every 20 seconds while the page is in view, without animation; if that fails, the last ones stay for five minutes and then leave. The next departures follow the same rule, but leave after one minute, because some of them will have gone.",
+        "section": "components"
+      },
+      {
+        "name": "The Departures In Their Stop Rule",
+        "body": "What leaves a stop next is said inside the row of the chosen stop, under its name and above its transfers, only for the open line and the direction on screen: the next four, and the cancelled ones between them. Three columns shared by all the rows: the expected hour at --text-lg 800 with tabular figures, the minutes left in 700 (\"7 min\", \"Ahora\" under one, nothing from an hour on), and what is known, with the last stop under it only if it is not the one of the route (\"a Fuenlabrada\"). The day goes before the hour only if it is not today and is more than an hour away (\"Mañana 06:05\"), and whose hour it is goes in the title only if the device has another one. A cancelled departure keeps its place with its hour struck through and the word \"Cancelado\", never the line alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Sure And The Planned Rule",
+        "body": "A departure says how sure it is. What is known of the vehicle (\"3 min de retraso\", \"En hora\"), \"Cancelado\" and \"Sin confirmar\" are written in 700; \"Según horario\", which only the timetable says, in --muted. If all of them come from the timetable it is said once, in the title (\"Próximas salidas, según el horario\"), and not in each row. None of them takes a severity colour.",
         "section": "components"
       },
       {
@@ -1123,6 +1141,7 @@
       "Do end every page with the footer: who makes TrainFyre, the code, the licence, the version and the data sources, never the sections again, with list links 44px high.",
       "Do open a line in the panel of the network, over the same map, and draw its stops as the line itself.",
       "Do say in words how late a vehicle is, and leave out what is not known.",
+      "Do say what leaves a stop next inside its row, and how sure each departure is.",
       "Do keep the previous answer on screen, dimmed, while the next one arrives."
     ],
     "donts": [
@@ -1172,12 +1191,13 @@
       "Don't push a history entry for every filter change, or let Back undo a filter.",
       "Don't give a line, a stop or a train a page that repeats what the network page already shows.",
       "Don't join with the band stops that do not follow one another, or name every stop on the map.",
-      "Don't colour a delay as a severity, or say that there are no vehicles when they are only not known."
+      "Don't colour a delay as a severity, or say that there are no vehicles when they are only not known.",
+      "Don't show a departure whose hour nobody knows, or a later day as if it were the next service."
     ]
   },
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "07e60718bf35ecf33fa5d8f68e820b3ea89cdf7b884ce076c5b33854fbe312a4"
+    "digest": "daeb39fe43999fe84df0da4d244aa9a31897df534968d2a28670bdd9b91e907d"
   }
 }

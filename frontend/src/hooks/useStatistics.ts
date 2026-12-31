@@ -37,7 +37,7 @@ export interface SeriesPoint {
 
 /** What `load` gives of the `count` periods that end in the one of `query`, from the oldest to the most recent. */
 function useSeries<T>(name: string, query: StatisticQuery | undefined, count: number, load: (query: StatisticQuery, signal: AbortSignal) => Promise<T>) {
-    return useResource<T[]>(`${name}:${count}:${query ? keyOf(query) : 'none'}`, async signal => {
+    return useResource<T[]>(`${name}:${query ? keyOf(query) : 'none'}:${count}`, async signal => {
         if (!query) return []
 
         const starts = periodsUntil(query.granularity, periodStartOf(query.granularity, query.date), count)

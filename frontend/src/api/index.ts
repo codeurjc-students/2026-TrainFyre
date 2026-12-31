@@ -22,7 +22,7 @@ export {
     subscribeMapCache,
 } from './mapCache'
 export { API_BASE_URL } from './config'
-export { clearStatisticsCache, getLineStatistics, getStatistic, getStatisticRange } from './statistics'
+export { clearStatisticsCache, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from './statistics'
 export type { LineStatisticsQuery } from './statistics'
 export { ApiError, request } from './http'
 export { networkApi } from './networkWrites'

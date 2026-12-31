@@ -2,14 +2,14 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getLineStatistics, getStatistic, getStatisticRange } from '../../src/api/statistics'
-import { useLineStatistics, usePeriodResult, useStatistic, useStatisticRange, useStatisticSeries } from '../../src/hooks/useStatistics'
+import { getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../../src/api/statistics'
+import { useLinePunctuality, useLineStatistics, usePeriodResult, usePunctuality, usePunctualitySeries, useStatistic, useStatisticRange, useStatisticSeries } from '../../src/hooks/useStatistics'
 
-import type { Statistic } from '../../src/model'
+import type { Punctuality, Statistic } from '../../src/model'
 
 vi.mock('../../src/api/statistics', () => ({
     getStatistic: vi.fn(),
-    getLineStatistics: vi.fn(),
+    getLineStatistics: vi.fn(), getLinePunctuality: vi.fn(), getPunctuality: vi.fn(),
     getStatisticRange: vi.fn(),
 }))
 
@@ -146,6 +146,33 @@ describe('useStatisticSeries', () => {
             { start: '2026-03-01', statistic: found },
         ])
         expect(vi.mocked(getStatistic).mock.calls.map(([query]) => query.date)).toEqual(['2026-01-01', '2026-02-01', '2026-03-01'])
+    })
+})
+
+describe('Punctuality hooks', () => {
+    const month = { mapId: MAP_ID, granularity: 'MONTH', date: '2026-02-14' } as const
+    const arrived = { mapId: MAP_ID, periodStart: '2026-02-01' } as Punctuality
+
+    it('request the one of the period and the ones of the lines', async () => {
+        vi.mocked(getPunctuality).mockResolvedValue(arrived)
+        vi.mocked(getLinePunctuality).mockResolvedValue([arrived])
+
+        const { result } = renderHook(() => ({ whole: usePunctuality({ ...month, lineId: 3 }), lines: useLinePunctuality(month) }))
+
+        await waitFor(() => expect(result.current.whole.data).toBe(arrived))
+        await waitFor(() => expect(result.current.lines.data).toEqual([arrived]))
+        expect(getPunctuality).toHaveBeenCalledWith({ ...month, lineId: 3 }, expect.any(AbortSignal))
+        expect(getLinePunctuality).toHaveBeenCalledWith(month, expect.any(AbortSignal))
+    })
+
+    it('request the last periods, and nothing while there is nothing to request', async () => {
+        vi.mocked(getPunctuality).mockResolvedValue(arrived)
+
+        const { result } = renderHook(() => ({ none: usePunctualitySeries(undefined, 2), months: usePunctualitySeries(month, 2) }))
+
+        await waitFor(() => expect(result.current.months.data).toEqual([arrived, arrived]))
+        expect(result.current.none.data).toEqual([])
+        expect(vi.mocked(getPunctuality).mock.calls.map(([query]) => query.date)).toEqual(['2026-01-01', '2026-02-01'])
     })
 })
 

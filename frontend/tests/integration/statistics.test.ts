@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, clearStatisticsCache, getLineStatistics, getStatistic, getStatisticRange } from '../../src/api'
+import { ApiError, clearStatisticsCache, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../../src/api'
 
-import type { StatisticResponse } from '../../src/model'
+import type { PunctualityResponse, StatisticResponse } from '../../src/model'
 
 const MAP_ID = '00000000-0000-4000-8000-000000000001'
 
@@ -103,6 +103,49 @@ describe('getStatistic', () => {
         fetchMock.mockResolvedValueOnce(json({ ...body(), granularity: 'DECADE' }))
 
         await expect(getStatistic({ mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-01' })).rejects.toThrow('estadística no válida')
+    })
+})
+
+describe('Punctuality', () => {
+    const march = { mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-18' } as const
+
+    function arrived(known: number, lineId: number | null = null): PunctualityResponse {
+        const figures = { trips: 4, known, onTime: 1, cancelled: 0, onTimePercentage: 50, meanLateness: 'PT9M', delays: { UP_TO_3: 1, UP_TO_5: 0, UP_TO_10: 1, UP_TO_15: 0, OVER_15: 0 } }
+
+        return { mapId: MAP_ID, lineId, granularity: 'MONTH', periodStart: '2026-03-01', whole: figures, byDayPart: { EARLY_MORNING: figures, MORNING: figures, AFTERNOON: figures, NIGHT: figures } }
+    }
+
+    it('requests the one of a line without sending credentials and remembers it', async () => {
+        fetchMock.mockResolvedValueOnce(json(arrived(2, 3)))
+
+        const found = await getPunctuality({ ...march, lineId: 3 })
+
+        expect(found.whole.meanLatenessSeconds).toBe(540)
+        expect(String(fetchMock.mock.calls[0][0])).toContain(`/statistics/punctuality?mapId=${MAP_ID}&lineId=3&granularity=MONTH&date=2026-03-18`)
+        expect(await getPunctuality({ ...march, lineId: 3, date: '2026-03-01' })).toBe(found)
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('requests the ones of the lines and remembers them', async () => {
+        fetchMock.mockResolvedValueOnce(json([arrived(0, 2), arrived(2, 3)]))
+
+        const found = await getLinePunctuality(march)
+
+        expect(found.map(line => line.lineId)).toEqual([2, 3])
+        expect(String(fetchMock.mock.calls[0][0])).toContain('/statistics/punctuality/lines?')
+        expect(await getLinePunctuality(march)).toBe(found)
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not remember it when nothing is known: it may be known later', async () => {
+        fetchMock.mockImplementation(async url => json(String(url).includes('/lines') ? [arrived(0, 2)] : arrived(0)))
+
+        await getPunctuality(march)
+        await getPunctuality(march)
+        await getLinePunctuality(march)
+        await getLinePunctuality(march)
+
+        expect(fetchMock).toHaveBeenCalledTimes(4)
     })
 })
 

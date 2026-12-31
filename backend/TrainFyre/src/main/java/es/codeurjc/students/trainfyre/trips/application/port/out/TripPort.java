@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.TripId;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -24,6 +25,9 @@ public interface TripPort {
 
     /** The trips of a map with any of these external ids, on the service days from the first to the last one, both included. */
     List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last);
+
+    /** The trips of a line, of any day, whose vehicles have been seen at an instant or after it, ordered by their planned departure. */
+    List<Trip> findAllSeenSince(String provider, String mapExternalId, String lineExternalId, Instant since);
 
     /**
      * Saves trips that already exist, all of them or none.

@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.domain;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.Duration;
 
@@ -19,5 +20,11 @@ class DelayBandTest {
     })
     void shouldIncludeItsLimit(Duration delay, DelayBand band) {
         assertThat(DelayBand.of(delay)).isEqualTo(band);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    void shouldBeOnTimeUpToFiveMinutes(DelayBand band) {
+        assertThat(band.isOnTime()).isEqualTo(band == DelayBand.UP_TO_3 || band == DelayBand.UP_TO_5);
     }
 }

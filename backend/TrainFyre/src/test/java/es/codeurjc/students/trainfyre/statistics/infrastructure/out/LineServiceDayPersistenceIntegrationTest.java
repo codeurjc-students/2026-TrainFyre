@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.C5_ON_MONDAY;
 import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.MONDAY;
@@ -98,6 +99,19 @@ class LineServiceDayPersistenceIntegrationTest {
         save(aLineServiceDay().build());
 
         assertThat(adapter.findAllOpenIds()).containsExactly(C5_ON_MONDAY);
+    }
+
+    @Test
+    void shouldFindTheDaysOfSomeLinesOfAMapBetweenTwoDatesBothIncluded() {
+        LineServiceDayId onSunday = new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(1));
+        LineServiceDayId ofC3 = new LineServiceDayId("renfe", "10", "C3", MONDAY);
+        Stream.of(C5_ON_MONDAY, onSunday, ofC3, new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(2)),
+                        new LineServiceDayId("renfe", "10", "C5", MONDAY.plusDays(1)), new LineServiceDayId("renfe", "10", "C1", MONDAY),
+                        new LineServiceDayId("renfe", "20", "C5", MONDAY), new LineServiceDayId("emt", "10", "C5", MONDAY))
+                .forEach(id -> save(aLineServiceDay().on(id).build()));
+
+        assertThat(adapter.findAllBetween("renfe", "10", List.of("C5", "C3"), MONDAY.minusDays(1), MONDAY))
+                .extracting(LineServiceDay::getId).containsExactlyInAnyOrder(C5_ON_MONDAY, onSunday, ofC3);
     }
 
     @Test

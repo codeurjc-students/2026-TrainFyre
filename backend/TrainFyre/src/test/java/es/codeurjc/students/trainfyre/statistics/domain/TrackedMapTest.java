@@ -131,4 +131,12 @@ class TrackedMapTest {
         assertThat(removed.externalId()).isEqualTo("madrid");
         assertThat(removed.timezone()).isEqualTo(ZONE);
     }
+
+    @Test
+    void shouldFindTheExternalIdOfALineByItsId() {
+        TrackedMap map = TrackedMap.of(UUID.randomUUID(), "renfe", "10", ZoneId.of("Europe/Madrid"), List.of(new TrackedLine(7L, "C5", "C-5")));
+
+        assertThat(map.externalIdOf(7L)).contains("C5");
+        assertThat(map.externalIdOf(8L)).isEmpty();
+    }
 }

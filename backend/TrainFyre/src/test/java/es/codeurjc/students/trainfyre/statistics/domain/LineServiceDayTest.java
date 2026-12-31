@@ -100,8 +100,19 @@ class LineServiceDayTest {
         assertThat(day.getTrips()).isEmpty();
         assertThat(day.getHours()).containsExactly(
                 new ServiceHour(seven, 3, 1, 0, 1, Map.of(Severity.HIGH, 2),
-                        Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1, Duration.ofMinutes(4)),
-                new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), 0, Duration.ZERO));
+                        Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1,
+                        Map.of(DelayBand.UP_TO_3, Duration.ZERO, DelayBand.UP_TO_5, Duration.ofMinutes(4))),
+                new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), 0, Map.of()));
+    }
+
+    @Test
+    void shouldGiveTheSameSummaryOfEachHourBeforeAndAfterItIsCompacted() {
+        LineServiceDay day = aLineServiceDay().withTrips(LATE, EARLY).build();
+        List<ServiceHour> before = day.hourlySummary();
+
+        day.compact();
+
+        assertThat(before).hasSize(2).isEqualTo(day.hourlySummary());
     }
 
     @Test

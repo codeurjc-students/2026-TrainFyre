@@ -217,14 +217,14 @@ public class Trip {
     /**
      * How late it was at the end. It is measured at the last stop or, if nobody saw the arrival, it is the last thing that the
      * provider expected there. Without a forecast it is the delay of the last measured stop. It is empty if the vehicle was not
-     * seen in the last 20% of the trip, if nobody knows how it ended or if the trip is cancelled.
+     * seen going to the last 20% of the stops, because it could have been there for hours, or if it was lost without moving.
      */
     public Optional<FinalDelay> finalDelay() {
         int firstCallAtTheEnd = calls.size() - Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
-        if (progress.cancelled() || progress.currentCall() < firstCallAtTheEnd) return Optional.empty();
+        if (!hasLeft() || progress.currentCall() < firstCallAtTheEnd) return Optional.empty();
 
         Optional<FinalDelay> arrival = calls.getLast().arrivalDelay().map(FinalDelay::measured);
-        if (arrival.isPresent() || wasAlwaysAtTheEnd() || wasLostWithoutMoving()) return arrival;
+        if (arrival.isPresent() || wasLostWithoutMoving()) return arrival;
 
         return lastForecast().map(FinalDelay::forecast)
                 .or(() -> lastMeasuredDelay(firstCallAtTheEnd).map(FinalDelay::measured));
@@ -241,11 +241,6 @@ public class Trip {
 
     private boolean isStoppedAtTheEnd() {
         return hasBeenSeen() && progress.lastSighting().isStopped() && isLastCall(progress.currentCall());
-    }
-
-    /** Whether its vehicle was already at the last stop the first time that it was seen, so it could have been there for hours. */
-    private boolean wasAlwaysAtTheEnd() {
-        return isStoppedAtTheEnd() && !hasLeft();
     }
 
     /** Whether its vehicle had not moved for five minutes on its way: it broke down or its signal was lost, and nobody knows which. */

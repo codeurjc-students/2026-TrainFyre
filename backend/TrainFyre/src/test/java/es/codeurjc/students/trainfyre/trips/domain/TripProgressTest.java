@@ -595,6 +595,7 @@ class TripProgressTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("arrivalsAtTheEnd")
     void shouldArriveAtTheLastStopWhenItComesToThePlaceWhereItStays(String scenario, String[] readings, int seconds) {
+        see("07:31:00", STOPPED, "D");
         seeAll(readings);
         expect(arrival("F", "08:30:00"));
 
@@ -607,7 +608,7 @@ class TripProgressTest {
             it was there and it is placed elsewhere      | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F 9, 07:55:40 ARRIVING F 2, 07:56:00 ARRIVING F 2
             it was there and its place is not said       | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F, 07:55:40 ARRIVING F 2, 07:56:00 ARRIVING F 2
             it was always at the same stop               | 07:43:00 ARRIVING E 1, 07:43:20 ARRIVING E 1
-            it is lost after five minutes without moving | 07:49:40 IN_TRANSIT E 1, 07:50:00 IN_TRANSIT E 2, 07:55:00 IN_TRANSIT E 2
+            it is lost after five minutes without moving | 07:31:00 STOPPED D 0, 07:50:00 IN_TRANSIT E 2, 07:55:00 IN_TRANSIT E 2
             """)
     void shouldNotKnowTheFinalDelayWhenNobodySawHowItEnded(String scenario, String readings) {
         expect(arrival("F", "07:56:00"));
@@ -624,6 +625,7 @@ class TripProgressTest {
             it is lost as soon as it is placed at the last    | 07:54:40 IN_TRANSIT E 1, 07:55:00 ARRIVING F 2
             """)
     void shouldTakeTheFinalDelayFromTheLastForecastWhenItIsLostOnItsWay(String scenario, String readings) {
+        see("07:31:00", STOPPED, "D");
         seeAll(readings.split(", "));
         expect(arrival("F", "07:56:00"));
 

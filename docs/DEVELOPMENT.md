@@ -46,13 +46,13 @@ Technologies used by the application at run time.
 | [Spring Mail](https://docs.spring.io/spring-boot/reference/io/email.html) | Confirmation and alert emails through SMTP |
 | [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/index.html) | Health endpoint used by Docker, and version endpoint used to check a deployment |
 | [Caffeine](https://github.com/ben-manes/caffeine) | In-memory cache of the map responses |
-| [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) | Reading of the GTFS-Realtime alerts of EMT Madrid and Renfe |
+| [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) | Reading of the GTFS-Realtime alerts of EMT Madrid and Renfe, and of the trains of Renfe |
 | [jMolecules](https://github.com/xmolecules/jmolecules) | Annotations of the domain-driven design and hexagonal architecture concepts |
 | [springdoc-openapi](https://springdoc.org/) | Swagger UI served by the running application |
 | [AWS SDK for Java v2 (S3)](https://aws.amazon.com/sdk-for-java/) | Client of the S3-compatible object storage |
 | [Lombok](https://projectlombok.org/) | Generation of boilerplate code |
 | [PostgreSQL 18](https://www.postgresql.org/) | Relational database |
-| [Garage](https://garagehq.deuxfleurs.fr/) | S3-compatible object storage of the avatars |
+| [Garage](https://garagehq.deuxfleurs.fr/) | S3-compatible object storage of the avatars and of the archive of readings |
 | [ScyllaDB](https://www.scylladb.com/) and its Java driver | Optional storage of the incidences (see [Architecture](ARCHITECTURE.md#storage-of-the-incidences)) |
 | [AutoHttps](https://github.com/cruizba/AutoHttps) | HTTPS proxy of the published version, based on Caddy, with automatic Let's Encrypt certificates |
 
@@ -243,6 +243,7 @@ Requirements: JDK 27 and Docker (the integration and system tests use Testcontai
 ```bash
 cd backend/TrainFyre
 ./mvnw verify        # compile and run every test (on Windows: mvnw.cmd)
+./mvnw test -Punit   # only the unit tests, without Docker
 ```
 
 `ArchitectureTest` writes the Spring Modulith documentation of the modules to `target/spring-modulith-docs`. The one of `main` is published in the [architecture site](https://codeurjc-students.github.io/2026-TrainFyre/).

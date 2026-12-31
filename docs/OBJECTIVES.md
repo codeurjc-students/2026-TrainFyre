@@ -55,4 +55,4 @@ They were not in the definition of Phase 1, and version 0.2 includes them:
 
 ## Next objectives
 
-Version 1.0 has to measure how reliable each line is, and not only to show what is happening now. Its functionalities, which are not implemented yet, are in [Advanced functionality](FUNCTIONALITIES.md#advanced-functionality).
+Version 1.0 has to measure how reliable each line is, and not only to show what is happening now. The [timetables, the stops and the running trains](ARCHITECTURE.md#from-the-sources-to-the-days-of-service) that it needs are already imported in `main`. The rest, which is not implemented yet, is in [Advanced functionality](FUNCTIONALITIES.md#advanced-functionality).

@@ -56,7 +56,7 @@ Listing and filtering incidents were classified as intermediate in Phase 1 but a
 
 ## Advanced functionality
 
-None of it is implemented in version 0.2. This is the proposal for version 1.0, whose goal is to measure how reliable each line is, and not only to show what is happening now. It may change while it is developed.
+None of it is implemented in version 0.2. The data that it needs are already imported in the `main` branch, for version 1.0: the first three steps of the [order of work](#order-of-work). This is the proposal for that version, whose goal is to measure how reliable each line is, and not only to show what is happening now. It may change while it is developed.
 
 ### For anonymous users
 
@@ -79,13 +79,13 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 | Functionality | Status | Expected behaviour |
 | --- | --- | --- |
 | Configuration of the score | Pending | Weights of the severity, the duration, the affected service and the punctuality, with a preview of their effect before applying them. |
-| State of the data sources | Pending | Last correct reading, errors and stored data of each provider. It also completes the partial system-level statistics of the basic functionality. |
+| State of the data sources | Partial | `GET /api/v2/sources` gives the last correct reading and the last error of each source. The stored data and the page are missing. It also completes the partial system-level statistics of the basic functionality. |
 
 ### Order of work
 
-1. Archive the original incidences and the positions of the Renfe trains, because the history cannot be recovered later. Today the incidences are deleted once their statistics exist.
-2. Check that a credible delay can be obtained from the Renfe data. A first test on 2026-12-22 found every train of Madrid in the timetable, but the differences were not credible, so the punctuality depends on this step.
-3. Import the stops and timetables of EMT Madrid, Metro de Madrid and Renfe Cercanías Madrid.
+1. **Done.** Archive the timetables and the positions and forecasts of the Renfe trains, because the history cannot be recovered later. The incidences are still deleted once their statistics exist, but each trip keeps the severity of the ones that affected it.
+2. **Done.** Check that a credible delay can be obtained from the Renfe data. A first test on 2026-12-22 gave differences that were not credible. Now the forecast of Renfe is used: in 597 readings of 2026-12-27 it differed 0.1 minutes (median) from the arrivals that were measured, and on 2026-12-28 about 80 % of the 284 trains compared had the same delay as in the live map of Renfe, give or take a minute.
+3. **Done, except the timetable of Metro de Madrid.** Import the stops of the three operators and the timetables of EMT Madrid and of the *Cercanías* networks of Renfe in all Spain. The calendar of the file of Metro ended on 2026-05-27.
 4. Calculate the impact and, from it, a first score, with their screens and the options of each role.
 5. Calculate the punctuality of Renfe Cercanías Madrid and add it to the score.
 6. Estimate the probability of an incidence with the data stored until then.
@@ -113,5 +113,7 @@ None of it is implemented in version 0.2. This is the proposal for version 1.0, 
 | Create, update, delete incidences | No | No | Yes |
 | Read maps, lines, map geometry and statistics | Yes | Yes | Yes |
 | Create, update, delete maps and lines | No | No | Yes |
+| Read the stops of a map | Yes | Yes | Yes |
+| Read the state of the sources | No | No | Yes |
 | Read, update, delete a user account | No | Own account only | Own account only |
 | Upload, read, delete an avatar | No | Own avatar only | Any avatar |

@@ -8,11 +8,11 @@ This document describes the automated tests and the static analysis applied to T
 
 | Type | Technology | What it verifies | Examples |
 | --- | --- | --- | --- |
-| Unit | JUnit 5, Mockito | Domain rules, commands and queries, and use case services with their ports replaced by mocks | `IncidenceTest`, `UserTest`, `AlertSubscriptionTest`, `CreateIncidenceServiceTest`, `UpdateUserServiceTest`, `UploadUserAvatarServiceTest` |
+| Unit | JUnit 5, Mockito | Domain rules, commands and queries, and use case services with their ports replaced by mocks | `IncidenceTest`, `UserTest`, `AlertSubscriptionTest`, `CreateIncidenceServiceTest`, `UpdateUserServiceTest`, `UploadUserAvatarServiceTest`, `TripTest`, `LineServiceDayTest` |
 | Controller | Spring MockMvc (`@WebMvcTest`, `@SpringBootTest` with `@MockitoBean`) | HTTP contract of the controllers: status codes, security rules, validation and serialization | `UserControllerIntegrationTest`, `ImageControllerIntegrationTest`, `IncidenceControllerIntegrationTest` |
 | Adapter | Mockito (`S3Client`) | The S3 adapter translates the SDK calls and errors | `S3StorageAdapterTest` |
 | Integration server - database | `@DataJpaTest`, Testcontainers (PostgreSQL and ScyllaDB) and H2 | Repositories against a database, and that the Liquibase change sets create the schema that the entities expect | `TransportMapJPARepositoryIntegrationTest`, `UserJPARepositoryIntegrationTest`, `ScyllaIncidenceAdapterIntegrationTest`, `DatabaseMigrationIntegrationTest` |
-| Integration between modules | `@SpringBootTest`, GreenMail | The events between modules and the emails they end in | `IncidenceAlertDeliveryIntegrationTest`, `NetworkMapReportedListenerIntegrationTest`, `StatisticsCycleIntegrationTest` |
+| Integration between modules | `@SpringBootTest`, GreenMail | The events between modules and the emails they end in | `TripsAffectedByIncidencesIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest`, `NetworkMapReportedListenerIntegrationTest`, `StatisticsCycleIntegrationTest` |
 | System (E2E) | Rest Assured, `@SpringBootTest` on a random port, Testcontainers (PostgreSQL and MariaDB) and GreenMail | The REST API from the HTTP request to the database and the mail server | `IntermediateFeaturesE2ETest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
 | Production | Bash and Docker Compose, in CI | The published Compose file: HTTPS, administrator, and data kept after a restart | `.github/scripts/smoke-test.sh` |
 | Update and way back | Bash and Docker Compose, in CI | The last release is updated to the new image and works again after going back | `.github/scripts/upgrade-test.sh` |
@@ -25,7 +25,7 @@ The classes run in parallel in several processes, in proportion to the processor
 - No fixed ports. The application uses a random one, and the fake mail server the one of its process (`TestMailServer`).
 - A test that needs PostgreSQL imports `PostgresTestConfiguration`, which gives it an empty database in the server that the process shares. It does not start its own container.
 
-On 2026-12-27 the complete quality workflow ran the 3,482 server tests (2,936 without containers, 521 of integration and 25 of the REST API): 0 failures, 0 errors and 3 skipped.
+On 2026-12-30, with the timetables and the trains, the complete quality workflow ran the 4,184 server tests (3,573 without containers, 586 of integration and 25 of the REST API): 0 failures, 0 errors and 3 skipped. In version 0.2.2 they were 3,482:
 
 ![Complete quality workflow of pull request #135, the last change of code of version 0.2.2](images/20-tests-backend.png)
 
@@ -38,7 +38,7 @@ On 2026-12-27 the complete quality workflow ran the 3,482 server tests (2,936 wi
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
-The client has 1,504 unit, component and integration tests (77 files) and 56 end-to-end scenarios. All of them passed on 2026-12-27, in the same workflow.
+The client has 1,504 unit, component and integration tests (77 files) and 56 end-to-end scenarios. All of them passed on 2026-12-30, in the same workflow.
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
@@ -49,12 +49,24 @@ The functionalities added in version 0.2:
 | Functionality | Server: unit | Server: database or modules | Server: REST API (E2E) | Client: unit and components | Client: API | Client: UI (E2E) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Maps, lines and geographic map | `TransportMapTest`, `UpdateLineServiceTest`, `MapResponseCacheFilterTest` | `TransportMapJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `mapView.test.ts`, `networkMap.test.tsx`, `admin.test.tsx` | `network.test.ts`, `networkWrites.test.ts`, `geometry.test.ts` | *the home page shows the status of the lines...*, *an administrator creates, edits and deletes a map with its lines* |
-| Import of maps and incidences | `RenfeAlertMappingTest`, `EmtMadridAlertMappingTest`, `GtfsStaticMapsPollerTest`, `UpsertIncidenceServiceTest` | `NetworkMapReportedListenerIntegrationTest`, `SpringIncidenceReportPublisherIntegrationTest` | - | - | - | - |
+| Import of maps and incidences | `RenfeAlertMappingTest`, `EmtMadridAlertMappingTest`, `GtfsStaticMapsPollerTest`, `UpsertIncidenceServiceTest` | `NetworkMapReportedListenerIntegrationTest`, `SpringReportPublisherIntegrationTest` | - | - | - | - |
 | Statistics | `IncidenceMetricsCalculatorTest`, `RunStatisticsCycleServiceTest` | `StatisticPersistenceIntegrationTest`, `StatisticsCycleIntegrationTest` | `IntermediateFeaturesE2ETest` | `statistics.test.ts`, `statistics.test.tsx` | `statistics.test.ts` | `statistics.spec.ts` |
 | Email confirmation | `ConfirmEmailServiceTest`, `ResendEmailConfirmationServiceTest` | `UserJPARepositoryIntegrationTest` | `IntermediateFeaturesE2ETest` | `emailConfirmation.test.tsx` | `emailConfirmation.test.ts` | `emailConfirmation.spec.ts` |
 | Email alerts | `NotifyIncidenceServiceTest`, `AlertSubscriptionTest`, `PurgeExpiredAlertsServiceTest` | `AlertLogJPARepositoryIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest` | `IntermediateFeaturesE2ETest` | `payload.test.ts`, `pages.test.tsx`, `lineChoice.test.tsx` | `api.test.ts` | `alerts.spec.ts` |
 
 The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences.
+
+What the import of the timetables and the trains adds, for version 1.0. It has no pages yet, so it has no client tests:
+
+| Change | Server: unit | Server: database, modules or API |
+| --- | --- | --- |
+| Archive of the readings | `FeedRetentionTest`, `ArchiveFeedServiceTest`, `PurgeFeedArchiveServiceTest` | `S3FeedArchiveAdapterIntegrationTest` |
+| A deleted incidence does not come back | `IncidenceTest`, `UpsertIncidenceServiceTest` | `DeleteIncidenceServiceIntegrationTest`, `ScyllaIncidenceAdapterIntegrationTest` |
+| Timetables, and files that are incomplete | `GtfsTimetableReaderTest`, `RenfeTimetableMappingTest`, `EmtMadridTimetableMappingTest`, `SynchronizeTripsServiceTest` | `TripPersistenceIntegrationTest` |
+| Running trains and their two delays | `TripTest`, `TripProgressTest`, `GtfsRealtimeTripsPollerTest`, `TrackTripsServiceTest` | `SpringReportPublisherIntegrationTest` |
+| Closing of the days, and trips affected by an incidence | `CloseServiceDaysServiceTest`, `LineServiceDayTest`, `AssessServiceDaysServiceTest` | `LineServiceDayPersistenceIntegrationTest`, `TripsAffectedByIncidencesIntegrationTest` |
+| Stops of the lines | `GtfsStopsTest`, `LineStopsTest`, `TransportMapStopsTest` | `StopPersistenceIntegrationTest`, `MapStopsControllerIntegrationTest` |
+| State of the sources | `SourceStatusTest`, `SourceStatusServicesTest` | `SourceStatusPersistenceIntegrationTest`, `SourceStatusControllerIntegrationTest` |
 
 What version 0.2.2 fixes and adds:
 
@@ -97,13 +109,14 @@ The functionalities of version 0.1, whose accounts are identified by email since
 - The client - API integration and the client E2E tests do not use the real backend (see the note above).
 - There is no integration test of the avatar storage against a real S3-compatible service; the adapter is tested with a mocked client. The load tests do upload, read and delete avatars in Garage.
 - Mutation testing is not used.
+- The deletions that need days of real data are only tested with invented dates: the trips and the readings after 7 days, and a dismissed incidence after 30.
 
 ## Running the tests
 
 ```bash
-# Server: unit tests only (no Docker required)
+# Server: unit tests only, in parallel in one process and without coverage (no Docker required)
 cd backend/TrainFyre
-./mvnw test -Dtest='!*IntegrationTest,!*E2ETest,!TrainFyreApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw test -Punit
 
 # Server: every test, including Testcontainers (Docker required) and the JaCoCo report
 ./mvnw verify
@@ -129,30 +142,31 @@ npm run test:e2e           # Playwright (builds and serves the client)
 
 The coverage of both parts is sent to SonarQube Cloud in a single analysis (see below).
 
-Result of the client coverage run (`npm run test:coverage`) on 2026-12-27:
+Result of the client coverage run (`npm run test:coverage`) on 2026-12-30:
 
 | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- |
 | 99.23 % | 98.52 % | 99.43 % | 99.57 % |
 
-Result of the server on 2026-12-27, measured with JaCoCo in the complete quality workflow:
+Result of the server on 2026-12-30, measured with JaCoCo in the complete quality workflow:
 
 | Methods | Lines | Branches |
 | --- | --- | --- |
-| 98.9 % (1204/1218) | 98.8 % (4240/4293) | 95.2 % (1494/1569) |
+| 99.1 % (1828/1845) | 98.9 % (5965/6032) | 96.1 % (2206/2296) |
 
 | Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
 | `common` | 100.0 % | 98.3 % | 100.0 % |
 | `images` | 97.6 % | 93.6 % | 65.2 % |
-| `ingest` | 99.5 % | 99.2 % | 94.6 % |
-| `network` | 99.6 % | 99.5 % | 96.7 % |
+| `ingest` | 99.4 % | 99.0 % | 96.4 % |
+| `network` | 99.7 % | 99.5 % | 97.1 % |
 | `notifications` | 100.0 % | 100.0 % | 100.0 % |
-| `security` | 91.9 % | 90.9 % | 83.9 % |
-| `statistics` | 99.7 % | 99.7 % | 98.4 % |
+| `security` | 91.9 % | 91.0 % | 83.9 % |
+| `statistics` | 99.8 % | 99.8 % | 98.4 % |
+| `trips` | 99.4 % | 99.2 % | 96.4 % |
 | `users` | 98.7 % | 99.2 % | 96.2 % |
 
-![JaCoCo report of the server](images/21-jacoco.png)
+![JaCoCo report of the server, of version 0.2.2](images/21-jacoco.png)
 
 ## Load tests
 

@@ -32,6 +32,15 @@ databaseChangeLog:
             columns:
               - column: { name: compacted }
   # A few rows a day that are kept for ever: they tell which hours of a compacted day had data.
+  # The days that were already stored are read as before, until they are saved again.
+  - changeSet:
+      id: 1.0.0-line-service-day-known-trips
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: line_service_day
+            columns:
+              - column: { name: known_trips, type: "boolean", valueBoolean: true, constraints: { nullable: false } }
   - changeSet:
       id: 1.0.0-source-coverage
       author: psainz

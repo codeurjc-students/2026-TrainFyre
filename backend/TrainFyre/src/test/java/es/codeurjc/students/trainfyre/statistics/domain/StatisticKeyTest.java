@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.domain;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -94,5 +95,13 @@ class StatisticKeyTest {
                 Arguments.of("consecutive weeks",
                         new StatisticKey(TARGET, Granularity.WEEK, LocalDate.of(2026, 3, 22)),
                         new StatisticKey(TARGET, Granularity.WEEK, LocalDate.of(2026, 3, 23))));
+    }
+
+    @ParameterizedTest(name = "on {0} it is {1}")
+    @CsvSource({"2026-12-31, 2026-12-30", "2026-12-28, 2026-12-27", "2027-01-03, 2027-01-02", "2027-01-04, 2027-01-03", "2027-02-01, 2027-01-03"})
+    void shouldTellTheLastDayOfThePeriodThatIsOver(LocalDate today, LocalDate lastDay) {
+        StatisticKey week = new StatisticKey(new MapTarget(UUID.randomUUID()), Granularity.WEEK, LocalDate.of(2026, 12, 30));
+
+        assertThat(week.lastDayOver(today)).isEqualTo(lastDay);
     }
 }

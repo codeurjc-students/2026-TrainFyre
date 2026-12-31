@@ -9,6 +9,8 @@ import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +27,13 @@ public class LineServiceDayJPARepository implements LineServiceDayPort {
         Objects.requireNonNull(id, "id should not be null");
 
         return repository.findById(LineServiceDayEntityId.of(id)).map(LineServiceDayEntity::toDomain);
+    }
+
+    @Override
+    public List<LineServiceDay> findAllBetween(
+            String provider, String mapExternalId, Collection<String> lineExternalIds, LocalDate from, LocalDate to) {
+        return repository.findAllBetween(provider, mapExternalId, lineExternalIds, from, to).stream()
+                .map(LineServiceDayEntity::toDomain).toList();
     }
 
     @Override

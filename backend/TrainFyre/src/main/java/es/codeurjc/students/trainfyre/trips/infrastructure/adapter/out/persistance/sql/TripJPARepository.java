@@ -12,6 +12,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -53,6 +54,11 @@ public class TripJPARepository implements TripPort {
         Objects.requireNonNull(externalIds, "external ids should not be null");
 
         return repository.findAllBetween(provider, mapExternalId, externalIds, first, last).stream().map(TripEntity::toDomain).toList();
+    }
+
+    @Override
+    public List<Trip> findAllSeenSince(String provider, String mapExternalId, String lineExternalId, Instant since) {
+        return repository.findAllSeenSince(provider, mapExternalId, lineExternalId, since).stream().map(TripEntity::toDomain).toList();
     }
 
     @Override

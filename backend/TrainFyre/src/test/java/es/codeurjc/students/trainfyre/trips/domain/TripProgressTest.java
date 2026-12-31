@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -50,6 +51,11 @@ class TripProgressTest {
 
     private boolean see(String time, VehicleStatus status, String stop) {
         return trip.apply(new Sighting(at(time), status, stop, null, null));
+    }
+
+    private void seeAll(String... readings) {
+        Arrays.stream(readings).map(reading -> reading.split(" "))
+                .forEach(reading -> see(reading[0], VehicleStatus.valueOf(reading[1]), reading[2]));
     }
 
     private boolean expect(StopForecast... stops) {
@@ -382,6 +388,90 @@ class TripProgressTest {
         assertThat(trip.liveDelay(at("07:00:00"))).isEmpty();
     }
 
+    static Stream<Arguments> trainsOnTheirWay() {
+        return Stream.of(
+                Arguments.of("going from one stop to another", "07:01:30", new String[]{"07:01:00 STOPPED A", "07:01:20 IN_TRANSIT B"}),
+                Arguments.of("stopped at a stop in the middle", "07:12:30", new String[]{"07:12:00 ARRIVING B", "07:12:20 STOPPED B"}),
+                Arguments.of("arriving at its last stop", "07:55:10", new String[]{"07:44:00 STOPPED E", "07:55:00 ARRIVING F"}),
+                Arguments.of("still at its first stop when it should leave", "07:00:00", new String[]{"06:59:50 STOPPED A"}),
+                Arguments.of("already gone before its hour", "06:58:30", new String[]{"06:58:00 STOPPED A", "06:58:20 IN_TRANSIT B"}),
+                Arguments.of("seen five minutes ago", "07:06:20", new String[]{"07:01:00 STOPPED A", "07:01:20 IN_TRANSIT B"}));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("trainsOnTheirWay")
+    void shouldBeRunningWhenItsTrainIsOnItsWay(String scenario, String now, String[] readings) {
+        seeAll(readings);
+
+        assertThat(trip.isRunning(at(now))).isTrue();
+    }
+
+    static Stream<Arguments> trainsThatAreNotOnTheirWay() {
+        return Stream.of(
+                Arguments.of("never seen", "07:15:00", new String[]{}),
+                Arguments.of("seen more than five minutes ago", "07:06:21", new String[]{"07:01:00 STOPPED A", "07:01:20 IN_TRANSIT B"}),
+                Arguments.of("waiting for its hour at its first stop", "06:59:59", new String[]{"06:59:50 STOPPED A"}),
+                Arguments.of("stopped at its last stop", "07:55:30", new String[]{"07:55:00 ARRIVING F", "07:55:20 STOPPED F"}));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("trainsThatAreNotOnTheirWay")
+    void shouldNotBeRunningWhenItsTrainIsNotOnItsWay(String scenario, String now, String[] readings) {
+        seeAll(readings);
+
+        assertThat(trip.isRunning(at(now))).isFalse();
+    }
+
+    @Test
+    void shouldNotBeRunningWhenItIsCancelledAlthoughItsTrainIsSeen() {
+        see("07:01:00", STOPPED, "A");
+        cancel();
+
+        assertThat(trip.isRunning(at("07:01:10"))).isFalse();
+    }
+
+    @Test
+    void shouldBeRunningAtTheStartOfALineThatEndsWhereItStarts() {
+        trip = tripBy("A", "B", "A");
+
+        see("07:01:00", STOPPED, "A");
+
+        assertThat(trip.isRunning(at("07:01:10"))).isTrue();
+    }
+
+    static Stream<Arguments> stopsOfTheLastReading() {
+        return Stream.of(
+                Arguments.of("never seen", null, new String[]{}),
+                Arguments.of("where it is stopped", 1, new String[]{"07:12:20 STOPPED B"}),
+                Arguments.of("the one that it goes to", 2, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT C"}),
+                Arguments.of("one that is not of the trip", null, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT Z"}));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("stopsOfTheLastReading")
+    void shouldTellTheStopOfItsTrainOnlyWhenTheLastReadingNamesOneOfTheTrip(String scenario, Integer position, String[] readings) {
+        seeAll(readings);
+
+        assertThat(trip.currentStop()).isEqualTo(Optional.ofNullable(position));
+    }
+
+    @Test
+    void shouldTellWhichOfTheTwoTimesThatACircularLinePassesByAStop() {
+        trip = tripBy("A", "B", "A");
+
+        seeAll("07:12:20 STOPPED B", "07:14:20 IN_TRANSIT A");
+
+        assertThat(trip.currentStop()).contains(2);
+    }
+
+    @Test
+    void shouldNotKnowTheStopOfItsTrainWhenTheProviderDoesNotSayIt() {
+        see("07:12:20", STOPPED, "B");
+        see("07:14:20", IN_TRANSIT, null);
+
+        assertThat(trip.currentStop()).isEmpty();
+    }
+
     /** Two of the six stops are the last 20%. */
     static Stream<Arguments> endsOfATrip() {
         return Stream.of(
@@ -396,8 +486,7 @@ class TripProgressTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("endsOfATrip")
     void shouldTakeTheFinalDelayFromTheLastStopMeasuredAtTheEndOfTheTrip(String scenario, String[] readings, Integer seconds) {
-        Arrays.stream(readings).map(reading -> reading.split(" "))
-                .forEach(reading -> see(reading[0], VehicleStatus.valueOf(reading[1]), reading[2]));
+        seeAll(readings);
 
         assertThat(trip.finalDelay().orElse(null)).isEqualTo(seconds == null ? null : measured(seconds));
     }

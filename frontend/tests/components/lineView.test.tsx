@@ -5,12 +5,12 @@ import { useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearMapCache } from '../../src/api'
-import { loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage } from '../../src/api/client'
+import { loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage, loadRunningTrips } from '../../src/api/client'
 import { Home } from '../../src/pages/Home'
 import { render } from './render'
 
 import type { LineView } from '../../src/hooks/useLineView'
-import type { Incidence, MapStops, NetworkLine, TransportMap } from '../../src/model'
+import type { Incidence, MapStops, NetworkLine, RunningTrip, TransportMap } from '../../src/model'
 
 vi.mock('../../src/api/client', async importOriginal => ({
     ...await importOriginal<typeof import('../../src/api/client')>(),
@@ -20,6 +20,7 @@ vi.mock('../../src/api/client', async importOriginal => ({
     loadMapBySource: vi.fn(),
     loadMapStops: vi.fn(),
     loadMapSummaryPage: vi.fn(),
+    loadRunningTrips: vi.fn(),
 }))
 
 // MapLibre needs WebGL: the map is replaced by a double that lets a stop be pressed.
@@ -116,6 +117,7 @@ beforeEach(() => {
     vi.mocked(loadIncidences).mockResolvedValue([delay])
     vi.mocked(loadGeometry).mockResolvedValue({ type: 'FeatureCollection', features: [] })
     vi.mocked(loadMapStops).mockResolvedValue(stops)
+    vi.mocked(loadRunningTrips).mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -324,6 +326,61 @@ describe('the stops of a line', () => {
         await user().selectOptions(choice, '2')
 
         expect(rows().map(text => text?.slice(0, 8))).toEqual(['Parada e', 'Parada b'])
+    })
+})
+
+describe('the vehicles of a line', () => {
+    const trip = (ids: string, currentStop: number, changes: Partial<RunningTrip> = {}): RunningTrip => ({
+        tripExternalId: `${ids}${currentStop}`, stopExternalIds: [...ids], currentStop, status: 'IN_TRANSIT', seenAt: '2026-12-01T10:00:00Z', ...changes,
+    })
+
+    it('are said in the row of the stop where they are or that they go to, only the ones of the direction on screen', async () => {
+        vi.mocked(loadRunningTrips).mockResolvedValue([
+            trip('abc', 1, { delaySeconds: 250 }),
+            trip('abc', 2, { status: 'STOPPED', platform: '1', delaySeconds: 0 }),
+            trip('bc', 1),
+            trip('cba', 1, { delaySeconds: 60 }),
+        ])
+        show(L1)
+
+        expect(await screen.findByText('3 trenes en marcha')).toBeInTheDocument()
+        expect(screen.getByText(/en este sentido/)).toHaveTextContent('3 trenes en marcha en este sentido. Vistos hace menos de 1 min.')
+        expect(rows()).toEqual([
+            'Parada a',
+            'Parada b. Transbordo con L2 L3 L4 +1y 1 más. 4 min de retraso · En camino',
+            'Parada c. En hora · Parado en la vía 1. En camino',
+        ])
+
+        await user().click(screen.getByRole('button', { name: 'Cambiar sentido' }))
+
+        expect(screen.getByText('1 tren en marcha')).toBeInTheDocument()
+        expect(rows()[1]).toContain('1 min de retraso')
+    })
+
+    it('that are in a stop of only some trips are told in its title, which is folded', async () => {
+        vi.mocked(loadRunningTrips).mockResolvedValue([trip('abz', 2)])
+        show(L1)
+
+        expect(await screen.findByText('Algunos servicios paran en 1 parada más · 1 tren')).toBeInTheDocument()
+        expect(within(screen.getByRole('list', { name: 'Paradas de solo algunos servicios', hidden: true })).getByText(/En camino · a Parada z/)).toBeInTheDocument()
+    })
+
+    it('that were seen a while ago say it, and a line with one way does not speak of directions', async () => {
+        vi.mocked(loadRunningTrips).mockResolvedValue([trip('bd', 1, { seenAt: '2026-12-01T09:57:00Z' })])
+        show('/?proveedor=seed&mapa=Metro&linea=x2')
+
+        expect((await screen.findByText('1 tren en marcha')).parentElement).toHaveTextContent(/^1 tren en marcha\.$/)
+        expect(rows()[1]).toBe('Parada d. En camino · visto hace 3 min')
+    })
+
+    it('leave the line as it is if they cannot be known', async () => {
+        vi.mocked(loadRunningTrips).mockRejectedValue(new Error('caído'))
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+
+        expect(rows()).toHaveLength(3)
+        expect(screen.queryByText(/en marcha/)).not.toBeInTheDocument()
+        expect(screen.queryByText('caído')).not.toBeInTheDocument()
     })
 })
 

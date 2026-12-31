@@ -81,6 +81,30 @@
 .plate { display: inline-flex; font-size: var(--text-xs); }
 .more { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 
+/* A vehicle in words, in a row of its own under the name of its stop. */
+.train { flex-basis: 100%; font-size: var(--text-sm); font-weight: 400; }
+.train b { font-weight: 800; }
+
+/* A vehicle on the line: on the band between the stop that it left and the one it goes to. Several, one beside another. */
+.mark {
+    position: absolute;
+    top: -0.875rem;
+    left: calc(var(--axis) - 0.875rem + var(--in-front) * 0.5rem);
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background: var(--ink);
+    border: 2px solid var(--surface-raised);
+    border-radius: 0.5rem;
+    color: var(--surface-raised);
+    pointer-events: none;
+}
+
+/* Over its stop: also before the first one, where there is no line, and in the stops that are not joined. */
+.stopped, .stop:first-child > .mark, .loose .mark { top: calc(var(--middle) - 0.875rem); }
+
 /* The chosen stop: a ring of ink around the row, as in the panels, not just a change of color. */
 .chosen { outline: 3px solid var(--ink); outline-offset: -3px; background: var(--surface-quiet); }
 

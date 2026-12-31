@@ -5,14 +5,17 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { ATTRIBUTION, declutter, decorate, decorateOpen, hoverFilter, isCovered, LABEL, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, namedStops, placeLabels, platesOf, selectedFilter, SPAIN_COVERAGE, STOP_LAYERS, stopPoints, STOPS_SOURCE } from '../../model'
+import { ATTRIBUTION, bearingOf, declutter, decorate, decorateOpen, hoverFilter, isCovered, LABEL, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, namedStops, placeLabels, platesOf, selectedFilter, SPAIN_COVERAGE, STOP_LAYERS, stopPoints, STOPS_SOURCE } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
+import { classNames } from '../../styles/classNames'
+import { VehicleIcon } from './VehicleIcon'
+import { VehicleModel } from './VehicleModel'
 
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Marker, PositionAnchor } from 'maplibre-gl'
 import type { Root } from 'react-dom/client'
 import type { LineView } from '../../hooks/useLineView'
-import type { Extent, LineFeatureCollection, LineStatus, MapBounds, Plate, Side, StopPoints } from '../../model'
+import type { Extent, LineFeatureCollection, LineStatus, MapBounds, Plate, Side, StopPoints, Train } from '../../model'
 
 interface NetworkMapProps {
     readonly name: string
@@ -38,12 +41,20 @@ interface NetworkMapProps {
 
 const NOTHING: readonly string[] = []
 const NO_PLATES: Plate[] = []
+const NO_TRAINS: readonly Train[] = []
 const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 }
 const FIT_MARGIN = 32
 const MAX_FIT_ZOOM = 15
 const MAX_ZOOM = 17
 /** From this zoom on the "zoom in" hint is not needed: at that scale the lines are already seen one by one. */
 const HINT_UNTIL_ZOOM = 14
+/** From this zoom on only a few stops fit, and a vehicle is drawn as it is and no longer as a sign. */
+const VEHICLES_FROM_ZOOM = 13
+
+/** How big a vehicle is drawn: more the closer it is, so that it does not get lost over its line. */
+function vehicleScale(zoom: number): number {
+    return zoom < VEHICLES_FROM_ZOOM ? 0 : 0.8 + (Math.min(zoom, MAX_ZOOM) - VEHICLES_FROM_ZOOM) * 0.25
+}
 const SPANISH = {
     'NavigationControl.ZoomIn': 'Acercar',
     'NavigationControl.ZoomOut': 'Alejar',
@@ -122,7 +133,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     // The rider has already zoomed in: the hint to zoom in is not needed.
     const [zoomed, setZoomed] = useState(false)
     const [shown, setShown] = useState<Plate[]>([])
-    const { route, itinerary, stopId } = openLine ?? {}
+    const { line: opened, route, itinerary, stopId, trains = NO_TRAINS } = openLine ?? {}
+    const scale = vehicleScale(zoom)
     // A line without a path has nothing to stand out: the network is seen as always.
     const lineId = openLine?.line.hasGeometry ? openLine.line.id : undefined
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
@@ -135,6 +147,10 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const stops = useMemo(() => [...(route?.stops ?? []), ...(itinerary?.apart ?? [])], [route, itinerary])
     const open = useEffectEvent(onOpen)
     const pickStop = useEffectEvent((id: string) => openLine?.onStop(id))
+    /** A vehicle leads to its stop; pressing another one of the same stop does not leave it. */
+    const pickTrain = useEffectEvent(({ stop }: Train) => {
+        if (stop && stop.id !== openLine?.stopId) openLine?.onStop(stop.id)
+    })
 
     // The line under the pointer is highlighted whole; among hundreds of identical lines it is what lets one be
     // followed.
@@ -356,7 +372,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
         if (!map || !loaded || !route || !itinerary) return
 
-        const labels = placeLabels(namedStops(route.stops, itinerary.apart, stopId), stops, place => map.project([...place]), freeRoom(map))
+        const labels = placeLabels(namedStops(route.stops, itinerary.apart, stopId), [...stops, ...trains.flatMap(({ place }) => (place ? [{ place }] : []))], place => map.project([...place]), freeRoom(map))
         const created = labels.map(({ stop, side, width }) => {
             const element = document.createElement('div')
 
@@ -369,7 +385,40 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         })
 
         return () => created.forEach(marker => marker.remove())
-    }, [loaded, route, itinerary, stops, stopId, view, inset, coveredBy])
+    }, [loaded, route, itinerary, stops, trains, stopId, view, inset, coveredBy])
+
+    // The vehicles of the line: from far, a sign; from near, a drawing that follows the path. Also only for the eye: each
+    // one is said in the row of its stop.
+    useEffect(() => {
+        const map = mapRef.current
+
+        if (!map || !loaded || !opened) return
+
+        const paths = geometry.features.find(({ properties }) => properties.lineId === opened.id)?.geometry.coordinates ?? []
+        const created = trains.flatMap(train => {
+            if (!train.place) return []
+
+            const element = document.createElement('div')
+            const root = createRoot(element)
+            const bearing = scale > 0 ? bearingOf(train, paths) : undefined
+
+            element.className = bearing === undefined ? classNames(styles.vehicle, styles.sign) : styles.vehicle
+            element.ariaHidden = 'true'
+            // It is inside the map, which would also choose the stop or the line under it.
+            element.addEventListener('click', event => {
+                event.stopPropagation()
+                pickTrain(train)
+            })
+            root.render(bearing === undefined ? <VehicleIcon type={opened.type} /> : <VehicleModel type={opened.type} color={opened.color} scale={scale} />)
+
+            return [{ root, marker: new maplibregl.Marker({ element, rotation: bearing ?? 0 }).setLngLat([...train.place]).addTo(map) }]
+        })
+
+        return () => created.forEach(({ marker, root }) => {
+            marker.remove()
+            queueMicrotask(() => root.unmount())
+        })
+    }, [loaded, opened, trains, geometry, scale])
 
     const hidden = plates.length - shown.length
 

@@ -78,12 +78,12 @@ const touches = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.
 
 /**
  * The names that fit without covering each other, in the first place that is free around their stop: inside `area` (what
- * is seen of the map) and outside `avoid` (what floats over it). Better if it does not cover any stop of the line, `all`.
+ * is seen of the map) and outside `avoid` (what floats over it). Better if it does not cover any of `all`, the stops of the line and its vehicles.
  * One without room is left out: the list has it.
  */
 export function placeLabels(
     stops: readonly LineStop[],
-    all: readonly LineStop[],
+    all: readonly Pick<LineStop, 'place'>[],
     project: (place: readonly [number, number]) => ScreenPoint,
     { area, avoid }: { readonly area: Rect, readonly avoid: readonly Rect[] },
 ): StopLabel[] {

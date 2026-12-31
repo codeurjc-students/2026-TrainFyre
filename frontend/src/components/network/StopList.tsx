@@ -1,12 +1,13 @@
 import { Link } from 'react-router'
 
-import { lineAddress, routeName } from '../../model'
+import { delayLabel, lineAddress, routeName, trainLabel } from '../../model'
 import { classNames } from '../../styles/classNames'
 import { LinePlate } from '../LineChoice'
 import styles from './StopList.module.css'
+import { VehicleIcon } from './VehicleIcon'
 
 import type { CSSProperties } from 'react'
-import type { LineStop, NetworkLine, TransportMap } from '../../model'
+import type { LineStop, LineType, NetworkLine, Train, TransportMap } from '../../model'
 
 /** The lines that a stop names before it is chosen: in some stops of buses there are nineteen. */
 const NAMED_TRANSFERS = 3
@@ -24,16 +25,44 @@ function TransferSummary({ lines }: { readonly lines: readonly NetworkLine[] }) 
     )
 }
 
+/** The vehicles of a stop in words, as part of its button: how late each one is and what it does. */
+function TrainTexts({ trains, now }: { readonly trains: readonly Train[], readonly now: number }) {
+    return trains.map(train => {
+        const delay = delayLabel(train.delaySeconds)
+
+        return (
+            <span key={train.id} className={styles.train}>
+                <span className="sr-only">. </span>
+                {delay && <><b>{delay}</b>{' · '}</>}
+                {trainLabel(train, now)}
+            </span>
+        )
+    })
+}
+
+/** The vehicles drawn on the line: over the stop where they are, or before the one they go to. */
+function TrainMarks({ trains, type }: { readonly trains: readonly Train[], readonly type: LineType }) {
+    return trains.map(({ id, status }, index) => {
+        const inFront = trains.slice(0, index).filter(other => (other.status === 'STOPPED') === (status === 'STOPPED')).length
+        const style: CSSProperties = { ['--in-front' as string]: inFront }
+
+        return <span key={id} className={classNames(styles.mark, status === 'STOPPED' && styles.stopped)} style={style}><VehicleIcon type={type} /></span>
+    })
+}
+
 interface StopRowProps {
     readonly map: TransportMap
     readonly stop: LineStop
+    readonly trains: readonly Train[]
+    readonly type: LineType
+    readonly now: number
     readonly end: boolean
     readonly chosen: boolean
     readonly onStop: (stopId: string) => void
 }
 
 /** A stop: the whole row is its button and, once chosen, each transfer leads to its line. */
-function StopRow({ map, stop, end, chosen, onStop }: StopRowProps) {
+function StopRow({ map, stop, trains, type, now, end, chosen, onStop }: StopRowProps) {
     const { id, name, transfers } = stop
 
     return (
@@ -41,7 +70,9 @@ function StopRow({ map, stop, end, chosen, onStop }: StopRowProps) {
             <button type="button" className={styles.choose} aria-pressed={chosen} onClick={() => onStop(id)}>
                 <span>{name}</span>
                 {!chosen && transfers.length > 0 && <TransferSummary lines={transfers} />}
+                <TrainTexts trains={trains} now={now} />
             </button>
+            <TrainMarks trains={trains} type={type} />
 
             {chosen && transfers.length > 0 && (
                 <ul className={styles.transfers} aria-label={`Transbordos en ${name}`}>
@@ -60,6 +91,9 @@ interface StopListProps {
     readonly map: TransportMap
     readonly line: NetworkLine
     readonly stops: readonly LineStop[]
+    /** The vehicles on their way; the ones of other stops are left out. */
+    readonly trains: readonly Train[]
+    readonly now: number
     /** What the list is, for screen readers. */
     readonly label: string
     /** The stops are not one after another: they are not joined and have no ends. */
@@ -69,7 +103,7 @@ interface StopListProps {
 }
 
 /** The stops drawn as the line itself: its color, a ring in the ends and the transfers and a tick in the others. */
-export function StopList({ map, line, stops, label, loose = false, stopId, onStop }: StopListProps) {
+export function StopList({ map, line, stops, trains, now, label, loose = false, stopId, onStop }: StopListProps) {
     const style: CSSProperties = { ['--line-color' as string]: `#${line.color}` }
 
     return (
@@ -79,6 +113,9 @@ export function StopList({ map, line, stops, label, loose = false, stopId, onSto
                     key={stop.position}
                     map={map}
                     stop={stop}
+                    trains={trains.filter(train => train.stop === stop)}
+                    type={line.type}
+                    now={now}
                     end={!loose && (stop === stops[0] || stop === stops.at(-1))}
                     chosen={stop.id === stopId}
                     onStop={onStop}

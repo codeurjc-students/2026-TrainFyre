@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
-import { routeName } from '../../model'
+import { useNow } from '../../hooks/useNow'
+import { allFresh, routeName, vehicleCount } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { classNames } from '../../styles/classNames'
 import { Field } from '../Field'
@@ -13,7 +14,7 @@ import { StopList } from './StopList'
 import styles from './LineDetail.module.css'
 
 import type { LineView } from '../../hooks/useLineView'
-import type { LineRoute, LineStatus, TransportMap } from '../../model'
+import type { LineRoute, LineStatus, NetworkLine, Train, TransportMap } from '../../model'
 
 /** The title of the line, which takes the focus when it is opened. */
 export const LINE_TITLE_ID = 'linea-abierta'
@@ -76,6 +77,32 @@ function RouteChoice({ routes, index, onChoose }: RouteChoiceProps) {
     )
 }
 
+interface TrainCountProps {
+    readonly line: NetworkLine
+    readonly trains: readonly Train[]
+    /** The line has another direction, whose vehicles are not here. */
+    readonly oneWay: boolean
+    readonly now: number
+}
+
+/** How many vehicles are on their way; if none is known, nothing is said, because there may be some. */
+function TrainCount({ line, trains, oneWay, now }: TrainCountProps) {
+    if (trains.length === 0) return null
+
+    return <p className={styles.count}><b>{vehicleCount(trains.length, line.type)} en marcha</b>{oneWay && ' en este sentido'}.{allFresh(trains, now) && ' Vistos hace menos de 1 min.'}</p>
+}
+
+/** The title of the stops of only some trips, with the vehicles that are in them, which are not seen while it is folded. */
+function apartTitle(count: number, line: NetworkLine, trains: number): string {
+    const stops = count === 1 ? '1 parada' : `${count} paradas`
+    const running = trains === 0 ? '' : ` · ${vehicleCount(trains, line.type)}`
+
+    return `Algunos servicios paran en ${stops} más${running}`
+}
+
+/** How often the age of what is known of the vehicles is looked at. */
+const AGE_MS = 20_000
+
 const ROWS = ['70%', '45%', '60%', '80%', '50%', '65%', '55%', '75%']
 
 interface LineStopsProps {
@@ -85,7 +112,8 @@ interface LineStopsProps {
 
 /** Where the line goes: the stops of a route, one by one, and apart the ones where only some trips stop. */
 export function LineStops({ map, view }: LineStopsProps) {
-    const { line, itinerary, error, reload, routeIndex, route, onRoute, stopId, onStop } = view
+    const { line, itinerary, error, reload, routeIndex, route, onRoute, trains, stopId, onStop } = view
+    const now = useNow(AGE_MS)
 
     if (error) return <Retry error={error} retry={reload} />
 
@@ -105,7 +133,8 @@ export function LineStops({ map, view }: LineStopsProps) {
                 ? (
                     <>
                         <RouteChoice routes={routes} index={routeIndex} onChoose={onRoute} />
-                        <StopList map={map} line={line} stops={route.stops} label={`Paradas. ${route.title}`} stopId={stopId} onStop={onStop} />
+                        <TrainCount line={line} trains={trains} oneWay={routes.length > 1} now={now} />
+                        <StopList map={map} line={line} stops={route.stops} trains={trains} now={now} label={`Paradas. ${route.title}`} stopId={stopId} onStop={onStop} />
                     </>
                 )
                 : <p className={shared.muted}>No tenemos el recorrido de esta línea.</p>}
@@ -114,9 +143,9 @@ export function LineStops({ map, view }: LineStopsProps) {
                 // A stop that is chosen on the map may be in here: it opens so that it is seen.
                 <details className={styles.apart} open={apart.some(stop => stop.id === stopId) || undefined}>
                     <summary className={classNames(shared.disclosure, styles.apartTitle)}>
-                        {apart.length === 1 ? 'Algunos servicios paran en 1 parada más' : `Algunos servicios paran en ${apart.length} paradas más`}
+                        {apartTitle(apart.length, line, trains.filter(({ stop }) => stop && apart.includes(stop)).length)}
                     </summary>
-                    <StopList map={map} line={line} stops={apart} label="Paradas de solo algunos servicios" loose stopId={stopId} onStop={onStop} />
+                    <StopList map={map} line={line} stops={apart} trains={trains} now={now} label="Paradas de solo algunos servicios" loose stopId={stopId} onStop={onStop} />
                 </details>
             )}
         </div>

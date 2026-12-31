@@ -97,6 +97,17 @@ function punctuality(granularity: string, date: string, lineId: number | null) {
     }
 }
 
+/** The one of every line, or the one of a line or of the whole map. */
+function punctualityAnswer(url: URL) {
+    const granularity = url.searchParams.get('granularity') ?? 'MONTH'
+    const date = url.searchParams.get('date') ?? ''
+    const lineId = url.searchParams.get('lineId')
+
+    if (url.pathname.endsWith('/lines')) return LINES.map(line => punctuality(granularity, date, line.id))
+
+    return punctuality(granularity, date, lineId ? Number(lineId) : null)
+}
+
 /** A simulated API of maps and statistics, enough to go through the page. */
 export async function stubStatistics(page: Page): Promise<void> {
     await page.route(`${API}/**`, async route => {
@@ -105,15 +116,7 @@ export async function stubStatistics(page: Page): Promise<void> {
 
         if (url.pathname === '/api/v2/statistics/range') return respond(200, RANGE)
 
-        if (url.pathname.startsWith('/api/v2/statistics/punctuality')) {
-            const granularity = url.searchParams.get('granularity') ?? 'MONTH'
-            const date = url.searchParams.get('date') ?? ''
-            const lineId = url.searchParams.get('lineId')
-
-            return respond(200, url.pathname.endsWith('/lines')
-                ? LINES.map(line => punctuality(granularity, date, line.id))
-                : punctuality(granularity, date, lineId ? Number(lineId) : null))
-        }
+        if (url.pathname.startsWith('/api/v2/statistics/punctuality')) return respond(200, punctualityAnswer(url))
 
         if (url.pathname === '/api/v2/statistics/lines') {
             const granularity = url.searchParams.get('granularity') ?? 'MONTH'

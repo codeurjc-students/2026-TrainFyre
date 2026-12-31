@@ -9,8 +9,10 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -106,14 +108,23 @@ final class GtfsTimetableReader {
 
     private TimetableReported reportOf(NetworkMapReported map, MapLine line, LocalDate day, List<GtfsTrip> trips) {
         Map<String, Integer> names = new HashMap<>();
-        List<ScheduledTrip> tripsOfTheDay = trips.stream()
-                .filter(trip -> trip.runsOn(day))
+        List<ScheduledTrip> tripsOfTheDay = tripsOn(day, trips).stream()
                 .map(trip -> trip.on(day, map.description().timezone(), nameOf(trip, names)))
                 .toList();
 
         return new TimetableReported(
                 mapping.provider(), line.mapExternalId(), line.lineExternalId(), day, map.description().timezone(), importedAt,
                 tripsOfTheDay, mapping.keepsDetail());
+    }
+
+    /**
+     * The trips of a day, in the order of the file. Without an id of their own, the ones that are equal are the same trip, which
+     * the feed repeats when two of its services run on the day, as on some holidays.
+     */
+    private Collection<GtfsTrip> tripsOn(LocalDate day, List<GtfsTrip> trips) {
+        List<GtfsTrip> tripsOfTheDay = trips.stream().filter(trip -> trip.runsOn(day)).toList();
+
+        return mapping.keepsTripIds() ? tripsOfTheDay : new LinkedHashSet<>(tripsOfTheDay);
     }
 
     /** The external id of a trip. Of the ones that leave at once, as a reinforcement does, the second one ends in {@code -2}. */

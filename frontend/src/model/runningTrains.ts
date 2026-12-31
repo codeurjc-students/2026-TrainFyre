@@ -110,11 +110,11 @@ const MINUTE_MS = 60_000
 /** From here on, a reading is old next to the ones of the rest and it is said. */
 const OLD_MS = 2 * MINUTE_MS
 
-/** How old the reading of the vehicle seen the longest ago is. It is always said, so nothing moves when it changes. */
-export function seenLabel(trains: readonly Train[], now: number): string {
-    const oldest = Math.max(0, ...trains.map(({ seenAt }) => now - Date.parse(seenAt)))
+/** How old the last reading is; a vehicle that is not in it says its own. It is always said, so nothing moves when it changes. */
+export function updatedLabel(trains: readonly Train[], now: number): string {
+    const age = Math.max(0, now - Math.max(...trains.map(({ seenAt }) => Date.parse(seenAt))))
 
-    return `${trains.length === 1 ? 'Visto' : 'Vistos'} hace menos de ${Math.floor(oldest / MINUTE_MS) + 1} min`
+    return `Actualizado hace menos de ${Math.floor(age / MINUTE_MS) + 1} min`
 }
 
 /** What it does, where it goes if it is not where the rest go, and how old this is if it is no longer of now. */

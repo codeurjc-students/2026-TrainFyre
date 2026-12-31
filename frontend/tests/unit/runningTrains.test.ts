@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bearingOf, delayLabel, seenLabel, trainLabel, trainsOf, vehicleCount } from '../../src/model'
+import { bearingOf, delayLabel, trainLabel, trainsOf, updatedLabel, vehicleCount } from '../../src/model'
 
 import type { LineItinerary, LineRoute, LineStop, RunningTrip, Train } from '../../src/model'
 
@@ -110,12 +110,12 @@ describe('what is said of a vehicle', () => {
     })
 
     it.each([
-        ['Visto hace menos de 1 min', ['2026-12-31T10:00:00Z']],
-        ['Vistos hace menos de 2 min', ['2026-12-31T10:00:00Z', '2026-12-31T09:59:59Z']],
+        ['Actualizado hace menos de 1 min', ['2026-12-31T09:50:00Z', '2026-12-31T10:00:00Z']],
+        ['Actualizado hace menos de 2 min', ['2026-12-31T09:59:59Z']],
         // The clock of the device is behind the one of the server.
-        ['Visto hace menos de 1 min', ['2026-12-31T10:05:00Z']],
-    ])('all together, by the one seen the longest ago: «%s»', (label, hours) => {
-        expect(seenLabel(hours.map(seenAt => train({ seenAt })), NOW)).toBe(label)
+        ['Actualizado hace menos de 1 min', ['2026-12-31T10:05:00Z']],
+    ])('all together, by the one seen the last: «%s»', (label, hours) => {
+        expect(updatedLabel(hours.map(seenAt => train({ seenAt })), NOW)).toBe(label)
     })
 
     it('they are counted by the name of what runs on the line', () => {

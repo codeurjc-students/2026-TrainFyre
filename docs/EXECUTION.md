@@ -25,7 +25,7 @@ Ports 80 and 443 must be free. The limits of memory of the published version add
 | Data | Kept in Docker volumes. Real maps and incidences, no accounts | Rebuilt on every start. Real maps and incidences, 3 sample accounts and sample statistics |
 | Emails | Sent through the configured SMTP server | Caught by Mailpit, at <http://localhost:8025> |
 
-In both versions the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain are downloaded from their public GTFS sources about 20 seconds after the start, and the incidences of EMT Madrid and Renfe about 45 seconds after it and then every minute. An Internet connection is needed for them.
+In both versions the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain are downloaded from their public GTFS sources about 20 seconds after the start, with the stops and the timetables of EMT Madrid and Renfe. The trains of Renfe are read about 30 seconds after the start and then every 20 seconds, and the incidences of EMT Madrid and Renfe about 45 seconds after it and then every minute. An Internet connection is needed for them.
 
 ## Run the published version
 
@@ -164,7 +164,7 @@ The published version is installed on a Linux machine reached by SSH with one co
 
 | Requirement | Detail |
 | --- | --- |
-| Machine | Linux on an x86-64 processor (the image is not published for ARM), with 2 cores, 2 GB of memory and about 5 GB of free disk. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
+| Machine | Linux on an x86-64 processor (the image is not published for ARM), with 2 cores, 2 GB of memory and about 6 GB of free disk, of which the archive of readings takes 1 GB at most. It was measured with 2 cores (see [Optimizations](OPTIMIZATIONS.md)) |
 | Software | [Docker Engine](https://docs.docker.com/engine/install/) with the [Compose plugin](https://docs.docker.com/compose/install/linux/) 2.23.1 or newer, and Git. The user has to be able to run `docker` (or use `sudo`) |
 | Network | TCP ports 80 and 443 open **from the Internet**, and free on the machine. Let's Encrypt connects to them to give the certificate, so it is not possible if the server is only reachable from the network of the university. Outgoing connections are also needed, to download the images, the maps and the incidences |
 | Domain | A DNS record of type `A` with the public IP of the server. Without a domain, a free name made from the IP can be used |
@@ -299,5 +299,5 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
 | `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. It is only downloaded again when a version of TrainFyre brings other streets |
 | `TRAINFYRE_BACKUP_DIR` | published | Folder of the host for the copies of the database, instead of a Docker volume |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars instead of Garage |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars and the archive of readings instead of Garage |
 | `INCIDENCE_STORE`, `COMPOSE_PROFILES` | published | `scylla` in both to store the incidences in ScyllaDB (`postgres`) |

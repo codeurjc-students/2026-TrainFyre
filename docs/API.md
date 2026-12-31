@@ -62,7 +62,7 @@ Every operation that creates something answers `201 Created` with its URL in the
 | POST | `/api/v2/incidences` | `ADMIN` | 201 | Create an incidence |
 | GET | `/api/v2/incidences/{id}` | Public | 200 | Details of an incidence |
 | PUT | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Update an incidence |
-| DELETE | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Delete an incidence |
+| DELETE | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Delete an incidence. One that comes from a provider does not come back with its next reading |
 
 ### Maps and lines
 
@@ -77,6 +77,7 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | DELETE | `{map}` | `ADMIN` | 204 | Delete the map and its lines |
 | PUT, DELETE | `{map}/bounds` | `ADMIN` | 204 | Set or remove the geographic bounds |
 | GET | `{map}/geometry` | Public | 200 | The path of every line as a GeoJSON `FeatureCollection` |
+| GET | `{map}/stops` | Public | 200 | The stops of the map and the ones where each line stops |
 | GET | `{map}/lines` | Public | 200 | The lines of the map |
 | POST | `{map}/lines` | `ADMIN` | 201 | Add a line |
 | GET | `{map}{line}` | Public | 200 | A line |
@@ -92,6 +93,12 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | GET | `/api/v2/statistics` | Public | 200 | The statistic of a map, or of one line with `lineId` |
 | GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
 | GET | `/api/v2/statistics/range` | Public | 200 | The first and the last day with statistics of a map; 404 while it has none |
+
+### State of the sources
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/sources` | `ADMIN` | 200 | The last good reading and the last error of each source of each provider |
 
 Outside `/api`, `GET /actuator/health` tells whether the application is working and `GET /actuator/info` its version.
 
@@ -157,7 +164,7 @@ GET /api/v2/incidences?provider=emt-madrid&mapExternalId=madrid&current=true&pag
       "id": "31c26b9f-a030-4c66-bfe9-97b8084fbb8c",
       "affectedNetwork": { "provider": "emt-madrid", "mapExternalId": "madrid", "lineExternalIds": ["032", "530"] },
       "occurrence": { "timestamp": "2026-12-18T06:00:00+01:00", "duration": "PT757H", "openEnded": false },
-      "description": { "name": "Obras en plaza Conde de Casal. Afectadas 2 líneas de EMT.", "summary": "..." },
+      "description": { "name": "Obras en plaza Conde de Casal", "summary": "..." },
       "classification": { "severity": "MODERATE", "cause": "MAINTENANCE" },
       "externalId": "345B2153-1CB3-4052-A688-2DCC59FDAA9E"
     }
@@ -201,6 +208,53 @@ Content-Type: application/json
 ```
 
 Line types are `TRAM`, `METRO`, `RAIL`, `BUS`, `FERRY` and `OTHER`.
+
+**Read the stops of a map.** `stops` has each stop once. `stopSequences` has the main route of each direction, in order, and `stopExternalIds` every stop of the line, also the ones of its other routes. The lists are empty if the file of the provider has no trips of the line:
+
+```http
+GET /api/v2/maps/sources/renfe/10/stops
+```
+
+```json
+{
+  "stops": [
+    { "externalId": "12006", "stationExternalId": null, "name": "Cercedilla", "latitude": 40.7376129, "longitude": -4.0662985 }
+  ],
+  "lines": [
+    {
+      "lineId": 253,
+      "externalId": "C9",
+      "stopSequences": [
+        { "headsign": null, "stopExternalIds": ["12006", "12020", "12023"] },
+        { "headsign": null, "stopExternalIds": ["12023", "12020", "12006"] }
+      ],
+      "stopExternalIds": ["12006", "12020", "12023"]
+    }
+  ]
+}
+```
+
+**Read the state of the sources** (`ADMIN`). A source is current if its last good reading is newer than its last error, and a timetable stops being useful after `validUntil`, its last day with trips:
+
+```http
+GET /api/v2/sources
+Authorization: Bearer <accessToken>
+```
+
+```json
+[
+  {
+    "provider": "emt-madrid",
+    "kind": "TIMETABLE",
+    "lastReadAt": null,
+    "lastErrorAt": "2026-12-30T20:58:56.513602Z",
+    "lastError": "INCOMPLETE",
+    "validUntil": null
+  }
+]
+```
+
+Kinds are `ALERTS`, `TIMETABLE`, `VEHICLE_POSITIONS` and `TRIP_UPDATES`. Errors are `UNREACHABLE` (it does not answer), `INVALID` (its answer cannot be read) and `INCOMPLETE` (days without trips, or with very few). A source that was never read is not in the list.
 
 **Read a statistic.** `granularity` is `DAY`, `WEEK`, `MONTH` or `YEAR`, and `date` is any day of the period:
 

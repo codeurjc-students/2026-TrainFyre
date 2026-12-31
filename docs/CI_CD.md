@@ -96,6 +96,8 @@ git push --force origin "$(git rev-parse '<version>^{commit}'):refs/tags/product
 
 It works with version 0.2.1 or newer. If the data was damaged, [restore the copy](EXECUTION.md#copies-of-the-database) that was saved before the update.
 
+Version 0.2.2 works on the database of the version being developed, but it does not know two of its changes: it shows again the incidences that an administrator deleted and their provider still reports, and it gives the ones of EMT Madrid their long names back, which sends one email about each one that is followed.
+
 The tag moves, and Git does not update by itself a tag that it already has. To see where it is, `git fetch origin tag production --force`. Then `git log production` lists the deployments, with their versions.
 
 The tag does not have the whole repository because the token of a workflow cannot move a tag to a commit whose workflows are different from the current ones, and those of an older version usually are. It is always a new commit because Portainer ignores a tag that goes back to the last one that it deployed well.

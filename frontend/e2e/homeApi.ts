@@ -31,7 +31,7 @@ function stopsOf(lines: ReturnType<typeof linesOf>) {
 }
 
 /** Opens the home page with a network that has paths, and an incidence that affects its first lines, from L6 on. */
-export async function openHome(page: Page, { lines: count = 1, affected = 1, path = '/', trains = [] as object[] } = {}) {
+export async function openHome(page: Page, { lines: count = 1, affected = 1, path = '/', trains = [] as object[], departures = [] as object[] } = {}) {
     const lines = linesOf(count)
     // The same start in every answer: a refresh without changes brings the same data.
     const start = new Date(Date.now() - 30 * 60_000).toISOString()
@@ -48,6 +48,7 @@ export async function openHome(page: Page, { lines: count = 1, affected = 1, pat
     })))
     await page.route(`${API}/maps/${MAP_ID}/stops`, route => route.fulfill(reply(stopsOf(lines))))
     await page.route(`${API}/trips/running?**`, route => route.fulfill(reply(trains)))
+    await page.route(`${API}/trips/departures?**`, route => route.fulfill(reply(departures)))
     await page.route(`${API}/maps/sources/seed/1`, route => route.fulfill(reply({ ...map, lines: lines.map(line => ({ ...line, hasGeometry: true })) })))
     await page.route(`${API}/incidences?**`, route => route.fulfill(reply({
         content: [{

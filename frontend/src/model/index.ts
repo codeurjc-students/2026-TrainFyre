@@ -93,6 +93,7 @@ export {
     stripZone,
     timeLabel,
     zoneNote,
+    isKnownZone,
 } from './datetime'
 export {
     makeSubscription,
@@ -139,7 +140,9 @@ export {
     terminals,
 } from './network'
 export type { IncidenceGroup, LineStatus, NetworkDescription, SeveritySection } from './network'
-export { lineItinerary } from './lineStops'
+export { departuresOf, departureTexts } from './departures'
+export type { DepartureTexts, LineDeparture } from './departures'
+export { lineItinerary, stopOnLine } from './lineStops'
 export type { LineItinerary, LineRoute, LineStop } from './lineStops'
 export { LABEL, namedStops, placeLabels, stopPoints } from './mapStops'
 export type { Side, StopLabel, StopPoints } from './mapStops'

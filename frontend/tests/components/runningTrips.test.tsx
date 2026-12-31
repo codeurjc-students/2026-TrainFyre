@@ -2,14 +2,17 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadRunningTrips } from '../../src/api'
+import { loadDepartures, loadRunningTrips } from '../../src/api'
 import { REFRESH_MS } from '../../src/hooks/useAutoRefresh'
-import { TRIPS_EXPIRY_MS, TRIPS_REFRESH_MS, useRunningTrips } from '../../src/hooks/useRunningTrips'
+import { DEPARTURES_EXPIRY_MS, useDepartures } from '../../src/hooks/useDepartures'
+import { LIVE_REFRESH_MS } from '../../src/hooks/useLiveList'
+import { TRIPS_EXPIRY_MS, useRunningTrips } from '../../src/hooks/useRunningTrips'
 
-import type { NetworkLine, RunningTrip, TransportMap } from '../../src/model'
+import type { Departure, NetworkLine, RunningTrip, TransportMap } from '../../src/model'
 
 vi.mock('../../src/api', async importOriginal => ({
     ...await importOriginal<typeof import('../../src/api')>(),
+    loadDepartures: vi.fn(),
     loadRunningTrips: vi.fn(),
 }))
 
@@ -25,6 +28,7 @@ afterEach(() => {
     cleanup()
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.mocked(loadDepartures).mockReset()
     vi.mocked(loadRunningTrips).mockReset()
 })
 
@@ -37,11 +41,11 @@ describe('the trips that are running on a line', () => {
         await wait(0)
         expect(result.current).toBe(trips)
 
-        await wait(TRIPS_REFRESH_MS)
+        await wait(LIVE_REFRESH_MS)
         expect(loadRunningTrips).toHaveBeenCalledTimes(2)
 
         vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
-        await wait(TRIPS_REFRESH_MS * 3)
+        await wait(LIVE_REFRESH_MS * 3)
         expect(loadRunningTrips).toHaveBeenCalledTimes(2)
     })
 
@@ -61,9 +65,9 @@ describe('the trips that are running on a line', () => {
         const { result } = renderHook(() => useRunningTrips(map, line))
         await wait(0)
 
-        await wait(TRIPS_EXPIRY_MS - TRIPS_REFRESH_MS)
+        await wait(TRIPS_EXPIRY_MS - LIVE_REFRESH_MS)
         expect(result.current).toBe(trips)
-        await wait(TRIPS_REFRESH_MS)
+        await wait(LIVE_REFRESH_MS)
         expect(result.current).toEqual([])
     })
 
@@ -86,5 +90,40 @@ describe('the trips that are running on a line', () => {
 
         expect(result.current).toEqual([])
         expect(loadRunningTrips).not.toHaveBeenCalled()
+    })
+})
+
+describe('the next departures of a stop', () => {
+    const departures = [{ tripExternalId: 't' }] as Departure[]
+
+    it('are renewed while it is chosen, and the ones of another stop are not shown in it', async () => {
+        vi.mocked(loadDepartures).mockResolvedValueOnce(departures).mockResolvedValueOnce(departures).mockReturnValue(new Promise(() => {}))
+        const { result, rerender } = renderHook(({ stopId }) => useDepartures(map, line, stopId), { initialProps: { stopId: 'a' } })
+        await wait(0)
+        await wait(LIVE_REFRESH_MS)
+        expect(result.current).toBe(departures)
+        expect(loadDepartures).toHaveBeenCalledTimes(2)
+
+        rerender({ stopId: 'b' })
+        await wait(0)
+        expect(result.current).toEqual([])
+        expect(loadDepartures).toHaveBeenLastCalledWith(map, line, 'b', expect.any(AbortSignal))
+    })
+
+    it('go away soon if they stop arriving', async () => {
+        vi.mocked(loadDepartures).mockResolvedValueOnce(departures).mockRejectedValue(new Error('caído'))
+        const { result } = renderHook(() => useDepartures(map, line, 'a'))
+        await wait(DEPARTURES_EXPIRY_MS - LIVE_REFRESH_MS)
+        expect(result.current).toBe(departures)
+
+        await wait(LIVE_REFRESH_MS)
+        expect(result.current).toEqual([])
+    })
+
+    it('are not asked without a stop', async () => {
+        renderHook(() => useDepartures(map, line, undefined))
+        await wait(REFRESH_MS)
+
+        expect(loadDepartures).not.toHaveBeenCalled()
     })
 })

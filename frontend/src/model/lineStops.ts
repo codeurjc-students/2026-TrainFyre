@@ -64,6 +64,17 @@ function linesByStation({ lines }: MapStops, stops: ReadonlyMap<string, MapStop>
     return stations
 }
 
+/**
+ * Where to find a stop of the map in a line: the same stop or, if the line has another platform of its station, that one,
+ * and the first route that stops there. Nothing if the line does not go there.
+ */
+export function stopOnLine({ stops }: MapStops, { routes, apart }: LineItinerary, stopId: string): { readonly stopId: string, readonly routeIndex: number } | undefined {
+    const stations = new Map(stops.map(stop => [stop.externalId, stationOf(stop)]))
+    const own = [...routes.flatMap((route, routeIndex) => route.stops.map(({ id }) => ({ stopId: id, routeIndex }))), ...apart.map(({ id }) => ({ stopId: id, routeIndex: 0 }))]
+
+    return own.find(stop => stop.stopId === stopId) ?? own.find(stop => stations.get(stop.stopId) === stations.get(stopId))
+}
+
 export function lineItinerary(network: MapStops, map: TransportMap, line: NetworkLine): LineItinerary {
     const own = network.lines.find(candidate => candidate.lineId === line.id)
 

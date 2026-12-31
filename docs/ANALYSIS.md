@@ -72,6 +72,8 @@ flowchart LR
 | `TransportMap` | Provider, external identifier, name, time zone, country, website, geographic bounds | Has lines |
 | `Line` | External identifier, short and long name, type, colors, geographic path | Belongs to a map |
 | `Incidence` | Start, duration, name, summary, severity, cause | Affects one or more lines of a map |
+| `Trip` | Service day, stops with their planned and real hours, position, delay, cancellation | Belongs to a line of a map |
+| `LineServiceDay` | Trips of a line on a day, or the summary of each hour | Refers to a line of a map, and to the incidences only by their severity |
 | `Statistic` | Period, number of incidences, their durations, and their distribution by severity, cause, start hour and weekday | Refers to a map or to one of its lines |
 
 An incidence refers to its map and lines by the identifiers of their provider, because an incidence can arrive before its map, or when its provider does not publish it. The complete model and its tables are in [Architecture](ARCHITECTURE.md#domain-model).
@@ -106,7 +108,7 @@ Every chart also shows its values as text. The home page represents the status o
 ## Complementary technology
 
 - **Email**: confirmation of the address of an account, and alerts to the users subscribed to the lines that an incidence affects. It is sent through SMTP.
-- **External data sources**: the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain (GTFS) are read every 12 hours, and the incidences of EMT Madrid and Renfe (GTFS-Realtime), every minute.
+- **External data sources**: the maps of EMT Madrid, Metro de Madrid and the *Cercanías* networks of Renfe in all Spain (GTFS), with their stops, and the timetables of EMT Madrid and Renfe are read every 12 hours; the incidences of EMT Madrid and Renfe (GTFS-Realtime), every minute, and the trains of Renfe, every 20 seconds.
 - **Geographic map**: MapLibre draws the paths of the lines over a map of OpenStreetMap that the application serves itself.
 
 ## Advanced algorithm or query
@@ -117,6 +119,9 @@ The application processes its data beyond creating, reading, updating and deleti
 - **Users affected by an incidence.** `AlertSubscription` decides if the part of the incidence that has not finished overlaps a time window of the subscribed days, in the time zone of the subscription and before it expires. Each user is told [once about each real change](ARCHITECTURE.md#changes-of-the-incidences-and-their-alerts).
 - **One map for each *Cercanías* network.** Renfe publishes all of them in the same file and they are not connected to each other, so each one is a map, whose identifier is the number of the network that its incidences also use. A network that Renfe adds is imported without changing the code, named by its first line until it is given a name; one that the file no longer holds keeps its map, so an incomplete file deletes nothing.
 - **Normalization of the notices.** Each provider publishes them in its own way. A notice that EMT Madrid repeats for many lines becomes one incidence with all of them, and Renfe only gives a text, from which the severity, the cause and the dates are deduced. A single train that does not run is moderate, because its line still runs; high is for a line or a section without service. Renfe says that a problem is solved with another notice, which only informs; the one of the problem keeps its own duration. Each time window that it announces is an incidence, created when it is the current or the next one.
+- **Delay of the trains.** Renfe says where each train is and when it expects it at the next stop, but not its real hours. `Trip` deduces them from what changes between two close readings, and the [delay](ARCHITECTURE.md#from-the-sources-to-the-days-of-service) from them and from the forecasts.
+- **Trips affected by an incidence.** `LineServiceDay` marks the trips that run while an incidence of their line lasts, with the highest severity, and then counts by hour the ones that were planned, cancelled, affected and late.
+- **Main routes of a line.** A line has many variants: C4 of Madrid has 23. `GtfsStops` chooses the one with most trips in each direction. If the provider does not say the direction, `TripPattern` deduces it from the order of the stops.
 - **Simplification of the paths.** `GeometrySimplifier` applies the Douglas-Peucker algorithm to the paths of the lines, so they need fewer points to be drawn.
 
 An impact value, a reliability score, the punctuality of the trains and the probability of an incidence are [planned for version 1.0](FUNCTIONALITIES.md#advanced-functionality).

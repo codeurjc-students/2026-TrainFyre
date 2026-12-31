@@ -40,12 +40,12 @@ flowchart LR
 | `app` | Runs the TrainFyre image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
 | `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
 | `db-backup` | Saves a copy of the database before each update, then exits. `app` only starts if it ends well. See [Copies of the database](EXECUTION.md#copies-of-the-database). |
-| `garage` | Runs a single-node Garage S3 service for avatars by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
+| `garage` | Runs a single-node Garage S3 service for avatars and the [archive of readings](#archive-of-the-readings) by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
 | `basemap` | Downloads the streets of the map into a volume the first time, and when a version brings other streets, with the image of the application, then exits. `app` does not wait for it. |
 | `jwt-keys` | Generates an RSA key pair if the public key is missing, then exits. It has no network and shares its volume with `app`, which mounts it read-only. |
 | `scylla` | Optional storage of the incidences, started only with the Compose profile `scylla`. See [Storage of the incidences](#storage-of-the-incidences). |
 
-The SMTP server and the sources of the transport operators are external services. The maps are read every 12 hours and the incidences every minute.
+The SMTP server and the sources of the transport operators are external services. The maps, their stops and the timetables are read every 12 hours, the incidences every minute and the trains of Renfe every 20 seconds.
 
 Compose keeps persistent data in named volumes for the proxy, JWT keys, base map, PostgreSQL and its copies, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` and `db-backup` have completed.
 
@@ -112,8 +112,50 @@ classDiagram
         cause
         ends_at
         last_reported_at
+        last_seen_at
+        dismissed
         revision
         version
+    }
+    class Trip {
+        provider
+        map_external_id
+        service_date
+        trip_external_id
+        line_external_id
+        headsign
+        departs_at
+        calls
+        cancelled
+        last_position
+        detail_kept
+        version
+    }
+    class LineServiceDay {
+        provider
+        map_external_id
+        line_external_id
+        service_date
+        trips
+        hours
+        compacted
+        version
+    }
+    class SourceStatus {
+        provider
+        kind
+        last_read_at
+        last_error_at
+        last_error
+        valid_until
+    }
+    class Stop {
+        map_id
+        external_id
+        station_external_id
+        name
+        latitude
+        longitude
     }
     class Statistic {
         period_start
@@ -149,6 +191,7 @@ classDiagram
         type
         colors
         geometry
+        stop_sequences
     }
     class Avatar {
         <<S3 object>>
@@ -158,6 +201,7 @@ classDiagram
     User "1" *-- "0..*" UserRole
     User "1" *-- "0..*" AlertSubscription
     TransportMap "1" *-- "0..*" Line
+    TransportMap "1" -- "0..*" Stop
     User "1" *-- "0..*" AlertLog
     User .. Avatar
 ```
@@ -171,7 +215,11 @@ classDiagram
 | Incidences | `incidence` | Stores source map and line identifiers and the incidence's time, description, severity, and cause. |
 | Statistics | `statistic` | Stores aggregate counts and duration metrics with severity, cause, hour, and weekday breakdowns. |
 | Tracked maps | `tracked_map` | Stores source IDs, time zone, active state, and line data. |
-| Network maps and lines | `transport_map`, `line` | Lines belong to maps; their geometry is stored as JSONB. |
+| Trips | `trip` | One row for each trip and day, with all its stops, their planned and real hours and the forecasts in JSONB. |
+| Days of service | `line_service_day` | The trips of a line on a day, without their stops, and then only the summary of each hour. |
+| Coverage of the sources | `source_coverage` | The hours of each day in which a source answered, to tell *no incidences* from *no data*. |
+| State of the sources | `source_status` | The last good reading and the last error of each source. |
+| Network maps, lines and stops | `transport_map`, `line`, `stop` | Lines belong to maps; their geometry and the sequences of their stops are stored as JSONB. |
 | Avatars | S3-compatible object storage | Not stored in PostgreSQL; an avatar object is keyed by the user's UUID. |
 | Event publications | `event_publication`, `event_publication_archive` | Spring Modulith's event publication registry. |
 
@@ -276,7 +324,10 @@ Spring Modulith handles module events and tracks event publications. Modules com
 ```mermaid
 flowchart LR
     ingest -- "IncidenceReported" --> statistics
+    ingest -- "SourceRead<br/>MapTimetableReported" --> statistics
     ingest -- "NetworkMapReported" --> network
+    ingest -- "TimetableReported<br/>MapTimetableReported<br/>TripsReported" --> trips
+    trips -- "LineServiceDaySynchronized" --> statistics
     network -- "TransportMapSynchronized<br/>TransportMapRemoved" --> statistics
     network -- "TransportMapSynchronized<br/>TransportMapRemoved" --> users
     statistics -- "IncidenceChanged" --> users
@@ -287,10 +338,11 @@ flowchart LR
 | Module | Contents |
 | --- | --- |
 | `users` | Accounts, email confirmation, user administration, alert subscriptions, and alerts for affected users. |
-| `statistics` | Incidences, aggregate statistics, and the tracked map data used to calculate them. |
-| `network` | Transport maps and lines, including map bounds and line geometry. |
+| `statistics` | Incidences, aggregate statistics, the days of service of each line with the incidences that affect them, and the tracked map data used to calculate them. |
+| `network` | Transport maps, lines and stops, including map bounds, line geometry and the main stop sequences of each line. |
+| `trips` | The trips of each day: what the timetable plans, where the vehicle is, its delay and its cancellation. |
 | `images` | User avatar upload, retrieval, and deletion through the S3 storage port. |
-| `ingest` | Polls incidence and network-map data sources, including GTFS feeds, and publishes reports to other modules. |
+| `ingest` | Reads the GTFS and GTFS-Realtime sources, corrects what is particular to each provider, archives the readings, notes the state of each source, and publishes reports to other modules. |
 | `notifications` | Sends requested email messages through SMTP. |
 | `security` | Stateless JWT authentication, role checks, CORS, JWT signing and verification, and Argon2 password encoding. |
 | `common` | Shared value and pagination types, plus web configuration for client assets and SPA routes. |
@@ -306,12 +358,46 @@ The feeds are read every minute, and most of the times nothing has changed. A ri
 
 Two occurrences are the same when they have the same instant, duration and end, whatever the zone they are written in. When a provider does not say when an incidence ends, the application calculates an end about two hours ahead and moves it while the incidence is in the feed. That occurrence is `openEnded`: moving its end is saved and published, because it decides which alerts it concerns, but it is not a new revision, and the email says that there is no planned end.
 
+### From the sources to the days of service
+
+`ingest` is the only module that knows the providers. What is particular to one of them, such as a wrong value that it repeats or a file without most of its trips, is solved in its mapping (`GtfsTimetableMapping`, `GtfsTripMapping`, `GtfsAlertMapping`), and the other modules receive reports that are valid for any provider.
+
+| Source | Read | EMT Madrid | Metro de Madrid | Renfe |
+| --- | --- | --- | --- | --- |
+| Maps, lines, paths and stops (GTFS) | Every 12 hours | Yes | Yes | Yes |
+| Timetables (GTFS) | Every 12 hours | Yes | No: the calendar of its file ended on 2026-05-27 | Yes |
+| Incidences (GTFS-Realtime) | Every minute | Yes | Not published | Yes |
+| Positions and forecasts of the vehicles (GTFS-Realtime) | Every 20 seconds | Not published | Not published | Yes |
+
+1. **Timetable.** `GtfsStaticMapsPoller` reports the trips of each line for today and the next 7 days. If a day has trips in less than half of the lines of its map, or a day of the calendar is missing, the file is incomplete: the days that it lacks are taken from the last good one that was archived.
+2. **Trips.** `trips` keeps today and tomorrow with every stop. A new timetable only changes the trips that have not left. For the other days `statistics` only receives when each trip leaves and arrives.
+3. **Running trains.** `Trip` deduces the real hours from what changes between two readings. An hour only counts if they are 60 seconds apart at most, so an hour that nobody saw is missing instead of being invented. A forecast is only reported when two readings in a row agree.
+4. **Delay.** A trip has two. `LiveDelay` is the one of now: the forecast of the provider or, without it, the last one measured, and it expires after 5 minutes. `FinalDelay` is the one at the end: the arrival that was seen, the last forecast or, without both, the last one measured in the last 20 % of the stops.
+5. **Closing.** Every hour, `CloseServiceDaysService` publishes how each stored day went. The detail is kept 7 days, or only its own day if the provider says nothing about how its vehicles go, as EMT Madrid.
+6. **Days of service.** `LineServiceDay` marks each trip with the highest severity of the incidences that affect it, which is calculated again every hour while the day is open. After 7 days it is compacted into the summary of each hour: trips planned, cancelled, affected and with each delay.
+
+Listeners run after the transaction that publishes, and each module saves its own data. If one fails, the next reading or the next closing publishes the same day again.
+
+These data have no pages yet, and the only new endpoints are the [stops of a map and the state of the sources](API.md#maps-and-lines).
+
+### Archive of the readings
+
+The history cannot be asked for again, so `ingest` keeps the original readings of the timetables, the positions and the forecasts, compressed, under `feeds/` in the storage of the avatars. A reading is archived after it has been understood, so an error page never replaces a good file, and one that is equal to the last is not stored again.
+
+`FeedRetention` keeps the positions and the forecasts 7 days, and a timetable 8 days after another one replaced it. The current timetable of a provider is never deleted. If the rest take more than 1 GB, the oldest ones are deleted before their time.
+
+### State of the sources
+
+Each reading ends as `Good` or `Failed` (`SourceReading`), and `SourceStatus` remembers the last one of each kind, so an error that is over can still be seen. The error is one of three codes, `UNREACHABLE`, `INVALID` or `INCOMPLETE`, because the text of an exception can have internal details. The readings of the trains are noted with the hour written in their feed, so a source that repeats an old file does not look up to date. Only administrators can [read it](API.md#state-of-the-sources).
+
 ### Storage of the incidences
 
 Incidences are needed only until their statistics are generated, so they are not kept for ever:
 
 1. `StatisticsCycleScheduler` runs every hour. `RunStatisticsCycleService` generates the last 7 days of every active map, plus the older days (up to 31) that are missing because the application was stopped, and then compacts weeks, months and years.
 2. Only if every map succeeded, it deletes the incidences that ended more than 8 days ago and that their provider has not reported in the last 2 days. Some providers keep publishing notices that ended long ago; deleting those would only create them again with another identifier.
+3. An incidence is kept longer if a day of service that it can affect is still open.
+4. An incidence of a provider that an administrator deletes is dismissed: it disappears from the application but its row stays, so the next reading does not bring it back. It is deleted 30 days after its provider stops reporting it.
 
 The statistics are always in PostgreSQL. The incidences are reached through `IncidencePort`, which has two adapters, and `IncidenceStoreConfiguration` chooses one when the application starts with `trainfyre.incidences.store` (`INCIDENCE_STORE`):
 
@@ -343,7 +429,7 @@ Liquibase creates and updates the schema from `src/main/resources/db/changelog` 
 - A session is renewed with a token that is still valid, for 12 hours since the sign-in and not after changing the password. The link to recover a password is valid once and for 30 minutes, and only its hash is stored.
 - The attempts of the operations that check a password or send an email are [limited](API.md#limits) by account, address and connection.
 - Nobody can register as an administrator: the first one is created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
-- Under `/api/v2`, login, password recovery, registration, email confirmation, and the reads of incidences, maps and statistics listed in `SecurityConfiguration` are public. Incidence and map writes require `ADMIN`; other API routes require authentication.
+- Under `/api/v2`, login, password recovery, registration, email confirmation, and the reads of incidences, maps and statistics listed in `SecurityConfiguration` are public. Incidence and map writes, and the state of the sources, require `ADMIN`; other API routes require authentication.
 - The SPA's `Require` component can hide pages based on the session and role, while API access is enforced by the backend.
 
 ### Pages of the client

@@ -24,7 +24,14 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-The next phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. Its work is the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality), which is defined but not implemented (#13).
+The current phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. Its work is the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality) (#13). What has been done so far is the import of the data that it needs, between 2026-12-27 and 2026-12-31:
+
+- archive of the original readings, and incidences that do not come back when they are deleted (#136 and #137),
+- timetables of Renfe, trips of each day and how the incidences affect them (#138, #139 and #140),
+- running trains of Renfe, their real hours, their delay and the closing of each day (#141, #142 and #143),
+- stops of the lines (#144),
+- state of the sources and timetables of EMT Madrid (#146 and #147),
+- faults found on the way (#151, #156, #157, #163, #165, #170, #172, #174 and #176) and faster unit tests (#167).
 
 Phase 4 (version 0.2 - intermediate functionality and deployment) has three releases: `0.2.0`, published on 2026-12-22, `0.2.1`, on 2026-12-24, which fixes what was found when running it on a server, and `0.2.2`, on 2026-12-27, which fixes what was found by reviewing the published application. The work of this phase includes:
 

@@ -149,6 +149,14 @@ public class Trip {
     }
 
     /**
+     * Whether its vehicle is on its way now: it has been seen in the last five minutes, it is not cancelled, it is not stopped at
+     * its last stop, and it has left or should have done it.
+     */
+    public boolean isRunning(Instant now) {
+        throw new UnsupportedOperationException("not implemented yet");
+    }
+
+    /**
      * How late it is now: what is expected at its next stop or, if nothing is, what was measured at the last one. It is empty if
      * it is not known, if the trip is cancelled or if its vehicle has not been seen for five minutes.
      */

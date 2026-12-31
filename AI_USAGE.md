@@ -23,6 +23,28 @@ All content generated with AI assistance has been reviewed and adapted by the st
 * Context files regarding AI usage in the project (CLAUDE.md or similar)
 * If tools relying on specific files for AI-driven development are used (e.g., Spec-Driven Development tools), indicate the location of these documents within the repository and how they were utilized.
 
+## Claude Code: import of the timetables and the trains
+
+* Date: From 2026/12/27 to 2026/12/31
+* Phase: 5
+* Objective: Import the timetables, the running trains and the stops, which are the data that the advanced functionality needs
+* Tool: Claude Code (Anthropic), in the terminal and connected to IntelliJ IDEA
+* Specific version: 2.1.358, the one installed at the end of the work
+* Tool configuration: Agentic mode, with access to the files and the terminal of the project, to GitHub, to Docker and to the browser. Model Claude Opus 5.6. The reasoning level was not recorded
+* Usage details:
+  * The starting point was a plan written before, divided into 5 phases, which is not stored in the repository. Each phase began with a review of its logic against the real files of the providers.
+  * **Decisions**: before each phase the AI asked its questions in a single message, with a recommendation in each one, and the student accepted, changed or rejected them. For example, the student decided that the delay comes from the forecast of Renfe with the measured one as a second option, that a notice that only names a stop is still discarded, and that every rule that depends on the data of a provider has to be in `ingest`, which made the AI move two that were in other modules.
+  * **Code**: at the request of the student, the AI wrote the production code of the backend and its tests, with Test-Driven Development: the failing test of each rule is in a commit of its own, before the code that makes it pass.
+  * **Verification**: automated tests, SonarQube Cloud in each pull request, and the real sources in a local copy of the application. The rules of the trains were compared with the live map of Renfe, and the real readings that were archived were replayed with an independent script.
+  * **Reviews by other agents**: other instances of the same tool, without the previous conversation, reviewed the logic of the most delicate changes and the stored data, without writing code. They found faults that the tests did not cover, such as a timetable without trips that was accepted as a good one.
+  * **Management and documentation**: the AI created the issues, the branches and the pull requests, merged them when every check passed, and updated the documentation of this repository. For each phase it wrote a summary for the student, with the order in which to read the classes and the decisions.
+  * The commits, the issues and the pull requests have only the identity of the student, including the ones that the AI created at their request.
+* Tool add-ons:
+  * Skill `/tests`, with the conventions of the tests of the backend.
+  * SonarQube MCP server, Claude in Chrome, to compare the trains with the web of Renfe, and the Gmail connector, to tell the student that a phase had ended.
+* Context files regarding AI usage in the project: `CLAUDE.md`.
+* AI-driven development files: The plan of the work and the summary of each phase, which are not stored in the repository.
+
 ## Claude Code: review and fixes of version 0.2.2
 
 * Date: From 2026/12/25 to 2026/12/27

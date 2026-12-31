@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are ordered chronologically, with the newest version first.
 
+## [Unreleased]
+
+The timetables and the trains, which are the data that the reliability of the lines needs. They have no pages yet.
+
+### Added
+
+- The timetables of EMT Madrid and Renfe, and the running trains of Renfe: their real hours, their delay and their cancellations.
+- The trips of each line and day, with the highest severity of the incidences that affect them. After 7 days only the summary of each hour is kept.
+- The stops of the maps and the ones where each line stops, in `GET /api/v2/maps/{id}/stops`.
+- The state of each source, for the administrators, in `GET /api/v2/sources`.
+- An archive of the original timetables, positions and forecasts, of up to 1 GB, in the storage of the profile pictures.
+- `./mvnw test -Punit` runs only the unit tests, in parallel in one process.
+
+### Changed
+
+- An incidence that a provider reports as solved ends at that moment, keeps its text, and another informational one says that it is solved.
+- The names of the incidences of EMT Madrid no longer say how many lines they affect, also in the emails and in the API.
+- If a timetable is incomplete, the last good one is used for the days that it lacks.
+
+### Fixed
+
+- An incidence of a provider that an administrator deleted came back with the next reading.
+- A notice of Renfe *in force since* a day was stored as if it only lasted that day.
+
 ## [0.2.2] - 2026-12-27
 
 Fixes and improvements found by reviewing the published version page by page, with the real incidences.

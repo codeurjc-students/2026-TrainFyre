@@ -2405,6 +2405,98 @@
      }
     }
    }
+  },
+  "/api/v2/maps/sources/{provider}/{externalId}/stops": {
+   "get": {
+    "tags": [
+     "map-stops-controller"
+    ],
+    "operationId": "getStops",
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "externalId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/MapStopsResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/maps/{mapId}/stops": {
+   "get": {
+    "tags": [
+     "map-stops-controller"
+    ],
+    "operationId": "getStops_1",
+    "parameters": [
+     {
+      "name": "mapId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/MapStopsResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/sources": {
+   "get": {
+    "tags": [
+     "source-status-controller"
+    ],
+    "operationId": "getSources",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SourceStatusResponse"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3104,6 +3196,19 @@
      }
     }
    },
+   "StatisticRangeResponse": {
+    "type": "object",
+    "properties": {
+     "firstDay": {
+      "type": "string",
+      "format": "date"
+     },
+     "lastDay": {
+      "type": "string",
+      "format": "date"
+     }
+    }
+   },
    "MapBoundsResponse": {
     "type": "object",
     "properties": {
@@ -3462,14 +3567,115 @@
      }
     }
    },
-   "StatisticRangeResponse": {
+   "LineStopsResponse": {
     "type": "object",
     "properties": {
-     "firstDay": {
-      "type": "string",
-      "format": "date"
+     "lineId": {
+      "type": "integer",
+      "format": "int64"
      },
-     "lastDay": {
+     "externalId": {
+      "type": "string"
+     },
+     "stopSequences": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StopSequenceResponse"
+      }
+     },
+     "stopExternalIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "MapStopsResponse": {
+    "type": "object",
+    "properties": {
+     "stops": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/StopResponse"
+      }
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/LineStopsResponse"
+      }
+     }
+    }
+   },
+   "StopResponse": {
+    "type": "object",
+    "properties": {
+     "externalId": {
+      "type": "string"
+     },
+     "stationExternalId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "latitude": {
+      "type": "number",
+      "format": "double"
+     },
+     "longitude": {
+      "type": "number",
+      "format": "double"
+     }
+    }
+   },
+   "StopSequenceResponse": {
+    "type": "object",
+    "properties": {
+     "headsign": {
+      "type": "string"
+     },
+     "stopExternalIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "SourceStatusResponse": {
+    "type": "object",
+    "properties": {
+     "provider": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "ALERTS",
+       "TIMETABLE",
+       "VEHICLE_POSITIONS",
+       "TRIP_UPDATES"
+      ]
+     },
+     "lastReadAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "lastErrorAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "lastError": {
+      "type": "string",
+      "enum": [
+       "UNREACHABLE",
+       "INVALID",
+       "INCOMPLETE"
+      ]
+     },
+     "validUntil": {
       "type": "string",
       "format": "date"
      }

@@ -1026,6 +1026,37 @@
           }
         }
       ]
+    },
+    {
+      "name": "map-stops-controller",
+      "item": [
+        {
+          "name": "getStops",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/maps/sources/renfe/10/stops"
+          }
+        },
+        {
+          "name": "getStops_1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/maps/{{mapId}}/stops"
+          }
+        }
+      ]
+    },
+    {
+      "name": "source-status-controller",
+      "item": [
+        {
+          "name": "getSources",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/sources"
+          }
+        }
+      ]
     }
   ]
 }

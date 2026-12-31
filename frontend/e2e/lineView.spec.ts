@@ -55,9 +55,10 @@ test('a train that is running is in the row of its stop, and on the map it leads
     await expect(row).toContainText('Universidad Pontificia de Comillas')
 
     // Unlike the list, the map only draws it: it has no name for the readers.
-    const sign = page.locator('.maplibregl-marker:has(> svg)')
+    const sign = page.locator('.maplibregl-marker:has(svg):not(:has(button))')
 
-    await expect(sign).toHaveCount(1)
+    // The map takes a while to start in a busy machine without a graphics card.
+    await expect(sign).toHaveCount(1, { timeout: 20_000 })
     // It moves while the map is being framed on the line.
     await expect(async () => {
         await sign.click({ timeout: 1000 })

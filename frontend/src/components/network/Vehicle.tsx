@@ -1,4 +1,5 @@
-import styles from './VehicleModel.module.css'
+import styles from './Vehicle.module.css'
+import { VehicleIcon } from './VehicleIcon'
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { LineType } from '../../model'
@@ -83,13 +84,31 @@ interface VehicleModelProps {
     readonly type: LineType
     /** The color of the line, without `#`. */
     readonly color: string
-    readonly scale: number
+    /** Which way it looks, in degrees from the north and clockwise. */
+    readonly bearing: number
 }
 
-/** A vehicle seen from above, looking up, with the color of its line. Only a drawing: its stop says the rest in words. */
-export function VehicleModel({ type, color, scale }: VehicleModelProps) {
+/** A vehicle seen from above, with the color of its line. Only a drawing: its stop says the rest in words. */
+function VehicleModel({ type, color, bearing }: VehicleModelProps) {
     const { width, length, body } = MODELS[type]
-    const style: CSSProperties = { ['--line-color' as string]: `#${color}` }
+    const style: CSSProperties = { ['--line-color' as string]: `#${color}`, ['--bearing' as string]: `${bearing}deg` }
 
-    return <svg className={styles.model} style={style} viewBox={`0 0 ${width} ${length}`} width={width * scale} height={length * scale} aria-hidden="true">{body}</svg>
+    return (
+        <span className={styles.turned} style={style}>
+            <svg className={styles.model} viewBox={`0 0 ${width} ${length}`} width={width} height={length} aria-hidden="true">{body}</svg>
+        </span>
+    )
+}
+
+/**
+ * A vehicle on the map: its sign from far and its drawing from near, one fading into the other. If it is not known which
+ * way it looks, it is always the sign.
+ */
+export function Vehicle({ type, color, bearing }: Omit<VehicleModelProps, 'bearing'> & { readonly bearing?: number }) {
+    return (
+        <>
+            <span className={styles.sign}><VehicleIcon type={type} /></span>
+            {bearing !== undefined && <VehicleModel type={type} color={color} bearing={bearing} />}
+        </>
+    )
 }

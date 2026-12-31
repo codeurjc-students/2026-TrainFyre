@@ -114,17 +114,6 @@
 /* A vehicle of the line that is open. */
 .vehicle { cursor: pointer; }
 
-.sign {
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    background: var(--ink);
-    border: 2px solid var(--surface-raised);
-    border-radius: 0.5rem;
-    color: var(--surface-raised);
-}
-
 /* A short hint, at the top right of the free part of the map (the floating panels cover the rest). */
 .hint {
     position: absolute;

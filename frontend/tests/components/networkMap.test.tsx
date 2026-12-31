@@ -17,6 +17,11 @@ const lib = vi.hoisted(() => {
     const handlers = new Map<string, (event?: unknown) => void>()
     const source = { setData: vi.fn() }
     const stops = { setData: vi.fn() }
+    const container = document.createElement('div')
+
+    Object.defineProperties(container, { clientWidth: { value: 1000 }, clientHeight: { value: 800 } })
+    container.getBoundingClientRect = () => ({ left: 0, top: 0 }) as DOMRect
+
     const map = {
         on: vi.fn((type: string, ...rest: unknown[]) => { handlers.set(`${type}:${typeof rest[0] === 'string' ? rest[0] : ''}`, rest.at(-1) as () => void) }),
         once: vi.fn((type: string, handler: () => void) => { handlers.set(`once:${type}`, handler) }),
@@ -26,7 +31,7 @@ const lib = vi.hoisted(() => {
         fitBounds: vi.fn(),
         setMaxBounds: vi.fn(),
         getCanvas: vi.fn(() => ({ style: { cursor: '' }, setAttribute: vi.fn() })),
-        getContainer: vi.fn(() => ({ clientWidth: 1000, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0 }) })),
+        getContainer: vi.fn(() => container),
         getZoom: vi.fn(() => 10),
         project: vi.fn(([lng, lat]: [number, number]) => ({ x: (lng + 10) * 100, y: (lat - 40) * 1000 })),
         remove: vi.fn(),
@@ -38,7 +43,7 @@ const lib = vi.hoisted(() => {
     marker.setLngLat.mockReturnValue(marker)
     marker.addTo.mockImplementation(() => { document.body.append(marker.element!); return marker })
 
-    return { handlers, source, stops, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement, rotation?: number }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
+    return { handlers, source, stops, container, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement, rotation?: number }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
 })
 
 vi.mock('maplibre-gl', () => ({
@@ -583,41 +588,59 @@ describe('the stops of the line that is open', () => {
 
     describe('and its vehicles', () => {
         const train = (changes: Partial<Train> = {}): Train => ({ id: 't', status: 'IN_TRANSIT', stop: route.stops[1], place: [-2.5, 40.45], towards: [-3, 40.4], seenAt: '2026-12-31T10:00:00Z', ...changes })
-        const vehicles = () => lib.Marker.mock.calls.map(([options]) => options).filter(({ element }) => element.querySelector(':scope > svg'))
+        const vehicles = () => lib.Marker.mock.calls.map(([options]) => options).filter(({ element }) => element.querySelector('svg') && !element.querySelector('button'))
+        const drawings = () => vehicles().map(({ element }) => element.querySelectorAll('svg').length - 1)
+        const zoomTo = (zoom: number) => act(async () => {
+            lib.map.getZoom.mockReturnValue(zoom)
+            lib.handlers.get('zoom:')?.()
+        })
 
-        it('are a sign from far, hidden from screen readers because their stop says them; the ones without a place are not drawn', async () => {
+        afterEach(() => { lib.map.getZoom.mockReturnValue(10) })
+
+        it('are over their line, hidden from screen readers because their stop says them; the ones without a place are not drawn', async () => {
             renderMap({ openLine: openLine({ trains: [train(), train({ id: 'u', place: undefined })] }), selectedIds: [2] })
             await load()
 
             expect(vehicles()).toHaveLength(1)
-            expect(vehicles()[0]).toMatchObject({ rotation: 0 })
             expect(vehicles()[0].element).toHaveAttribute('aria-hidden', 'true')
             expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2.5, 40.45])
         })
 
-        it.each(['RAIL', 'METRO', 'TRAM', 'BUS', 'FERRY', 'OTHER'] as const)('are a drawing from near that looks where it goes along the path: %s', async type => {
+        it.each(['RAIL', 'METRO', 'TRAM', 'BUS', 'FERRY', 'OTHER'] as const)('have a sign and a drawing that looks where it goes along the path: %s', async type => {
             renderMap({ openLine: openLine({ line: { ...networkLine(2), hasGeometry: true, type }, trains: [train()] }), selectedIds: [2] })
-            lib.map.getZoom.mockReturnValue(15)
             await load()
-            await act(async () => lib.handlers.get('moveend:')?.())
 
-            const { element, rotation } = vehicles().at(-1)!
+            const [sign, drawing] = vehicles()[0].element.querySelectorAll('svg')
+            const bearing = Number.parseFloat(drawing.parentElement!.style.getPropertyValue('--bearing'))
 
             // The path goes to the north east, and the vehicle comes back.
-            expect(rotation).toBeGreaterThan(180)
-            expect(rotation).toBeLessThan(270)
-            expect(Number(element.querySelector('svg')!.getAttribute('height'))).toBeGreaterThan(40)
-            lib.map.getZoom.mockReturnValue(10)
+            expect(bearing).toBeGreaterThan(180)
+            expect(bearing).toBeLessThan(270)
+            expect(sign).toHaveAttribute('width', '18')
+            expect(Number(drawing.getAttribute('height'))).toBeGreaterThan(40)
         })
 
-        it('are still a sign from near if nobody knows where they look', async () => {
-            renderMap({ openLine: openLine({ line: networkLine(3), trains: [train({ towards: undefined })] }), selectedIds: [3] })
-            lib.map.getZoom.mockReturnValue(15)
+        it('change with the zoom while it moves, without being created again', async () => {
+            renderMap({ openLine: openLine({ trains: [train()] }), selectedIds: [2] })
             await load()
-            await act(async () => lib.handlers.get('moveend:')?.())
 
-            expect(vehicles().at(-1)?.element.querySelector('svg')).toHaveAttribute('width', '18')
-            lib.map.getZoom.mockReturnValue(10)
+            const created = lib.Marker.mock.calls.length
+            const seen: [boolean, number][] = []
+
+            for (const zoom of [12.9, 13, 15, 12]) {
+                await zoomTo(zoom)
+                seen.push([lib.container.hasAttribute('data-near'), Number(lib.container.style.getPropertyValue('--vehicle-scale'))])
+            }
+
+            expect(seen).toEqual([[false, 0.8], [true, 0.8], [true, 1.3], [false, 0.8]])
+            expect(lib.Marker).toHaveBeenCalledTimes(created)
+        })
+
+        it('are only a sign if nobody knows where they look', async () => {
+            renderMap({ openLine: openLine({ line: networkLine(3), trains: [train({ towards: undefined })] }), selectedIds: [3] })
+            await load()
+
+            expect(drawings()).toEqual([0])
         })
 
         it.each([

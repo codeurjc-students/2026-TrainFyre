@@ -50,12 +50,18 @@ class TripProgressTest {
     }
 
     private boolean see(String time, VehicleStatus status, String stop) {
-        return trip.apply(new Sighting(at(time), status, stop, null, null));
+        return see(time, status, stop, null);
     }
 
+    private boolean see(String time, VehicleStatus status, String stop, GeoPoint place) {
+        return trip.apply(new Sighting(at(time), status, stop, place, null));
+    }
+
+    /** Each reading has its time, its status and its stop and, if the place is known, a number that tells it from others. */
     private void seeAll(String... readings) {
-        Arrays.stream(readings).map(reading -> reading.split(" "))
-                .forEach(reading -> see(reading[0], VehicleStatus.valueOf(reading[1]), reading[2]));
+        Arrays.stream(readings).map(reading -> reading.split(" ")).forEach(reading -> see(
+                reading[0], VehicleStatus.valueOf(reading[1]), reading[2],
+                reading.length > 3 ? new GeoPoint(40, Double.parseDouble(reading[3])) : null));
     }
 
     private boolean expect(StopForecast... stops) {
@@ -488,12 +494,12 @@ class TripProgressTest {
     /** Two of the six stops are the last 20%. */
     static Stream<Arguments> endsOfATrip() {
         return Stream.of(
-                Arguments.of("the arrival at the last stop", new String[]{"07:55:00 ARRIVING F", "07:55:20 STOPPED F"}, 320),
+                Arguments.of("the arrival at the last stop", new String[]{"07:54:40 IN_TRANSIT E", "07:55:00 ARRIVING F", "07:55:20 STOPPED F"}, 320),
                 Arguments.of("the arrival at the previous one, also if it leaves later",
                         new String[]{"07:41:00 ARRIVING E", "07:41:20 STOPPED E", "07:44:00 STOPPED E", "07:44:20 IN_TRANSIT F"}, 80),
                 Arguments.of("the departure when nobody saw the arrival", new String[]{"07:44:00 STOPPED E", "07:44:20 IN_TRANSIT F"}, 180),
                 Arguments.of("nothing measured only before", new String[]{"07:31:00 ARRIVING D", "07:31:20 STOPPED D"}, null),
-                Arguments.of("an early one", new String[]{"07:48:00 ARRIVING F", "07:49:00 STOPPED F"}, -60));
+                Arguments.of("an early one", new String[]{"07:47:40 IN_TRANSIT E", "07:48:00 ARRIVING F", "07:49:00 STOPPED F"}, -60));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -527,6 +533,7 @@ class TripProgressTest {
     @Test
     void shouldTakeTheFinalDelayFromTheArrivalAtTheLastStopWhateverWasExpected() {
         expect(arrival("F", "07:54:00"));
+        see("07:54:40", IN_TRANSIT, "E");
         see("07:55:00", ARRIVING, "F");
         see("07:55:20", STOPPED, "F");
 
@@ -542,8 +549,9 @@ class TripProgressTest {
     }
 
     @Test
-    void shouldTakeTheFinalDelayFromTheForecastOfATrainThatWasOnlySeenAtTheEndOfTheTrip() {
+    void shouldTakeTheFinalDelayFromTheForecastOfATrainThatWasOnlySeenGoingAtTheEndOfTheTrip() {
         see("07:43:00", STOPPED, "E");
+        see("07:43:20", ARRIVING, "F");
         expect(arrival("F", "07:54:00"));
 
         assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST));
@@ -568,6 +576,83 @@ class TripProgressTest {
         assertThat(trip.finalDelay()).contains(measured(80));
     }
 
+    static Stream<Arguments> arrivalsAtTheEnd() {
+        return Stream.of(
+                Arguments.of("it does not move, although it is said to be arriving", new String[]{
+                        "07:54:40 IN_TRANSIT E 1", "07:55:00 ARRIVING F 2", "07:55:20 ARRIVING F 2", "07:55:40 ARRIVING F 2"}, 300),
+                Arguments.of("it does not move and then it is said to be stopped", new String[]{
+                        "07:54:40 IN_TRANSIT E 1", "07:55:00 ARRIVING F 2", "07:55:20 STOPPED F 2"}, 300),
+                Arguments.of("it was held on its way to it", new String[]{
+                        "07:49:00 IN_TRANSIT F 1", "07:49:20 IN_TRANSIT F 1", "07:59:40 IN_TRANSIT F 1", "08:00:00 ARRIVING F 2",
+                        "08:00:20 ARRIVING F 2"}, 600),
+                Arguments.of("it was held while it was said to be arriving", new String[]{
+                        "07:48:40 IN_TRANSIT E 1", "07:49:00 ARRIVING F 2", "07:49:20 ARRIVING F 2", "07:59:20 ARRIVING F 2",
+                        "07:59:40 ARRIVING F 3", "08:00:00 ARRIVING F 4", "08:00:20 ARRIVING F 4"}, 600),
+                Arguments.of("it is placed elsewhere for an instant while it is stopped", new String[]{
+                        "07:54:40 IN_TRANSIT E 1", "07:55:00 STOPPED F 2", "07:55:20 STOPPED F 9", "07:55:40 STOPPED F 2"}, 300));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("arrivalsAtTheEnd")
+    void shouldArriveAtTheLastStopWhenItComesToThePlaceWhereItStays(String scenario, String[] readings, int seconds) {
+        see("07:31:00", STOPPED, "D");
+        seeAll(readings);
+        expect(arrival("F", "08:30:00"));
+
+        assertThat(trip.finalDelay()).contains(measured(seconds));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            it was there the first time that it was seen | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F 2
+            it was there and it is placed elsewhere      | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F 9, 07:55:40 ARRIVING F 2, 07:56:00 ARRIVING F 2
+            it was there and its place is not said       | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F, 07:55:40 ARRIVING F 2, 07:56:00 ARRIVING F 2
+            it was always at the same stop               | 07:43:00 ARRIVING E 1, 07:43:20 ARRIVING E 1
+            it is lost after five minutes without moving | 07:31:00 STOPPED D 0, 07:50:00 IN_TRANSIT E 2, 07:55:00 IN_TRANSIT E 2
+            """)
+    void shouldNotKnowTheFinalDelayWhenNobodySawHowItEnded(String scenario, String readings) {
+        expect(arrival("F", "07:56:00"));
+        seeAll(readings.split(", "));
+        expect(arrival("F", "07:57:00"));
+
+        assertThat(trip.finalDelay()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', textBlock = """
+            it is lost while it moves                         | 07:49:40 IN_TRANSIT E 1, 07:50:00 IN_TRANSIT E 2
+            it is lost after less than five without moving    | 07:49:40 IN_TRANSIT E 1, 07:50:00 IN_TRANSIT E 2, 07:54:59 IN_TRANSIT E 2
+            it is lost as soon as it is placed at the last    | 07:54:40 IN_TRANSIT E 1, 07:55:00 ARRIVING F 2
+            """)
+    void shouldTakeTheFinalDelayFromTheLastForecastWhenItIsLostOnItsWay(String scenario, String readings) {
+        see("07:31:00", STOPPED, "D");
+        seeAll(readings.split(", "));
+        expect(arrival("F", "07:56:00"));
+
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(6), DelaySource.FORECAST));
+    }
+
+    /** The provider goes on expecting a train that is already there, so what it says then is not taken. */
+    @Test
+    void shouldTakeTheFinalDelayFromTheForecastBeforeItWasSeenAgainAlreadyAtTheLastStop() {
+        seeAll("07:49:00 IN_TRANSIT E 1");
+        expect(arrival("F", "07:54:00"));
+        seeAll("07:55:00 ARRIVING F 2", "07:55:20 ARRIVING F 2");
+        expect(arrival("F", "08:20:00"));
+        seeAll("08:20:00 ARRIVING F 2");
+
+        assertThat(trip.finalDelay()).contains(new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST));
+    }
+
+    @Test
+    void shouldNotBeRunningOnceItStaysAtItsLastStopAlthoughItIsSaidToBeArriving() {
+        seeAll("07:54:40 IN_TRANSIT E 1", "07:55:00 ARRIVING F 2");
+        assertThat(trip.isRunning(at("07:55:10"))).isTrue();
+
+        seeAll("07:55:20 ARRIVING F 2");
+        assertThat(trip.isRunning(at("07:55:30"))).isFalse();
+    }
+
     @Test
     void shouldNotTakeTheFinalDelayFromTheForecastOfAStopWhereItDoesNotStop() {
         expect(arrival("F", "07:54:00"), skipped("F"));
@@ -575,13 +660,9 @@ class TripProgressTest {
         assertThat(trip.finalDelay()).contains(measured(80));
     }
 
-    /** It is only seen at E, so it has not left and it can still be cancelled. */
     @Test
-    void shouldNotHaveAFinalDelayWhenItIsCancelledAlsoIfItWasMeasuredAtTheEnd() {
-        see("07:41:00", ARRIVING, "E");
-        see("07:41:20", STOPPED, "E");
-        assertThat(trip.finalDelay()).contains(measured(80));
-
+    void shouldNotHaveAFinalDelayWhenItIsCancelled() {
+        expect(arrival("F", "07:54:00"));
         cancel();
 
         assertThat(trip.finalDelay()).isEmpty();
@@ -602,6 +683,7 @@ class TripProgressTest {
     @Test
     void shouldSummariseHowItWent() {
         expect(arrival("B", "07:10:00"), skipped("C"));
+        see("07:54:40", IN_TRANSIT, "E");
         see("07:55:00", ARRIVING, "F");
         see("07:55:20", STOPPED, "F");
 

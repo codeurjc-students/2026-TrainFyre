@@ -88,6 +88,10 @@ public class TripEntity {
     @Column(name = "seen_platform")
     private String seenPlatform;
 
+    @OptimisticLock(excluded = true)
+    @Column(name = "still_since")
+    private Instant stillSince;
+
     @Column(name = "detail_kept", nullable = false)
     private boolean detailKept;
 
@@ -107,6 +111,7 @@ public class TripEntity {
         this.cancelled = trip.getProgress().cancelled();
         this.left = trip.getProgress().left();
         this.currentCall = trip.getProgress().currentCall();
+        this.stillSince = trip.getProgress().stillSince();
         if (trip.getProgress().lastSighting() != null) setLastSighting(trip.getProgress().lastSighting());
     }
 
@@ -123,7 +128,7 @@ public class TripEntity {
 
     public Trip toDomain() {
         return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(CallJson::toDomain).toList(),
-                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting()), detailKept);
+                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting(), stillSince), detailKept);
     }
 
     private Sighting lastSighting() {

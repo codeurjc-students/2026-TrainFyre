@@ -27,9 +27,24 @@ public record Sighting(Instant seenAt, VehicleStatus status, String stopExternal
         return status == VehicleStatus.STOPPED;
     }
 
+    boolean isInTransit() {
+        return status == VehicleStatus.IN_TRANSIT;
+    }
+
     /** The same one, of a vehicle that is known to be stopped. */
     Sighting stopped() {
         return new Sighting(seenAt, VehicleStatus.STOPPED, stopExternalId, location, platform);
+    }
+
+    /** Whether both are of a vehicle in the same place, going to the same stop or there. It is not known without coordinates. */
+    boolean isStillAsIn(Sighting other) {
+        return location != null && location.equals(other.location) && Objects.equals(stopExternalId, other.stopExternalId)
+                && isInTransit() == other.isInTransit();
+    }
+
+    /** Whether the vehicle is known to be in another place. */
+    boolean hasMovedFrom(Sighting other) {
+        return location != null && other.location != null && !location.equals(other.location);
     }
 
     /** Whether it comes so soon after another that what changed between them happened now. */

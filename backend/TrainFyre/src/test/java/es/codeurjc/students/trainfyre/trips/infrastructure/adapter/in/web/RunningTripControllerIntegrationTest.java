@@ -63,6 +63,7 @@ class RunningTripControllerIntegrationTest {
     void shouldAnswerToAnyoneWhereTheTrainOfEachRunningTripIsAndHowLate() throws Exception {
         Trip trip = aTrip("T1").build();
         trip.apply(new Forecast(List.of(new StopForecast("35001", Instant.parse("2026-12-28T08:04:10Z"), false))));
+        trip.apply(new Sighting(SEEN_AT.minusSeconds(20), VehicleStatus.IN_TRANSIT, "35012", new GeoPoint(40.24, -3.75), null));
         trip.apply(new Sighting(SEEN_AT, VehicleStatus.ARRIVING, "35001", new GeoPoint(40.25, -3.75), "9AM"));
         givenRunning(trip);
 

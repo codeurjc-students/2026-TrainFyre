@@ -48,6 +48,18 @@ export type {
     StatisticResponse,
 } from './statistics'
 export {
+    arrivalRows,
+    commonType,
+    daypartFigures,
+    latenessOf,
+    percentText,
+    rankByPunctuality,
+    toPunctuality,
+    unknownLinesNote,
+    WHOLE_PERCENT,
+} from './punctuality'
+export type { ArrivalRow, DaypartFigures, DayPart, DelayBand, LinePunctuality, Punctuality, PunctualityFigures, PunctualityResponse } from './punctuality'
+export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,
     AVATAR_TYPES,
@@ -146,7 +158,7 @@ export { lineItinerary, stopOnLine } from './lineStops'
 export type { LineItinerary, LineRoute, LineStop } from './lineStops'
 export { LABEL, namedStops, placeLabels, stopPoints } from './mapStops'
 export type { Side, StopLabel, StopPoints } from './mapStops'
-export { bearingOf, delayLabel, trainLabel, trainsOf, updatedLabel, vehicleCount } from './runningTrains'
+export { bearingOf, delayLabel, trainLabel, trainsOf, updatedLabel, vehicleCount, vehicleWord } from './runningTrains'
 export type { Train } from './runningTrains'
 export { lineAddress, readLineAddress } from './lineAddress'
 export type { LineAddress } from './lineAddress'

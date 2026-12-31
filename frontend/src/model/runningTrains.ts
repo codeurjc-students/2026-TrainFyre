@@ -112,9 +112,14 @@ const VEHICLES: Readonly<Record<LineType, readonly [string, string]>> = {
     OTHER: ['vehículo', 'vehículos'],
 }
 
+/** «tren» or «autobuses», as it is said of that many. */
+export function vehicleWord(count: number, type: LineType): string {
+    return VEHICLES[type][count === 1 ? 0 : 1]
+}
+
 /** «1 tren» or «3 autobuses». */
 export function vehicleCount(count: number, type: LineType): string {
-    return `${count} ${VEHICLES[type][count === 1 ? 0 : 1]}`
+    return `${count} ${vehicleWord(count, type)}`
 }
 
 type Point = readonly [number, number]

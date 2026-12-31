@@ -52,6 +52,12 @@ describe('age of the data', () => {
         expect(retry).toHaveBeenCalledOnce()
     })
 
+    it('the age, which changes every minute, is left out of what is announced', () => {
+        render(<Freshness updatedAt={new Date(Date.now() - 12 * MINUTE)} refreshing={false} failed="sin red" retry={vi.fn()} />)
+
+        expect(screen.getByText('(hace 12 min)')).toHaveAttribute('aria-hidden', 'true')
+    })
+
     it('without a connection it says so and retries by itself when the network returns', () => {
         vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(false)
         const retry = vi.fn()

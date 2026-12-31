@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +18,15 @@ afterEach(() => {
     cleanup()
     vi.restoreAllMocks()
 })
+
+/** The browser takes the focus from a button when it is disabled; jsdom does not, so it is taken away by hand. */
+function loseFocus() {
+    const other = document.createElement('button')
+
+    document.body.append(other)
+    act(() => other.focus())
+    other.remove()
+}
 
 describe('confirmation dialog', () => {
     function Harness({ requireText, onConfirm = async () => undefined, onCancel = () => undefined }: {
@@ -125,6 +134,36 @@ describe('confirmation dialog', () => {
         expect(onCancel).not.toHaveBeenCalled()
 
         finish()
+    })
+
+    it('while it is busy Tab does not leave the dialog, and if it fails the focus goes back to the button', async () => {
+        const events = userEvent.setup()
+        let fail: () => void = () => undefined
+
+        render(<Harness onConfirm={() => new Promise<void>((_, reject) => { fail = () => reject(new Error('No se pudo borrar')) })} />)
+        await events.click(screen.getByRole('button', { name: 'Borrar ya' }))
+        await events.tab()
+
+        expect(screen.getByRole('button', { name: 'Detrás' })).not.toHaveFocus()
+
+        loseFocus()
+        await events.tab()
+
+        expect(document.body).toHaveFocus()
+
+        fail()
+
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Borrar ya' })).toHaveFocus())
+    })
+
+    it('if the focus was left outside, Tab brings it back in', async () => {
+        const events = userEvent.setup()
+
+        render(<Harness />)
+        act(() => screen.getByRole('button', { name: 'Detrás' }).focus())
+        await events.tab()
+
+        expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus()
     })
 
     it('shows the error of the action and lets it be tried again', async () => {

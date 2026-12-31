@@ -53,6 +53,16 @@ describe('hold to confirm button', () => {
         expect(onConfirm).toHaveBeenCalledOnce()
     })
 
+    it('keeping Enter pressed is a single press: its repetitions do not confirm', async () => {
+        const onConfirm = renderButton()
+
+        button().focus()
+        await setup().keyboard('{Enter>5/}')
+
+        expect(onConfirm).not.toHaveBeenCalled()
+        expect(button()).toHaveTextContent('Pulsa otra vez para confirmar')
+    })
+
     it('if the second press does not arrive in time, the button goes back to rest', async () => {
         const onConfirm = renderButton()
 

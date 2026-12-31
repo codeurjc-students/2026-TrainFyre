@@ -168,7 +168,7 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
                 strokeLinecap="round"
                 strokeLinejoin="round"
             >
-                <title id={`${id}-title`}>{`Esquema de ${statuses.length} líneas de ${name}.${worst}`}</title>
+                <title id={`${id}-title`}>{`Esquema de ${statuses.length === 1 ? '1 línea' : `${statuses.length} líneas`} de ${name}.${worst}`}</title>
                 {statuses.map((status, index) => (
                     <LaneView
                         key={status.line.id}

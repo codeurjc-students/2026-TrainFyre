@@ -529,6 +529,12 @@ describe('parts of the diagram', () => {
         expect(screen.getByRole('img', { name: /3 líneas de Metro\. Con incidencia: L6 \(moderada\)/ })).toBeInTheDocument()
     })
 
+    it('a network with one line is told in singular', () => {
+        render(<NetworkDiagram name="Metro" statuses={lineStatuses({ ...metro, lines: metro.lines.slice(0, 1) }, [], NOW)} mine={new Set()} />)
+
+        expect(screen.getByRole('img', { name: /^Esquema de 1 línea de Metro\./ })).toBeInTheDocument()
+    })
+
     it('says in the diagram when no line has incidences', () => {
         render(<NetworkDiagram name="Metro" statuses={lineStatuses(metro, [], NOW)} mine={new Set()} />)
 

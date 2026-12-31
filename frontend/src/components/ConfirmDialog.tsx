@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { useGuardedTask } from '../hooks/useGuardedTask'
+import { keepFocusInside } from '../lib/focusTrap'
 import { Notice } from './Notice'
 import { Button } from './ui/Button'
 import styles from './ConfirmDialog.module.css'
@@ -16,8 +17,6 @@ interface ConfirmDialogProps {
     readonly onConfirm: () => Promise<void>
     readonly onCancel: () => void
 }
-
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), a[href]'
 
 /**
  * Confirmation dialog for deletions. It traps the focus while it is open, closes with Escape and returns the focus to
@@ -49,19 +48,7 @@ export function ConfirmDialog({ title, children, confirmLabel, requireText, onCo
                 return
             }
 
-            if (event.key !== 'Tab') return
-
-            const items = [...box.current!.querySelectorAll<HTMLElement>(FOCUSABLE)]
-            const first = items[0]
-            const last = items.at(-1)!
-
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault()
-                last.focus()
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault()
-                first.focus()
-            }
+            if (event.key === 'Tab') keepFocusInside(event, box.current!)
         }
 
         document.addEventListener('keydown', onKeyDown)

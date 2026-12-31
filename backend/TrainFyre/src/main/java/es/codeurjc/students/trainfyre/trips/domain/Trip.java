@@ -24,7 +24,7 @@ import java.util.stream.IntStream;
 public class Trip {
 
     private static final int MIN_CALLS = 2;
-    /** How long a reading, or the hour of a forecast, can be old and still tell the delay of now. */
+    /** How long a reading, or the hour of a forecast, can be old and still say something of now. */
     private static final Duration EXPIRY = Duration.ofMinutes(5);
     /** How long after its planned arrival a trip is over, so a late vehicle has arrived. */
     private static final Duration MARGIN = Duration.ofHours(3);
@@ -153,13 +153,10 @@ public class Trip {
      * its last stop, and it has left or should have done it.
      */
     public boolean isRunning(Instant now) {
-        Sighting last = progress.lastSighting();
-        if (progress.cancelled() || last == null || last.seenAt().plus(EXPIRY).isBefore(now)) return false;
-        if(last.isStopped() && progress.currentCall() == calls.size() - 1) return false;
-        if(!hasLeft() && departure().isAfter(now)) return false;
+        if (!isLive(now)) return false;
 
-        return true;
-
+        boolean hasArrived = progress.lastSighting().isStopped() && isLastCall(progress.currentCall());
+        return !hasArrived && (hasLeft() || !leavesAfter(now));
     }
 
     /**
@@ -167,9 +164,9 @@ public class Trip {
      * it is not known, if the trip is cancelled or if its vehicle has not been seen for five minutes.
      */
     public Optional<LiveDelay> liveDelay(Instant now) {
-        Sighting last = progress.lastSighting();
-        if (progress.cancelled() || last == null || last.seenAt().plus(EXPIRY).isBefore(now)) return Optional.empty();
+        if (!isLive(now)) return Optional.empty();
 
+        Sighting last = progress.lastSighting();
         Optional<Call> next = nextExpectedCall(last);
         return next.isPresent()
                 ? expectedDelay(next.get(), last).map(delay -> new LiveDelay(delay, DelaySource.FORECAST, last.seenAt()))
@@ -197,6 +194,17 @@ public class Trip {
 
         return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls,
                 finalDelay.map(FinalDelay::delay).orElse(null), finalDelay.map(FinalDelay::isForecast).orElse(false));
+    }
+
+    /** Whether its vehicle has been seen so recently that where it was is where it is now. In a cancelled trip it says nothing. */
+    private boolean isLive(Instant now) {
+        Sighting last = progress.lastSighting();
+
+        return !progress.cancelled() && last != null && !last.seenAt().plus(EXPIRY).isBefore(now);
+    }
+
+    private boolean isLastCall(int position) {
+        return position == calls.size() - 1;
     }
 
     /** A sighting that is not after the last one is ignored. */
@@ -258,7 +266,7 @@ public class Trip {
      */
     private void measure(Sighting before, int from, Sighting now, int to) {
         boolean stays = from == to && now.isStopped();
-        if (before.isStopped() && !stays && from < calls.size() - 1) change(from, call -> call.withDeparture(before.seenAt()));
+        if (before.isStopped() && !stays && !isLastCall(from)) change(from, call -> call.withDeparture(before.seenAt()));
 
         boolean wasThere = from == to && (before.isStopped() || calls.get(to).leftAt() != null);
         if (now.isStopped() && !wasThere && to > 0 && calls.get(to).arrivedAt() == null) change(to, call -> call.withArrival(now.seenAt()));

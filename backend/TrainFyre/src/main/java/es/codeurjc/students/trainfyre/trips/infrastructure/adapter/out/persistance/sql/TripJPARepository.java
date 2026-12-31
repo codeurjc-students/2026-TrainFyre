@@ -62,6 +62,16 @@ public class TripJPARepository implements TripPort {
     }
 
     @Override
+    public List<Trip> findAllDepartingSince(String provider, String mapExternalId, String lineExternalId, Instant since) {
+        return repository.findAllDepartingSince(provider, mapExternalId, lineExternalId, since).stream().map(TripEntity::toDomain).toList();
+    }
+
+    @Override
+    public boolean hasServiceBegun(String provider, String mapExternalId, LocalDate serviceDate, Instant now) {
+        return repository.existsDepartedBy(provider, mapExternalId, List.of(serviceDate.minusDays(1), serviceDate), now);
+    }
+
+    @Override
     @Transactional
     public void saveAll(Collection<Trip> trips) {
         Objects.requireNonNull(trips, "trips should not be null");

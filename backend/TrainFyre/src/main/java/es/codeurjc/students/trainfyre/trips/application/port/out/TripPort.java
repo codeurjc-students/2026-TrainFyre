@@ -29,6 +29,12 @@ public interface TripPort {
     /** The trips of a line, of any day, whose vehicles have been seen at an instant or after it, ordered by their planned departure. */
     List<Trip> findAllSeenSince(String provider, String mapExternalId, String lineExternalId, Instant since);
 
+    /** The trips of a line, of any day, planned to depart at an instant or after it, ordered by their planned departure. */
+    List<Trip> findAllDepartingSince(String provider, String mapExternalId, String lineExternalId, Instant since);
+
+    /** Whether any trip of a map, of a service day or of the one before, was planned to have departed by now. */
+    boolean hasServiceBegun(String provider, String mapExternalId, LocalDate serviceDate, Instant now);
+
     /**
      * Saves trips that already exist, all of them or none.
      *

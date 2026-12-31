@@ -51,6 +51,23 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
                                       @Param("line") String lineExternalId, @Param("since") Instant since);
 
     @Query("""
+        SELECT t
+        FROM TripEntity t
+        WHERE t.id.provider = :provider AND t.id.mapExternalId = :map AND t.lineExternalId = :line AND t.departsAt >= :since
+        ORDER BY t.departsAt, t.id.tripExternalId
+    """)
+    List<TripEntity> findAllDepartingSince(@Param("provider") String provider, @Param("map") String mapExternalId,
+                                           @Param("line") String lineExternalId, @Param("since") Instant since);
+
+    @Query("""
+        SELECT COUNT(t) > 0
+        FROM TripEntity t
+        WHERE t.id.provider = :provider AND t.id.mapExternalId = :map AND t.id.serviceDate IN :days AND t.departsAt <= :now
+    """)
+    boolean existsDepartedBy(@Param("provider") String provider, @Param("map") String mapExternalId,
+                             @Param("days") Collection<LocalDate> serviceDates, @Param("now") Instant now);
+
+    @Query("""
         SELECT DISTINCT new es.codeurjc.students.trainfyre.trips.domain.LineDay(t.id.provider, t.id.mapExternalId, t.lineExternalId, t.id.serviceDate)
         FROM TripEntity t
     """)

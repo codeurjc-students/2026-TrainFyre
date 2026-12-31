@@ -1,0 +1,46 @@
+/* A line, in the place of the list of the network: which one it is, how it runs and where it stops. */
+.head { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-1);
+    min-height: var(--target);
+    padding-right: var(--space-2);
+    border-radius: var(--radius-control);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.back:active { background: var(--pressed); }
+
+@media (hover: hover) and (pointer: fine) {
+    .back:hover { text-decoration: underline; }
+}
+
+.title { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-1); font-size: var(--text-lg); }
+/* Optical adjustment: the letters of Overpass fall below the middle of their row, and the plate next to them does not. */
+.title h2 { min-width: 0; margin: 0; translate: 0 -2px; font-size: var(--text-lg); line-height: var(--leading-snug); }
+/* It takes the focus to announce the line, not to be used. */
+.title h2:focus { outline: none; }
+
+.stops { min-width: 0; }
+
+.direction {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-height: var(--target);
+    margin-bottom: var(--space-2);
+}
+
+.direction h3 { flex: 1 1 9rem; min-width: 0; margin: 0; }
+.direction button { flex: none; }
+
+.apart { margin-top: var(--space-4); border-top: 1px solid var(--line); }
+.apartTitle { font-size: var(--text-base); }
+
+.skeleton { display: grid; gap: var(--space-5); padding: var(--space-3) var(--space-2) var(--space-3) 2.75rem; }

@@ -92,6 +92,23 @@
     background-position: center;
 }
 
+/* The name of a stop, beside its dot: ink over the surface, and the press goes through it to the map. */
+.stopName {
+    overflow: hidden;
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface-raised);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-control);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: var(--leading-snug);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 /* A short hint, at the top right of the free part of the map (the floating panels cover the rest). */
 .hint {
     position: absolute;

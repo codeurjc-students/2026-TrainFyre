@@ -1,0 +1,396 @@
+// @vitest-environment jsdom
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useLocation, useNavigate } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { clearMapCache } from '../../src/api'
+import { loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage } from '../../src/api/client'
+import { Home } from '../../src/pages/Home'
+import { render } from './render'
+
+import type { LineView } from '../../src/hooks/useLineView'
+import type { Incidence, MapStops, NetworkLine, TransportMap } from '../../src/model'
+
+vi.mock('../../src/api/client', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api/client')>(),
+    loadGeometry: vi.fn(),
+    loadIncidences: vi.fn(),
+    loadMap: vi.fn(),
+    loadMapBySource: vi.fn(),
+    loadMapStops: vi.fn(),
+    loadMapSummaryPage: vi.fn(),
+}))
+
+// MapLibre needs WebGL: the map is replaced by a double that lets a stop be pressed.
+vi.mock('../../src/components/network/NetworkMap', () => ({
+    default: ({ openLine, onOpen }: { openLine?: LineView, onOpen: (lineId: number) => void }) => (
+        <div data-testid="map" data-line={openLine?.line.shortName} data-stop={openLine?.stopId}>
+            {[...openLine?.route?.stops ?? [], ...openLine?.itinerary?.apart ?? []].map(({ position, id, name }) => (
+                <button key={`${position}${id}`} type="button" onClick={() => openLine?.onStop(id)}>{name} en el mapa</button>
+            ))}
+            <button type="button" onClick={() => onOpen(3)}>L3 en el mapa</button>
+            <button type="button" onClick={() => onOpen(99)}>una que no existe</button>
+        </div>
+    ),
+}))
+
+function line(id: number, changes: Partial<NetworkLine> = {}): NetworkLine {
+    return { id, externalId: `x${id}`, shortName: `L${id}`, longName: `Línea ${id}: Norte - Sur ${id}`, type: 'METRO', color: '004B8D', textColor: 'FFFFFF', hasGeometry: true, ...changes }
+}
+
+function network(id: string, name: string, lines: NetworkLine[]): TransportMap {
+    return { id, provider: 'seed', externalId: name, name, timezone: 'Europe/Madrid', country: 'ES', website: null, lastUpdatedAt: '2026-10-02T00:00:00Z', lines }
+}
+
+const metro = network('22222222-2222-4222-8222-222222222201', 'Metro', [1, 2, 3, 4, 5, 6].map(id => line(id)))
+const tram = network('22222222-2222-4222-8222-222222222202', 'Tranvía', [line(21, { externalId: 'x1', shortName: 'T1' })])
+
+const stop = (externalId: string) => ({ externalId, name: `Parada ${externalId}`, latitude: 40, longitude: -3 })
+const sequence = (ids: string, headsign?: string) => ({ headsign, stopExternalIds: [...ids] })
+const stopsOf = (lineId: number, all: string, ...stopSequences: MapStops['lines'][number]['stopSequences']) => ({ lineId, externalId: `x${lineId}`, stopSequences, stopExternalIds: [...all] })
+
+const stops: MapStops = {
+    stops: [...'abcdez'].map(id => stop(id)),
+    lines: [
+        stopsOf(1, 'abcz', sequence('abc'), sequence('cba')),
+        stopsOf(2, 'bd', sequence('bd')),
+        stopsOf(3, 'be', sequence('beb', 'Anillo'), sequence('bb', 'Anillo'), sequence('eb', 'Otro')),
+        stopsOf(4, 'b'),
+        stopsOf(5, 'b'),
+    ],
+}
+
+const delay: Incidence = {
+    id: '00000000-0000-4000-8000-000000000a01',
+    affectedNetwork: { provider: 'seed', mapExternalId: 'Metro', lineExternalIds: ['x2'] },
+    occurrence: { timestamp: '2026-12-01T09:30:00Z', duration: 'PT2H' },
+    description: { name: 'Retraso', summary: 'Resumen' },
+    classification: { severity: 'MODERATE', cause: 'OTHER' },
+}
+
+const scrollIntoView = vi.fn()
+const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+const L1 = '/?proveedor=seed&mapa=Metro&linea=x1'
+
+/** Shows the address, and has the button to go back of the browser. */
+function Browser() {
+    const { search } = useLocation()
+    const navigate = useNavigate()
+
+    return (
+        <>
+            <output data-testid="address">{decodeURIComponent(search)}</output>
+            <button type="button" data-testid="back" onClick={() => navigate(-1)}>Atrás</button>
+        </>
+    )
+}
+
+function show(route: string, { wide = true } = {}) {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: wide && query.includes('1200px'), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+
+    return render(<><Home /><Browser /></>, { route })
+}
+
+// Without moving the focus, as the button of the browser does.
+const back = () => act(async () => screen.getByTestId('back').click())
+
+const title = (name: string) => screen.findByRole('heading', { level: 2, name })
+const stopList = () => within(screen.getByRole('list', { name: /^Paradas\./ }))
+const rows = () => stopList().getAllByRole('button').map(button => button.textContent)
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T10:00:00Z') })
+    vi.stubGlobal('scrollTo', vi.fn())
+    Element.prototype.scrollIntoView = scrollIntoView
+    localStorage.clear()
+    vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [metro, tram], page: 0, hasNext: false })
+    vi.mocked(loadMap).mockImplementation(async id => (id === tram.id ? tram : metro))
+    vi.mocked(loadMapBySource).mockImplementation(async (_provider, id) => {
+        const map = [metro, tram].find(({ externalId }) => externalId === id)
+
+        if (!map) throw new Error('no existe')
+
+        return map
+    })
+    vi.mocked(loadIncidences).mockResolvedValue([delay])
+    vi.mocked(loadGeometry).mockResolvedValue({ type: 'FeatureCollection', features: [] })
+    vi.mocked(loadMapStops).mockResolvedValue(stops)
+})
+
+afterEach(() => {
+    cleanup()
+    clearMapCache()
+    vi.resetAllMocks()
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+})
+
+describe('opening a line', () => {
+    it('from the list, its panel takes the place of the list, the address says it and the focus goes to its title', async () => {
+        show('/')
+        await user().click(await screen.findByText('5 líneas sin incidencias'))
+        expect(loadMapStops).not.toHaveBeenCalled()
+
+        await user().click(screen.getByRole('link', { name: 'Ver la línea L1' }))
+
+        expect(await title('Línea L1: Norte - Sur 1')).toHaveFocus()
+        expect(screen.getByTestId('address')).toHaveTextContent('?proveedor=seed&mapa=Metro&linea=x1')
+        expect(document.title).toBe('Línea L1: Norte - Sur 1 · TrainFyre')
+        expect(screen.getByRole('region', { name: 'Línea L1' })).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: /Incidencias vigentes/ })).not.toBeInTheDocument()
+        expect(await screen.findByRole('heading', { name: 'Hacia Parada c' })).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: 'Sin incidencias' })).toBeInTheDocument()
+    })
+
+    it.each([
+        ['the way back of the panel', () => user().click(screen.getByRole('link', { name: 'Estado de la red' }))],
+        ['the button of the browser', () => back()],
+    ])('%s returns to the list as it was, with the focus where it was', async (_name, goBack) => {
+        show('/')
+        await user().click(await screen.findByText('5 líneas sin incidencias'))
+        await user().click(screen.getByRole('link', { name: 'Ver la línea L1' }))
+        await title('Línea L1: Norte - Sur 1')
+
+        await goBack()
+
+        expect(await screen.findByRole('link', { name: 'Ver la línea L1' })).toHaveFocus()
+        expect(screen.getByText('5 líneas sin incidencias').closest('details')).toHaveAttribute('open')
+        expect(screen.getByTestId('address')).toBeEmptyDOMElement()
+        expect(document.title).toBe('Incidencias del transporte público hoy · TrainFyre')
+    })
+
+    it('from the map, the way back takes the focus to the title of the page', async () => {
+        show('/')
+        await user().click(await screen.findByRole('button', { name: 'L3 en el mapa' }))
+        await title('Línea L3: Norte - Sur 3')
+        // The plate that was pressed is no longer in the map.
+        screen.getByRole('button', { name: 'L3 en el mapa' }).remove()
+
+        await back()
+
+        expect(await screen.findByRole('heading', { level: 1 })).toHaveFocus()
+    })
+
+    it('the map does not open a line that the network does not have', async () => {
+        show('/')
+
+        await user().click(await screen.findByRole('button', { name: 'una que no existe' }))
+
+        expect(screen.getByTestId('address')).toBeEmptyDOMElement()
+    })
+})
+
+describe('a shared link', () => {
+    it('opens the line of its map, although another one was the last seen, and moves nothing', async () => {
+        localStorage.setItem('trainfyre.map', metro.id)
+        show('/?proveedor=seed&mapa=Tranvía&linea=x1')
+
+        await title('Línea T1: Norte - Sur 21')
+
+        expect(loadMap).not.toHaveBeenCalled()
+        expect(globalThis.scrollTo).not.toHaveBeenCalled()
+
+        await user().click(screen.getByRole('link', { name: 'Estado de la red' }))
+
+        // The network that is left is the one of the line, not the last seen.
+        expect(await screen.findByRole('link', { name: 'Ver la línea T1' })).toBeInTheDocument()
+    })
+
+    it('opens a map that is not yet in the list', async () => {
+        vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [metro], page: 0, hasNext: false })
+        show('/?proveedor=seed&mapa=Tranvía&linea=x1')
+
+        expect(await title('Línea T1: Norte - Sur 21')).toBeInTheDocument()
+    })
+
+    it.each([
+        ['the line', '/?proveedor=seed&mapa=Metro&linea=nada'],
+        ['the map', '/?proveedor=seed&mapa=Nada&linea=x1'],
+    ])('shows the network if %s does not exist', async (_name, route) => {
+        show(route)
+
+        expect(await screen.findByRole('heading', { name: 'Incidencias vigentes (1)' })).toBeInTheDocument()
+    })
+
+    it('choosing another map leaves the line', async () => {
+        show(L1)
+        await title('Línea L1: Norte - Sur 1')
+
+        await user().click(screen.getByRole('combobox', { name: 'Mapa' }))
+        await user().click(await screen.findByRole('option', { name: /Tranvía/ }))
+
+        expect(await screen.findByRole('link', { name: 'Ver la línea T1' })).toBeInTheDocument()
+        expect(screen.getByTestId('address')).toBeEmptyDOMElement()
+    })
+})
+
+describe('the stops of a line', () => {
+    it('go in order and name three transfers at most, and how many more there are', async () => {
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+
+        expect(rows()).toEqual(['Parada a', 'Parada b. Transbordo con L2 L3 L4 +1y 1 más', 'Parada c'])
+    })
+
+    it('change of direction', async () => {
+        show(L1)
+
+        await user().click(await screen.findByRole('button', { name: 'Cambiar sentido' }))
+
+        expect(screen.getByRole('heading', { name: 'Hacia Parada a' })).toBeInTheDocument()
+        expect(rows()[0]).toBe('Parada c')
+    })
+
+    it('are chosen by pressing them: the map marks them and each transfer leads to its line, where the stop is still chosen', async () => {
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+
+        await user().click(stopList().getByRole('button', { name: /Parada b/ }))
+
+        expect(stopList().getByRole('button', { name: 'Parada b' })).toHaveAttribute('aria-pressed', 'true')
+        expect(await screen.findByTestId('map')).toHaveAttribute('data-stop', 'b')
+
+        const transfers = within(screen.getByRole('list', { name: 'Transbordos en Parada b' })).getAllByRole('link')
+
+        expect(transfers.map(link => link.textContent)).toEqual(['L2', 'L3', 'L4', 'L5'])
+
+        await user().click(transfers[0])
+        await title('Línea L2: Norte - Sur 2')
+
+        expect(stopList().getByRole('button', { name: 'Parada b' })).toHaveAttribute('aria-pressed', 'true')
+        // Its only route has no direction to change.
+        expect(screen.queryByRole('button', { name: 'Cambiar sentido' })).not.toBeInTheDocument()
+
+        await user().click(stopList().getByRole('button', { name: 'Parada b' }))
+
+        expect(stopList().getByRole('button', { name: /Parada b/ })).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('are no longer chosen after closing the line', async () => {
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        await user().click(stopList().getByRole('button', { name: 'Parada a' }))
+        await user().click(screen.getByRole('link', { name: 'Estado de la red' }))
+        await user().click(await screen.findByRole('button', { name: 'L3 en el mapa' }))
+        await title('Línea L3: Norte - Sur 3')
+
+        expect(screen.getByTestId('map')).not.toHaveAttribute('data-stop')
+    })
+
+    it.each([[true, 1], [false, 0]])('chosen on the map come into the view of the panel only if it is beside it (wide: %s)', async (wide, times) => {
+        show(L1, { wide })
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        if (!wide) await user().click(screen.getByText('Mapa de la línea'))
+        const press = await screen.findByRole('button', { name: 'Parada b en el mapa' })
+
+        scrollIntoView.mockClear()
+        await user().click(press)
+        await act(() => new Promise(resolve => { requestAnimationFrame(resolve) }))
+
+        expect(stopList().getByRole('button', { name: 'Parada b' })).toHaveAttribute('aria-pressed', 'true')
+        expect(scrollIntoView).toHaveBeenCalledTimes(times)
+    })
+
+    it('where only some trips stop go apart, folded until one of them is chosen on the map', async () => {
+        show(L1)
+
+        const fold = (await screen.findByText('Algunos servicios paran en 1 parada más')).closest('details')
+
+        expect(fold).not.toHaveAttribute('open')
+
+        await user().click(await screen.findByRole('button', { name: 'Parada z en el mapa' }))
+
+        expect(fold).toHaveAttribute('open')
+        expect(within(screen.getByRole('list', { name: 'Paradas de solo algunos servicios' })).getByRole('button', { name: 'Parada z' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('say how many are apart if there are several', async () => {
+        vi.mocked(loadMapStops).mockResolvedValue({ ...stops, lines: [stopsOf(1, 'abcdz', sequence('abc'))] })
+        show(L1)
+
+        expect(await screen.findByText('Algunos servicios paran en 2 paradas más')).toBeInTheDocument()
+    })
+
+    it('of a line with more than two routes are chosen by the name of the route', async () => {
+        show('/?proveedor=seed&mapa=Metro&linea=x3')
+
+        const choice = await screen.findByRole('combobox', { name: 'Recorrido' })
+
+        expect(within(choice).getAllByRole('option')).toHaveLength(3)
+        // A ring starts and ends in the same stop.
+        expect(rows().map(text => text?.slice(0, 8))).toEqual(['Parada b', 'Parada e', 'Parada b'])
+
+        await user().selectOptions(choice, '2')
+
+        expect(rows().map(text => text?.slice(0, 8))).toEqual(['Parada e', 'Parada b'])
+    })
+})
+
+describe('what is not known of a line', () => {
+    it('says that there is no route', async () => {
+        show('/?proveedor=seed&mapa=Metro&linea=x6')
+
+        expect(await screen.findByText('No tenemos el recorrido de esta línea.')).toBeInTheDocument()
+    })
+
+    it('says that the stops could not be loaded and tries again', async () => {
+        vi.mocked(loadMapStops).mockRejectedValueOnce(new Error('caído'))
+        show(L1)
+
+        await user().click(await screen.findByRole('button', { name: 'Volver a cargar' }))
+
+        expect(await screen.findByRole('heading', { name: 'Hacia Parada c' })).toBeInTheDocument()
+    })
+
+    it('says nothing of its state until the incidences arrive, but already shows its stops', async () => {
+        vi.mocked(loadIncidences).mockReturnValue(new Promise(() => {}))
+        show(L1)
+
+        expect(await screen.findByRole('heading', { name: 'Hacia Parada c' })).toBeInTheDocument()
+        expect(screen.getByText('Cargando el estado de la línea…')).toBeInTheDocument()
+        expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument()
+    })
+
+    it('says that its state could not be loaded, and shows its stops', async () => {
+        vi.mocked(loadIncidences).mockRejectedValue(new Error('caído'))
+        show(L1)
+
+        expect(await screen.findByRole('heading', { name: 'Hacia Parada c' })).toBeInTheDocument()
+        expect(await screen.findByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
+        expect(screen.queryByText('Sin incidencias')).not.toBeInTheDocument()
+    })
+})
+
+describe('the state of a line', () => {
+    it('is its incidence, with the link to it and without repeating which line it is', async () => {
+        show('/?proveedor=seed&mapa=Metro&linea=x2')
+        await title('Línea L2: Norte - Sur 2')
+
+        const panel = await screen.findByRole('article', { name: 'Línea L2' })
+
+        expect(within(panel).getByRole('heading', { name: 'Moderada. Retraso' })).toBeInTheDocument()
+        expect(within(panel).getByRole('link', { name: /Ver incidencia/ })).toHaveAttribute('href', `/incidencias/${delay.id}`)
+        expect(within(panel).queryByRole('link', { name: /Ver la línea/ })).not.toBeInTheDocument()
+        expect(within(panel).queryByText('Norte - Sur 2')).not.toBeInTheDocument()
+    })
+})
+
+describe('a line on a phone', () => {
+    it('keeps its map folded, and its title says of what it is', async () => {
+        show(L1, { wide: false })
+        await title('Línea L1: Norte - Sur 1')
+
+        expect(screen.getByText('Mapa de la línea').closest('details')).not.toHaveAttribute('open')
+        await waitFor(() => expect(loadMapStops).toHaveBeenCalledOnce())
+        expect(loadGeometry).not.toHaveBeenCalled()
+    })
+
+    it('does not promise a map of a line without a path', async () => {
+        vi.mocked(loadMapBySource).mockResolvedValue({ ...metro, lines: [line(1, { hasGeometry: false }), line(2)] })
+        show(L1, { wide: false })
+        await title('Línea L1: Norte - Sur 1')
+
+        expect(await screen.findByText(/^Mapa de la red/)).toBeInTheDocument()
+    })
+})

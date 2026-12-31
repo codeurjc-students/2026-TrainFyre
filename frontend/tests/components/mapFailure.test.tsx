@@ -58,7 +58,7 @@ function noWebGl(): Error {
     return Object.assign(new Error('WebGL2 is required'), { name: 'GPUInitializationError' })
 }
 
-function show(error: Error, { wide }: { wide: boolean }) {
+function show(error: Error, { wide, affected = ['102'] }: { wide: boolean, affected?: string[] }) {
     failure.error = error
     Element.prototype.scrollIntoView = vi.fn()
     vi.stubGlobal('matchMedia', (query: string) => ({
@@ -68,7 +68,7 @@ function show(error: Error, { wide }: { wide: boolean }) {
     }))
     vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [map], page: 0, hasNext: false })
     vi.mocked(loadMap).mockResolvedValue(map)
-    vi.mocked(loadIncidences).mockResolvedValue([delay])
+    vi.mocked(loadIncidences).mockResolvedValue([{ ...delay, affectedNetwork: { ...delay.affectedNetwork, lineExternalIds: affected } }])
     vi.mocked(loadGeometry).mockResolvedValue({ type: 'FeatureCollection', features: [] })
 
     return render(<Home />)
@@ -129,8 +129,8 @@ describe('home when the map fails', () => {
     })
 
     it('on phones, "Ver en el mapa" ends in the diagram and no line stays chosen', async () => {
-        show(noWebGl(), { wide: false })
-        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. Línea L2' })
+        show(noWebGl(), { wide: false, affected: ['101', '102'] })
+        const panel = await screen.findByRole('article', { name: 'Moderada. Retraso. 2 líneas' })
 
         await userEvent.setup().click(within(panel).getByRole('button', { name: /Ver en el mapa/ }))
 

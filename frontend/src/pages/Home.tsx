@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { clearMapCache } from '../api'
 import { Freshness } from '../components/Freshness'
 import { MapSearch } from '../components/MapSearch'
 import { IncidencePanel } from '../components/network/IncidencePanel'
+import { LINE_TITLE_ID, LineHead, LineStops } from '../components/network/LineDetail'
 import { LinePanel } from '../components/network/LinePanel'
 import { NetworkStage } from '../components/network/NetworkStage'
 import { SeverityMark } from '../components/network/SeverityMark'
@@ -14,18 +16,23 @@ import { Retry } from '../components/Retry'
 import { useAuth } from '../hooks/useAuth'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { useMapIncidences } from '../hooks/useIncidences'
-import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
+import { lineOf, useChosenMap } from '../hooks/useChosenMap'
+import { useLineArrival } from '../hooks/useLineArrival'
+import { useLineView } from '../hooks/useLineView'
+import { useMap } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useRightInset } from '../hooks/useRightInset'
 import { useSteady } from '../hooks/useSteady'
 import { rememberMap, rememberedMap } from '../lib/browser'
-import { bySeverity, incidenceGroups, isActive, lineStatuses, noticeCount, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
+import { bySeverity, incidenceGroups, isActive, lineAddress, lineStatuses, noticeCount, readLineAddress, severityLabels, severityOrder, severitySections, subscribedLineIds } from '../model'
 import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Home.module.css'
 
+import type { ReactNode } from 'react'
 import type { MapFailure } from '../components/network/NetworkStage'
-import type { Incidence, LineStatus, Subscription, TransportMap, TransportMapSummary } from '../model'
+import type { LineView } from '../hooks/useLineView'
+import type { Incidence, LineAddress, LineStatus, NetworkLine, Subscription, TransportMap, TransportMapSummary } from '../model'
 
 /** The state of a load that arrives on its own. */
 interface Zone<T> {
@@ -48,11 +55,24 @@ const RAIL_ID = 'estado-lineas'
 /** The card of the title, the summary and the map selector: it floats over the map and the plates are not placed under it. */
 const HEAD_ID = 'cabecera-mapa'
 
+/** The title of the page, which can take the focus. */
+const TITLE_ID = 'titulo-red'
+
+const NO_STATUSES: readonly LineStatus[] = []
+
+/** What is on screen when a line is opened or closed. */
+const PLACES = { lineTitle: LINE_TITLE_ID, pageTitle: TITLE_ID, panel: RAIL_ID }
+
 /** Always the same list: with a new one, the map would place its plates again each time the page is painted. */
 const COVERED_BY = [HEAD_ID]
 
 /** Where the map is, or what takes its place. */
 const STAGE_ID = 'mapa-red'
+
+/** Brings a stop into the view of the panel, once it is marked. */
+function scrollToStop(stopId: string) {
+    requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('[data-stop]')].find(row => row.dataset.stop === stopId)?.scrollIntoView({ block: 'nearest' }))
+}
 
 /** Takes the rider to the map, once what has just changed is painted. */
 function scrollToStage() {
@@ -70,6 +90,10 @@ interface NetworkViewProps {
     readonly now: Date
     readonly onChoose: (id: string) => void
     readonly onRefresh: () => void
+    /** The line that the address asks for, and once its map arrives, the line. */
+    readonly address: LineAddress | undefined
+    readonly line: NetworkLine | undefined
+    readonly onClose: () => void
 }
 
 /** The title says the same as the summary: «tus líneas» only if you follow some line of this map. */
@@ -132,13 +156,10 @@ function Invite({ signedIn }: { readonly signedIn: boolean }) {
     )
 }
 
-/** What joins the panels with the map: the lines being looked at and how to ask to look at others, if there is a map. */
-interface Focus {
+interface PanelListProps {
+    /** The lines being looked at on the map, and how to look at the ones of an incidence, if there is a map. */
     readonly selectedIds: readonly number[]
     readonly onLocate?: (lineIds: readonly number[]) => void
-}
-
-interface PanelListProps extends Focus {
     readonly statuses: LineStatus[]
     readonly mineIds: ReadonlySet<number>
     readonly signedIn: boolean
@@ -161,10 +182,10 @@ function SkipToMap() {
 }
 
 /** What each mark means: only the severities that there are now in this map, one line. */
-function Legend({ ready, statuses }: { readonly ready: boolean, readonly statuses: readonly LineStatus[] }) {
+function Legend({ statuses }: { readonly statuses: readonly LineStatus[] }) {
     const present = severityOrder.filter(severity => statuses.some(status => status.severity === severity))
 
-    if (!ready || present.length === 0) return null
+    if (present.length === 0) return null
 
     return (
         <ul className={styles.legend} aria-label="Qué significa cada marca">
@@ -217,18 +238,13 @@ function SkipToQuiet() {
 /** How many quiet lines are seen before asking for «Ver todas»: with hundreds, the list would hide what matters. */
 const QUIET_LIMIT = 30
 
-interface QuietLinesProps extends Focus {
-    readonly quiet: LineStatus[]
-}
-
 /** The lines that run well, one row each; with many, a search by code and a limit. */
-function QuietLines({ quiet, selectedIds, onLocate }: QuietLinesProps) {
+function QuietLines({ quiet }: { readonly quiet: LineStatus[] }) {
     const [query, setQuery] = useState('')
     const [all, setAll] = useState(false)
     const needle = query.trim().toLowerCase()
     const matching = needle ? quiet.filter(status => status.line.shortName.toLowerCase().includes(needle)) : quiet
-    // The line chosen on the map is always seen, even if it falls outside the limit.
-    const shown = all || needle ? matching : quiet.filter((status, index) => index < QUIET_LIMIT || selectedIds.includes(status.line.id))
+    const shown = all || needle ? matching : quiet.slice(0, QUIET_LIMIT)
 
     return (
         <>
@@ -240,9 +256,7 @@ function QuietLines({ quiet, selectedIds, onLocate }: QuietLinesProps) {
             )}
 
             <div className={styles.list}>
-                {shown.map(status => (
-                    <LinePanel key={status.line.id} status={status} compact selected={selectedIds.includes(status.line.id)} onLocate={onLocate} />
-                ))}
+                {shown.map(status => <LinePanel key={status.line.id} status={status} compact />)}
             </div>
 
             {needle && matching.length === 0 && <output className={styles.none}>Ninguna línea con ese código.</output>}
@@ -262,15 +276,6 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
     const groups = incidenceGroups(others)
     const sections = severitySections(groups)
     const quiet = others.filter(status => !status.severity)
-    const panel = (status: LineStatus, compact: boolean) => (
-        <LinePanel
-            key={status.line.id}
-            status={status}
-            compact={compact}
-            selected={selectedIds.includes(status.line.id)}
-            onLocate={onLocate}
-        />
-    )
 
     return (
         <>
@@ -278,7 +283,7 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
                 <>
                     <h2>Mis líneas</h2>
                     <div className={styles.list}>
-                        {mine.map(status => panel(status, !status.severity))}
+                        {mine.map(status => <LinePanel key={status.line.id} status={status} compact={!status.severity} />)}
                     </div>
                 </>
             )}
@@ -287,13 +292,8 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
                 <>
                     <h2>{mine.length > 0 ? 'Otras incidencias' : 'Incidencias vigentes'} ({noticeCount(groups)})</h2>
                     {sections.map((section, index) => (
-                        // The most serious one is open and the rest folded; if a line chosen on the map is inside, it
-                        // opens.
-                        <details
-                            key={section.severity}
-                            className={styles.section}
-                            open={index === 0 || section.groups.some(group => group.lines.some(line => selectedIds.includes(line.id))) || undefined}
-                        >
+                        // The most serious one is open and the rest folded.
+                        <details key={section.severity} className={styles.section} open={index === 0 || undefined}>
                             <summary className={shared.disclosure}>
                                 {severityLabels[section.severity]} ({section.groups.length})
                             </summary>
@@ -315,12 +315,11 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
             {(!signedIn || mine.length === 0) && <Invite signedIn={signedIn} />}
 
             {quiet.length > 0 && (
-                // If a line chosen on the map runs well, its panel is in here: it opens so that it is seen.
-                <details id="lineas-tranquilas" className={styles.quiet} open={quiet.some(status => selectedIds.includes(status.line.id)) || undefined}>
+                <details id="lineas-tranquilas" className={styles.quiet}>
                     <summary className={shared.disclosure}>
                         {quiet.length === 1 ? '1 línea sin incidencias' : `${quiet.length} líneas sin incidencias`}
                     </summary>
-                    <QuietLines quiet={quiet} selectedIds={selectedIds} onLocate={onLocate} />
+                    <QuietLines quiet={quiet} />
                 </details>
             )}
         </>
@@ -329,7 +328,11 @@ function PanelList({ statuses, mineIds, signedIn, selectedIds, onLocate }: Panel
 
 interface LinesViewProps {
     readonly selectedIds: readonly number[]
-    readonly onSelect: (lineIds: readonly number[]) => void
+    readonly onLocate: (lineIds: readonly number[]) => void
+    /** The line that is open, in the place of the list. */
+    readonly openLine?: LineView
+    readonly onOpen: (lineId: number) => void
+    readonly onClose: () => void
     /** Why the map failed, if it did: the network is then shown like the ones without paths. */
     readonly mapFailure?: MapFailure
     readonly onMapFailure: (failure: MapFailure) => void
@@ -345,22 +348,39 @@ interface LinesViewProps {
 }
 
 
-/** The rows of line panels: skeleton, error or panels depending on what has arrived. */
-function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onSelect, mapFailure }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle' | 'onMapFailure'>) {
+/**
+ * The rows of line panels: skeleton, error or panels depending on what has arrived. With a line open, that line; the
+ * list stays hidden, so that on coming back it is as it was.
+ */
+function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, onLocate, openLine, onClose, mapFailure }: Omit<LinesViewProps, 'catalog' | 'mapOpen' | 'onMapToggle' | 'onMapFailure' | 'onOpen'>) {
     const map = detail.data
     const pending = !map || (!incidences.data && !incidences.error)
 
     return (
-        <section id={RAIL_ID} className={styles.rail} aria-label="Estado de las líneas">
-            {pending && (
-                <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
-                    <LinePanelsSkeleton />
-                </Loading>
+        <section id={RAIL_ID} className={styles.rail} aria-label={openLine ? `Línea ${openLine.line.shortName}` : 'Estado de las líneas'}>
+            {map && openLine && (
+                <>
+                    <LineHead
+                        view={openLine}
+                        status={incidences.data && statuses.find(status => status.line.id === openLine.line.id)}
+                        error={incidences.error}
+                        reload={incidences.reload}
+                        onClose={onClose}
+                    />
+                    <LineStops map={map} view={openLine} />
+                </>
             )}
-            {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
-            {!pending && !incidences.error && (
-                <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onLocate={mapFailure ? undefined : onSelect} />
-            )}
+            <div className={styles.panels} hidden={Boolean(openLine)}>
+                {pending && (
+                    <Loading label={map ? 'Cargando el estado de las líneas…' : 'Cargando las líneas…'}>
+                        <LinePanelsSkeleton />
+                    </Loading>
+                )}
+                {!pending && incidences.error && <Retry error={incidences.error} retry={incidences.reload} />}
+                {!pending && !incidences.error && (
+                    <PanelList statuses={statuses} mineIds={mineIds} signedIn={signedIn} selectedIds={selectedIds} onLocate={mapFailure ? undefined : onLocate} />
+                )}
+            </div>
         </section>
     )
 }
@@ -369,12 +389,19 @@ function affectedLabel(count: number): string {
     return count === 1 ? '1 línea con incidencia' : `${count} líneas con incidencia`
 }
 
+/** The title of the folded map; the one of the network also says how many lines have incidences. */
+function FoldTitle({ line, affected }: { readonly line: boolean, readonly affected: number }) {
+    if (line) return <span>Mapa de la línea</span>
+
+    return <span>Mapa de la red{affected > 0 && <span className={styles.foldCount}>{` · ${affectedLabel(affected)}`}</span>}</span>
+}
+
 /**
  * The map of the network (or the diagram, if it has no paths). On a wide screen with paths it is the background and
  * takes the whole area; on phones it is folded and is not downloaded until it is unfolded; without paths it is the
  * usual diagram.
  */
-function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, mapOpen, onMapToggle, mapFailure, onMapFailure }: Omit<LinesViewProps, 'catalog' | 'signedIn'>) {
+function Stage({ detail, incidences, statuses, mineIds, selectedIds, openLine, onOpen, mapOpen, onMapToggle, mapFailure, onMapFailure }: Omit<LinesViewProps, 'catalog' | 'signedIn' | 'onLocate' | 'onClose'>) {
     const wide = useMediaQuery(WIDE)
     const folded = !mapOpen
     const map = detail.data
@@ -382,6 +409,13 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
     const floating = wide && drawable
     const inset = useRightInset(RAIL_ID, floating)
     const affected = statuses.filter(status => status.severity).length
+
+    /** Beside the map, the panel shows the stop too; on phones the page would move away from the map. */
+    function pickStop(stopId: string) {
+        openLine?.onStop(stopId)
+        if (wide) scrollToStop(stopId)
+    }
+
     const content = map ? (
         <NetworkStage
             map={map}
@@ -389,7 +423,8 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
             mine={mineIds}
             neutral={!incidences.data}
             selectedIds={selectedIds}
-            onSelect={onSelect}
+            openLine={openLine && { ...openLine, onStop: pickStop }}
+            onOpen={onOpen}
             failure={mapFailure}
             onFailure={onMapFailure}
             sharesScroll={!wide}
@@ -407,7 +442,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, onSelect, m
         return (
             <details id={STAGE_ID} className={styles.fold} open={mapOpen || undefined} onToggle={event => onMapToggle(event.currentTarget.open)}>
                 <summary className={classNames(shared.disclosure, styles.foldSummary)}>
-                    <span>Mapa de la red{affected > 0 && <span className={styles.foldCount}>{` · ${affectedLabel(affected)}`}</span>}</span>
+                    <FoldTitle line={openLine?.line.hasGeometry === true} affected={affected} />
                 </summary>
                 <div className={styles.foldBody}>{!folded && content}</div>
             </details>
@@ -463,80 +498,114 @@ function useLineStatuses(map: TransportMap | undefined, incidences: Incidence[] 
     return useMemo(() => (map ? lineStatuses(map, known.incidences, known.now) : []), [map, known])
 }
 
-function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh }: NetworkViewProps) {
+interface HeadProps extends Pick<NetworkViewProps, 'maps' | 'catalog' | 'currentId' | 'incidences' | 'onChoose' | 'onRefresh'> {
+    readonly title: string
+    /** Until it is known, its place is reserved. */
+    readonly summary?: string
+    readonly statuses: readonly LineStatus[]
+    readonly skipLinks: ReactNode
+    /** There is no network to sum up. */
+    readonly failed: boolean
+}
+
+/** The card of the network: its state in one sentence, how old it is and which map it is. */
+function Head({ title, summary, statuses, skipLinks, failed, maps, catalog, currentId, incidences, onChoose, onRefresh }: HeadProps) {
+    return (
+        <header id={HEAD_ID} className={styles.head}>
+            {/* The skip links go first: the keyboard must not go through the button and the selector before being able to use them. */}
+            {skipLinks}
+            <h1 id={TITLE_ID} tabIndex={-1}>{title}</h1>
+            {/* The summary reserves its place from the start: when the text arrives, nothing shifts. */}
+            {!failed && (
+                <p className={styles.summary}>
+                    {summary ?? <PendingText>Comprobando el estado de las líneas…</PendingText>}
+                </p>
+            )}
+            <RefreshBar incidences={incidences} onRefresh={onRefresh} />
+
+            <Legend statuses={statuses} />
+
+            {catalog.loading && (
+                <div className={styles.chooser}>
+                    <Loading label="Cargando los mapas…">
+                        <FieldSkeleton />
+                    </Loading>
+                </div>
+            )}
+
+            {maps && maps.length > 1 && (
+                <div className={styles.chooser}>
+                    <MapSearch
+                        label="Mapa"
+                        maps={maps}
+                        loadingMore={catalog.loadingMore}
+                        selectedId={currentId}
+                        onSelect={choice => choice && onChoose(choice.id)}
+                    />
+                </div>
+            )}
+        </header>
+    )
+}
+
+function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptions, now, onChoose, onRefresh, address, line, onClose }: NetworkViewProps) {
     const signedIn = subscriptions !== undefined
     const map = detail.data
-    const [selectedIds, setSelectedIds] = useState<readonly number[]>([])
+    const navigate = useNavigate()
+    /** The lines of the incidence that was asked to be seen on the map. */
+    const [locatedIds, setLocatedIds] = useState<readonly number[]>([])
+    const selectedIds = useMemo(() => (line ? [line.id] : locatedIds), [line, locatedIds])
+    const view = useLineView(map, line)
     const mineIds = useMemo(() => subscribedLineIds(subscriptions ?? []), [subscriptions])
     const statuses = useLineStatuses(map, incidences.data, now)
     const mine = statuses.filter(status => mineIds.has(status.line.id))
-    const failed = catalog.error || detail.error
     const [mapFailure, setMapFailure] = useState<MapFailure>()
     const floating = !mapFailure && Boolean(map?.lines.some(line => line.hasGeometry))
     const wide = useMediaQuery(WIDE)
     const [mapOpen, setMapOpen] = useState(false)
-    const skipQuiet = hasQuietToSkipTo(statuses, mineIds)
+    /** What there is to say of the lines is known. */
+    const ready = Boolean(map && incidences.data)
+
+    useLineArrival(address?.lineExternalId, line, PLACES)
 
     function failMap(failure: MapFailure) {
         setMapFailure(failure)
-        setSelectedIds([])
+        setLocatedIds([])
         // On phones the map is only loaded when the rider asks for it.
         if (!wide) scrollToStage()
     }
 
-    function select(lineIds: readonly number[]) {
-        setSelectedIds(lineIds)
+    function locate(lineIds: readonly number[]) {
+        setLocatedIds(lineIds)
 
-        if (floating && !wide) {
-            // On phones the map is folded: it is unfolded and scrolled to, so that what was chosen is seen.
-            setMapOpen(true)
-            scrollToStage()
+        if (wide) return
 
-            return
-        }
+        // On phones the map is folded: it is unfolded and scrolled to, so that what was chosen is seen.
+        setMapOpen(true)
+        scrollToStage()
+    }
 
-        // The panel that contains the first line is brought into view (the panels may be off screen).
-        requestAnimationFrame(() => document.querySelector(`[data-lines~="${lineIds[0]}"]`)?.scrollIntoView({ block: 'nearest' }))
+    function open(lineId: number) {
+        const chosen = map?.lines.find(candidate => candidate.id === lineId)
+
+        if (map && chosen) navigate(lineAddress(map, chosen))
     }
 
     return (
-        <div className={classNames(styles.page, floating && styles.floating)} data-stage={floating ? 'map' : undefined}>
-            <header id={HEAD_ID} className={styles.head}>
-                {/* The skip links go first: the keyboard must not go through the button and the selector before being able to use them. */}
-                <SkipLinks ready={Boolean(map && incidences.data)} toMap={floating && wide} toQuiet={skipQuiet} />
-                <h1>{titleOf(mine, signedIn)}</h1>
-                {/* The summary reserves its place from the start: when the text arrives, nothing shifts. */}
-                {!failed && (
-                    <p className={styles.summary}>
-                        {map && incidences.data
-                            ? summaryOf(mine, statuses, signedIn)
-                            : <PendingText>Comprobando el estado de las líneas…</PendingText>}
-                    </p>
-                )}
-                <RefreshBar incidences={incidences} onRefresh={onRefresh} />
-
-                <Legend ready={Boolean(map && incidences.data)} statuses={statuses} />
-
-                {catalog.loading && (
-                    <div className={styles.chooser}>
-                        <Loading label="Cargando los mapas…">
-                            <FieldSkeleton />
-                        </Loading>
-                    </div>
-                )}
-
-                {maps && maps.length > 1 && (
-                    <div className={styles.chooser}>
-                        <MapSearch
-                            label="Mapa"
-                            maps={maps}
-                            loadingMore={catalog.loadingMore}
-                            selectedId={currentId}
-                            onSelect={choice => choice && onChoose(choice.id)}
-                        />
-                    </div>
-                )}
-            </header>
+        <div className={classNames(styles.page, floating && styles.floating, view && styles.withLine)} data-stage={floating ? 'map' : undefined}>
+            <Head
+                title={titleOf(mine, signedIn)}
+                summary={ready ? summaryOf(mine, statuses, signedIn) : undefined}
+                statuses={ready ? statuses : NO_STATUSES}
+                skipLinks={<SkipLinks ready={ready} toMap={floating && wide} toQuiet={!line && hasQuietToSkipTo(statuses, mineIds)} />}
+                failed={Boolean(catalog.error || detail.error)}
+                maps={maps}
+                catalog={catalog}
+                currentId={currentId}
+                incidences={incidences}
+                onChoose={onChoose}
+                onRefresh={onRefresh}
+            />
 
             <LinesView
                 catalog={catalog}
@@ -546,7 +615,10 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
                 mineIds={mineIds}
                 signedIn={signedIn}
                 selectedIds={selectedIds}
-                onSelect={select}
+                onLocate={locate}
+                openLine={view}
+                onOpen={open}
+                onClose={onClose}
                 mapOpen={mapOpen}
                 onMapToggle={setMapOpen}
                 mapFailure={mapFailure}
@@ -556,26 +628,15 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     )
 }
 
-/**
- * The list of maps and the map on screen: the remembered one, or the first one. The remembered one is requested by its
- * id because it may not be yet among the first pages of the list, which arrive little by little.
- */
-function useChosenMap(chosenId: string | undefined) {
-    const catalog = useMapSummaries()
-    const wanted = useMap(chosenId)
-    const waiting = chosenId !== undefined && wanted.loading
-    const known = wanted.data && catalog.data?.some(candidate => candidate.id === wanted.data?.id)
-    const maps = catalog.data && wanted.data && !known ? [wanted.data, ...catalog.data] : catalog.data
-    const current = maps?.find(candidate => candidate.id === chosenId) ?? (waiting ? undefined : maps?.[0])
-
-    return { catalog, maps, current, waiting }
-}
-
 export function Home() {
     const { session } = useAuth()
     const [opened] = useState(() => new Date())
-    const [chosenId, setChosenId] = useState(rememberedMap)
-    const { catalog, maps, current } = useChosenMap(chosenId)
+    const navigate = useNavigate()
+    const [params] = useSearchParams()
+    const address = readLineAddress(params)
+    // With a line in the address, its map is the one that counts.
+    const [chosenId, setChosenId] = useState(() => (address ? undefined : rememberedMap()))
+    const { catalog, maps, current } = useChosenMap(chosenId, address)
     const detail = useMap(current?.id)
     const incidences = useMapIncidences(current)
 
@@ -592,6 +653,8 @@ export function Home() {
     function choose(id: string) {
         setChosenId(id)
         rememberMap(id)
+        // The line that was open is of another map.
+        if (address) navigate('/')
     }
 
     if (!catalog.loading && !catalog.error && !maps?.length) {
@@ -615,6 +678,10 @@ export function Home() {
             now={incidences.updatedAt ?? opened}
             onChoose={choose}
             onRefresh={refresh}
+            address={address}
+            line={lineOf(detail.data, address)}
+            // The network that is left on screen is the one of the line, also if it came in a shared link.
+            onClose={() => setChosenId(current?.id)}
         />
     )
 }

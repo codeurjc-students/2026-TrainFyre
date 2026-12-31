@@ -9,17 +9,19 @@ import { MapPlate } from '../../src/components/network/MapPlate'
 import { useMediaQuery } from '../../src/hooks/useMediaQuery'
 
 import { SPAIN_COVERAGE } from '../../src/model'
-import type { LineFeatureCollection, LineStatus, NetworkLine, TransportMap } from '../../src/model'
+import type { LineView } from '../../src/hooks/useLineView'
+import type { LineFeatureCollection, LineStatus, LineStop, NetworkLine, TransportMap } from '../../src/model'
 
 // A fake map library that remembers what is asked of it: there is no WebGL here.
 const lib = vi.hoisted(() => {
     const handlers = new Map<string, (event?: unknown) => void>()
     const source = { setData: vi.fn() }
+    const stops = { setData: vi.fn() }
     const map = {
         on: vi.fn((type: string, ...rest: unknown[]) => { handlers.set(`${type}:${typeof rest[0] === 'string' ? rest[0] : ''}`, rest.at(-1) as () => void) }),
         once: vi.fn((type: string, handler: () => void) => { handlers.set(`once:${type}`, handler) }),
         addControl: vi.fn(),
-        getSource: vi.fn(() => source),
+        getSource: vi.fn((id: string) => (id === 'stops' ? stops : source)),
         setFilter: vi.fn(),
         fitBounds: vi.fn(),
         setMaxBounds: vi.fn(),
@@ -36,7 +38,7 @@ const lib = vi.hoisted(() => {
     marker.setLngLat.mockReturnValue(marker)
     marker.addTo.mockImplementation(() => { document.body.append(marker.element!); return marker })
 
-    return { handlers, source, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
+    return { handlers, source, stops, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
 })
 
 vi.mock('maplibre-gl', () => ({
@@ -68,12 +70,12 @@ const map = { id: 'm' } as TransportMap
 const statuses: LineStatus[] = [{ line: networkLine(1), map }, { line: networkLine(2), map, severity: 'HIGH' }]
 
 function renderMap(props: Partial<React.ComponentProps<typeof NetworkMap>> = {}) {
-    const onSelect = vi.fn()
+    const onOpen = vi.fn()
     const view = render(
-        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onSelect={onSelect} sharesScroll={false} {...props} />,
+        <NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onOpen={onOpen} sharesScroll={false} {...props} />,
     )
 
-    return { ...view, onSelect }
+    return { ...view, onOpen }
 }
 
 /** The map says that it has loaded its style. */
@@ -140,7 +142,7 @@ describe('NetworkMap', () => {
     })
 
     it('pressing a plate chooses its line, and the map does not hear it to choose the one that passes under it', async () => {
-        const { onSelect } = renderMap()
+        const { onOpen } = renderMap()
         const heardByTheMap = vi.fn()
 
         await load()
@@ -148,7 +150,7 @@ describe('NetworkMap', () => {
         await userEvent.click(screen.getAllByRole('button', { name: /Ver su panel/ })[0])
         document.body.removeEventListener('click', heardByTheMap)
 
-        expect(onSelect).toHaveBeenCalledOnce()
+        expect(onOpen).toHaveBeenCalledOnce()
         expect(heardByTheMap).not.toHaveBeenCalled()
     })
 
@@ -206,45 +208,45 @@ describe('NetworkMap', () => {
     })
 
     it('choosing a line highlights it and frames the map on it', async () => {
-        const { rerender, onSelect } = renderMap()
+        const { rerender, onOpen } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onOpen={onOpen} />)
 
         expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [2]]])
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-2, 40.4], [-1, 40.5]], expect.anything())
     })
 
-    it('choosing a line that is not in the geometry only changes the filter', async () => {
-        const { rerender, onSelect } = renderMap()
+    it('choosing a line that is not in the geometry frames the whole network', async () => {
+        const { rerender, onOpen } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[99]} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[99]} onOpen={onOpen} />)
 
         expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [99]]])
-        expect(lib.map.fitBounds).not.toHaveBeenCalled()
+        expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3, 40.4], [-1, 40.5]], expect.anything())
     })
 
     it('pressing a line on the map chooses it; a press without a line is ignored', () => {
-        const { onSelect } = renderMap()
+        const { onOpen } = renderMap()
         const click = lib.handlers.get('click:lines-hit')!
 
         click({ features: [{ properties: { lineId: 2 } }] })
         click({ features: [] })
 
-        expect(onSelect).toHaveBeenCalledOnce()
-        expect(onSelect).toHaveBeenCalledWith([2])
+        expect(onOpen).toHaveBeenCalledOnce()
+        expect(onOpen).toHaveBeenCalledWith(2)
     })
 
     it('pressing the plate of a line chooses it', async () => {
-        const { onSelect } = renderMap()
+        const { onOpen } = renderMap()
         await load()
 
         await userEvent.click(await screen.findByRole('button', { name: /Línea L2/ }))
 
-        expect(onSelect).toHaveBeenCalledWith([2])
+        expect(onOpen).toHaveBeenCalledWith(2)
     })
 
     it('the pointer changes over the lines, highlights the one below and the failures of missing tiles are ignored', () => {
@@ -406,11 +408,11 @@ describe('plates out of view and hint', () => {
     })
 
     it('frames every line of an incidence at once and highlights them', async () => {
-        const { rerender, onSelect } = renderMap()
+        const { rerender, onOpen } = renderMap()
         await load()
         lib.map.fitBounds.mockClear()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[1, 2]} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[1, 2]} onOpen={onOpen} />)
 
         expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected', ['in', ['get', 'lineId'], ['literal', [1, 2]]])
         expect(lib.map.fitBounds).toHaveBeenCalledWith([[-3, 40.4], [-1, 40.5]], expect.anything())
@@ -476,11 +478,123 @@ describe('zoom hint and covered areas', () => {
     })
 
     it('highlights the chosen line with its outline and its color', async () => {
-        const { rerender, onSelect } = renderMap()
+        const { rerender, onOpen } = renderMap()
         await load()
 
-        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onSelect={onSelect} />)
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onOpen={onOpen} />)
 
         expect(lib.map.setFilter).toHaveBeenCalledWith('lines-selected-line', ['in', ['get', 'lineId'], ['literal', [2]]])
+    })
+})
+
+describe('the stops of the line that is open', () => {
+    const stop = (id: string, longitude: number, latitude = 40.4): LineStop => ({ position: 0, id, name: `Parada ${id}`, place: [longitude, latitude], transfers: [] })
+    const route = { title: 'Hacia Parada c', stops: [stop('a', -7), stop('b', -5), stop('c', -4)] }
+    const onStop = vi.fn()
+
+    function openLine(changes: Partial<LineView> = {}): LineView {
+        return { line: { ...networkLine(2), hasGeometry: true }, itinerary: { routes: [route], apart: [] }, route, routeIndex: 0, onRoute: vi.fn(), onStop, error: '', reload: vi.fn(), ...changes }
+    }
+
+    const names = () => lib.Marker.mock.calls.map(([{ element }]) => element.textContent)
+    const points = () => lib.stops.setData.mock.calls.at(-1)?.[0].features.map(({ properties }: { properties: object }) => properties)
+
+    it('are drawn with the chosen one marked; only that line stands out, without plates', async () => {
+        renderMap({ openLine: openLine({ stopId: 'b' }), selectedIds: [2] })
+        await load()
+
+        expect(points()).toEqual([{ stopId: 'a', chosen: false }, { stopId: 'b', chosen: true }, { stopId: 'c', chosen: false }])
+        expect(lib.source.setData.mock.calls.at(-1)?.[0].features.map((feature: { properties: { emphasis: string } }) => feature.properties.emphasis)).toEqual(['quiet', 'mine'])
+        expect(screen.queryByRole('button', { name: /Ver su panel/ })).not.toBeInTheDocument()
+        expect(names()).toEqual(['Parada b', 'Parada a', 'Parada c'])
+    })
+
+    it('have their name hidden from screen readers, because the list has all of them, and it goes away with the line', async () => {
+        const { rerender, onOpen } = renderMap({ openLine: openLine() })
+        await load()
+
+        expect(lib.marker.element).toHaveAttribute('aria-hidden', 'true')
+
+        lib.marker.remove.mockClear()
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onOpen={onOpen} sharesScroll={false} />)
+
+        expect(lib.marker.remove).toHaveBeenCalledTimes(2)
+        expect(points()).toEqual([])
+    })
+
+    it('draw the line without its stops until they arrive', async () => {
+        renderMap({ openLine: openLine({ itinerary: undefined, route: undefined }) })
+        await load()
+
+        expect(points()).toEqual([])
+        expect(names()).toEqual([])
+    })
+
+    it('leave the network as always if the line has no path', async () => {
+        renderMap({ openLine: openLine({ line: networkLine(3), itinerary: { routes: [], apart: [] }, route: undefined }), selectedIds: [3] })
+        await load()
+
+        expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()
+    })
+
+    it('are chosen by pressing them, the closest one to the finger, and the line under them does not hear it', () => {
+        const { onOpen } = renderMap({ openLine: openLine() })
+        const event = {
+            features: [stop('a', -7), stop('b', -5)].map(({ id, place }) => ({ geometry: { coordinates: place }, properties: { stopId: id, lineId: 1 } })),
+            point: { x: 490, y: 400 },
+            defaultPrevented: false,
+            preventDefault() { this.defaultPrevented = true },
+        }
+
+        lib.handlers.get('click:stops-hit')!(event)
+        lib.handlers.get('click:lines-hit')!(event)
+
+        expect(onStop).toHaveBeenCalledExactlyOnceWith('b')
+        expect(onOpen).not.toHaveBeenCalled()
+    })
+
+    it('ignore a press without a stop', () => {
+        renderMap({ openLine: openLine() })
+        const preventDefault = vi.fn()
+
+        lib.handlers.get('click:stops-hit')!({ preventDefault, point: { x: 0, y: 0 } })
+
+        expect(onStop).not.toHaveBeenCalled()
+        expect(preventDefault).not.toHaveBeenCalled()
+    })
+
+    it('show the hand under the pointer and do not highlight the line that passes under them', () => {
+        const canvas = { style: { cursor: '' }, setAttribute: vi.fn() }
+
+        lib.map.getCanvas.mockReturnValue(canvas)
+        renderMap({ openLine: openLine() })
+        const event = { features: [{ properties: { lineId: 1 } }], defaultPrevented: false, preventDefault() { this.defaultPrevented = true } }
+
+        lib.handlers.get('mousemove:stops-hit')!(event)
+        lib.handlers.get('mousemove:lines-hit')!(event)
+
+        expect(canvas.style.cursor).toBe('pointer')
+        expect(lib.map.setFilter).not.toHaveBeenCalledWith('lines-hover', expect.anything())
+
+        lib.handlers.get('mouseleave:stops-hit')!()
+
+        expect(canvas.style.cursor).toBe('')
+    })
+
+    it.each([
+        ['moves without changing its scale if the chosen one is out of view', 'far', 1],
+        ['stays if it is already seen', 'b', 0],
+        ['stays if it is of another line', 'other', 0],
+    ])('the map %s', async (_name, stopId, moves) => {
+        const itinerary = { routes: [route], apart: [stop('far', 5)] }
+        const { rerender, onOpen } = renderMap({ openLine: openLine({ itinerary }) })
+        await load()
+        lib.map.fitBounds.mockClear()
+        lib.map.getZoom.mockReturnValue(12)
+
+        rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[]} onOpen={onOpen} openLine={openLine({ itinerary, stopId })} sharesScroll={false} />)
+
+        expect(lib.map.fitBounds.mock.calls.filter(([extent]) => extent[0][0] === 5 && extent[1][0] === 5)).toHaveLength(moves)
+        if (moves) expect(lib.map.fitBounds).toHaveBeenCalledWith([[5, 40.4], [5, 40.4]], expect.objectContaining({ maxZoom: 12 }))
     })
 })

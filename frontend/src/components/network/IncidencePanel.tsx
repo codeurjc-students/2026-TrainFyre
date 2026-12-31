@@ -1,4 +1,6 @@
-import { displayName, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
+import { Link } from 'react-router'
+
+import { displayName, lineAddress, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
 import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
@@ -12,7 +14,7 @@ interface IncidencePanelProps {
     readonly group: IncidenceGroup
     /** Every line of the incidence is one of those being looked at on the map. */
     readonly selected: boolean
-    /** If given, the panel offers to show every line of the incidence on the map. */
+    /** If given, the panel of several lines offers to show all of them on the map. */
     readonly onLocate?: (lineIds: readonly number[]) => void
 }
 
@@ -30,7 +32,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
     const title = displayName(incidence.description.name)
     const who = single ? `Línea ${lines[0].shortName}` : `${lines.length} líneas`
     const name = `${severityLabels[severity]}. ${withoutFinalStop(title)}. ${who}`
-    const locatable = onLocate && lines.some(line => line.hasGeometry)
+    const locatable = onLocate && !single && lines.some(line => line.hasGeometry)
 
     return (
         <article
@@ -55,12 +57,15 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
                     const colors = plateColors(line.color, line.textColor)
 
                     return (
-                        <li
-                            key={line.id}
-                            className={styles.plate}
-                            style={{ background: colors.background, color: colors.color, borderColor: colors.border ?? '#ffffff' }}
-                        >
-                            {line.shortName}
+                        <li key={line.id}>
+                            <Link
+                                to={lineAddress(map, line)}
+                                className={styles.plate}
+                                style={{ background: colors.background, color: colors.color, borderColor: colors.border ?? '#ffffff' }}
+                                aria-label={`Ver la línea ${line.shortName}`}
+                            >
+                                {line.shortName}
+                            </Link>
                         </li>
                     )
                 })}
@@ -71,10 +76,11 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
                     Ver incidencia{' '}<span className="sr-only">{title}</span>
                 </IncidenceLink>
 
+                {single && <Link to={lineAddress(map, lines[0])} className={linePanel.locate}>Ver la línea{' '}<span className="sr-only">{lines[0].shortName}</span></Link>}
                 {locatable && (
                     <button type="button" className={linePanel.locate} onClick={() => onLocate(lines.map(line => line.id))}>
                         Ver en el mapa{' '}
-                        <span className="sr-only">{single ? `la línea ${lines[0].shortName}` : `las ${lines.length} líneas de ${title}`}</span>
+                        <span className="sr-only">las {lines.length} líneas de {title}</span>
                     </button>
                 )}
             </div>

@@ -154,11 +154,17 @@ public class Trip {
     }
 
     /**
-     * The position of the stop where its vehicle is, or that it goes to. It is empty if the last reading does not name one of the
-     * trip, although it is known where the vehicle was before.
+     * The position of the stop where its vehicle is, or that it goes to. A provider can go on naming the stop that the vehicle has
+     * just left: it then goes to the next one. It is empty if the last reading does not name a stop of the trip, although it is
+     * known where the vehicle was before.
      */
     public Optional<Integer> currentStop() {
-        return progress.lastSighting() != null && isAtCurrentCall(progress.lastSighting()) ? Optional.of(progress.currentCall()) : Optional.empty();
+        Sighting last = progress.lastSighting();
+        if (last == null || !isAtCurrentCall(last)) return Optional.empty();
+
+        int current = progress.currentCall();
+        boolean hasLeftIt = last.status() == VehicleStatus.IN_TRANSIT && calls.get(current).leftAt() != null;
+        return hasLeftIt ? nextStopAfter(current) : Optional.of(current);
     }
 
     /**
@@ -214,6 +220,10 @@ public class Trip {
         Sighting last = progress.lastSighting();
 
         return !progress.cancelled() && last != null && !last.seenAt().isBefore(liveSince(now));
+    }
+
+    private Optional<Integer> nextStopAfter(int position) {
+        return IntStream.range(position + 1, calls.size()).filter(call -> !calls.get(call).skipped()).boxed().findFirst();
     }
 
     private boolean isLastCall(int position) {

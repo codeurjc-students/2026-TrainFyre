@@ -444,6 +444,10 @@ class TripProgressTest {
                 Arguments.of("never seen", null, new String[]{}),
                 Arguments.of("where it is stopped", 1, new String[]{"07:12:20 STOPPED B"}),
                 Arguments.of("the one that it goes to", 2, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT C"}),
+                Arguments.of("the one that it goes to, whose departure nobody saw", 1, new String[]{"07:12:20 IN_TRANSIT B"}),
+                Arguments.of("the next one, because it has already left the one of the reading", 2, new String[]{"07:12:20 STOPPED B", "07:12:40 IN_TRANSIT B"}),
+                Arguments.of("the next one, because it was there and nobody saw it leaving", 2, new String[]{"07:12:00 ARRIVING B", "07:12:20 STOPPED B", "07:20:00 IN_TRANSIT B"}),
+                Arguments.of("where it is stopped again", 1, new String[]{"07:12:20 STOPPED B", "07:12:40 IN_TRANSIT B", "07:13:00 STOPPED B"}),
                 Arguments.of("one that is not of the trip", null, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT Z"}));
     }
 
@@ -453,6 +457,15 @@ class TripProgressTest {
         seeAll(readings);
 
         assertThat(trip.currentStop()).isEqualTo(Optional.ofNullable(position));
+    }
+
+    @Test
+    void shouldGoToTheNextStopThatItDoesNotSkipWhenItHasLeftTheOneOfItsReading() {
+        see("07:12:20", STOPPED, "B");
+        expect(arrival("D", "07:31:00"), skipped("C"));
+        see("07:12:40", IN_TRANSIT, "B");
+
+        assertThat(trip.currentStop()).contains(3);
     }
 
     @Test

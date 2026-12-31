@@ -165,11 +165,6 @@ export function mapExtent(bounds: MapBounds | null | undefined, collection: Line
     return extentOf(collection.features.flatMap(feature => feature.geometry.coordinates.flat()))
 }
 
-/** The framing of a single line. */
-export function lineExtent(feature: Pick<LineFeature, 'geometry'>): Extent | undefined {
-    return extentOf(feature.geometry.coordinates.flat())
-}
-
 export interface ScreenPoint {
     readonly x: number
     readonly y: number

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { api, updateCurrentUser } from '../../api'
 import { Heading } from '../../components/Heading'
 import { Retry } from '../../components/Retry'
@@ -44,6 +46,34 @@ function EmailAlertsNote({ own, email }: { readonly own: boolean, readonly email
     )
 }
 
+interface AccessDataProps {
+    readonly id: string
+    readonly targetId: string
+    readonly own: boolean
+    readonly user: UserDetails
+    readonly type: string
+    readonly onSaved: () => void
+}
+
+/** The email and the password, with the type of account. */
+function AccessData({ id, targetId, own, user, type, onSaved }: AccessDataProps) {
+    /** How many times it has been saved: each time the form starts again, without the passwords. */
+    const [saves, setSaves] = useState(0)
+
+    return (
+        <Card as="section">
+            <h2>Datos de acceso</h2>
+            {/* The identifier is only useful to whoever manages another account; it tells the rider nothing. */}
+            {!own && <p className={`${shared.muted} ${shared.small}`}>Identificador: {targetId}</p>}
+            <p className={`${shared.muted} ${shared.small}`}>Tipo de cuenta: {type}</p>
+
+            <EmailStatus id={id} own={own} user={user} />
+
+            <AccountForm key={saves} id={id} own={own} user={user} onSaved={() => { setSaves(saves + 1); onSaved() }} />
+        </Card>
+    )
+}
+
 export function UserPage({ id = 'me' }: UserPageProps) {
     const { session } = useAuth()
     const own = id === 'me' || id === session?.id
@@ -58,6 +88,8 @@ export function UserPage({ id = 'me' }: UserPageProps) {
 
             return user
         },
+        // Saving one part must not empty the page: the other parts keep what is typed in them.
+        { keepPrevious: true },
     )
 
     if (resource.loading) {
@@ -82,19 +114,10 @@ export function UserPage({ id = 'me' }: UserPageProps) {
                 Gestiona los datos de acceso y las alertas.
             </Heading>
 
+            {resource.refreshError && <Retry error={resource.refreshError} retry={resource.reload} />}
+
             <div className={shared.detailGrid}>
-                <Card as="section">
-                    <h2>Datos de acceso</h2>
-                    {/* The identifier is only useful to whoever manages another account; it tells the rider nothing. */}
-                    {!own && <p className={`${shared.muted} ${shared.small}`}>Identificador: {targetId}</p>}
-                    <p className={`${shared.muted} ${shared.small}`}>
-                        Tipo de cuenta: {accountType(user, own, session?.user.roles)}
-                    </p>
-
-                    <EmailStatus id={id} own={own} user={user} />
-
-                    <AccountForm id={id} own={own} user={user} onSaved={resource.reload} />
-                </Card>
+                <AccessData id={id} targetId={targetId} own={own} user={user} type={accountType(user, own, session?.user.roles)} onSaved={resource.reload} />
 
                 <EmailAlertsNote own={own} email={user.email} />
             </div>

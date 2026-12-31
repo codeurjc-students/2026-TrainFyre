@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
 import { ApiError } from '../../api'
-import { countryLabel, countryOptions, suggestedTimeZone, timeZoneOptions } from '../../model'
+import { countryLabel, countryOptions, suggestedTimeZone, text, timeZoneOptions } from '../../model'
 
 import type { CountryOption } from '../../model'
 
@@ -33,19 +33,13 @@ export function countryText(code: string | null | undefined, countries: readonly
 
 /** The values of the fields of a map in a form, as text. */
 export function mapValues(data: FormData): Record<'provider' | 'externalId' | 'name' | 'timezone' | 'country' | 'website', string> {
-    const get = (name: string) => {
-        const value = data.get(name)
-
-        return typeof value === 'string' ? value : ''
-    }
-
     return {
-        provider: get('provider'),
-        externalId: get('externalId'),
-        name: get('name'),
-        timezone: get('timezone'),
-        country: get('country'),
-        website: get('website'),
+        provider: text(data, 'provider'),
+        externalId: text(data, 'externalId'),
+        name: text(data, 'name'),
+        timezone: text(data, 'timezone'),
+        country: text(data, 'country'),
+        website: text(data, 'website'),
     }
 }
 

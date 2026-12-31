@@ -113,6 +113,8 @@ export function HoldButton({ children, onConfirm }: HoldButtonProps) {
                 onPointerUp={endHold}
                 onPointerLeave={endHold}
                 onPointerCancel={endHold}
+                // Holding Enter repeats the press by itself: it would arm the button and confirm at once.
+                onKeyDown={event => { if (event.repeat) event.preventDefault() }}
                 onClick={press}
             >
                 <span className={styles.label}>{label}</span>

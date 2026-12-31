@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { getLineStatistics, getStatistic, getStatisticRange } from '../api'
 import { periodStartOf, periodsUntil } from '../model'
 import { useResource } from './useResource'
@@ -50,16 +52,20 @@ export function useStatisticSeries(query: StatisticQuery | undefined, count: num
 
 /**
  * What happened in a period: the statistic and, if it is of a whole map, the ones of its lines. The data is `null` if the
- * period has no statistic and `undefined` while there is nothing to request.
+ * period has no statistic and `undefined` while there is nothing to request or something is missing: a map without its
+ * lines would be compared as if it were a line.
  */
 export function usePeriodResult(query: StatisticQuery | undefined) {
     const ofMap = query && query.lineId === undefined ? query : undefined
     const statistic = useStatistic(query)
     const lines = useLineStatistics(ofMap)
-    const data: PeriodResult | null | undefined = statistic.data && {
-        statistic: statistic.data,
-        ...(ofMap && { lines: lines.data }),
-    }
+    const whole = ofMap !== undefined
+    const data = useMemo<PeriodResult | null | undefined>(() => {
+        if (!statistic.data) return statistic.data
+        if (!whole) return { statistic: statistic.data }
+
+        return lines.data && { statistic: statistic.data, lines: lines.data }
+    }, [statistic.data, lines.data, whole])
 
     return {
         data,

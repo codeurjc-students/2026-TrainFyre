@@ -105,8 +105,17 @@ interface LinesSectionProps {
 function LinesSection({ map, onSaved }: LinesSectionProps) {
     const [filter, setFilter] = useState('')
     const [panel, setPanel] = useState<Panel>()
+    const [unsaved, setUnsaved] = useState(false)
+    /** Where to go once it is confirmed that what was typed in the panel is lost. */
+    const [leaving, setLeaving] = useState<{ readonly to: Panel }>()
     const [removing, setRemoving] = useState<NetworkLine>()
     const shown = matching(map.lines, filter)
+
+    /** Opens another line in the panel, or closes it, asking first if there is something to lose. */
+    function leave(to?: Panel) {
+        if (unsaved && !(to && to.line?.id === panel?.line?.id)) setLeaving({ to })
+        else setPanel(to)
+    }
 
     function saved(keepOpen: boolean) {
         if (!keepOpen) setPanel(undefined)
@@ -118,13 +127,13 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
             <Card flush as="section">
                 <div className={`${shared.split} ${incidences.heading}`}>
                     <h2>Líneas ({map.lines.length})</h2>
-                    <Button variant="primary" onClick={() => setPanel({})}>Nueva línea</Button>
+                    <Button variant="primary" onClick={() => leave({})}>Nueva línea</Button>
                 </div>
 
                 {map.lines.length === 0 ? (
                     <div className={incidences.empty}>
                         <h3>Este mapa no tiene líneas todavía</h3>
-                        <Button variant="primary" onClick={() => setPanel({})}>Añadir línea</Button>
+                        <Button variant="primary" onClick={() => leave({})}>Añadir línea</Button>
                     </div>
                 ) : (
                     <>
@@ -137,7 +146,7 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
                         </div>
 
                         {shown.length > 0
-                            ? <LinesTable lines={shown} activeId={panel?.line?.id} onEdit={line => setPanel({ line })} onDelete={setRemoving} />
+                            ? <LinesTable lines={shown} activeId={panel?.line?.id} onEdit={line => leave({ line })} onDelete={setRemoving} />
                             : <div className={incidences.empty}><h3>Ninguna línea coincide con «{filter.trim()}»</h3></div>}
                     </>
                 )}
@@ -149,9 +158,24 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
                     mapId={map.id}
                     mapName={map.name}
                     line={panel.line}
-                    onClose={() => setPanel(undefined)}
+                    onDirty={setUnsaved}
+                    onClose={() => leave()}
                     onSaved={saved}
                 />
+            )}
+
+            {leaving && (
+                <ConfirmDialog
+                    title="¿Descartar los cambios?"
+                    confirmLabel="Descartar"
+                    onCancel={() => setLeaving(undefined)}
+                    onConfirm={async () => {
+                        setLeaving(undefined)
+                        setPanel(leaving.to)
+                    }}
+                >
+                    <p>Lo que has escrito en esta línea no se ha guardado y se perderá.</p>
+                </ConfirmDialog>
             )}
 
             {removing && (
@@ -163,6 +187,8 @@ function LinesSection({ map, onSaved }: LinesSectionProps) {
                         await networkApi.deleteLine(map.id, removing.id)
                         notifySuccess('Línea borrada.')
                         setRemoving(undefined)
+                        // The panel cannot stay on a line that no longer exists.
+                        if (panel?.line?.id === removing.id) setPanel(undefined)
                         onSaved()
                     }}
                 >

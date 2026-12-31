@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +9,15 @@ import { useResource } from '../../src/hooks/useResource'
 import { render } from './render'
 
 afterEach(cleanup)
+
+/** The browser takes the focus from a button when it is disabled; jsdom does not, so it is taken away by hand. */
+function loseFocus() {
+    const other = document.createElement('button')
+
+    document.body.append(other)
+    act(() => other.focus())
+    other.remove()
+}
 
 describe('Form', () => {
     it('ignores duplicate submissions while one is in progress', async () => {
@@ -27,6 +36,27 @@ describe('Form', () => {
 
         release()
         await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
+    })
+
+    it('gives the focus back to the button, unless the person has moved it meanwhile', async () => {
+        let fail: () => void = () => {}
+        const onSubmit = () => new Promise<void>((_, reject) => { fail = () => reject(new Error('Fallo controlado')) })
+
+        render(<><Form label="Enviar" onSubmit={onSubmit}><input name="a" defaultValue="x" /></Form><button>Otro</button></>)
+
+        const button = screen.getByRole('button', { name: 'Enviar' })
+
+        await userEvent.click(button)
+        loseFocus()
+        expect(document.body).toHaveFocus()
+        fail()
+        await waitFor(() => expect(button).toHaveFocus())
+
+        await userEvent.click(button)
+        act(() => screen.getByRole('button', { name: 'Otro' }).focus())
+        fail()
+        await waitFor(() => expect(button).toBeEnabled())
+        expect(screen.getByRole('button', { name: 'Otro' })).toHaveFocus()
     })
 
     it('shows the error message of the task', async () => {

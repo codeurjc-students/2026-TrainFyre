@@ -26,7 +26,8 @@ const MINUTE_MS = 60_000
 export function Freshness({ updatedAt, refreshing, failed, retry }: FreshnessProps) {
     const now = useNow(MINUTE_MS)
     const offline = useOffline()
-    const age = `de las ${timeLabel(updatedAt)} (${ageLabel(now - updatedAt.getTime())})`
+    const time = `de las ${timeLabel(updatedAt)}`
+    const age = ` (${ageLabel(now - updatedAt.getTime())})`
 
     useEffect(() => {
         if (!failed) return
@@ -41,7 +42,8 @@ export function Freshness({ updatedAt, refreshing, failed, retry }: FreshnessPro
             <Notice error>
                 <span className={styles.failed}>
                     <span>
-                        {offline ? 'Sin conexión.' : 'No se pudo actualizar.'} Lo que ves es {age}.
+                        {/* The age changes every minute, and the whole notice would be announced again with it. */}
+                        {offline ? 'Sin conexión.' : 'No se pudo actualizar.'} Lo que ves es {time}<span aria-hidden="true">{age}</span>.
                         {offline && ' Se actualizará solo al volver.'}
                     </span>
                     <Button compact onClick={retry}>Reintentar</Button>
@@ -50,5 +52,5 @@ export function Freshness({ updatedAt, refreshing, failed, retry }: FreshnessPro
         )
     }
 
-    return <p className={styles.freshness}>Datos {age}{refreshing && ' · Actualizando…'}</p>
+    return <p className={styles.freshness}>Datos {time}{age}{refreshing && ' · Actualizando…'}</p>
 }

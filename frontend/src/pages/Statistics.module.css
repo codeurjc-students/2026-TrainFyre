@@ -15,3 +15,7 @@
 .daypart strong { font-weight: 800; }
 
 .note { margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--text-sm); }
+
+/* The next period is on its way: what is on screen dims, unless it arrives at once. */
+.answer { transition: opacity 150ms ease-out; }
+.answer[aria-busy="true"] { opacity: 0.6; transition-delay: 200ms; }

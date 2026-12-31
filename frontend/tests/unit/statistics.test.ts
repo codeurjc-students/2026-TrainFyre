@@ -11,7 +11,6 @@ import {
     incidencesText,
     isClosed,
     latestPeriod,
-    peakIndex,
     periodEndOf,
     periodLabel,
     ofPeriod,
@@ -340,7 +339,7 @@ describe('Part of the day', () => {
     })
 })
 
-describe('Ranking and peaks', () => {
+describe('Ranking', () => {
     it('sorts by affected time and breaks ties by incidences and by line', () => {
         const ranked = rankLines([line(3, 1, 600), line(1, 5, 600), line(2, 9, 60), line(4, 1, 600)], 'affected')
 
@@ -365,11 +364,6 @@ describe('Ranking and peaks', () => {
         rankLines(original, 'affected')
 
         expect(original.map(statistic => statistic.lineId)).toEqual([1, 2])
-    })
-
-    it('finds the highest value or none if everything is zero', () => {
-        expect(peakIndex([0, 3, 1, 3])).toBe(1)
-        expect(peakIndex([0, 0, 0])).toBe(-1)
     })
 })
 

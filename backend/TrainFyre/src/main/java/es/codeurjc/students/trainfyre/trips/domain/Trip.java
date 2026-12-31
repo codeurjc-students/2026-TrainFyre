@@ -162,9 +162,31 @@ public class Trip {
         Sighting last = progress.lastSighting();
         if (last == null || !isAtCurrentCall(last)) return Optional.empty();
 
-        int current = progress.currentCall();
-        boolean hasLeftIt = last.status() == VehicleStatus.IN_TRANSIT && calls.get(current).isMeasured();
-        return hasLeftIt ? nextStopAfter(current) : Optional.of(current);
+        return hasLeftCurrentCall() ? nextStopAfter(progress.currentCall()) : Optional.of(progress.currentCall());
+    }
+
+    /**
+     * The next time that it leaves a stop. A vehicle that is being seen leaves when the provider says or, if it does not say it,
+     * as late as it is now, but never before its hour; it is there until it is seen leaving. The rest leave at their hour, and
+     * once it has gone there is no departure. Nor is there any from its last stop or from one that it skips.
+     */
+    public Optional<Departure> nextDeparture(String stopExternalId, Instant now) {
+        int firstAhead = hasLeftCurrentCall() ? progress.currentCall() + 1 : Math.max(progress.currentCall(), 0);
+
+        return IntStream.range(firstAhead, calls.size() - 1)
+                .filter(call -> calls.get(call).isAt(stopExternalId) && !calls.get(call).skipped() && calls.get(call).leftAt() == null)
+                .mapToObj(call -> departureFrom(call, now))
+                .filter(departure -> !departure.expectedAt().isBefore(now))
+                .findFirst();
+    }
+
+    public boolean hasBeenSeen() {
+        return progress.lastSighting() != null;
+    }
+
+    /** Whether it should have left more than five minutes ago and nobody has seen it. */
+    public boolean isMissing(Instant now) {
+        return !hasBeenSeen() && departure().isBefore(liveSince(now));
     }
 
     /**
@@ -220,6 +242,35 @@ public class Trip {
         Sighting last = progress.lastSighting();
 
         return !progress.cancelled() && last != null && !last.seenAt().isBefore(liveSince(now));
+    }
+
+    /** Whether it moves after being measured at the stop that its last reading names. */
+    private boolean hasLeftCurrentCall() {
+        Sighting last = progress.lastSighting();
+
+        return last != null && last.status() == VehicleStatus.IN_TRANSIT && isAtCurrentCall(last) && calls.get(progress.currentCall()).isMeasured();
+    }
+
+    private Departure departureFrom(int position, Instant now) {
+        Instant planned = calls.get(position).planned().departure();
+        Optional<Duration> delay = liveDelay(now).map(LiveDelay::delay);
+        Instant expected = delay.map(late -> expectedDeparture(calls.get(position), late)).orElse(planned);
+
+        return new Departure(id, plannedCalls().stream().map(PlannedCall::stopExternalId).toList(), position, planned,
+                isLive(now) ? latest(expected, now) : expected, departureStatus(delay.isPresent()));
+    }
+
+    private static Instant expectedDeparture(Call call, Duration delay) {
+        Instant planned = call.planned().departure();
+        boolean isForecast = call.arrivedAt() == null && call.expectedAt() != null;
+
+        return latest(planned, isForecast ? call.expectedAt() : planned.plus(delay));
+    }
+
+    private DepartureStatus departureStatus(boolean isDelayKnown) {
+        if (progress.cancelled()) return DepartureStatus.CANCELLED;
+
+        return isDelayKnown ? DepartureStatus.EXPECTED : DepartureStatus.SCHEDULED;
     }
 
     private Optional<Integer> nextStopAfter(int position) {

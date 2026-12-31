@@ -232,6 +232,11 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "4px 8px"
+  vehicle-sign:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface-raised}"
+    rounded: "8px"
+    size: "28px"
 ---
 
 # Design System: TrainFyre
@@ -430,6 +435,10 @@ What the panel of the network shows when a line is opened: where it goes and how
 **The Line Is Drawn Rule.** The stops of a line are an ordered list drawn as the line itself: a vertical band of its colour (8px, with a 1px ink edge at each side so that a light colour shows on white and a dark one on dark), a 20px ring with a 4px ink border at the ends of the route and at the stops with transfers, and a short ink tick at the others. A stop is a full-width button of at least 44px; the ends are bold and the chosen one has a 3px ink ring, a quiet fill and bold text. A line of two routes shows the direction as a title ("Hacia Parla") with "Cambiar sentido"; with more than two, a "Recorrido" select names them. The band joins only stops that follow one another: the ones where only some services stop go apart, folded under "Algunos servicios paran en N paradas más", without band or ends.
 **The Transfers On Request Rule.** A stop names at most three transfer lines, with their small plates, and then "+N"; choosing it unfolds all of them as 44px links, each to its line. The summary is part of the button of the stop, never a link inside a button.
 **The Open Line On The Map Rule.** With a line open, only that line keeps its colour and casing and the others recede; its code plate leaves, because the panel says which line it is and the names of the stops need the room. Its stops are dots with the outline of the line (larger for the chosen one, with a 32px invisible target), and only the two ends and the chosen stop carry a name: a flat ink-bordered label beside the dot, moved to another side or left out where it would cover a stop or fall under a panel. The names on the map are for the eye only: the list has all of them. Choosing a stop on the map or on the list marks it in both, and the map moves only if the stop is out of sight, without changing its scale.
+**The Vehicles On The Line Rule.** The vehicles of the open line are shown on what is already there, its stops and its map, never on a list or a page of their own. On the list each one is a 28px sign on the band (--ink, 2px --surface-raised border, 8px corners, the drawn front of its line type): over the stop where it is stopped, or on the band before the stop it goes to; several go side by side, 8px apart. Its words are a line of their own under the name of that stop, inside its button, at --text-sm: the delay in 800 first, then what it does with its platform ("Parado en la vía 2", "Llegando por la vía 8", "En camino"), its last stop only if it is not the one of the route, and how long ago it was seen only from two minutes on. The sign is not a control: the row is.
+**The Delay Is Not Severity Rule.** A delay is words in the ink of the text ("7 min de retraso", "En hora", "2 min de adelanto"), in whole minutes, and never takes a severity colour, a severity mark or the orange of the flame: those say what an operator announced, not what was measured. A delay that is not known is not written, never "En hora".
+**The Vehicle Near And Far Rule.** On the map a vehicle is the same sign as on the list below zoom 13. From there on it is a drawing from above of what runs on that type of line (rail, metro, tram, bus, ferry or other), with a white body, a 2.5px #12263a outline and the colour of the line in both themes, turned along the path towards where it goes, and larger as the map gets nearer. If it is not known which way it looks, it stays a sign. The names of the stops go over the vehicles. Pressing a vehicle chooses its stop; like the names, vehicles on the map are for the eye only, because the list says all of them.
+**The Extra Leaves In Silence Rule.** What is an extra to the page, like the vehicles, never breaks it: if it is not known, nothing is shown and nothing is said, neither an error nor "no hay trenes", because there may be some. Above the stops, one line says how many run and how old that is ("7 trenes en marcha en este sentido. Actualizado hace menos de 1 min."); the age is always there, so nothing moves when it changes. They are renewed every 20 seconds while the page is in view, without animation; if that fails, the last ones stay for five minutes and then leave.
 
 ### Quiet line row
 A line with no incident: a one-row entry with a 2px line border, plate, route name and check mark; the whole row is the link that opens the line. Over thirty rows show thirty, then a "Ver las N líneas" button and a search field by code.
@@ -568,6 +577,7 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Do** end every page with the footer: who makes TrainFyre, the code, the licence, the version and the data sources, never the sections again, with list links 44px high.
 - **Do** keep --space-4 under a standalone checkbox in a form (form > fieldset > .check), as under a field, so it is never glued to the next label.
 - **Do** open a line in the panel of the network, over the same map, and draw its stops as the line itself.
+- **Do** say in words how late a vehicle is, and leave out what is not known.
 - **Do** keep the previous answer on screen, dimmed, while the next one arrives.
 
 ### Don't:
@@ -616,3 +626,4 @@ On a phone the summary is the headline and two key figures; "Más datos" (bold, 
 - **Don't** push a history entry for every filter change, or let Back undo a filter.
 - **Don't** give a line, a stop or a train a page that repeats what the network page already shows.
 - **Don't** join with the band stops that do not follow one another, or name every stop on the map.
+- **Don't** colour a delay as a severity, or say that there are no vehicles when they are only not known.

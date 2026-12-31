@@ -30,7 +30,7 @@ interface Route {
     readonly stops: readonly LineStop[]
 }
 
-const lastOf = ({ stops }: Route) => stops[stops.length - 1].name
+const lastOf = ({ stops }: Route) => stops.at(-1)!.name
 
 /** The ways of naming a route, from the shortest one. The last one is for the rings, which start and end in the same stop. */
 const NAMINGS: readonly ((route: Route) => string)[] = [

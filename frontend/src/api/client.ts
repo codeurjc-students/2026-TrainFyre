@@ -282,7 +282,7 @@ export async function loadMapStops(id: string, signal: AbortSignal): Promise<Map
     const network = await request<MapStops>(`${MAPS_PATH}/${encode(id)}/stops`, { signal, public: true })
 
     if (!Array.isArray(network?.stops) || !Array.isArray(network.lines)) {
-        throw new Error('La API devolvió unas paradas no válidas.')
+        throw new TypeError('La API devolvió unas paradas no válidas.')
     }
 
     return network

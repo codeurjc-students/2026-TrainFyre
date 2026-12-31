@@ -155,8 +155,8 @@ public class Trip {
 
     /**
      * The position of the stop where its vehicle is, or that it goes to. A provider can go on naming the stop that the vehicle has
-     * just left: if it was measured there and now it moves, it goes to the next one. It is empty if the last reading does not name a stop of the trip, although it is
-     * known where the vehicle was before.
+     * just left: if it was measured there and now it moves, it goes to the next one. It is empty if the last reading does not name
+     * a stop of the trip, although it is known where the vehicle was before.
      */
     public Optional<Integer> currentStop() {
         Sighting last = progress.lastSighting();

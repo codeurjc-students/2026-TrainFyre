@@ -1,9 +1,0 @@
-/* A vehicle from above, over its line: a light body with an outline of ink, so that it is seen over any color. */
-.model { display: block; overflow: visible; }
-.model path { stroke-linejoin: round; stroke-linecap: round; }
-
-.shell { fill: #ffffff; stroke: #12263a; stroke-width: 2.5; }
-.color { fill: var(--line-color); }
-.glass { fill: #12263a; }
-.joint { fill: none; stroke: #12263a; stroke-width: 1.5; }
-.hatch { fill: #ffffff; stroke: #12263a; stroke-width: 1; }

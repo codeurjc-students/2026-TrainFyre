@@ -69,8 +69,30 @@ test('a train that is running is in the row of its stop, and on the map it leads
     await expect(page.getByText(/en marcha/)).toHaveCount(0)
 })
 
+/** The next departures of a stop, so many minutes from now. */
+const leaving = (minutes: number, changes: object = {}) => {
+    const at = new Date(Date.now() + minutes * 60_000 + 30_000).toISOString()
+
+    return { tripExternalId: `t${minutes}`, stopExternalIds: ['p0', 'p1', 'p2', 'p3', 'p4'], stop: 2, plannedAt: at, expectedAt: at, status: 'SCHEDULED', ...changes }
+}
+
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+
+    test('a stop says what leaves next, also after following a transfer, and nothing overflows', async ({ page }) => {
+        const departures = [leaving(3, { status: 'EXPECTED' }), leaving(9, { status: 'CANCELLED' }), leaving(90, { stopExternalIds: ['p0', 'p1', 'p2', 'p3'] })]
+        await openHome(page, { lines: 2, path: LINE, departures })
+
+        const next = page.getByRole('list', { name: /^Próximas salidas/ }).getByRole('listitem')
+
+        await page.getByRole('list', { name: /^Paradas\./ }).getByRole('button', { name: /^Universidad Pontificia/ }).click()
+        await expect(next).toHaveText([/3 min En hora$/, /Cancelado$/, /Según horario a Río$/])
+
+        await page.getByRole('link', { name: /^Línea L7/ }).click()
+        await expect(page.getByRole('heading', { level: 2, name: /^Línea L7/ })).toBeFocused()
+        await expect(next.first()).toBeInViewport()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
 
     test('a line opens at its top, with the map folded between its state and its stops, and nothing overflows', async ({ page }) => {
         await openHome(page, { lines: 40 })

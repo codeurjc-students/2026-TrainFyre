@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 import { delayLabel, lineAddress, routeName, trainLabel } from '../../model'
 import { classNames } from '../../styles/classNames'
 import { LinePlate } from '../LineChoice'
+import { DepartureList } from './DepartureList'
 import styles from './StopList.module.css'
 import { VehicleIcon } from './VehicleIcon'
 
 import type { CSSProperties } from 'react'
-import type { LineStop, LineType, NetworkLine, Train, TransportMap } from '../../model'
+import type { LineDeparture, LineStop, LineType, NetworkLine, Train, TransportMap } from '../../model'
 
 /** The lines that a stop names before it is chosen: in some stops of buses there are nineteen. */
 const NAMED_TRANSFERS = 3
@@ -50,10 +51,14 @@ function TrainMarks({ trains, type }: { readonly trains: readonly Train[], reado
     })
 }
 
+const NO_DEPARTURES: readonly LineDeparture[] = []
+
 interface StopRowProps {
     readonly map: TransportMap
     readonly stop: LineStop
     readonly trains: readonly Train[]
+    /** What leaves it next, once it is chosen. */
+    readonly departures: readonly LineDeparture[]
     readonly type: LineType
     readonly now: number
     readonly end: boolean
@@ -61,8 +66,8 @@ interface StopRowProps {
     readonly onStop: (stopId: string) => void
 }
 
-/** A stop: the whole row is its button and, once chosen, each transfer leads to its line. */
-function StopRow({ map, stop, trains, type, now, end, chosen, onStop }: StopRowProps) {
+/** A stop: the whole row is its button and, once chosen, it says what leaves next and each transfer leads to its line. */
+function StopRow({ map, stop, trains, departures, type, now, end, chosen, onStop }: StopRowProps) {
     const { id, name, transfers } = stop
 
     return (
@@ -73,6 +78,8 @@ function StopRow({ map, stop, trains, type, now, end, chosen, onStop }: StopRowP
                 <TrainTexts trains={trains} now={now} />
             </button>
             <TrainMarks trains={trains} type={type} />
+
+            {departures.length > 0 && <DepartureList departures={departures} timezone={map.timezone} now={now} />}
 
             {chosen && transfers.length > 0 && (
                 <ul className={styles.transfers} aria-label={`Transbordos en ${name}`}>
@@ -93,6 +100,8 @@ interface StopListProps {
     readonly stops: readonly LineStop[]
     /** The vehicles on their way; the ones of other stops are left out. */
     readonly trains: readonly Train[]
+    /** What leaves the chosen stop next. */
+    readonly departures: readonly LineDeparture[]
     readonly now: number
     /** What the list is, for screen readers. */
     readonly label: string
@@ -103,8 +112,10 @@ interface StopListProps {
 }
 
 /** The stops drawn as the line itself: its color, a ring in the ends and the transfers and a tick in the others. */
-export function StopList({ map, line, stops, trains, now, label, loose = false, stopId, onStop }: StopListProps) {
+export function StopList({ map, line, stops, trains, departures, now, label, loose = false, stopId, onStop }: StopListProps) {
     const style: CSSProperties = { ['--line-color' as string]: `#${line.color}` }
+    // A ring passes twice by the same stop, and what leaves it is said once.
+    const leaving = stops.find(stop => stop.id === stopId)
 
     return (
         <ol className={classNames(styles.stops, loose && styles.loose)} style={style} aria-label={label}>
@@ -114,6 +125,7 @@ export function StopList({ map, line, stops, trains, now, label, loose = false, 
                     map={map}
                     stop={stop}
                     trains={trains.filter(train => train.stop === stop)}
+                    departures={stop === leaving ? departures : NO_DEPARTURES}
                     type={line.type}
                     now={now}
                     end={!loose && (stop === stops[0] || stop === stops.at(-1))}

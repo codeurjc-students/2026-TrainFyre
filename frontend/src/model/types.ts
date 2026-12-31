@@ -227,6 +227,22 @@ export interface RunningTrip {
     seenAt: string
 }
 
+/** How sure a departure is: its vehicle is being seen, only the timetable says it, nobody has seen it and they should, or it is cancelled. */
+export type DepartureStatus = 'EXPECTED' | 'SCHEDULED' | 'UNCONFIRMED' | 'CANCELLED'
+
+/** When a trip leaves a stop. */
+export interface Departure {
+    tripExternalId: string
+    /** All its stops, in order. */
+    stopExternalIds: string[]
+    /** The place in `stopExternalIds` of the stop that it leaves. */
+    stop: number
+    plannedAt: string
+    /** Never before `plannedAt`. */
+    expectedAt: string
+    status: DepartureStatus
+}
+
 /** The stops of a map and the ones of each of its lines. */
 export interface MapStops {
     stops: MapStop[]

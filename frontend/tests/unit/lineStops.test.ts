@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { lineItinerary } from '../../src/model'
+import { lineItinerary, stopOnLine } from '../../src/model'
 
 import type { MapStop, MapStops, NetworkLine, StopSequence, TransportMap } from '../../src/model'
 
@@ -77,5 +77,21 @@ describe('the stops apart', () => {
 
         expect(apart.map(({ id }) => id)).toEqual(['e', 'f'])
         expect(apart[0].transfers).toEqual([map.lines[1]])
+    })
+})
+
+describe('a stop in another line of its map', () => {
+    /** Line 1 goes and comes back by other platforms, and some of its trips also stop at `f`. */
+    const stops = network([sequence('ab', 'Norte'), sequence('cd', 'Sur')], { stops: [stop('a', 'A'), stop('b'), stop('c', 'A'), stop('d'), stop('e', 'D'), stop('f'), stop('g', 'A'), stop('h')], all: 'abcdf' })
+    const itinerary = lineItinerary(stops, map, L1)
+
+    it.each([
+        ['the same one, in the route that stops there', 'c', { stopId: 'c', routeIndex: 1 }],
+        ['the same one, although only some trips stop there', 'f', { stopId: 'f', routeIndex: 0 }],
+        ['another platform of its station', 'g', { stopId: 'a', routeIndex: 0 }],
+        ['none, if the line does not go there', 'h', undefined],
+        ['none, if nobody knows it', 'z', undefined],
+    ])('is %s', (_name, id, expected) => {
+        expect(stopOnLine(stops, itinerary, id)).toEqual(expected)
     })
 })

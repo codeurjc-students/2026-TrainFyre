@@ -1,6 +1,6 @@
 export { getAvatarVersion, subscribeAvatar } from './avatarSync'
 export { login, renewSession, validateUser } from './auth'
-export { api, loadIncidence, loadIncidencePage, loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage, loadRunningTrips } from './client'
+export { api, loadDepartures, loadIncidence, loadIncidencePage, loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage, loadRunningTrips } from './client'
 export {
     CACHE_TTL_MS,
     cachedGeometry,

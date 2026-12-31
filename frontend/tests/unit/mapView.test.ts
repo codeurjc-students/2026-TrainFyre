@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, CROWD_THRESHOLD, declutter, decorate, decorateOpen, isCovered, lineExtent, linesExtent, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from '../../src/model/mapView'
+import { anchorOf, CROWD_THRESHOLD, declutter, decorate, decorateOpen, isCovered, linesExtent, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -117,7 +117,7 @@ describe('framings', () => {
     })
 
     it('a line is framed by its points', () => {
-        expect(lineExtent(feature(1, [[[0, 1], [2, 3]], [[-1, 5]]]))).toEqual([[-1, 1], [2, 5]])
+        expect(linesExtent([feature(1, [[[0, 1], [2, 3]], [[-1, 5]]])])).toEqual([[-1, 1], [2, 5]])
     })
 })
 

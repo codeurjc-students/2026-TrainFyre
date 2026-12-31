@@ -15,7 +15,6 @@ export {
     incidencesText,
     isClosed,
     latestPeriod,
-    peakIndex,
     periodEndOf,
     periodLabel,
     ofPeriod,
@@ -166,7 +165,7 @@ export {
 export type { LineChanges, LineInput, LineValues, MapInput } from './networkForm'
 export { DIAGRAM_WIDTH, PLATE_HEIGHT, PLATE_WIDTH, layoutLanes } from './diagram'
 export type { DiagramLayout, Lane, Point } from './diagram'
-export { anchorOf, CROWD_THRESHOLD, declutter, decorate, decorateOpen, isCovered, lineExtent, linesExtent, mapExtent, PLATE_BOX, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from './mapView'
+export { anchorOf, CROWD_THRESHOLD, declutter, decorate, decorateOpen, isCovered, linesExtent, mapExtent, PLATE_BOX, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from './mapView'
 export type { DecoratedCollection, DecoratedFeature, DecoratedProperties, DeclutterOptions, Emphasis, Extent, Plate, Rect, ScreenPoint } from './mapView'
 export { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MUTED_COLOR, selectedFilter, SPAIN_SOURCE, STOP_LAYERS, STOPS_SOURCE, WORLD_SOURCE } from './mapStyle'
 export { textParts } from './textParts'

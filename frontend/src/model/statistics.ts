@@ -23,7 +23,6 @@ const MINUTES_PER_HOUR = 60
 /** A short time is rounded to tenths of an hour: six minutes. */
 const SHORT_HOUR_STEP = 6
 const MS_PER_DAY = 86_400_000
-const DAYS_IN_A_WEEK = 7
 const MONTHS_IN_A_YEAR = 12
 /** With fewer incidences than these, a part of the day that stands out is only chance. */
 const ENOUGH_INCIDENCES = 5
@@ -151,7 +150,7 @@ export function periodStartOf(granularity: Granularity, date: string): string {
         case 'DAY':
             return date
         case 'WEEK':
-            return formatDate(new Date(day.getTime() - ((day.getUTCDay() + DAYS_IN_A_WEEK - 1) % DAYS_IN_A_WEEK) * MS_PER_DAY))
+            return formatDate(new Date(day.getTime() - ((day.getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK) * MS_PER_DAY))
         case 'MONTH':
             return formatDate(new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1)))
         case 'YEAR':
@@ -167,7 +166,7 @@ export function shiftPeriod(granularity: Granularity, start: string, steps: numb
         case 'DAY':
             return formatDate(new Date(day.getTime() + steps * MS_PER_DAY))
         case 'WEEK':
-            return formatDate(new Date(day.getTime() + steps * DAYS_IN_A_WEEK * MS_PER_DAY))
+            return formatDate(new Date(day.getTime() + steps * DAYS_PER_WEEK * MS_PER_DAY))
         case 'MONTH':
             return formatDate(new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + steps, 1)))
         case 'YEAR':
@@ -378,13 +377,6 @@ export function rankLines(statistics: readonly Statistic[], order: RankingOrder)
 
         return (secondMain - firstMain) || (secondTie - firstTie) || ((first.lineId ?? 0) - (second.lineId ?? 0))
     })
-}
-
-/** The index of the highest value of a series, or `-1` if all of them are zero. */
-export function peakIndex(counts: readonly number[]): number {
-    const peak = Math.max(...counts)
-
-    return peak > 0 ? counts.indexOf(peak) : -1
 }
 
 /** An hour as «08:00». */

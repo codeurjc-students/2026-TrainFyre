@@ -167,8 +167,9 @@ public class Trip {
 
     /**
      * The next time that it leaves a stop. A vehicle that is being seen leaves when the provider says or, if it does not say it,
-     * as late as it is now, but never before its hour; it is there until it is seen leaving. The rest leave at their hour, and
-     * once it has gone there is no departure. Nor is there any from its last stop or from one that it skips.
+     * as late as it is now, but never before its hour. If nobody knows how late it is, only the stop where it is waits for it,
+     * until it is seen leaving. The rest leave at their hour, and once it has gone there is no departure. Nor is there any from
+     * its last stop or from one that it skips.
      */
     public Optional<Departure> nextDeparture(String stopExternalId, Instant now) {
         int firstAhead = hasLeftCurrentCall() ? progress.currentCall() + 1 : Math.max(progress.currentCall(), 0);
@@ -254,10 +255,12 @@ public class Trip {
     private Departure departureFrom(int position, Instant now) {
         Instant planned = calls.get(position).planned().departure();
         Optional<Duration> delay = liveDelay(now).map(LiveDelay::delay);
-        Instant expected = delay.map(late -> expectedDeparture(calls.get(position), late)).orElse(planned);
+        boolean isThere = isLive(now) && currentStop().equals(Optional.of(position));
+        Instant earliest = delay.isPresent() || isThere ? now : planned;
+        Instant expected = latest(earliest, delay.map(late -> expectedDeparture(calls.get(position), late)).orElse(planned));
 
         return new Departure(id, plannedCalls().stream().map(PlannedCall::stopExternalId).toList(), position, planned,
-                isLive(now) ? latest(expected, now) : expected, departureStatus(delay.isPresent()));
+                expected, departureStatus(delay.isPresent() || expected.isAfter(planned)));
     }
 
     private static Instant expectedDeparture(Call call, Duration delay) {

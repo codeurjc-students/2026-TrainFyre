@@ -106,10 +106,17 @@ class TripDepartureTest {
     @Test
     void shouldKeepItsHourWhenItIsSeenButNobodyKnowsHowLateItIs() {
         seeAll("07:12:00 IN_TRANSIT C");
-        assertDeparture("C", "07:12:10", SCHEDULED, "07:21:00");
 
-        seeAll("07:22:00 IN_TRANSIT C");
-        assertDeparture("C", "07:22:10", SCHEDULED, "07:22:10");
+        assertDeparture("C", "07:12:10", SCHEDULED, "07:21:00");
+        assertDeparture("D", "07:12:10", SCHEDULED, "07:31:00");
+    }
+
+    @Test
+    void shouldLeaveNowOnlyTheStopWhereItIsWhenItsHourHasGoneAndNobodyKnowsHowLateItIs() {
+        seeAll("07:31:20 IN_TRANSIT C");
+
+        assertDeparture("C", "07:31:30", EXPECTED, "07:31:30");
+        assertNoDeparture("D", "07:31:30");
     }
 
     @Test

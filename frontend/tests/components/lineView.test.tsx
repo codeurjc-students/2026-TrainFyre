@@ -416,15 +416,18 @@ describe('the next departures of a stop', () => {
         expect(items()).toEqual(['11:01 1 min', 'Mañana 06:05 '])
     })
 
-    it('say whose hour it is if the device has another one', async () => {
-        vi.mocked(loadMapBySource).mockResolvedValue({ ...metro, timezone: 'America/New_York' })
-        vi.mocked(loadMap).mockResolvedValue({ ...metro, timezone: 'America/New_York' })
+    it.each([
+        ['if the device has another one', 'America/New_York', 'hora de New York', '05:01 1 min'],
+        ['if nobody knows the one of the place', 'Marte/Olimpo', 'hora de tu dispositivo', '11:01 1 min'],
+    ])('say whose hour it is %s', async (_name, timezone, whose, expected) => {
+        vi.mocked(loadMapBySource).mockResolvedValue({ ...metro, timezone })
+        vi.mocked(loadMap).mockResolvedValue({ ...metro, timezone })
         vi.mocked(loadDepartures).mockResolvedValue([departure('abc', '10:01:00')])
         show(L1)
         await choose(/Parada b/)
 
-        expect(await screen.findByRole('list', { name: 'Próximas salidas, según el horario (hora de New York)' })).toBeInTheDocument()
-        expect(items()).toEqual(['05:01 1 min'])
+        expect(await screen.findByRole('list', { name: `Próximas salidas, según el horario (${whose})` })).toBeInTheDocument()
+        expect(items()).toEqual([expected])
     })
 
     it('are only in the first row of a stop where a ring passes twice', async () => {

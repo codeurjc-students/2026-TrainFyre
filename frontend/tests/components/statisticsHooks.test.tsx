@@ -113,6 +113,8 @@ describe('usePeriodResult', () => {
         const { result } = renderHook(() => usePeriodResult(day))
 
         await waitFor(() => expect(result.current.error).toBe('No llegaron las líneas.'))
+        // Without its lines it would be taken for a line and compared by time.
+        expect(result.current.data).toBeUndefined()
 
         act(() => result.current.reload())
 

@@ -72,6 +72,7 @@ interface Data {
     readonly catalogError?: string
     readonly series?: { readonly error?: string, readonly loading?: boolean }
     readonly rangeLoading?: boolean
+    readonly detailLoading?: boolean
 }
 
 /** A line of the map, affected during that time. */
@@ -93,12 +94,12 @@ const DEFAULTS = {
 /** What each request of the page answers, by the start of its key. */
 function answersOf(data: Data) {
     const { current, previous, lines, previousLines, range, maps } = { ...DEFAULTS, ...data }
-    const { error = '', loading = false, previousLoading = false, noDetail = false, catalogError = '', series = {}, rangeError, rangeLoading = false } = data
+    const { error = '', loading = false, previousLoading = false, noDetail = false, catalogError = '', series = {}, rangeError, rangeLoading = false, detailLoading = false } = data
     const missing = range ? '' : 'No existe.'
 
     return {
         'map-summaries': () => ({ data: maps, error: catalogError }),
-        'map': ([, id]: string[]) => ({ data: noDetail ? undefined : [MAP, OTHER].find(map => map.id === id) }),
+        'map': ([, id]: string[]) => ({ data: noDetail ? undefined : [MAP, OTHER].find(map => map.id === id), loading: detailLoading }),
         'statistic-range': () => ({ data: rangeLoading ? undefined : range, loading: rangeLoading, error: rangeError ?? missing, missing: !range }),
         'line-statistics': (key: string[]) => (key.at(-1) === '2026-01-01' ? { data: previousLines, loading: previousLoading } : { data: lines }),
         'statistic-series': (key: string[]) => ({ data: [{ start: '2026-01-01', statistic: previous }, { start: key.at(-2), statistic: current }], ...series }),
@@ -111,12 +112,17 @@ function answersOf(data: Data) {
 function provide(data: Data = {}) {
     const reload = vi.fn()
     const answers = answersOf(data)
+    // As the real one: the same data while the key is the same, and none while it loads.
+    const given = new Map<string, object>()
 
     resource.mockImplementation(((key: string) => {
         const parts = key.split(':')
-        const answer = parts[1] === 'none' ? undefined : answers[parts[0] as keyof typeof answers](parts)
+        const answer = given.get(key) ?? { data: undefined, error: '', loading: false, reload, ...(parts[1] === 'none' ? undefined : answers[parts[0] as keyof typeof answers](parts)) }
 
-        return { data: undefined, error: '', loading: false, reload, ...answer }
+        if ('loading' in answer && answer.loading) Object.assign(answer, { data: undefined })
+        given.set(key, answer)
+
+        return answer
     }) as typeof useResource)
 
     return reload
@@ -748,13 +754,47 @@ describe('Statistics page', () => {
         expect(await screen.findByText('noviembre de 2025', { selector: 'output' })).toBeInTheDocument()
     })
 
+    it('after choosing a date, the focus stays on the date', async () => {
+        provide()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        const picker = screen.getByLabelText('Ir a una fecha')
+        picker.focus()
+        fireEvent.change(picker, { target: { value: '2025-11-17' } })
+        await screen.findByText('noviembre de 2025', { selector: 'output' })
+
+        expect(screen.getByLabelText('Ir a una fecha')).toHaveFocus()
+        expect(screen.getByLabelText('Ir a una fecha')).toHaveValue('2025-11-01')
+    })
+
+    it('while the next period arrives, the one on screen stays', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+        provide({ previousLoading: true })
+
+        await user.click(screen.getByRole('button', { name: 'Periodo anterior' }))
+
+        expect(screen.getByText('enero de 2026', { selector: 'output' })).toBeInTheDocument()
+        expect(sentence('En febrero de 2026, Metro de Madrid sumó').closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true')
+        expect(screen.queryByText('Cargando las estadísticas…')).not.toBeInTheDocument()
+    })
+
+    it('with a line in the address, the figures of the whole map are not shown while the lines arrive', () => {
+        provide({ detailLoading: true })
+        render(<Statistics />, { route: `/estadisticas?mapa=${MAP_ID}&linea=2` })
+
+        expect(screen.queryByText(/sumó/)).not.toBeInTheDocument()
+        expect(resource.mock.calls.map(([key]) => key).filter(key => key.startsWith('statistic:') && key !== 'statistic:none')).toEqual([])
+    })
+
     it('leaves a sticky bar with what is being looked at and opens the other controls from it', async () => {
         viewport(NARROW)
         provide()
         const user = userEvent.setup()
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
-        const bar = screen.getByRole('button', { name: /Cambiar mapa, línea o periodo\. Ahora: Metro de Madrid, febrero de 2026/ })
+        const bar = screen.getByRole('button', { name: /Cambiar mapa, línea o periodo\. Ahora: Metro de Madrid febrero de 2026/ })
         expect(bar).toHaveAttribute('aria-expanded', 'false')
         expect(screen.queryByLabelText('Ir a una fecha')).not.toBeInTheDocument()
 
@@ -791,7 +831,7 @@ describe('Statistics page', () => {
 
         render(<Statistics />, { route: '/estadisticas?periodo=mes' })
 
-        expect(screen.getByRole('button', { name: /Ahora: Cargando…, febrero de 2026/ })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /Ahora: Cargando… febrero de 2026/ })).toBeInTheDocument()
     })
 
     it('on phones it answers in two figures and keeps the rest behind «Más datos»', async () => {

@@ -44,7 +44,7 @@ interface StatisticsControlsProps {
 
 const TYPING_PAUSE_MS = 500
 
-/** The date picker (mounted again with each period, to start from its date): it waits until typing stops to request the period and only accepts days with statistics, which also stops half-typed years («0002»). */
+/** The date picker: with each period it starts from its date. It waits until typing stops to request the period and only accepts days with statistics, which also stops half-typed years («0002»). */
 interface DateJumpProps {
     readonly date: string
     readonly minDate: string
@@ -54,6 +54,12 @@ interface DateJumpProps {
 
 function DateJump({ date, minDate, maxDate, onDate }: DateJumpProps) {
     const [draft, setDraft] = useState(date)
+    const [started, setStarted] = useState(date)
+
+    if (started !== date) {
+        setStarted(date)
+        setDraft(date)
+    }
 
     useEffect(() => {
         if (!onDate || draft === date || draft < minDate || draft > maxDate) return
@@ -62,7 +68,6 @@ function DateJump({ date, minDate, maxDate, onDate }: DateJumpProps) {
 
         return () => clearTimeout(timer)
     }, [draft, date, minDate, maxDate, onDate])
-
 
     return (
         <label className={styles.jump}>
@@ -149,7 +154,7 @@ export function StatisticsControls(props: StatisticsControlsProps) {
                     <Button onClick={onNext} disabled={!onNext} aria-label="Periodo siguiente">Siguiente</Button>
                 </div>}
 
-                <DateJump key={date} date={date} minDate={minDate} maxDate={maxDate} onDate={onDate} />
+                <DateJump date={date} minDate={minDate} maxDate={maxDate} onDate={onDate} />
             </div>
         </div>
     )

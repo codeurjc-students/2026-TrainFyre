@@ -31,9 +31,9 @@ export function ContextBar({ subject, period, onPrevious, onNext, children }: Co
                 <button type="button" className={styles.step} aria-label="Periodo anterior" disabled={!onPrevious} onClick={onPrevious}>
                     <Chevron direction="left" />
                 </button>
-                <button type="button" className={styles.context} aria-expanded={open} aria-controls={panelId} aria-label={`Cambiar mapa, línea o periodo. Ahora: ${subject}, ${period}`} onClick={toggle}>
+                <button type="button" className={styles.context} aria-expanded={open} aria-controls={panelId} aria-label={`Cambiar mapa, línea o periodo. Ahora: ${subject} ${period}`} onClick={toggle}>
                     <span className={styles.text}>
-                        <span className={styles.subject}>{subject}</span>
+                        <span className={styles.subject}>{subject}</span>{' '}
                         <output className={styles.period}>{period}</output>
                     </span>
                     <Chevron direction="down" turned={open} />

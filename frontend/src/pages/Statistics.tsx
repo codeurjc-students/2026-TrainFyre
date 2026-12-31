@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { Heading } from '../components/Heading'
@@ -14,6 +14,7 @@ import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
 import { StatisticsControls } from '../components/statistics/StatisticsControls'
 import { TabPanel, Tabs } from '../components/statistics/Tabs'
+import { useLast } from '../hooks/useLast'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useReveal } from '../hooks/useReveal'
@@ -32,6 +33,7 @@ import {
     periodStartOf,
     shiftPeriod,
 } from '../model'
+import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Statistics.module.css'
 
@@ -78,6 +80,11 @@ function periodOf(granularity: Granularity, date: string | undefined, range: Sta
     return { range, latest, start: date ? periodStartOf(granularity, date) : latest }
 }
 
+/** What is asked to the server, once the map, the period and, if the address has one, the line are known. */
+function queryOf(mapId: string | undefined, line: NetworkLine | undefined, granularity: Granularity, period: Period | undefined): StatisticQuery | undefined {
+    return mapId && period ? { mapId, lineId: line?.id, granularity, date: period.start } : undefined
+}
+
 /** How the map, or its line, is called in the sentences and in the sticky bar of phones. */
 function namesOf(mapName: string | undefined, line: NetworkLine | undefined) {
     if (!mapName) return { subject: 'el mapa', context: 'Cargando…' }
@@ -110,7 +117,8 @@ function Summary({ result, subject, previous, compact, onAll, attach }: SummaryP
     const { granularity, periodStart } = result.statistic
 
     return (
-        <section ref={attach} aria-labelledby="statistics-summary" className={`${styles.summary} arrive`}>
+        // With each period it is a new one, which arrives and comes into view if it has to.
+        <section key={periodStart} ref={attach} aria-labelledby="statistics-summary" className={`${styles.summary} arrive`}>
             <h2 id="statistics-summary" className="sr-only">Resumen {ofPeriod(granularity, periodStart)}</h2>
             {onAll && <Button compact onClick={onAll}>Ver todo el mapa</Button>}
             <StatisticVerdict subject={subject} result={result} previous={previous} compact={compact} />
@@ -208,15 +216,21 @@ function useSeriesLength(): number {
     return narrow ? SERIES_NARROW : SERIES_WIDE
 }
 
+/** What does not change when going from one period to another: meanwhile, what is on screen stays. */
+function scopeOf({ mapId, lineId, granularity }: StatisticQuery): string {
+    return [mapId, lineId, granularity].join('/')
+}
+
 /** The evolution: it requests its periods only when its tab is opened. */
 function Trend({ query, onSelect, bare }: TrendProps) {
     const periods = useSeriesLength()
     const series = useStatisticSeries(query, periods)
+    const points = useLast(`${scopeOf(query)}/${periods}`, series.data)
 
     if (series.error) return <Retry error={series.error} retry={series.reload} />
-    if (series.loading || !series.data) return <Skeleton />
+    if (!points) return <Skeleton />
 
-    return <Evolution series={series.data} granularity={query.granularity} byTime={query.lineId !== undefined} selected={query.date} onSelect={onSelect} bare={bare} />
+    return <Evolution series={points} granularity={query.granularity} byTime={query.lineId !== undefined} selected={query.date} onSelect={onSelect} bare={bare} />
 }
 
 interface ChangeOptions {
@@ -299,12 +313,16 @@ interface AnswerProps {
 /** The statistic of the period and, if there is one, its evolution and the line ranking. */
 function Answer({ query, period, subject, line, lines, view, narrow, change, attach }: AnswerProps) {
     const current = usePeriodResult(query)
-    const previous = usePeriodResult({ ...query, date: shiftPeriod(query.granularity, query.date, -1) })
+    const { data: before, loading: comparing } = usePeriodResult({ ...query, date: shiftPeriod(query.granularity, query.date, -1) })
+    const previous = comparing ? undefined : before
+    // Together, so that a period is never compared with the previous one of another.
+    const answer = useMemo(() => current.data && { result: current.data, previous }, [current.data, previous])
+    const shown = useLast(scopeOf(query), answer)
 
     if (current.error) return <Retry error={current.error} retry={current.reload} />
-    if (current.loading) return <Skeleton />
+    if (!shown && current.loading) return <Skeleton />
 
-    if (!current.data) {
+    if (!shown) {
         const onTheLastDay = query.granularity === 'DAY' && period.start === period.latest
 
         return (
@@ -317,18 +335,20 @@ function Answer({ query, period, subject, line, lines, view, narrow, change, att
     }
 
     return (
-        <Loaded
-            query={query}
-            result={current.data}
-            previous={previous.loading ? undefined : previous.data}
-            subject={subject}
-            line={line}
-            lines={lines}
-            view={view}
-            narrow={narrow}
-            change={change}
-            attach={attach}
-        />
+        <div className={classNames(shared.stack, styles.answer)} aria-busy={current.loading}>
+            <Loaded
+                query={{ ...query, date: shown.result.statistic.periodStart }}
+                result={shown.result}
+                previous={shown.previous}
+                subject={subject}
+                line={line}
+                lines={lines}
+                view={view}
+                narrow={narrow}
+                change={change}
+                attach={attach}
+            />
+        </div>
     )
 }
 
@@ -439,7 +459,9 @@ export function Statistics() {
     const line = lines?.find(candidate => candidate.id === lineParam)
     const days = useStatisticRange(mapId)
     const period = days.data && periodOf(granularity, date, days.data, today)
-    const query: StatisticQuery | undefined = mapId && period ? { mapId, lineId: line?.id, granularity, date: period.start } : undefined
+    // Until it is known which line the address asks for, the figures of the whole map would be the wrong ones.
+    const waiting = Boolean(lineParam) && detail.loading
+    const query = waiting ? undefined : queryOf(mapId, line, granularity, period)
     const { subject, context } = namesOf(detail.data?.name, line)
     const narrow = useMediaQuery(NARROW)
     const timing = timingOf(granularity, period, today, days.loading, change)

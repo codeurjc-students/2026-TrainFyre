@@ -5,15 +5,16 @@ import { useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { clearMapCache } from '../../src/api'
-import { loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage, loadRunningTrips } from '../../src/api/client'
+import { loadDepartures, loadGeometry, loadIncidences, loadMap, loadMapBySource, loadMapStops, loadMapSummaryPage, loadRunningTrips } from '../../src/api/client'
 import { Home } from '../../src/pages/Home'
 import { render } from './render'
 
 import type { LineView } from '../../src/hooks/useLineView'
-import type { Incidence, MapStops, NetworkLine, RunningTrip, TransportMap } from '../../src/model'
+import type { Departure, Incidence, MapStops, NetworkLine, RunningTrip, TransportMap } from '../../src/model'
 
 vi.mock('../../src/api/client', async importOriginal => ({
     ...await importOriginal<typeof import('../../src/api/client')>(),
+    loadDepartures: vi.fn(),
     loadGeometry: vi.fn(),
     loadIncidences: vi.fn(),
     loadMap: vi.fn(),
@@ -118,6 +119,7 @@ beforeEach(() => {
     vi.mocked(loadGeometry).mockResolvedValue({ type: 'FeatureCollection', features: [] })
     vi.mocked(loadMapStops).mockResolvedValue(stops)
     vi.mocked(loadRunningTrips).mockResolvedValue([])
+    vi.mocked(loadDepartures).mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -326,6 +328,132 @@ describe('the stops of a line', () => {
         await user().selectOptions(choice, '2')
 
         expect(rows().map(text => text?.slice(0, 8))).toEqual(['Parada e', 'Parada b'])
+    })
+})
+
+describe('following a transfer', () => {
+    const paint = () => act(() => new Promise(resolve => { requestAnimationFrame(resolve) }))
+
+    async function follow(from: RegExp, to: string) {
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        await user().click(stopList().getByRole('button', { name: from }))
+        scrollIntoView.mockClear()
+        await user().click(within(screen.getByRole('list', { name: /^Transbordos/ })).getByRole('link', { name: to }))
+        await paint()
+    }
+
+    it.each([
+        ['in the direction that stops there', [stopsOf(2, 'dezbd', sequence('de', 'Ida'), sequence('zb', 'Vuelta'))], 'Hacia Vuelta', 'Parada b'],
+        ['at the platform of the station where it stops', [stopsOf(2, 'de', sequence('de', 'Ida'))], 'Parada e', 'Parada e'],
+    ])('opens the line %s, with the stop chosen and in view', async (_name, lines, heading, chosen) => {
+        const inStation = stops.stops.map(each => (['b', 'e'].includes(each.externalId) ? { ...each, stationExternalId: 'S' } : each))
+        vi.mocked(loadMapStops).mockResolvedValue({ stops: inStation, lines: [stopsOf(1, 'abc', sequence('abc')), ...lines] })
+        show(L1)
+
+        await follow(/Parada b/, 'Línea L2: Norte - Sur 2')
+
+        expect(screen.getByText(heading)).toBeInTheDocument()
+        expect(stopList().getByRole('button', { name: chosen })).toHaveAttribute('aria-pressed', 'true')
+        expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center' })
+        expect(scrollIntoView.mock.contexts[0]).toHaveTextContent(chosen)
+    })
+
+    it('without a stop chosen, a line opens at its top', async () => {
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        scrollIntoView.mockClear()
+        await user().click(await screen.findByRole('button', { name: 'L3 en el mapa' }))
+        await paint()
+
+        expect(scrollIntoView).not.toHaveBeenCalled()
+    })
+})
+
+describe('the next departures of a stop', () => {
+    // The hour of the place is the one of the device.
+    beforeEach(() => { vi.stubEnv('TZ', 'Europe/Madrid') })
+
+    afterEach(() => { vi.unstubAllEnvs() })
+
+    const departure = (ids: string, time: string, changes: Partial<Departure> = {}): Departure => ({
+        tripExternalId: ids + time, stopExternalIds: [...ids], stop: 1, plannedAt: `2026-12-01T${time}Z`, expectedAt: `2026-12-01T${time}Z`, status: 'SCHEDULED', ...changes,
+    })
+    const items = () => within(screen.getByRole('list', { name: /^Próximas salidas/ })).getAllByRole('listitem').map(item => item.textContent)
+
+    async function choose(name: RegExp) {
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        await user().click(stopList().getByRole('button', { name }))
+    }
+
+    it('are shown once it is chosen, only the ones of the direction on screen', async () => {
+        vi.mocked(loadDepartures).mockResolvedValue([
+            departure('abc', '10:01:00', { status: 'EXPECTED', plannedAt: '2026-12-01T09:57:30Z' }),
+            departure('abc', '10:05:00', { status: 'CANCELLED' }),
+            departure('cba', '10:06:00'),
+            departure('abz', '12:30:00'),
+        ])
+        show(L1)
+        await screen.findByRole('heading', { name: 'Hacia Parada c' })
+        expect(loadDepartures).not.toHaveBeenCalled()
+
+        await choose(/Parada b/)
+
+        expect(await screen.findByRole('list', { name: 'Próximas salidas' })).toBeInTheDocument()
+        expect(items()).toEqual(['11:01 1 min 3 min de retraso', '11:05  Cancelado', '13:30  Según horario a Parada z'])
+        expect(loadDepartures).toHaveBeenCalledWith(metro, metro.lines[0], 'b', expect.any(AbortSignal))
+
+        await user().click(screen.getByRole('button', { name: 'Cambiar sentido' }))
+
+        expect(items()).toEqual(['11:06 6 min'])
+    })
+
+    it('say once that they come from the timetable, if all of them do, and the day of the ones of tomorrow', async () => {
+        vi.mocked(loadDepartures).mockResolvedValue([departure('abc', '10:01:00'), departure('abc', '10:01:00', { tripExternalId: 't', expectedAt: '2026-12-02T05:05:00Z' })])
+        show(L1)
+        await choose(/Parada b/)
+
+        expect(await screen.findByRole('list', { name: 'Próximas salidas, según el horario' })).toBeInTheDocument()
+        expect(items()).toEqual(['11:01 1 min', 'Mañana 06:05 '])
+    })
+
+    it('say whose hour it is if the device has another one', async () => {
+        vi.mocked(loadMapBySource).mockResolvedValue({ ...metro, timezone: 'America/New_York' })
+        vi.mocked(loadMap).mockResolvedValue({ ...metro, timezone: 'America/New_York' })
+        vi.mocked(loadDepartures).mockResolvedValue([departure('abc', '10:01:00')])
+        show(L1)
+        await choose(/Parada b/)
+
+        expect(await screen.findByRole('list', { name: 'Próximas salidas, según el horario (hora de New York)' })).toBeInTheDocument()
+        expect(items()).toEqual(['05:01 1 min'])
+    })
+
+    it('are only in the first row of a stop where a ring passes twice', async () => {
+        vi.mocked(loadDepartures).mockResolvedValue([departure('beb', '10:01:00')])
+        show('/?proveedor=seed&mapa=Metro&linea=x3')
+        await screen.findByRole('combobox', { name: 'Recorrido' })
+        await user().click(stopList().getAllByRole('button', { name: /Parada b/ })[1])
+
+        expect(await screen.findAllByRole('list', { name: /^Próximas salidas/ })).toHaveLength(1)
+    })
+
+    it('are not asked in a line that does not go to the stop that was chosen', async () => {
+        show(L1)
+        await choose(/Parada a/)
+        vi.mocked(loadDepartures).mockClear()
+        await user().click(await screen.findByRole('button', { name: 'L3 en el mapa' }))
+        await title('Línea L3: Norte - Sur 3')
+
+        expect(loadDepartures).not.toHaveBeenCalled()
+    })
+
+    it('leave the stop as it is if they cannot be known', async () => {
+        vi.mocked(loadDepartures).mockRejectedValue(new Error('caído'))
+        show(L1)
+        await choose(/Parada b/)
+        await act(async () => {})
+
+        expect(screen.queryByText(/Próximas salidas/)).not.toBeInTheDocument()
+        expect(screen.queryByText('caído')).not.toBeInTheDocument()
     })
 })
 

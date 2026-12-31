@@ -155,6 +155,7 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
     const affected = neutral ? [] : statuses.filter(status => status.severity)
     const emphasizeAll = mine.size === 0
     const worst = summaryOf(neutral, affected)
+    const count = statuses.length === 1 ? '1 línea' : `${statuses.length} líneas`
 
     return (
         <figure className={styles.frame} aria-label={`Esquema de ${name}`}>
@@ -168,7 +169,7 @@ export function NetworkDiagram({ name, statuses, mine, neutral = false }: Networ
                 strokeLinecap="round"
                 strokeLinejoin="round"
             >
-                <title id={`${id}-title`}>{`Esquema de ${statuses.length === 1 ? '1 línea' : `${statuses.length} líneas`} de ${name}.${worst}`}</title>
+                <title id={`${id}-title`}>{`Esquema de ${count} de ${name}.${worst}`}</title>
                 {statuses.map((status, index) => (
                     <LaneView
                         key={status.line.id}

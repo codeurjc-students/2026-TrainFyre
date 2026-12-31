@@ -153,7 +153,13 @@ public class Trip {
      * its last stop, and it has left or should have done it.
      */
     public boolean isRunning(Instant now) {
-        throw new UnsupportedOperationException("not implemented yet");
+        Sighting last = progress.lastSighting();
+        if (progress.cancelled() || last == null || last.seenAt().plus(EXPIRY).isBefore(now)) return false;
+        if(last.isStopped() && progress.currentCall() == calls.size() - 1) return false;
+        if(!hasLeft() && departure().isAfter(now)) return false;
+
+        return true;
+
     }
 
     /**

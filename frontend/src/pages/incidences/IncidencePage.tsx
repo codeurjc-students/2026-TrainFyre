@@ -154,7 +154,12 @@ export function IncidencePage({ id, edit = false }: IncidencePageProps) {
     }
 
     if (resource.error) {
-        return <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: LIST, label: 'Ver todas las incidencias' }} />
+        return (
+            <>
+                <h1 className="sr-only">Incidencia</h1>
+                <Retry error={resource.error} retry={resource.reload} missing={resource.missing} back={{ to: LIST, label: 'Ver todas las incidencias' }} />
+            </>
+        )
     }
     if (!resource.data) return null
 

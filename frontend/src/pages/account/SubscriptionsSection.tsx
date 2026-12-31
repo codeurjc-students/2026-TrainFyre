@@ -42,6 +42,8 @@ function withKeys(subscriptions: Subscription[]) {
 
 export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSectionProps) {
     const [editing, setEditing] = useState<Subscription>()
+    /** How many alerts have been saved: after each one, the form of a new one starts again. */
+    const [saves, setSaves] = useState(0)
     const editor = useRef<HTMLDivElement>(null)
     const keyed = withKeys(user.alertSubscriptions)
     const lineOf = useLineLabels(user.alertSubscriptions.flatMap(subscription => subscription.lines))
@@ -57,7 +59,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
             alertSubscriptionListToDelete: [subscription],
         })
 
-        setEditing(undefined)
+        setEditing(current => (current && sameSubscription(current, subscription) ? undefined : current))
         notifySuccess('Alerta eliminada.')
         onChanged()
     }
@@ -79,6 +81,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
         // Edition in a single request: add the new value and delete the original.
         await api.updateUser(id, changes)
         setEditing(undefined)
+        setSaves(saves + 1)
         notifySuccess(user.emailConfirmed === false
             ? 'Alerta guardada. Confirma tu correo para recibir sus avisos.'
             : 'Alerta guardada. Te escribiremos si una incidencia le afecta en su horario.')
@@ -138,7 +141,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
             <div className={styles.editor} id="alert-editor" ref={editor}>
                 <h2>{editing ? 'Editar alerta' : 'Nueva alerta'}</h2>
                 <SubscriptionEditor
-                    key={editing ? subscriptionKey(editing) : 'new'}
+                    key={editing ? subscriptionKey(editing) : `new${saves}`}
                     initial={editing}
                     onSave={save}
                 />

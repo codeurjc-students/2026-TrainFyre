@@ -248,6 +248,58 @@ describe('account and administration pages', () => {
         )
     })
 
+    it('deleting another alert does not lose the one that is being edited; deleting that one closes its form', async () => {
+        const events = userEvent.setup()
+        const other = { ...subscription, lines: [1] }
+        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        Element.prototype.scrollIntoView = vi.fn()
+        loaded(user)
+        render(<SubscriptionsSection id={id} user={{ ...user, alertSubscriptions: [subscription, other] }} onChanged={() => {}} />)
+
+        await events.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+        await events.dblClick(screen.getAllByRole('button', { name: 'Eliminar' })[1])
+        await waitFor(() => expect(getAuthState().notice).toBe('Alerta eliminada.'))
+
+        expect(screen.getByRole('button', { name: 'Cancelar edición' })).toBeInTheDocument()
+
+        await events.dblClick(screen.getAllByRole('button', { name: 'Eliminar' })[0])
+
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancelar edición' })).not.toBeInTheDocument())
+    })
+
+    it('if the account cannot be refreshed it says so and keeps what is typed', async () => {
+        const events = userEvent.setup()
+        const answer = { data: user, error: '', loading: false, reload: vi.fn(), refreshError: '' }
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        resource.mockImplementation(((key: string) => ({ ...answer, data: resourceData(key, user) })) as typeof useResource)
+        const { rerender } = render(<UserPage />)
+
+        expect(resource.mock.calls[0][2]).toEqual({ keepPrevious: true })
+
+        await events.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
+        resource.mockImplementation(((key: string) => ({ ...answer, data: resourceData(key, user), refreshError: key.startsWith('user:') ? 'Sin red.' : '' })) as typeof useResource)
+        rerender(<UserPage />)
+
+        expect(screen.getByText('Sin red.')).toBeInTheDocument()
+        expect(screen.getByLabelText('Contraseña actual')).toHaveValue('la-de-siempre')
+    })
+
+    it('after saving the access data its form starts again, without the password', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        loaded(user)
+        render(<UserPage id="00000000-0000-4000-8000-000000000002" />)
+
+        const email = screen.getByRole('textbox', { name: 'Correo electrónico' })
+        await events.clear(email)
+        await events.type(email, 'nuevo@trainfyre.test')
+        await events.type(screen.getByLabelText('Contraseña actual'), 'la-de-siempre')
+        await events.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+        await waitFor(() => expect(screen.getByLabelText('Contraseña actual')).toHaveValue(''))
+    })
+
     it('does not save an alert that is the same as another one', async () => {
         const userEventApi = userEvent.setup()
         const update = vi.spyOn(api, 'updateUser').mockResolvedValue(undefined)
@@ -418,6 +470,7 @@ describe('incidence pages', () => {
 
         render(<IncidencePage id={id} />)
 
+        expect(screen.getByRole('heading', { level: 1, name: 'Incidencia' })).toBeInTheDocument()
         expect(screen.getByRole('alert')).toHaveTextContent('no existe')
         expect(screen.getByRole('link', { name: 'Ver todas las incidencias' })).toHaveAttribute('href', '/incidencias')
         expect(screen.queryByRole('button', { name: 'Volver a cargar' })).not.toBeInTheDocument()

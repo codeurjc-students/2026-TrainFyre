@@ -13,7 +13,10 @@ public interface LineServiceDayPort {
 
     Optional<LineServiceDay> findById(LineServiceDayId id);
 
-    /** The days of some lines of a map between two dates, both included, in no particular order. */
+    /**
+     * The days of some lines of a map between two dates, both included, in no particular order. If it is not known how any of
+     * their trips went there are none, because they are many and they say nothing.
+     */
     List<LineServiceDay> findAllBetween(
             String provider, String mapExternalId, Collection<String> lineExternalIds, LocalDate from, LocalDate to);
 

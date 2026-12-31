@@ -38,6 +38,10 @@ public class LineServiceDayEntity {
     @Column(name = "hours", nullable = false)
     private List<ServiceHourJson> hours;
 
+    /** Whether it is known how any of its trips went, to not read the days when nothing is known. */
+    @Column(name = "known_trips", nullable = false)
+    private boolean knownTrips;
+
     /** Optimistic locking token; a day without it is new. */
     @Version
     @Column(name = "version", nullable = false)
@@ -48,6 +52,7 @@ public class LineServiceDayEntity {
         this.compacted = day.isCompacted();
         this.trips = day.getTrips().stream().map(ServedTripJson::from).toList();
         this.hours = day.getHours().stream().map(ServiceHourJson::from).toList();
+        this.knownTrips = day.hasKnownTrips();
         this.version = day.getVersion();
     }
 

@@ -104,6 +104,11 @@ public class LineServiceDay {
         return byHour.entrySet().stream().map(hour -> ServiceHour.of(hour.getKey(), hour.getValue())).toList();
     }
 
+    /** Whether it is known how any of its trips went: that it was cancelled, or how late it arrived. */
+    public boolean hasKnownTrips() {
+        return Punctuality.of(hourlySummary()).known() > 0;
+    }
+
     private boolean replaceTrips(List<ServedTrip> newTrips) {
         if (compacted || trips.equals(newTrips)) return false;
 

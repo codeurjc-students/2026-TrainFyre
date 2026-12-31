@@ -5,11 +5,13 @@ import {
     cachedLine,
     cachedMap,
     cachedMapBySource,
+    cachedMapStops,
     catalogComplete,
     catalogSnapshot,
     getGeometry,
     getMap,
     getMapBySource,
+    getMapStops,
     loadFirstSummaries,
     mapCacheVersion,
     resolveLines,
@@ -99,17 +101,26 @@ export function useLineLabels(ids: readonly number[]): (id: number) => NetworkLi
     return id => cachedLine(id)
 }
 
-/**
- * The real path of the lines of a map. It is only requested if `enabled` (the map may be folded on phones) and if the
- * map has some line with geometry; if it is already in memory it is returned in the first render.
- */
-export function useGeometry(id: string | undefined, enabled: boolean) {
-    const wanted = enabled && id !== undefined
+/** A heavy part of a map: it is only requested with an `id` and, if it is already in memory, it is returned in the first render. */
+function usePartOfMap<T>(name: string, id: string | undefined, get: (id: string) => Promise<T>, cached: (id: string) => T | undefined) {
     const resource = useResource(
-        wanted ? `geometry:${id}` : 'geometry:none',
-        () => (wanted ? getGeometry(id) : Promise.resolve(undefined)),
+        `${name}:${id ?? 'none'}`,
+        () => (id === undefined ? Promise.resolve(undefined) : get(id)),
     )
-    const hit = wanted ? cachedGeometry(id) : undefined
+    const hit = id === undefined ? undefined : cached(id)
 
     return hit && !resource.data ? { ...resource, data: hit, loading: false } : resource
+}
+
+/**
+ * The real path of the lines of a map. It is only requested if `enabled` (the map may be folded on phones) and if the
+ * map has some line with geometry.
+ */
+export function useGeometry(id: string | undefined, enabled: boolean) {
+    return usePartOfMap('geometry', enabled ? id : undefined, getGeometry, cachedGeometry)
+}
+
+/** The stops of a map and of each of its lines; without `id` (no line is open) nothing is requested. */
+export function useMapStops(id: string | undefined) {
+    return usePartOfMap('stops', id, getMapStops, cachedMapStops)
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadGeometry } from '../../src/api/client'
-import { CACHE_TTL_MS, cachedGeometry, clearMapCache, getGeometry } from '../../src/api/mapCache'
+import { loadGeometry, loadMapStops } from '../../src/api/client'
+import { CACHE_TTL_MS, cachedGeometry, cachedMapStops, clearMapCache, getGeometry, getMapStops } from '../../src/api/mapCache'
 
 import type { LineFeatureCollection } from '../../src/model'
 
@@ -9,6 +9,7 @@ vi.mock('../../src/api/client', () => ({
     loadGeometry: vi.fn(),
     loadMap: vi.fn(),
     loadMapBySource: vi.fn(),
+    loadMapStops: vi.fn(),
     loadMapSummaryPage: vi.fn(),
 }))
 
@@ -78,5 +79,22 @@ describe('cached geometries', () => {
 
         await expect(getGeometry('a')).rejects.toThrow('caído')
         expect((await getGeometry('a')).features).toHaveLength(1)
+    })
+})
+
+describe('cached stops', () => {
+    it('are requested once, apart from the geometry of the same map, until the cache is emptied', async () => {
+        const network = { stops: [], lines: [] }
+        vi.mocked(loadMapStops).mockResolvedValue(network)
+        vi.mocked(loadGeometry).mockResolvedValue(collection(1))
+
+        await Promise.all([getMapStops('a'), getGeometry('a'), getMapStops('a')])
+
+        expect(loadMapStops).toHaveBeenCalledOnce()
+        expect(cachedMapStops('a')).toBe(network)
+
+        clearMapCache()
+
+        expect(cachedMapStops('a')).toBeUndefined()
     })
 })

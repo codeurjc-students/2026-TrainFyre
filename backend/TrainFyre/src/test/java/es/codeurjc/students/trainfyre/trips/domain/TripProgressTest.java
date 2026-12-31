@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -436,6 +437,39 @@ class TripProgressTest {
         see("07:01:00", STOPPED, "A");
 
         assertThat(trip.isRunning(at("07:01:10"))).isTrue();
+    }
+
+    static Stream<Arguments> stopsOfTheLastReading() {
+        return Stream.of(
+                Arguments.of("never seen", null, new String[]{}),
+                Arguments.of("where it is stopped", 1, new String[]{"07:12:20 STOPPED B"}),
+                Arguments.of("the one that it goes to", 2, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT C"}),
+                Arguments.of("one that is not of the trip", null, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT Z"}));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("stopsOfTheLastReading")
+    void shouldTellTheStopOfItsTrainOnlyWhenTheLastReadingNamesOneOfTheTrip(String scenario, Integer position, String[] readings) {
+        seeAll(readings);
+
+        assertThat(trip.currentStop()).isEqualTo(Optional.ofNullable(position));
+    }
+
+    @Test
+    void shouldTellWhichOfTheTwoTimesThatACircularLinePassesByAStop() {
+        trip = tripBy("A", "B", "A");
+
+        seeAll("07:12:20 STOPPED B", "07:14:20 IN_TRANSIT A");
+
+        assertThat(trip.currentStop()).contains(2);
+    }
+
+    @Test
+    void shouldNotKnowTheStopOfItsTrainWhenTheProviderDoesNotSayIt() {
+        see("07:12:20", STOPPED, "B");
+        see("07:14:20", IN_TRANSIT, null);
+
+        assertThat(trip.currentStop()).isEmpty();
     }
 
     /** Two of the six stops are the last 20%. */

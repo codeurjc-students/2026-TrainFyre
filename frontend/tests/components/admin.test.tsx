@@ -986,6 +986,64 @@ describe('lines of a map', () => {
         expect(screen.getByRole('textbox', { name: /^Nombre corto/ })).toHaveValue('T2')
     })
 
+    it('with something typed, opening another line asks first and goes to it only if it is discarded', async () => {
+        const events = userEvent.setup()
+
+        provide(table)
+        render(<MapDetail id={MAP_ID} />)
+        await events.click(screen.getByRole('button', { name: /Editar la línea L1/ }))
+        await events.type(screen.getByRole('textbox', { name: /^Nombre corto/ }), 'X')
+        await events.click(screen.getByRole('button', { name: /Editar la línea L1/ }))
+
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+        await events.click(screen.getByRole('button', { name: /Editar la línea T2/ }))
+        await events.click(within(screen.getByRole('alertdialog', { name: '¿Descartar los cambios?' })).getByRole('button', { name: 'Cancelar' }))
+
+        expect(screen.getByRole('textbox', { name: /^Nombre corto/ })).toHaveValue('L1X')
+
+        await events.click(screen.getByRole('button', { name: 'Nueva línea' }))
+        await events.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }))
+
+        expect(screen.getByRole('complementary', { name: 'Nueva línea' })).toBeInTheDocument()
+        expect(screen.getByRole('textbox', { name: /^Nombre corto/ })).toHaveValue('')
+    })
+
+    it('after adding a line, the focus is on the first field of the next one and closing does not ask', async () => {
+        const events = userEvent.setup()
+
+        provide(table)
+        render(<MapDetail id={MAP_ID} />)
+        await events.click(screen.getByRole('button', { name: 'Nueva línea' }))
+        await events.type(screen.getByRole('textbox', { name: /^Identificador de la línea/ }), 'B1')
+        await events.type(screen.getByRole('textbox', { name: /^Nombre corto/ }), 'B1')
+        await events.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'BUS')
+        await events.click(screen.getByRole('button', { name: 'Crear y añadir otra' }))
+
+        await waitFor(() => expect(screen.getByRole('textbox', { name: /^Identificador de la línea/ })).toHaveFocus())
+
+        await events.click(screen.getByRole('button', { name: 'Cerrar' }))
+
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+        expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    })
+
+    it.each([
+        ['closes the panel if it is the one being edited', /Borrar la línea L1/, 0],
+        ['leaves the panel of another line open', /Borrar la línea T2/, 1],
+    ])('deleting a line %s', async (_case, name, panels) => {
+        const events = userEvent.setup()
+
+        provide(table)
+        render(<MapDetail id={MAP_ID} />)
+        await events.click(screen.getByRole('button', { name: /Editar la línea L1/ }))
+        await events.click(screen.getByRole('button', { name }))
+        await events.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar línea' }))
+
+        await waitFor(() => expect(reload).toHaveBeenCalled())
+        expect(screen.queryAllByRole('complementary')).toHaveLength(panels)
+    })
+
     it('deleting a line asks for confirmation, warns about the alerts and reloads', async () => {
         const events = userEvent.setup()
 

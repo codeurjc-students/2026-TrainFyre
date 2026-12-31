@@ -21,4 +21,12 @@ public record StatisticKey(StatisticTarget target, Granularity granularity, Loca
 
         periodStart = granularity.periodStart(periodStart);
     }
+
+    /** The last day of its period that is over, which is before the period if none is. */
+    public LocalDate lastDayOver(LocalDate today) {
+        LocalDate yesterday = today.minusDays(1);
+        LocalDate lastDay = granularity.periodEnd(periodStart);
+
+        return lastDay.isBefore(yesterday) ? lastDay : yesterday;
+    }
 }

@@ -54,6 +54,11 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
         return lineOf(lineExternalId).map(TrackedLine::lineId);
     }
 
+    /** The external id of one of its lines, or empty if it does not have it. */
+    public Optional<String> externalIdOf(Long lineId) {
+        return lines.stream().filter(line -> line.lineId().equals(lineId)).map(TrackedLine::externalId).findFirst();
+    }
+
     /**
      * The codes riders know the lines by, in the order of the map. After them go the lines that the map does not have,
      * or has no longer, with the external id of the provider.

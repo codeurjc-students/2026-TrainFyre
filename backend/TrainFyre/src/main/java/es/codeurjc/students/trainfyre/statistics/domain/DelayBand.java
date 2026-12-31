@@ -18,6 +18,8 @@ public enum DelayBand {
     UP_TO_15(Duration.ofMinutes(15)),
     OVER_15(Duration.ofSeconds(Long.MAX_VALUE));
 
+    private static final Duration ON_TIME = Duration.ofMinutes(5);
+
     private final Duration limit;
 
     DelayBand(Duration limit) {
@@ -29,5 +31,10 @@ public enum DelayBand {
                 .filter(band -> delay.compareTo(band.limit) <= 0)
                 .findFirst()
                 .orElse(OVER_15);
+    }
+
+    /** Whether its trips are said to be punctual: the ones that arrive 5 minutes late or less. */
+    public boolean isOnTime() {
+        return limit.compareTo(ON_TIME) <= 0;
     }
 }

@@ -119,7 +119,7 @@ class PunctualityControllerIntegrationTest {
 
         mockMvc.perform(get(URL + "/lines" + ON_MONDAY)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("0.lineId").value(5));
+                .andExpect(jsonPath("$[0].lineId").value(5));
     }
 
     @Test

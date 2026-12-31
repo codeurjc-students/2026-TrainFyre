@@ -8,10 +8,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.NoSuchElementException;
 
 /**
- * Translates the errors of the statistic controller into problem details. The messages come from the domain
+ * Translates the errors of the controllers of the statistics into problem details. The messages come from the domain
  * and the persistence adapter and are safe to show.
  */
-@RestControllerAdvice(assignableTypes = StatisticController.class)
+@RestControllerAdvice(assignableTypes = {StatisticController.class, PunctualityController.class})
 public class StatisticExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)

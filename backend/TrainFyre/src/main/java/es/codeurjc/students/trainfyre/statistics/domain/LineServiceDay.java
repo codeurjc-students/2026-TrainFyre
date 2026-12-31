@@ -90,13 +90,18 @@ public class LineServiceDay {
 
     /** Replaces the trips by the summary of each hour in which some of them should leave. */
     public void compact() {
-        if (compacted) return;
+        hours = hourlySummary();
+        trips = List.of();
+        compacted = true;
+    }
+
+    /** The summary of each hour in which some trips should leave, whether the day is compacted or not. */
+    public List<ServiceHour> hourlySummary() {
+        if (compacted) return hours;
 
         Map<Instant, List<ServedTrip>> byHour = trips.stream().collect(Collectors.groupingBy(
                 trip -> trip.departure().truncatedTo(ChronoUnit.HOURS), TreeMap::new, Collectors.toList()));
-        hours = byHour.entrySet().stream().map(hour -> ServiceHour.of(hour.getKey(), hour.getValue())).toList();
-        trips = List.of();
-        compacted = true;
+        return byHour.entrySet().stream().map(hour -> ServiceHour.of(hour.getKey(), hour.getValue())).toList();
     }
 
     private boolean replaceTrips(List<ServedTrip> newTrips) {

@@ -4,12 +4,18 @@ import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDay
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface LineServiceDayPort {
 
     Optional<LineServiceDay> findById(LineServiceDayId id);
+
+    /** The days of some lines of a map between two dates, both included, in no particular order. */
+    List<LineServiceDay> findAllBetween(
+            String provider, String mapExternalId, Collection<String> lineExternalIds, LocalDate from, LocalDate to);
 
     /** The days that are not compacted, which are the ones that can still change. */
     List<LineServiceDayId> findAllOpenIds();

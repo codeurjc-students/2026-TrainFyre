@@ -301,19 +301,31 @@ public class Trip {
         Sighting last = progress.lastSighting();
         if (last != null && !sighting.seenAt().isAfter(last.seenAt())) return false;
 
-        int from = progress.currentCall();
         int position = locate(sighting.stopExternalId());
-        boolean found = position != Progress.UNSEEN;
-        int to = found ? position : from;
-        Sighting seen = found && isStoppedAt(to, last, sighting) ? sighting.stopped() : sighting;
         Instant stillSince = last != null && sighting.isStillAsIn(last) ? progress.stillSince() : sighting.seenAt();
-        if (found && isAtCurrentCall(last) && seen.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, seen, to, stillSince);
-        if (found && to <= from && seen.isStopped()) change(to, call -> call.withDeparture(null));
-        if (found && isLastCall(to) && !sighting.isStopped() && last != null && sighting.hasMovedFrom(last)) change(to, call -> call.withArrival(null));
+        if (position == Progress.UNSEEN) {
+            progress = new Progress(progress.cancelled(), progress.left(), progress.currentCall(), sighting, stillSince);
+        } else {
+            observeAt(position, sighting, stillSince);
+        }
+        return true;
+    }
+
+    private void observeAt(int to, Sighting sighting, Instant stillSince) {
+        Sighting last = progress.lastSighting();
+        int from = progress.currentCall();
+        Sighting seen = isStoppedAt(to, last, sighting) ? sighting.stopped() : sighting;
+        if (isAtCurrentCall(last) && seen.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, seen, to, stillSince);
+        if (to <= from && seen.isStopped()) change(to, call -> call.withDeparture(null));
+        if (isLastCall(to) && isMovingAgain(last, sighting)) change(to, call -> call.withArrival(null));
 
         boolean left = to > 0 && (progress.left() || from != Progress.UNSEEN && to > from);
         progress = new Progress(progress.cancelled() && !left, left, to, seen, stillSince);
-        return true;
+    }
+
+    /** Whether a vehicle that seemed to have arrived was only held before the stop. */
+    private static boolean isMovingAgain(Sighting last, Sighting sighting) {
+        return last != null && !sighting.isStopped() && sighting.hasMovedFrom(last);
     }
 
     /**

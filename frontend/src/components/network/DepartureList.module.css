@@ -28,5 +28,6 @@
 .day { font-size: var(--text-sm); font-weight: 700; }
 .cancelled { text-decoration: line-through; text-decoration-thickness: 2px; }
 .wait { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.known { font-weight: 700; }
 .quiet { color: var(--muted); }
 .destination { grid-column: 3; }

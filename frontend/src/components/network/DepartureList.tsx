@@ -30,7 +30,7 @@ export function DepartureList({ departures, timezone, now }: DepartureListProps)
                         <li key={`${id}/${plannedAt}`}>
                             <time dateTime={expectedAt} className={classNames(styles.time, status === 'CANCELLED' && styles.cancelled)}>{day && <span className={styles.day}>{day} </span>}{time}</time>
                             {' '}<span className={styles.wait}>{wait}</span>
-                            {!planned && <>{' '}<span className={classNames(status === 'SCHEDULED' && styles.quiet)}>{note}</span></>}
+                            {!planned && <>{' '}<span className={status === 'SCHEDULED' ? styles.quiet : styles.known}>{note}</span></>}
                             {destination && <>{' '}<span className={styles.destination}>a {destination}</span></>}
                         </li>
                     )

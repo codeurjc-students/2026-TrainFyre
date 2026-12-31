@@ -112,7 +112,7 @@ interface LineStopsProps {
 
 /** Where the line goes: the stops of a route, one by one, and apart the ones where only some trips stop. */
 export function LineStops({ map, view }: LineStopsProps) {
-    const { line, itinerary, error, reload, routeIndex, route, onRoute, trains, stopId, onStop } = view
+    const { line, itinerary, error, reload, routeIndex, route, onRoute, trains, departures, stopId, onStop } = view
     const now = useNow(AGE_MS)
 
     if (error) return <Retry error={error} retry={reload} />
@@ -134,7 +134,7 @@ export function LineStops({ map, view }: LineStopsProps) {
                     <>
                         <RouteChoice routes={routes} index={routeIndex} onChoose={onRoute} />
                         <TrainCount line={line} trains={trains} oneWay={routes.length > 1} now={now} />
-                        <StopList map={map} line={line} stops={route.stops} trains={trains} now={now} label={`Paradas. ${route.title}`} stopId={stopId} onStop={onStop} />
+                        <StopList map={map} line={line} stops={route.stops} trains={trains} departures={departures} now={now} label={`Paradas. ${route.title}`} stopId={stopId} onStop={onStop} />
                     </>
                 )
                 : <p className={shared.muted}>No tenemos el recorrido de esta línea.</p>}
@@ -145,7 +145,7 @@ export function LineStops({ map, view }: LineStopsProps) {
                     <summary className={classNames(shared.disclosure, styles.apartTitle)}>
                         {apartTitle(apart.length, line, trains.filter(({ stop }) => stop && apart.includes(stop)).length)}
                     </summary>
-                    <StopList map={map} line={line} stops={apart} trains={trains} now={now} label="Paradas de solo algunos servicios" loose stopId={stopId} onStop={onStop} />
+                    <StopList map={map} line={line} stops={apart} trains={trains} departures={departures} now={now} label="Paradas de solo algunos servicios" loose stopId={stopId} onStop={onStop} />
                 </details>
             )}
         </div>

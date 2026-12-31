@@ -1,8 +1,9 @@
 /** Where the vehicles of a line are now, on its route and on the map. Pure logic: what is not known is left out. */
 import { ageLabel } from './datetime'
+import { knownStops, wayOf } from './lineWay'
 import { formatSeconds } from './statistics'
 
-import type { LineItinerary, LineRoute, LineStop } from './lineStops'
+import type { LineItinerary, LineStop } from './lineStops'
 import type { GeoPath, LineType, RunningTrip } from './types'
 
 /** A vehicle of the line in the direction on screen. */
@@ -23,31 +24,6 @@ export interface Train {
     readonly seenAt: string
 }
 
-/** Follows a trip along a route, always forward: for each stop of the trip, the one of the route, if it is in it. */
-function follow(route: LineRoute, ids: readonly string[]): (LineStop | undefined)[] {
-    let next = 0
-
-    return ids.map(id => {
-        const found = route.stops.findIndex((stop, index) => index >= next && stop.id === id)
-
-        if (found < 0) return undefined
-
-        next = found + 1
-
-        return route.stops[found]
-    })
-}
-
-/** With only one stop in common there is no direction. */
-const MIN_TO_KNOW_THE_WAY = 2
-
-/** Whether a trip goes the way of a route: no other has more of its stops in the same order. If nobody knows it, it goes in all. */
-function goesBy(chosen: number, matches: readonly number[]): boolean {
-    const best = Math.max(...matches)
-
-    return best < MIN_TO_KNOW_THE_WAY || matches[chosen] === best
-}
-
 /** Where to draw it: where it was seen or, if that is not known, the stop where it is. */
 function placeOf({ status, latitude, longitude }: RunningTrip, stop: LineStop | undefined): Train['place'] {
     if (typeof latitude === 'number' && typeof longitude === 'number') return [longitude, latitude]
@@ -56,21 +32,19 @@ function placeOf({ status, latitude, longitude }: RunningTrip, stop: LineStop | 
 }
 
 /** The vehicles that go the way of a route. Without routes, all of them. */
-export function trainsOf(trips: readonly RunningTrip[], { routes, apart }: LineItinerary, routeIndex: number): Train[] {
-    const known = new Map([...apart, ...routes.flatMap(route => route.stops)].map(stop => [stop.id, stop]))
-    const end = routes[routeIndex]?.stops.at(-1)?.id
+export function trainsOf(trips: readonly RunningTrip[], itinerary: LineItinerary, routeIndex: number): Train[] {
+    const known = knownStops(itinerary)
 
     return trips.flatMap(trip => {
         const { tripExternalId, stopExternalIds: ids, status, platform, delaySeconds, seenAt } = trip
-        const paths = routes.map(route => follow(route, ids))
+        const way = wayOf(ids, itinerary, routeIndex)
 
-        if (routes.length > 0 && !goesBy(routeIndex, paths.map(path => path.filter(Boolean).length))) return []
+        if (!way) return []
 
         // It may not be known at which stop it is: it then has none, before the first one.
         const current = trip.currentStop ?? -1
-        const stop = paths[routeIndex]?.[current] ?? apart.find(({ id }) => id === ids[current])
+        const stop = way.stops[current]
         const next = status === 'STOPPED' ? current + 1 : current
-        const last = ids.at(-1) ?? ''
 
         return [{
             id: tripExternalId,
@@ -78,7 +52,7 @@ export function trainsOf(trips: readonly RunningTrip[], { routes, apart }: LineI
             stop,
             place: placeOf(trip, stop),
             towards: known.get(ids[next])?.place,
-            destination: last === end ? undefined : known.get(last)?.name,
+            destination: way.destination,
             platform,
             delaySeconds,
             seenAt,

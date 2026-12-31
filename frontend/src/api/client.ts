@@ -5,6 +5,7 @@ import { ApiError, request } from './http'
 import { validateUser } from './auth'
 
 import type {
+    Departure,
     Created,
     Incidence,
     IncidenceDetails,
@@ -279,16 +280,29 @@ export async function loadGeometry(id: string, signal: AbortSignal): Promise<Lin
     return collection
 }
 
-/** The trips of a line whose vehicles are on their way now. Public read. */
-export async function loadRunningTrips(map: Pick<TransportMap, 'provider' | 'externalId'>, line: Pick<NetworkLine, 'externalId'>, signal: AbortSignal): Promise<RunningTrip[]> {
-    const params = new URLSearchParams({ provider: map.provider, mapExternalId: map.externalId, lineExternalId: line.externalId })
-    const trips = await request<RunningTrip[]>(`/trips/running?${params}`, { signal, public: true })
+type MapSource = Pick<TransportMap, 'provider' | 'externalId'>
+type LineSource = Pick<NetworkLine, 'externalId'>
+
+/** Some trips of a line, with all their stops. */
+async function loadTrips<T extends { stopExternalIds: string[] }>(path: string, map: MapSource, line: LineSource, signal: AbortSignal, more: Readonly<Record<string, string>> = {}): Promise<T[]> {
+    const params = new URLSearchParams({ provider: map.provider, mapExternalId: map.externalId, lineExternalId: line.externalId, ...more })
+    const trips = await request<T[]>(`${path}?${params}`, { signal, public: true })
 
     if (!Array.isArray(trips) || trips.some(trip => !Array.isArray(trip?.stopExternalIds))) {
         throw new TypeError('La API devolvió unos viajes no válidos.')
     }
 
     return trips
+}
+
+/** The trips of a line whose vehicles are on their way now. Public read. */
+export function loadRunningTrips(map: MapSource, line: LineSource, signal: AbortSignal): Promise<RunningTrip[]> {
+    return loadTrips('/trips/running', map, line, signal)
+}
+
+/** What leaves a stop of a line next, in order. Public read. */
+export function loadDepartures(map: MapSource, line: LineSource, stopId: string, signal: AbortSignal): Promise<Departure[]> {
+    return loadTrips('/trips/departures', map, line, signal, { stopExternalId: stopId })
 }
 
 /** The stops of a map and of each of its lines, in order. Public read. */

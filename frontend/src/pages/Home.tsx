@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { clearMapCache } from '../api'
@@ -69,9 +69,9 @@ const COVERED_BY = [HEAD_ID]
 /** Where the map is, or what takes its place. */
 const STAGE_ID = 'mapa-red'
 
-/** Brings a stop into the view of the panel, once it is marked. */
-function scrollToStop(stopId: string) {
-    requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('[data-stop]')].find(row => row.dataset.stop === stopId)?.scrollIntoView({ block: 'nearest' }))
+/** Brings a stop into view, once it is marked. */
+function scrollToStop(stopId: string, block: ScrollLogicalPosition) {
+    requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('[data-stop]')].find(row => row.dataset.stop === stopId)?.scrollIntoView({ block }))
 }
 
 /** Takes the rider to the map, once what has just changed is painted. */
@@ -413,7 +413,7 @@ function Stage({ detail, incidences, statuses, mineIds, selectedIds, openLine, o
     /** Beside the map, the panel shows the stop too; on phones the page would move away from the map. */
     function pickStop(stopId: string) {
         openLine?.onStop(stopId)
-        if (wide) scrollToStop(stopId)
+        if (wide) scrollToStop(stopId, 'nearest')
     }
 
     const content = map ? (
@@ -567,6 +567,13 @@ function NetworkView({ maps, catalog, currentId, detail, incidences, subscriptio
     const ready = Boolean(map && incidences.data)
 
     useLineArrival(address?.lineExternalId, line, PLACES)
+
+    // Whoever changes lines in a stop is still in it: the line opens there and not at its top.
+    const arriveAtStop = useEffectEvent(() => {
+        if (view?.stopId) scrollToStop(view.stopId, 'center')
+    })
+
+    useEffect(() => arriveAtStop(), [line?.id])
 
     function failMap(failure: MapFailure) {
         setMapFailure(failure)

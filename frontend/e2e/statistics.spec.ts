@@ -56,6 +56,25 @@ test('the ranking leads to the statistic of a line and one can go back to the wh
     await expect(page.getByRole('list', { name: /Líneas ordenadas por/ })).toBeVisible()
 })
 
+test('a visitor checks whether the trains arrive on time, how they did before and which line is the worst', async ({ page }) => {
+    await page.goto('/estadisticas')
+
+    await expect(page.getByText('10 de 20 trenes')).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Puntualidad' }).click()
+    await expect(page).toHaveURL(/vista=puntualidad/)
+    await expect(page.getByRole('list', { name: 'Cómo llegan los trenes' })).toBeVisible()
+    await expect(page.getByText(/De otros 2 trenes no se sabe cómo llegaron/)).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Evolución' }).click()
+    await page.getByText('Puntualidad', { exact: true }).last().click()
+    await expect(page.getByRole('list', { name: 'Puntualidad por periodo' })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Líneas' }).click()
+    await page.getByText('Menos puntuales', { exact: true }).click()
+    await expect(page.getByRole('list', { name: 'Líneas ordenadas por puntualidad' }).getByRole('listitem').first()).toContainText('L1')
+})
+
 test('a period without statistics says so and offers the last day', async ({ page }) => {
     await page.goto('/estadisticas?periodo=mes&fecha=2024-01-01')
 

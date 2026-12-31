@@ -14,11 +14,14 @@ import { KeyFigures } from './KeyFigures'
 import styles from './StatisticVerdict.module.css'
 
 import type { PeriodResult, Statistic } from '../../model'
+import type { Arrived } from './KeyFigures'
 
 interface StatisticVerdictProps {
     /** Who the sentence is about: the name of the map or «la línea C4». */
     readonly subject: string
     readonly result: PeriodResult
+    /** How the ones of the period arrived, if it could be loaded. */
+    readonly arrived?: Arrived
     /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
     readonly previous: PeriodResult | null | undefined
     /** On phones: two figures in view and the rest behind «Más datos»; only screen readers read the sentence. */
@@ -96,12 +99,12 @@ function Notes({ result, previous }: Pick<StatisticVerdictProps, 'result' | 'pre
 }
 
 /** How the period went: the headline, the key figures with their change and, further down, the sentence that tells it all. */
-export function StatisticVerdict({ subject, result, previous, compact = false }: StatisticVerdictProps) {
+export function StatisticVerdict({ subject, result, arrived, previous, compact = false }: StatisticVerdictProps) {
     return (
         <div className={styles.verdict}>
             <p className={styles.headline}>{headline(result, previous)}</p>
 
-            <KeyFigures result={result} previous={previous} compact={compact}>
+            <KeyFigures result={result} arrived={arrived} previous={previous} compact={compact}>
                 {compact && <Notes result={result} previous={previous} />}
             </KeyFigures>
 

@@ -1,9 +1,10 @@
-import { periodStartOf, toStatistic } from '../model'
+import { periodStartOf, toPunctuality, toStatistic } from '../model'
 import { ApiError, request } from './http'
 
-import type { Granularity, Statistic, StatisticQuery, StatisticRange, StatisticResponse } from '../model'
+import type { Granularity, Punctuality, PunctualityResponse, Statistic, StatisticQuery, StatisticRange, StatisticResponse } from '../model'
 
 const STATISTICS_PATH = '/statistics'
+const PUNCTUALITY_PATH = `${STATISTICS_PATH}/punctuality`
 const HTTP_NOT_FOUND = 404
 
 /** Which statistics of the lines of a map are requested: a period that contains `date`. */
@@ -19,6 +20,9 @@ export interface LineStatisticsQuery {
  */
 const statistics = new Map<string, Statistic>()
 const lineStatistics = new Map<string, Statistic[]>()
+/** The punctuality is remembered too, except when nothing is known yet. */
+const punctuality = new Map<string, Punctuality>()
+const linePunctuality = new Map<string, Punctuality[]>()
 
 function keyOf(query: StatisticQuery | LineStatisticsQuery): string {
     const line = 'lineId' in query && query.lineId !== undefined ? `/${query.lineId}` : ''
@@ -71,6 +75,35 @@ export async function getLineStatistics(query: LineStatisticsQuery, signal?: Abo
     return found
 }
 
+/** How the trips of a map or of one of its lines arrived in a period; the figures say if it is not known. */
+export async function getPunctuality(query: StatisticQuery, signal?: AbortSignal): Promise<Punctuality> {
+    const key = keyOf(query)
+    const remembered = punctuality.get(key)
+
+    if (remembered) return remembered
+
+    const found = toPunctuality(await request<PunctualityResponse>(`${PUNCTUALITY_PATH}?${paramsOf(query)}`, { signal, public: true }))
+
+    if (found.whole.known > 0) punctuality.set(key, found)
+
+    return found
+}
+
+/** How the trips of every line of a map arrived in a period, also of the lines that had none. */
+export async function getLinePunctuality(query: LineStatisticsQuery, signal?: AbortSignal): Promise<Punctuality[]> {
+    const key = keyOf(query)
+    const remembered = linePunctuality.get(key)
+
+    if (remembered) return remembered
+
+    const found = (await request<PunctualityResponse[]>(`${PUNCTUALITY_PATH}/lines?${paramsOf(query)}`, { signal, public: true }))
+        .map(response => toPunctuality(response))
+
+    if (found.some(line => line.whole.known > 0)) linePunctuality.set(key, found)
+
+    return found
+}
+
 /** The first and the last day with statistics of a map; a 404 while it has none. It is not remembered: it grows each day. */
 export function getStatisticRange(mapId: string, signal?: AbortSignal): Promise<StatisticRange> {
     return request<StatisticRange>(`${STATISTICS_PATH}/range?${new URLSearchParams({ mapId })}`, { signal, public: true })
@@ -80,4 +113,6 @@ export function getStatisticRange(mapId: string, signal?: AbortSignal): Promise<
 export function clearStatisticsCache(): void {
     statistics.clear()
     lineStatistics.clear()
+    punctuality.clear()
+    linePunctuality.clear()
 }

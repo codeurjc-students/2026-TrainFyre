@@ -1,14 +1,22 @@
 import { useDisclosure } from '../../hooks/useDisclosure'
-import { affectedLines, compareResults, describeChange, formatSeconds, periodReference, shiftPeriod } from '../../model'
+import { affectedLines, compareResults, describeChange, formatSeconds, percentText, periodReference, shiftPeriod, vehicleCount } from '../../model'
 import { Chevron } from './Chevron'
 import styles from './KeyFigures.module.css'
 
 import type { ReactNode } from 'react'
 
-import type { Change, PeriodResult } from '../../model'
+import type { Change, LineType, PeriodResult, PunctualityFigures } from '../../model'
+
+/** How the ones of the period arrived and what they are, to call them by their name. */
+export interface Arrived {
+    readonly figures: PunctualityFigures
+    readonly type: LineType
+}
 
 interface KeyFiguresProps {
     readonly result: PeriodResult
+    /** Nothing if it could not be loaded; there are no figures either if too few arrivals are known. */
+    readonly arrived?: Arrived
     /** The previous period: `undefined` while it loads, `null` if it has no statistic. */
     readonly previous: PeriodResult | null | undefined
     /** On phones only the two figures that matter are in view; the rest, and the notes, are behind «Más datos». */
@@ -20,6 +28,8 @@ interface KeyFiguresProps {
 interface Figure {
     readonly label: string
     readonly value: string
+    /** What the value is of, if the label does not say it. */
+    readonly detail?: string
     /** The change in words against the previous period, if there is something to compare with. */
     readonly change?: string
     /** Whether this figure has a change when the previous period arrives: until then its place is reserved. */
@@ -47,7 +57,17 @@ function affectedFigure({ statistic, lines }: PeriodResult, change: Change | und
     }
 }
 
-function figuresOf(result: PeriodResult, change: Change | undefined): Figure[] {
+/** How many arrive on time and how late the others are. */
+function arrivalFigures({ figures, type }: Arrived): Figure[] {
+    if (figures.onTimePercentage === null) return []
+
+    return [
+        { label: 'Llegan a tiempo', value: percentText(figures.onTimePercentage), detail: `${figures.onTime} de ${vehicleCount(figures.known, type)}` },
+        ...(figures.meanLatenessSeconds === null ? [] : [{ label: 'Los que llegan tarde', value: formatSeconds(figures.meanLatenessSeconds), detail: 'de media' }]),
+    ]
+}
+
+function figuresOf(result: PeriodResult, change: Change | undefined, arrived: Arrived | undefined): Figure[] {
     const { metrics, granularity } = result.statistic
 
     return [
@@ -57,6 +77,7 @@ function figuresOf(result: PeriodResult, change: Change | undefined): Figure[] {
             pending: true,
             change: change && describeChange(change.incidences, String),
         },
+        ...(arrived ? arrivalFigures(arrived) : []),
         affectedFigure(result, change),
         ...(result.lines ? [] : [{
             label: granularity === 'DAY' ? 'La más larga' : 'Máximo en un día',
@@ -82,6 +103,7 @@ function FigureList({ figures, previous, reference }: FigureListProps) {
                 <div key={figure.label} className={styles.figure}>
                     <dt className={styles.label}>{figure.label}</dt>
                     <dd className={styles.value}>{figure.value}</dd>
+                    {figure.detail && <dd className={styles.change}>{figure.detail}</dd>}
                     {previous === undefined && figure.pending && <dd className={styles.change} aria-hidden="true">&nbsp;</dd>}
                     {figure.change && (
                         <dd className={styles.change}>
@@ -118,11 +140,11 @@ function MoreData({ figures, previous, reference, children }: FigureListProps & 
 }
 
 /** The figures that matter most in the period, side by side, with what changed against the previous period. */
-export function KeyFigures({ result, previous, compact = false, children }: KeyFiguresProps) {
+export function KeyFigures({ result, arrived, previous, compact = false, children }: KeyFiguresProps) {
     const { granularity, periodStart } = result.statistic
     const change = previous ? compareResults(result, previous) : undefined
     const reference = periodReference(granularity, shiftPeriod(granularity, periodStart, -1))
-    const figures = figuresOf(result, change)
+    const figures = figuresOf(result, change, arrived)
 
     if (!compact) return <FigureList figures={figures} previous={previous} reference={reference} />
 

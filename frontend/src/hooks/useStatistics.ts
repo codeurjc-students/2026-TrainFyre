@@ -1,11 +1,16 @@
 import { useMemo } from 'react'
 
-import { getLineStatistics, getStatistic, getStatisticRange } from '../api'
+import { getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../api'
 import { periodStartOf, periodsUntil } from '../model'
 import { useResource } from './useResource'
 
 import type { LineStatisticsQuery } from '../api'
-import type { PeriodResult, Statistic, StatisticQuery, StatisticRange } from '../model'
+import type { PeriodResult, Punctuality, Statistic, StatisticQuery, StatisticRange } from '../model'
+
+/** What tells a request from the others: what it is about and its period. */
+function keyOf({ mapId, lineId, granularity, date }: StatisticQuery): string {
+    return `${mapId}:${lineId ?? 'map'}:${granularity}:${periodStartOf(granularity, date)}`
+}
 
 /** The first and the last day with statistics of a map; `missing` while it has none. */
 export function useStatisticRange(mapId: string | undefined) {
@@ -17,12 +22,8 @@ export function useStatisticRange(mapId: string | undefined) {
 
 /** A statistic of the period that contains `query.date`; `null` if it does not exist yet and `undefined` while there is nothing to request. */
 export function useStatistic(query: StatisticQuery | undefined) {
-    const key = query
-        ? `statistic:${query.mapId}:${query.lineId ?? 'map'}:${query.granularity}:${periodStartOf(query.granularity, query.date)}`
-        : 'statistic:none'
-
     return useResource<Statistic | null | undefined>(
-        key,
+        `statistic:${query ? keyOf(query) : 'none'}`,
         signal => (query ? getStatistic(query, signal) : Promise.resolve(undefined)),
     )
 }
@@ -34,20 +35,38 @@ export interface SeriesPoint {
     readonly statistic: Statistic | null
 }
 
-/** The statistics of the `count` periods that end in the one of `query`, from the oldest to the most recent. */
-export function useStatisticSeries(query: StatisticQuery | undefined, count: number) {
-    const key = query
-        ? `statistic-series:${query.mapId}:${query.lineId ?? 'map'}:${query.granularity}:${periodStartOf(query.granularity, query.date)}:${count}`
-        : 'statistic-series:none'
-
-    return useResource<SeriesPoint[]>(key, async signal => {
+/** What `load` gives of the `count` periods that end in the one of `query`, from the oldest to the most recent. */
+function useSeries<T>(name: string, query: StatisticQuery | undefined, count: number, load: (query: StatisticQuery, signal: AbortSignal) => Promise<T>) {
+    return useResource<T[]>(`${name}:${query ? keyOf(query) : 'none'}:${count}`, async signal => {
         if (!query) return []
 
         const starts = periodsUntil(query.granularity, periodStartOf(query.granularity, query.date), count)
-        const found = await Promise.all(starts.map(start => getStatistic({ ...query, date: start }, signal)))
 
-        return starts.map((start, index) => ({ start, statistic: found[index] }))
+        return Promise.all(starts.map(start => load({ ...query, date: start }, signal)))
     })
+}
+
+/** The statistics of the last periods. */
+export function useStatisticSeries(query: StatisticQuery | undefined, count: number) {
+    return useSeries<SeriesPoint>('statistic-series', query, count, async (period, signal) => ({
+        start: period.date,
+        statistic: await getStatistic(period, signal),
+    }))
+}
+
+/** The punctuality of the last periods. */
+export function usePunctualitySeries(query: StatisticQuery | undefined, count: number) {
+    return useSeries('punctuality-series', query, count, getPunctuality)
+}
+
+/** How the trips of the period that contains `query.date` arrived. */
+export function usePunctuality(query: StatisticQuery) {
+    return useResource<Punctuality>(`punctuality:${keyOf(query)}`, signal => getPunctuality(query, signal))
+}
+
+/** How the trips of every line of a map arrived in a period. */
+export function useLinePunctuality(query: LineStatisticsQuery) {
+    return useResource<Punctuality[]>(`line-punctuality:${keyOf(query)}`, signal => getLinePunctuality(query, signal))
 }
 
 /**

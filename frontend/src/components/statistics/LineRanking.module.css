@@ -24,6 +24,8 @@
     text-align: right;
     white-space: nowrap;
 }
+/* A third figure goes below, under the other two. */
+.figures > :nth-child(3) { grid-column: 1 / -1; }
 .figures b { font-family: var(--font-display); font-size: var(--text-base); font-weight: 800; }
 
 /* On phones: the line and its button at the top, below the two figures in a row and the bar; the row goes down from almost 200 px to about 110. */

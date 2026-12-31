@@ -379,8 +379,8 @@ export function rankLines(statistics: readonly Statistic[], order: RankingOrder)
     })
 }
 
-/** An hour as «08:00». */
-const DAYPARTS = [
+/** The quarters of the day. */
+export const DAYPARTS = [
     { name: 'la madrugada', title: 'Madrugada', hours: 'de 0 a 6 h', range: '0–6 h', from: 0, to: 6 },
     { name: 'la mañana', title: 'Mañana', hours: 'de 6 a 12 h', range: '6–12 h', from: 6, to: 12 },
     { name: 'la tarde', title: 'Tarde', hours: 'de 12 a 18 h', range: '12–18 h', from: 12, to: 18 },
@@ -465,6 +465,7 @@ export function averageOf(values: readonly (number | null)[]): number | undefine
     return present.length === 0 ? undefined : present.reduce((sum, value) => sum + value, 0) / present.length
 }
 
+/** An hour as «08:00». */
 export function hourLabel(hour: number): string {
     return `${String(hour).padStart(2, '0')}:00`
 }

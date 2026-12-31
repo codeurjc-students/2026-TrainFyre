@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.trips.TripTestBuilder;
 import es.codeurjc.students.trainfyre.trips.domain.Call;
 import es.codeurjc.students.trainfyre.trips.domain.Cancellation;
 import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
@@ -232,6 +233,27 @@ class TripPersistenceIntegrationTest {
         assertThat(adapter.findAllBetween("renfe", "10", List.of("T1", "T3"), MONDAY.minusDays(1), MONDAY.plusDays(1)))
                 .extracting(trip -> trip.getId().serviceDate())
                 .containsExactlyInAnyOrder(MONDAY.minusDays(1), MONDAY, MONDAY.plusDays(1));
+    }
+
+    private static Trip seenAt(Instant instant, TripTestBuilder builder) {
+        Trip trip = builder.build();
+        trip.apply(sighting(instant, VehicleStatus.STOPPED, "35012"));
+        return trip;
+    }
+
+    @Test
+    void shouldFindTheTripsOfALineSeenSinceAnInstantByTheirDepartureAlsoTheOnesOfTheDayBefore() {
+        save(seenAt(SEEN_AT, aTrip("later").departingAt("2026-12-28T00:30:00Z")),
+                seenAt(SEEN_AT.plusSeconds(60), aTrip("the day before").on(on(MONDAY.minusDays(1))).departingAt("2026-12-27T23:50:00Z")),
+                seenAt(SEEN_AT.minusSeconds(1), aTrip("seen before")),
+                aTrip("never seen").build(),
+                seenAt(SEEN_AT, aTrip("other line").on(new LineDay("renfe", "10", "C4", MONDAY))),
+                seenAt(SEEN_AT, aTrip("other map").on(new LineDay("renfe", "20", "C5", MONDAY))),
+                seenAt(SEEN_AT, aTrip("other provider").on(new LineDay("metro", "10", "C5", MONDAY))));
+
+        assertThat(adapter.findAllSeenSince("renfe", "10", "C5", SEEN_AT))
+                .extracting(trip -> trip.getId().tripExternalId())
+                .containsExactly("the day before", "later");
     }
 
     private static LineDay on(LocalDate serviceDate) {

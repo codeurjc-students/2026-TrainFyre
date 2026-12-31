@@ -8,9 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { ATTRIBUTION, bearingOf, declutter, decorate, decorateOpen, hoverFilter, isCovered, LABEL, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, namedStops, placeLabels, platesOf, selectedFilter, SPAIN_COVERAGE, STOP_LAYERS, stopPoints, STOPS_SOURCE } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
-import { classNames } from '../../styles/classNames'
-import { VehicleIcon } from './VehicleIcon'
-import { VehicleModel } from './VehicleModel'
+import { Vehicle } from './Vehicle'
 
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Marker, PositionAnchor } from 'maplibre-gl'
 import type { Root } from 'react-dom/client'
@@ -51,10 +49,18 @@ const HINT_UNTIL_ZOOM = 14
 /** From this zoom on only a few stops fit, and a vehicle is drawn as it is and no longer as a sign. */
 const VEHICLES_FROM_ZOOM = 13
 
-/** How big a vehicle is drawn: more the closer it is, so that it does not get lost over its line. */
-function vehicleScale(zoom: number): number {
-    return zoom < VEHICLES_FROM_ZOOM ? 0 : 0.8 + (Math.min(zoom, MAX_ZOOM) - VEHICLES_FROM_ZOOM) * 0.25
+/**
+ * Tells the styles whether the vehicles are drawn and how big: more the closer they are, so that they do not get lost over
+ * their line. It is done in every step of the zoom, without React, so that they change with it and not when it ends.
+ */
+function scaleVehicles(map: MapLibreMap) {
+    const container = map.getContainer()
+    const closer = Math.max(map.getZoom() - VEHICLES_FROM_ZOOM, 0)
+
+    container.toggleAttribute('data-near', map.getZoom() >= VEHICLES_FROM_ZOOM)
+    container.style.setProperty('--vehicle-scale', String(0.8 + closer * 0.25))
 }
+
 const SPANISH = {
     'NavigationControl.ZoomIn': 'Acercar',
     'NavigationControl.ZoomOut': 'Alejar',
@@ -134,7 +140,6 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const [zoomed, setZoomed] = useState(false)
     const [shown, setShown] = useState<Plate[]>([])
     const { line: opened, route, itinerary, stopId, trains = NO_TRAINS } = openLine ?? {}
-    const scale = vehicleScale(zoom)
     // A line without a path has nothing to stand out: the network is seen as always.
     const lineId = openLine?.line.hasGeometry ? openLine.line.id : undefined
     const markers = useRef<{ marker: Marker; root: Root }[]>([])
@@ -266,6 +271,7 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         map.on('zoomstart', (event: { originalEvent?: unknown }) => {
             if (event.originalEvent) setZoomed(true)
         })
+        map.on('zoom', () => scaleVehicles(map))
         map.on('moveend', () => {
             setZoom(map.getZoom())
             setView(count => count + 1)
@@ -387,8 +393,8 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
         return () => created.forEach(marker => marker.remove())
     }, [loaded, route, itinerary, stops, trains, stopId, view, inset, coveredBy])
 
-    // The vehicles of the line: from far, a sign; from near, a drawing that follows the path. Also only for the eye: each
-    // one is said in the row of its stop.
+    // The vehicles of the line, each with its sign, seen from far, and its drawing, which follows the path and is seen from
+    // near: the styles choose. Also only for the eye: each one is said in the row of its stop.
     useEffect(() => {
         const map = mapRef.current
 
@@ -400,25 +406,25 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
             const element = document.createElement('div')
             const root = createRoot(element)
-            const bearing = scale > 0 ? bearingOf(train, paths) : undefined
+            const bearing = bearingOf(train, paths)
 
-            element.className = bearing === undefined ? classNames(styles.vehicle, styles.sign) : styles.vehicle
+            element.className = styles.vehicle
             element.ariaHidden = 'true'
             // It is inside the map, which would also choose the stop or the line under it.
             element.addEventListener('click', event => {
                 event.stopPropagation()
                 pickTrain(train)
             })
-            root.render(bearing === undefined ? <VehicleIcon type={opened.type} /> : <VehicleModel type={opened.type} color={opened.color} scale={scale} />)
+            root.render(<Vehicle type={opened.type} color={opened.color} bearing={bearing} />)
 
-            return [{ root, marker: new maplibregl.Marker({ element, rotation: bearing ?? 0 }).setLngLat([...train.place]).addTo(map) }]
+            return [{ root, marker: new maplibregl.Marker({ element }).setLngLat([...train.place]).addTo(map) }]
         })
 
         return () => created.forEach(({ marker, root }) => {
             marker.remove()
             queueMicrotask(() => root.unmount())
         })
-    }, [loaded, opened, trains, geometry, scale])
+    }, [loaded, opened, trains, geometry])
 
     const hidden = plates.length - shown.length
 

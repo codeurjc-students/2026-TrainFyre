@@ -197,8 +197,7 @@ public class Trip {
     public boolean isRunning(Instant now) {
         if (!isLive(now)) return false;
 
-        boolean hasArrived = progress.lastSighting().isStopped() && isLastCall(progress.currentCall());
-        return !hasArrived && (hasLeft() || !leavesAfter(now));
+        return !isStoppedAtTheEnd() && (hasLeft() || !leavesAfter(now));
     }
 
     /**
@@ -218,14 +217,16 @@ public class Trip {
     /**
      * How late it was at the end. It is measured at the last stop or, if nobody saw the arrival, it is the last thing that the
      * provider expected there. Without a forecast it is the delay of the last measured stop. It is empty if the vehicle was not
-     * seen in the last 20% of the trip or the trip is cancelled.
+     * seen in the last 20% of the trip, if nobody knows how it ended or if the trip is cancelled.
      */
     public Optional<FinalDelay> finalDelay() {
         int firstCallAtTheEnd = calls.size() - Math.max(1, (int) Math.ceil(calls.size() * END_OF_THE_TRIP));
         if (progress.cancelled() || progress.currentCall() < firstCallAtTheEnd) return Optional.empty();
 
-        return calls.getLast().arrivalDelay().map(FinalDelay::measured)
-                .or(() -> lastForecast().map(FinalDelay::forecast))
+        Optional<FinalDelay> arrival = calls.getLast().arrivalDelay().map(FinalDelay::measured);
+        if (arrival.isPresent() || wasAlwaysAtTheEnd() || wasLostWithoutMoving()) return arrival;
+
+        return lastForecast().map(FinalDelay::forecast)
                 .or(() -> lastMeasuredDelay(firstCallAtTheEnd).map(FinalDelay::measured));
     }
 
@@ -236,6 +237,22 @@ public class Trip {
 
         return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls,
                 finalDelay.map(FinalDelay::delay).orElse(null), finalDelay.map(FinalDelay::isForecast).orElse(false));
+    }
+
+    private boolean isStoppedAtTheEnd() {
+        return hasBeenSeen() && progress.lastSighting().isStopped() && isLastCall(progress.currentCall());
+    }
+
+    /** Whether its vehicle was already at the last stop the first time that it was seen, so it could have been there for hours. */
+    private boolean wasAlwaysAtTheEnd() {
+        return isStoppedAtTheEnd() && !hasLeft();
+    }
+
+    /** Whether its vehicle had not moved for five minutes on its way: it broke down or its signal was lost, and nobody knows which. */
+    private boolean wasLostWithoutMoving() {
+        Sighting last = progress.lastSighting();
+
+        return last.isInTransit() && !progress.stillSince().isAfter(liveSince(last.seenAt()));
     }
 
     /** Whether its vehicle has been seen so recently that where it was is where it is now. In a cancelled trip it says nothing. */
@@ -249,7 +266,7 @@ public class Trip {
     private boolean hasLeftCurrentCall() {
         Sighting last = progress.lastSighting();
 
-        return last != null && last.status() == VehicleStatus.IN_TRANSIT && isAtCurrentCall(last) && calls.get(progress.currentCall()).isMeasured();
+        return last != null && last.isInTransit() && isAtCurrentCall(last) && calls.get(progress.currentCall()).isMeasured();
     }
 
     private Departure departureFrom(int position, Instant now) {
@@ -293,18 +310,27 @@ public class Trip {
         int position = locate(sighting.stopExternalId());
         boolean found = position != Progress.UNSEEN;
         int to = found ? position : from;
-        Sighting seen = found && to == from && isStillStopped(last, sighting) ? sighting.stopped() : sighting;
-        if (found && isAtCurrentCall(last) && seen.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, seen, to);
+        Sighting seen = found && isStoppedAt(to, last, sighting) ? sighting.stopped() : sighting;
+        Instant stillSince = last != null && sighting.isStillAsIn(last) ? progress.stillSince() : sighting.seenAt();
+        if (found && isAtCurrentCall(last) && seen.isRightAfter(last) && isSameOrNext(from, to)) measure(last, from, seen, to, stillSince);
         if (found && to <= from && seen.isStopped()) change(to, call -> call.withDeparture(null));
+        if (found && isLastCall(to) && !sighting.isStopped() && last != null && sighting.hasMovedFrom(last)) change(to, call -> call.withArrival(null));
 
         boolean left = to > 0 && (progress.left() || from != Progress.UNSEEN && to > from);
-        progress = new Progress(progress.cancelled() && !left, left, to, seen);
+        progress = new Progress(progress.cancelled() && !left, left, to, seen, stillSince);
         return true;
     }
 
-    /** A vehicle that was stopped at a stop cannot be arriving at it: it has not left. */
-    private boolean isStillStopped(Sighting last, Sighting sighting) {
-        return isAtCurrentCall(last) && last.isStopped() && sighting.status() == VehicleStatus.ARRIVING;
+    /**
+     * Whether a vehicle that is said to be arriving at a stop is already there. If it was stopped at it, it has not left. At the
+     * last one, where nothing else tells it, it is there if it does not move or if nobody saw it coming.
+     */
+    private boolean isStoppedAt(int position, Sighting last, Sighting sighting) {
+        if (sighting.status() != VehicleStatus.ARRIVING) return false;
+        if (isLastCall(position) && sighting.location() != null) {
+            return last == null || !sighting.isRightAfter(last) || sighting.isStillAsIn(last);
+        }
+        return position == progress.currentCall() && isAtCurrentCall(last) && last.isStopped();
     }
 
     /**
@@ -339,14 +365,17 @@ public class Trip {
 
     /**
      * Notes what changes between two readings of the same stop or of two in a row. The first stop has no arrival, because the
-     * vehicle waits there before its hour, and the last one has no departure, because the trip is over.
+     * vehicle waits there before its hour, and the last one has no departure, because the trip is over. It arrives at the last one
+     * when it stops moving, although it is not said until later.
      */
-    private void measure(Sighting before, int from, Sighting now, int to) {
+    private void measure(Sighting before, int from, Sighting now, int to, Instant stillSince) {
         boolean stays = from == to && now.isStopped();
         if (before.isStopped() && !stays && !isLastCall(from)) change(from, call -> call.withDeparture(before.seenAt()));
 
         boolean wasThere = from == to && (before.isStopped() || calls.get(to).leftAt() != null);
-        if (now.isStopped() && !wasThere && to > 0 && calls.get(to).arrivedAt() == null) change(to, call -> call.withArrival(now.seenAt()));
+        if (now.isStopped() && !wasThere && to > 0 && calls.get(to).arrivedAt() == null) {
+            change(to, call -> call.withArrival(isLastCall(to) ? stillSince : now.seenAt()));
+        }
     }
 
     private void change(int position, UnaryOperator<Call> change) {
@@ -379,11 +408,13 @@ public class Trip {
         for (int position = nextCall; position < calls.size(); position++) change(position, call -> call.withSkipped(false));
     }
 
+    /** A vehicle that is already at its last stop is not expected there, whatever the provider goes on saying. */
     private void expect(StopForecast stop) {
         int position = findCall(stop.stopExternalId(), progress.currentCall());
         if (position == Progress.UNSEEN) return;
 
-        change(position, call -> stop.skipped() ? call.withSkipped(true) : call.withForecast(stop.arrival()));
+        Instant arrival = isLastCall(position) && isStoppedAtTheEnd() ? null : stop.arrival();
+        change(position, call -> stop.skipped() ? call.withSkipped(true) : call.withForecast(arrival));
     }
 
     /** A trip that has already left cannot be cancelled. */
@@ -407,19 +438,19 @@ public class Trip {
      * is long gone, the provider has forgotten the trip and nobody knows how late it is.
      */
     private static Optional<Duration> expectedDelay(Call next, Sighting last) {
-        if (isForgotten(next, last)) return Optional.empty();
+        if (isForgotten(next, last.seenAt())) return Optional.empty();
 
         return Optional.of(Duration.between(next.planned().arrival(), latest(next.expectedAt(), last.seenAt())));
     }
 
-    private static boolean isForgotten(Call call, Sighting last) {
-        return call.expectedAt().plus(EXPIRY).isBefore(last.seenAt());
+    private static boolean isForgotten(Call call, Instant seenAt) {
+        return call.expectedAt().isBefore(liveSince(seenAt));
     }
 
     /** What the provider expected at the last stop, if the vehicle stops there and the provider has not forgotten the trip. */
     private Optional<Duration> lastForecast() {
         Call end = calls.getLast();
-        if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.lastSighting())) return Optional.empty();
+        if (end.skipped() || end.expectedAt() == null || isForgotten(end, progress.stillSince())) return Optional.empty();
 
         return Optional.of(Duration.between(end.planned().arrival(), end.expectedAt()));
     }

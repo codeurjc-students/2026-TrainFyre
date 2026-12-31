@@ -51,3 +51,12 @@ databaseChangeLog:
             tableName: trip
             columns:
               - column: { name: detail_kept, type: "boolean", defaultValueBoolean: true, constraints: { nullable: false } }
+  # Since when the vehicle does not move. Of the ones that were seen before, only the last reading is known.
+  - changeSet:
+      id: 1.0.0-trip-still-since
+      author: psainz
+      changes:
+        - addColumn:
+            tableName: trip
+            columns:
+              - column: { name: still_since, type: "timestamp(6) with time zone", valueComputed: "seen_at" }

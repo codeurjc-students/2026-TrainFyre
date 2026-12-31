@@ -189,7 +189,7 @@ class TripPersistenceIntegrationTest {
 
         saveAll(trip);
 
-        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, false, Progress.UNSEEN, null));
+        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, false, Progress.UNSEEN, null, null));
     }
 
     @Test
@@ -208,10 +208,12 @@ class TripPersistenceIntegrationTest {
         save(aTrip("T1").build());
         Trip trip = stored("T1");
         trip.apply(sighting(SEEN_AT, VehicleStatus.STOPPED, "35012"));
+        trip.apply(sighting(SEEN_AT.plusSeconds(20), VehicleStatus.STOPPED, "35012"));
 
         saveAll(trip);
 
-        assertThat(stored("T1").getProgress().lastSighting().seenAt()).isEqualTo(SEEN_AT);
+        assertThat(stored("T1").getProgress().lastSighting().seenAt()).isEqualTo(SEEN_AT.plusSeconds(20));
+        assertThat(stored("T1").getProgress().stillSince()).isEqualTo(SEEN_AT);
         assertThat(stored("T1").getVersion()).isZero();
     }
 

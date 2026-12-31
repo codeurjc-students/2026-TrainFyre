@@ -11,7 +11,9 @@ import type {
     IncidenceScope,
     LineFeatureCollection,
     MapStops,
+    NetworkLine,
     Page,
+    RunningTrip,
     Slice,
     TransportMap,
     TransportMapSummary,
@@ -275,6 +277,18 @@ export async function loadGeometry(id: string, signal: AbortSignal): Promise<Lin
     }
 
     return collection
+}
+
+/** The trips of a line whose vehicles are on their way now. Public read. */
+export async function loadRunningTrips(map: Pick<TransportMap, 'provider' | 'externalId'>, line: Pick<NetworkLine, 'externalId'>, signal: AbortSignal): Promise<RunningTrip[]> {
+    const params = new URLSearchParams({ provider: map.provider, mapExternalId: map.externalId, lineExternalId: line.externalId })
+    const trips = await request<RunningTrip[]>(`/trips/running?${params}`, { signal, public: true })
+
+    if (!Array.isArray(trips) || trips.some(trip => !Array.isArray(trip?.stopExternalIds))) {
+        throw new TypeError('La API devolvió unos viajes no válidos.')
+    }
+
+    return trips
 }
 
 /** The stops of a map and of each of its lines, in order. Public read. */

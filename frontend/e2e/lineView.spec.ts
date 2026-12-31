@@ -39,6 +39,35 @@ test('a stop pressed on the map is marked in the list', async ({ page }) => {
     }).toPass({ timeout: 20_000 })
 })
 
+/** A train that goes south and is about to arrive at the station in the middle. */
+const TRAIN = {
+    tripExternalId: 't1', stopExternalIds: ['p0', 'p1', 'p2', 'p3', 'p4'], currentStop: 2, status: 'ARRIVING',
+    latitude: 40.445, longitude: -3.7, platform: '2', delaySeconds: 250, seenAt: new Date().toISOString(),
+}
+
+test('a train that is running is in the row of its stop, and on the map it leads to it', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openHome(page, { lines: 1, path: LINE, trains: [TRAIN] })
+
+    const row = page.getByRole('list', { name: /^Paradas\./ }).getByRole('button', { name: /4 min de retraso · Llegando por la vía 2/ })
+
+    await expect(page.getByText('1 tren en marcha en este sentido.')).toBeVisible()
+    await expect(row).toContainText('Universidad Pontificia de Comillas')
+
+    // Unlike the list, the map only draws it: it has no name for the readers.
+    const sign = page.locator('.maplibregl-marker:has(> svg)')
+
+    await expect(sign).toHaveCount(1)
+    // It moves while the map is being framed on the line.
+    await expect(async () => {
+        await sign.click({ timeout: 1000 })
+        await expect(row).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+    }).toPass({ timeout: 20_000 })
+
+    await page.getByRole('button', { name: 'Cambiar sentido' }).click()
+    await expect(page.getByText(/en marcha/)).toHaveCount(0)
+})
+
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
 

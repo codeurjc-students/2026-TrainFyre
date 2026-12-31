@@ -40,6 +40,9 @@
 .direction h3 { flex: 1 1 9rem; min-width: 0; margin: 0; }
 .direction button { flex: none; }
 
+.count { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
+.count b { color: var(--ink); }
+
 .apart { margin-top: var(--space-4); border-top: 1px solid var(--line); }
 .apartTitle { font-size: var(--text-base); }
 

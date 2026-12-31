@@ -10,7 +10,7 @@ import { useMediaQuery } from '../../src/hooks/useMediaQuery'
 
 import { SPAIN_COVERAGE } from '../../src/model'
 import type { LineView } from '../../src/hooks/useLineView'
-import type { LineFeatureCollection, LineStatus, LineStop, NetworkLine, TransportMap } from '../../src/model'
+import type { LineFeatureCollection, LineStatus, LineStop, NetworkLine, Train, TransportMap } from '../../src/model'
 
 // A fake map library that remembers what is asked of it: there is no WebGL here.
 const lib = vi.hoisted(() => {
@@ -38,7 +38,7 @@ const lib = vi.hoisted(() => {
     marker.setLngLat.mockReturnValue(marker)
     marker.addTo.mockImplementation(() => { document.body.append(marker.element!); return marker })
 
-    return { handlers, source, stops, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
+    return { handlers, source, stops, map, marker, Map: vi.fn(function Map() { return map }), setWorkerUrl: vi.fn(), Marker: vi.fn(function Marker(options: { element: HTMLElement, rotation?: number }) { marker.element = options.element; return marker }), addProtocol: vi.fn() }
 })
 
 vi.mock('maplibre-gl', () => ({
@@ -493,7 +493,7 @@ describe('the stops of the line that is open', () => {
     const onStop = vi.fn()
 
     function openLine(changes: Partial<LineView> = {}): LineView {
-        return { line: { ...networkLine(2), hasGeometry: true }, itinerary: { routes: [route], apart: [] }, route, routeIndex: 0, onRoute: vi.fn(), onStop, error: '', reload: vi.fn(), ...changes }
+        return { line: { ...networkLine(2), hasGeometry: true }, itinerary: { routes: [route], apart: [] }, route, routeIndex: 0, onRoute: vi.fn(), onStop, trains: [], error: '', reload: vi.fn(), ...changes }
     }
 
     const names = () => lib.Marker.mock.calls.map(([{ element }]) => element.textContent)
@@ -579,6 +579,65 @@ describe('the stops of the line that is open', () => {
         lib.handlers.get('mouseleave:stops-hit')!()
 
         expect(canvas.style.cursor).toBe('')
+    })
+
+    describe('and its vehicles', () => {
+        const train = (changes: Partial<Train> = {}): Train => ({ id: 't', status: 'IN_TRANSIT', stop: route.stops[1], place: [-2.5, 40.45], towards: [-3, 40.4], seenAt: '2026-12-31T10:00:00Z', ...changes })
+        const vehicles = () => lib.Marker.mock.calls.map(([options]) => options).filter(({ element }) => element.querySelector(':scope > svg'))
+
+        it('are a sign from far, hidden from screen readers because their stop says them; the ones without a place are not drawn', async () => {
+            renderMap({ openLine: openLine({ trains: [train(), train({ id: 'u', place: undefined })] }), selectedIds: [2] })
+            await load()
+
+            expect(vehicles()).toHaveLength(1)
+            expect(vehicles()[0]).toMatchObject({ rotation: 0 })
+            expect(vehicles()[0].element).toHaveAttribute('aria-hidden', 'true')
+            expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2.5, 40.45])
+        })
+
+        it.each(['RAIL', 'METRO', 'TRAM', 'BUS', 'FERRY', 'OTHER'] as const)('are a drawing from near that looks where it goes along the path: %s', async type => {
+            renderMap({ openLine: openLine({ line: { ...networkLine(2), hasGeometry: true, type }, trains: [train()] }), selectedIds: [2] })
+            lib.map.getZoom.mockReturnValue(15)
+            await load()
+            await act(async () => lib.handlers.get('moveend:')?.())
+
+            const { element, rotation } = vehicles().at(-1)!
+
+            // The path goes to the north east, and the vehicle comes back.
+            expect(rotation).toBeGreaterThan(180)
+            expect(rotation).toBeLessThan(270)
+            expect(Number(element.querySelector('svg')!.getAttribute('height'))).toBeGreaterThan(40)
+            lib.map.getZoom.mockReturnValue(10)
+        })
+
+        it('are still a sign from near if nobody knows where they look', async () => {
+            renderMap({ openLine: openLine({ line: networkLine(3), trains: [train({ towards: undefined })] }), selectedIds: [3] })
+            lib.map.getZoom.mockReturnValue(15)
+            await load()
+            await act(async () => lib.handlers.get('moveend:')?.())
+
+            expect(vehicles().at(-1)?.element.querySelector('svg')).toHaveAttribute('width', '18')
+            lib.map.getZoom.mockReturnValue(10)
+        })
+
+        it.each([
+            ['choose their stop', train(), undefined, 1],
+            ['do not leave it if it is already chosen', train(), 'b', 0],
+            ['do nothing if it is not known', train({ stop: undefined }), undefined, 0],
+        ])('pressed %s', async (_name, pressed, stopId, times) => {
+            renderMap({ openLine: openLine({ trains: [pressed], stopId }), selectedIds: [2] })
+            await load()
+            const heard = vi.fn()
+
+            document.body.addEventListener('click', heard, { once: true })
+            vehicles()[0].element.click()
+            document.body.removeEventListener('click', heard)
+
+            expect(onStop).toHaveBeenCalledTimes(times)
+            if (times) expect(onStop).toHaveBeenCalledWith('b')
+            // Neither the stop nor the line under it hears it.
+            expect(heard).not.toHaveBeenCalled()
+        })
     })
 
     it.each([

@@ -99,6 +99,11 @@ public class Trip {
         return arrival().plus(MARGIN).isBefore(now);
     }
 
+    /** The first instant whose readings still say something of now. */
+    public static Instant liveSince(Instant now) {
+        return now.minus(EXPIRY);
+    }
+
     public List<PlannedCall> plannedCalls() {
         return calls.stream().map(Call::planned).toList();
     }
@@ -146,6 +151,14 @@ public class Trip {
     /** Whether its vehicle has been seen going from one stop to another, and not at the first one again. */
     public boolean hasLeft() {
         return progress.left();
+    }
+
+    /**
+     * The position of the stop where its vehicle is, or that it goes to. It is empty if the last reading does not name one of the
+     * trip, although it is known where the vehicle was before.
+     */
+    public Optional<Integer> currentStop() {
+        return progress.lastSighting() != null && isAtCurrentCall(progress.lastSighting()) ? Optional.of(progress.currentCall()) : Optional.empty();
     }
 
     /**
@@ -200,7 +213,7 @@ public class Trip {
     private boolean isLive(Instant now) {
         Sighting last = progress.lastSighting();
 
-        return !progress.cancelled() && last != null && !last.seenAt().plus(EXPIRY).isBefore(now);
+        return !progress.cancelled() && last != null && !last.seenAt().isBefore(liveSince(now));
     }
 
     private boolean isLastCall(int position) {

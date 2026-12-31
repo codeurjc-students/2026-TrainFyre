@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtf
 
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledCall;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
+import lombok.EqualsAndHashCode;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -12,15 +13,20 @@ import java.util.List;
 
 /**
  * A trip of a GTFS feed while it is read: the days that it runs and its stops, whose hours only become instants on a day.
+ * Two trips are equal if they are the same journey, whatever their ids and their days: the same line, direction, headsign and stops
+ * at the same hours.
  */
+@EqualsAndHashCode
 final class GtfsTrip {
 
     private static final Comparator<StopTime> BY_SEQUENCE = Comparator.comparingInt(StopTime::sequence);
 
+    @EqualsAndHashCode.Exclude
     private final String externalId;
     private final String headsign;
     private final String direction;
     private final MapLine line;
+    @EqualsAndHashCode.Exclude
     private final List<LocalDate> days;
     private final List<StopTime> stopTimes = new ArrayList<>();
     private boolean readable = true;

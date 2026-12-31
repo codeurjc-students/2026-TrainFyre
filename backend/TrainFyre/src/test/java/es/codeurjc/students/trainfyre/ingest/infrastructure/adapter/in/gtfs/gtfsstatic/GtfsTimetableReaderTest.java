@@ -154,6 +154,41 @@ class GtfsTimetableReaderTest {
                 List.of("C5-0-08:11", "C5-1-08:11", "C5-0-25:05", "C5-0-08:11-2"), List.of("C5-0-08:11"));
     }
 
+    static Stream<Arguments> shouldReportOnceTheTripsThatAreTheSameWhenTheProviderChangesTheirIds() {
+        return Stream.of(
+                Arguments.of("equal in all", "0,Humanes", "08:10:00,08:11:00,A,1", "09:00:00,09:00:00,B,2", 1),
+                Arguments.of("another direction", "1,Humanes", "08:10:00,08:11:00,A,1", "09:00:00,09:00:00,B,2", 2),
+                Arguments.of("another headsign", "0,Atocha", "08:10:00,08:11:00,A,1", "09:00:00,09:00:00,B,2", 2),
+                Arguments.of("another last stop", "0,Humanes", "08:10:00,08:11:00,A,1", "09:00:00,09:00:00,C,2", 2),
+                Arguments.of("another hour at the last stop", "0,Humanes", "08:10:00,08:11:00,A,1", "09:01:00,09:01:00,B,2", 2));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource
+    void shouldReportOnceTheTripsThatAreTheSameWhenTheProviderChangesTheirIds(
+            String scenario, String directionAndHeadsign, String firstStop, String lastStop, int expected) throws IOException {
+        twoServicesOnMonday(directionAndHeadsign, firstStop, lastStop);
+
+        List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(false, true), List.of(aMap("10", "C5")), IMPORTED_AT)
+                .read(zip(files)).reports().toList();
+
+        assertThat(reports).singleElement().satisfies(report -> assertThat(report.trips()).hasSize(expected));
+    }
+
+    @Test
+    void shouldReportEveryTripWhenTheProviderKeepsTheirIds() throws IOException {
+        twoServicesOnMonday("0,Humanes", "08:10:00,08:11:00,A,1", "09:00:00,09:00:00,B,2");
+
+        assertThat(read(aMap("10", "C5"))).singleElement().satisfies(report -> assertThat(tripsOf(report)).containsExactly("T1", "T2"));
+    }
+
+    private void twoServicesOnMonday(String directionAndHeadsign, String firstStop, String lastStop) {
+        files.put("calendar_dates.txt", "service_id,date,exception_type\nMON,20261228,1\nHOLIDAY,20261228,1\n");
+        files.put("trips.txt", "route_id,service_id,trip_id,direction_id,trip_headsign\n10-C5-1,MON,T1,0,Humanes\n"
+                + "10-C5-1,HOLIDAY,T2," + directionAndHeadsign + "\n");
+        files.merge("stop_times.txt", "T2," + firstStop + "\nT2," + lastStop + "\n", String::concat);
+    }
+
     @Test
     void shouldTellThatTheDetailIsNotKeptWhenItsStrategySaysSo() throws IOException {
         List<TimetableReported> reports = new GtfsTimetableReader(new StubMapping(true, false), List.of(aMap("10", "C5")), IMPORTED_AT)

@@ -20,6 +20,8 @@ interface ColumnChartProps {
     readonly format: (value: number) => string
     /** The value in a few letters, to write it over the column; if not given, the same text. */
     readonly formatShort?: (value: number) => string
+    /** The value of a column of the whole height; if it is not given, the highest one. */
+    readonly max?: number
     /** Whether every column has its value written on top, or only the highest and the chosen one. */
     readonly showValues?: boolean
     /** Makes each column a button that chooses that period. */
@@ -71,8 +73,8 @@ function ValuesTable({ label, columns, format }: Pick<ColumnChartProps, 'label' 
  * show it; this way the height is never the only thing that tells the figure. On hovering or focusing a column, a
  * tooltip appears with its complete value and the column is highlighted as a guide.
  */
-export function ColumnChart({ label, columns, format, formatShort = format, showValues = false, onSelect, reference }: ColumnChartProps) {
-    const max = Math.max(1, reference ?? 0, ...columns.map(column => column.value ?? 0))
+export function ColumnChart({ label, columns, format, formatShort = format, max: full, showValues = false, onSelect, reference }: ColumnChartProps) {
+    const max = full ?? Math.max(1, reference ?? 0, ...columns.map(column => column.value ?? 0))
     const referencePercent = reference === undefined ? undefined : (reference / max) * 100
     const peak = peakKey(columns)
 

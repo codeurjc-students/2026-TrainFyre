@@ -10,7 +10,7 @@ import { useResource } from '../../src/hooks/useResource'
 import { Statistics } from '../../src/pages/Statistics'
 import { render } from './render'
 
-import type { NetworkLine, Statistic, StatisticMetrics, StatisticRange, TransportMap } from '../../src/model'
+import type { NetworkLine, Punctuality, PunctualityFigures, Statistic, StatisticMetrics, StatisticRange, TransportMap } from '../../src/model'
 
 vi.mock('../../src/hooks/useResource', () => ({ useResource: vi.fn() }))
 
@@ -56,7 +56,33 @@ function statistic(overrides: Partial<Statistic> = {}, over: Partial<StatisticMe
     }
 }
 
+/** How 10 trains arrived, 6 of them on time, and another 2 that nobody knows. */
+function arrivals(overrides: Partial<PunctualityFigures> = {}): PunctualityFigures {
+    return {
+        trips: 12, known: 10, onTime: 6, cancelled: 1, onTimePercentage: 60, meanLatenessSeconds: 540,
+        delays: { UP_TO_3: 5, UP_TO_5: 1, UP_TO_10: 2, UP_TO_15: 0, OVER_15: 1 }, ...overrides,
+    }
+}
+
+/** When nobody publishes where the vehicles are. */
+const UNKNOWN = arrivals({ known: 0, onTime: 0, cancelled: 0, onTimePercentage: null, meanLatenessSeconds: null, delays: { UP_TO_3: 0, UP_TO_5: 0, UP_TO_10: 0, UP_TO_15: 0, OVER_15: 0 } })
+const NOTHING_RUNS = { ...UNKNOWN, trips: 0 }
+
+function punctuality(whole: PunctualityFigures = arrivals(), overrides: Partial<Punctuality> = {}): Punctuality {
+    return {
+        mapId: MAP_ID, lineId: null, granularity: 'MONTH', periodStart: '2026-02-01', whole,
+        byDayPart: { EARLY_MORNING: UNKNOWN, MORNING: arrivals({ onTime: 5, known: 6, onTimePercentage: 83 }), AFTERNOON: arrivals({ onTime: 0, known: 4, onTimePercentage: 0 }), NIGHT: NOTHING_RUNS },
+        ...overrides,
+    }
+}
+
 interface Data {
+    readonly punctuality?: Punctuality
+    readonly previousPunctuality?: Punctuality
+    readonly linePunctuality?: Punctuality[]
+    readonly punctualityState?: { readonly error?: string, readonly loading?: boolean }
+    readonly linePunctualityState?: { readonly error?: string, readonly loading?: boolean }
+    readonly punctualitySeries?: { readonly error?: string, readonly loading?: boolean }
     readonly current?: Statistic | null
     readonly previous?: Statistic | null
     readonly lines?: Statistic[]
@@ -89,6 +115,8 @@ const DEFAULTS = {
     previousLines: [ofLine(1, 600), ofLine(2, 0), ofLine(3, 0)],
     range: RANGE,
     maps: [MAP, OTHER],
+    punctuality: punctuality(UNKNOWN),
+    previousPunctuality: punctuality(UNKNOWN, { periodStart: '2026-01-01' }),
 }
 
 /** What each request of the page answers, by the start of its key. */
@@ -97,7 +125,12 @@ function answersOf(data: Data) {
     const { error = '', loading = false, previousLoading = false, noDetail = false, catalogError = '', series = {}, rangeError, rangeLoading = false, detailLoading = false } = data
     const missing = range ? '' : 'No existe.'
 
+    const { punctuality: arrived, previousPunctuality, linePunctuality, punctualityState, linePunctualityState, punctualitySeries } = { ...DEFAULTS, ...data }
+
     return {
+        'punctuality': () => ({ data: arrived, ...punctualityState }),
+        'line-punctuality': () => ({ data: linePunctuality, ...linePunctualityState }),
+        'punctuality-series': () => ({ data: [previousPunctuality, arrived], ...punctualitySeries }),
         'map-summaries': () => ({ data: maps, error: catalogError }),
         'map': ([, id]: string[]) => ({ data: noDetail ? undefined : [MAP, OTHER].find(map => map.id === id), loading: detailLoading }),
         'statistic-range': () => ({ data: rangeLoading ? undefined : range, loading: rangeLoading, error: rangeError ?? missing, missing: !range }),
@@ -1191,6 +1224,263 @@ describe('Statistics page', () => {
         await user.click(screen.getByRole('combobox', { name: 'Línea' }))
 
         expect(screen.getAllByRole('option').map(option => option.textContent?.slice(0, 2))).toEqual(['L1', 'L2', 'L3'])
+    })
+})
+
+describe('Punctuality in the statistics page', () => {
+    const KNOWN = { punctuality: punctuality() }
+    const OF_LINE = `/estadisticas?periodo=mes&mapa=${MAP_ID}&linea=2`
+
+    function figure(label: string) {
+        return screen.getByText(label, { selector: 'dt' }).parentElement
+    }
+
+    function rowsOf(name: string) {
+        return within(screen.getByRole('list', { name })).getAllByRole('listitem').map(row => row.textContent?.replace(/\u00a0/g, ' '))
+    }
+
+    it('says how many arrive on time and how late the others are', () => {
+        provide(KNOWN)
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        expect(figure('Llegan a tiempo')).toHaveTextContent('60 %6 de 10 trenes')
+        expect(figure('Los que llegan tarde')).toHaveTextContent('9 minde media')
+    })
+
+    it('calls the vehicles by their name', () => {
+        provide({ ...KNOWN, maps: [MAP] })
+        const buses = { ...MAP, lines: LINES.map(entry => ({ ...entry, type: 'BUS' as const })) }
+        const answer = resource.getMockImplementation()
+        resource.mockImplementation(((key: string, ...rest: [never]) => (key.startsWith('map:') ? { data: buses, error: '', loading: false } : answer?.(key, ...rest))) as typeof useResource)
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=puntualidad' })
+
+        expect(figure('Llegan a tiempo')).toHaveTextContent('6 de 10 autobuses')
+        expect(screen.getByText('Por la hora de salida de cada autobús.')).toBeInTheDocument()
+    })
+
+    it('does not say how late they are when none was', () => {
+        provide({ punctuality: punctuality(arrivals({ onTimePercentage: 100, meanLatenessSeconds: null })) })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        expect(figure('Llegan a tiempo')).toBeInTheDocument()
+        expect(screen.queryByText('Los que llegan tarde')).not.toBeInTheDocument()
+    })
+
+    it('says nothing of a network whose vehicles nobody publishes', async () => {
+        provide()
+        const user = userEvent.setup()
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=puntualidad' })
+
+        expect(screen.queryByText('Llegan a tiempo')).not.toBeInTheDocument()
+        expect(screen.queryByRole('tab', { name: 'Puntualidad' })).not.toBeInTheDocument()
+        expect(screen.getByRole('tab', { name: 'Cuándo y por qué' })).toHaveAttribute('aria-selected', 'true')
+
+        await user.click(screen.getByRole('tab', { name: 'Evolución' }))
+        expect(screen.queryByRole('radio', { name: 'Puntualidad' })).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole('tab', { name: 'Líneas' }))
+        expect(screen.queryByRole('radio', { name: 'Menos puntuales' })).not.toBeInTheDocument()
+    })
+
+    it('tells in its tab how they arrive and at what times', async () => {
+        provide(KNOWN)
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        await user.click(screen.getByRole('tab', { name: 'Puntualidad' }))
+
+        expect(rowsOf('Cómo llegan los trenes')).toEqual(['A tiempo5 min o menos6', 'De 5 a 10 min tarde2', 'Más de 15 min tarde1', 'Cancelados1'])
+        expect(screen.getByText('De otros 2 trenes no se sabe cómo llegaron y no cuentan. Medido por TrainFyre en la última parada: no es una cifra oficial.')).toBeInTheDocument()
+        expect(rowsOf('Los que llegan a tiempo por franja del día')).toEqual(['Madrugada0–6 hNo se sabe', 'Mañana6–12 h83 %5 de 6', 'Tarde12–18 h0 %0 de 4'])
+    })
+
+    it.each([
+        ['one that is not known', 11, /^De otro tren no se sabe cómo llegó y no cuenta\. Medido/],
+        ['none', 12, /^Medido por TrainFyre/],
+    ])('counts apart %s', (_name, known, note) => {
+        provide({ punctuality: punctuality(arrivals({ known })) })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=puntualidad' })
+
+        expect(screen.getByText(note)).toBeInTheDocument()
+    })
+
+    it('says that too few are known instead of giving a figure', () => {
+        provide({ punctuality: punctuality(arrivals({ trips: 106, known: 42, onTimePercentage: null, meanLatenessSeconds: null })) })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=puntualidad' })
+
+        expect(screen.getByText('Solo se sabe cómo llegaron 42 de 106 trenes: hace falta al menos la mitad para dar una cifra.')).toBeInTheDocument()
+        expect(screen.queryByText('Llegan a tiempo')).not.toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: 'Cómo llegan los trenes' })).not.toBeInTheDocument()
+    })
+
+    it('waits for the punctuality, so that the figures do not move', () => {
+        provide({ punctualityState: { loading: true } })
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        expect(screen.getByText('Cargando las estadísticas…')).toBeInTheDocument()
+    })
+
+    it.each([['on wide screens', []], ['on phones', [NARROW]]])('shows the rest and offers to retry when the punctuality does not load, %s', async (_name, matching) => {
+        viewport(...matching)
+        const reload = provide({ punctuality: undefined, punctualityState: { error: 'No llegó.' } })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: `${OF_LINE}&vista=puntualidad` })
+
+        expect(screen.getByText('Tiempo afectado')).toBeInTheDocument()
+        expect(screen.getByText('No llegó.')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Volver a cargar' }))
+
+        expect(reload).toHaveBeenCalled()
+    })
+
+    it('on phones it is one of the two figures in view, and its section is open on a line', async () => {
+        viewport(NARROW)
+        provide(KNOWN)
+
+        render(<Statistics />, { route: OF_LINE })
+
+        expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['Incidencias', 'Llegan a tiempo'])
+        expect(screen.getByRole('button', { name: /¿Llegan a tiempo\?/ })).toHaveAttribute('aria-expanded', 'true')
+        expect(screen.getByRole('button', { name: /¿Cuándo empiezan\?/ })).toHaveAttribute('aria-expanded', 'false')
+        expect(rowsOf('Cómo llegan los trenes')).toHaveLength(4)
+        expect(rowsOf('Los que llegan a tiempo por franja del día')).toHaveLength(3)
+    })
+
+    it('on phones its section is closed on a map', () => {
+        viewport(NARROW)
+        provide(KNOWN)
+
+        render(<Statistics />, { route: '/estadisticas?periodo=mes' })
+
+        expect(screen.getByRole('button', { name: /¿Qué líneas fallan más\?/ })).toHaveAttribute('aria-expanded', 'true')
+        expect(screen.getByRole('button', { name: /¿Llegan a tiempo\?/ })).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('measures the evolution by punctuality and by how late they are', async () => {
+        provide({ ...KNOWN, previousPunctuality: punctuality(arrivals({ onTimePercentage: 90, meanLatenessSeconds: 420 }), { periodStart: '2026-01-01' }) })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=evolucion' })
+
+        await user.click(screen.getByRole('radio', { name: 'Puntualidad' }))
+
+        const chart = screen.getByRole('list', { name: 'Puntualidad por periodo' })
+        expect(within(chart).getByRole('button', { name: /enero de 2026: 90/ })).toBeInTheDocument()
+        // Over the whole, not over the highest one.
+        expect([...chart.querySelectorAll<HTMLElement>('[class*="bar"]')].map(bar => bar.style.height)).toEqual(['90%', '60%'])
+        expect(screen.getByText(/la media de estos periodos: 75\s%/)).toBeInTheDocument()
+
+        await user.click(screen.getByRole('radio', { name: 'Retraso medio' }))
+
+        expect(within(screen.getByRole('list', { name: 'Retraso medio de los que llegan tarde por periodo' })).getByRole('button', { name: /enero de 2026: 7 min/ })).toBeInTheDocument()
+    })
+
+    it('goes back to the incidences when what is measured is not known on what is looked at now', async () => {
+        provide()
+        const user = userEvent.setup()
+        render(<Statistics />, { route: `${OF_LINE}&vista=evolucion` })
+        await user.click(screen.getByRole('radio', { name: 'Tiempo afectado' }))
+
+        await user.click(screen.getByRole('button', { name: 'Ver todo el mapa' }))
+
+        expect(screen.getByRole('list', { name: 'Incidencias por periodo' })).toBeInTheDocument()
+    })
+
+    it('explains a period of the evolution without punctuality', async () => {
+        provide(KNOWN)
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=evolucion' })
+
+        await user.click(screen.getByRole('radio', { name: 'Puntualidad' }))
+
+        expect(screen.getByText(/Una columna discontinua es un periodo del que se conocen muy pocas llegadas\./)).toBeInTheDocument()
+    })
+
+    it.each([
+        ['announces its load', { loading: true }, 'Cargando las estadísticas…'],
+        ['offers to retry it', { error: 'Sin evolución.' }, 'Sin evolución.'],
+    ])('%s without losing what is measured', async (_name, punctualitySeries, text) => {
+        provide({ ...KNOWN, punctualitySeries })
+        const user = userEvent.setup()
+        render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=evolucion' })
+
+        await user.click(screen.getByRole('radio', { name: 'Puntualidad' }))
+
+        expect(screen.getByText(text)).toBeInTheDocument()
+        expect(screen.getByRole('radio', { name: 'Puntualidad' })).toBeChecked()
+    })
+
+    describe('in the ranking of lines', () => {
+        async function byPunctuality(data: Data) {
+            provide({ ...KNOWN, ...data })
+            const user = userEvent.setup()
+            render(<Statistics />, { route: '/estadisticas?periodo=mes&vista=lineas' })
+            await user.click(screen.getByRole('radio', { name: 'Menos puntuales' }))
+
+            return user
+        }
+
+        it('sorts them from the least punctual and names the ones that it is not known of', async () => {
+            const user = await byPunctuality({
+                linePunctuality: [
+                    punctuality(arrivals(), { lineId: 1 }),
+                    punctuality(arrivals({ onTimePercentage: 40, onTime: 4, meanLatenessSeconds: null }), { lineId: 2 }),
+                    punctuality(arrivals({ known: 1, onTimePercentage: null }), { lineId: 3 }),
+                    punctuality(NOTHING_RUNS, { lineId: 9 }),
+                ],
+            })
+
+            expect(rowsOf('Líneas ordenadas por puntualidad').map(row => row?.replace(/Ver$/, ''))).toEqual([
+                expect.stringMatching(/^L2.*40 % a tiempo4 de 10 trenes$/),
+                expect.stringMatching(/^L1.*60 % a tiempo6 de 10 trenes9 min de retraso medio$/),
+            ])
+            expect(screen.getByText('De L3 no se conocen bastantes trenes para saberlo.')).toBeInTheDocument()
+
+            await user.click(screen.getByRole('button', { name: 'Ver las estadísticas de la línea L2' }))
+            expect(sentence('En febrero de 2026, la línea L2')).toBeInTheDocument()
+        })
+
+        it('shows no list when it is not known of any', async () => {
+            await byPunctuality({ linePunctuality: [punctuality(UNKNOWN, { lineId: 1 }), punctuality(UNKNOWN, { lineId: 3 })] })
+
+            expect(screen.queryByRole('list', { name: 'Líneas ordenadas por puntualidad' })).not.toBeInTheDocument()
+            expect(screen.getByText('De L1 y L3 no se conocen bastantes trenes para saberlo.')).toBeInTheDocument()
+        })
+
+        it('can be sorted by punctuality when no line had incidences', async () => {
+            await byPunctuality({ lines: [ofLine(1, 0)], linePunctuality: [punctuality(arrivals(), { lineId: 1 })] })
+
+            expect(rowsOf('Líneas ordenadas por puntualidad')).toHaveLength(1)
+        })
+
+        it.each([
+            ['announces the load', { loading: true }, 'Cargando la puntualidad…'],
+            ['offers to retry', { error: 'Sin líneas.' }, 'Sin líneas.'],
+        ])('%s', async (_name, linePunctualityState, text) => {
+            await byPunctuality({ linePunctualityState })
+
+            expect(screen.getByText(text)).toBeInTheDocument()
+        })
+
+        it('goes back to the affected time on a map whose punctuality is not known', async () => {
+            const user = userEvent.setup()
+            const query = { mapId: MAP_ID, granularity: 'MONTH', date: '2026-02-01' } as const
+            provide({ linePunctuality: [] })
+            const { rerender } = render(<LineRanking statistics={[ofLine(1, 60)]} lines={LINES} punctuality={query} onOpen={vi.fn()} />)
+            await user.click(screen.getByRole('radio', { name: 'Menos puntuales' }))
+
+            rerender(<LineRanking statistics={[ofLine(1, 60)]} lines={LINES} onOpen={vi.fn()} />)
+
+            expect(screen.getByRole('radio', { name: 'Más tiempo afectado' })).toBeChecked()
+            expect(rankingList()).toHaveAccessibleName('Líneas ordenadas por tiempo afectado')
+        })
     })
 })
 

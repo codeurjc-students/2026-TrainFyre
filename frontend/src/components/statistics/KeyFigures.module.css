@@ -1,6 +1,6 @@
 .figures {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 2px;
     margin: 0;
     background: var(--line);
@@ -9,7 +9,7 @@
     overflow: hidden;
 }
 
-.figure { display: grid; align-content: start; gap: var(--space-1); min-width: 0; margin: 0; padding: var(--space-4) var(--space-5); background: var(--surface); }
+.figure { flex: 1 1 9.5rem; display: grid; align-content: start; gap: var(--space-1); min-width: 0; margin: 0; padding: var(--space-4) var(--space-5); background: var(--surface); }
 .label { color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 
 .value {

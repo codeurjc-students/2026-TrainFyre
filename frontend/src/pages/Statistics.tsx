@@ -10,6 +10,7 @@ import { ContextBar } from '../components/statistics/ContextBar'
 import { When, Why } from '../components/statistics/DetailSections'
 import { Evolution } from '../components/statistics/Evolution'
 import { Fold } from '../components/statistics/Fold'
+import { Arrivals, ArrivalTimes, PunctualitySection } from '../components/statistics/PunctualityDetail'
 import { LineRanking } from '../components/statistics/LineRanking'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
 import { StatisticsControls } from '../components/statistics/StatisticsControls'
@@ -18,12 +19,14 @@ import { useLast } from '../hooks/useLast'
 import { useMap, useMapSummaries } from '../hooks/useMapCatalog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useReveal } from '../hooks/useReveal'
-import { usePeriodResult, useStatisticRange, useStatisticSeries } from '../hooks/useStatistics'
+import { usePeriodResult, usePunctuality, usePunctualitySeries, useStatisticRange, useStatisticSeries } from '../hooks/useStatistics'
 import {
+    commonType,
     granularities,
     granularityLabels,
     isClosed,
     isUuid,
+    latenessOf,
     latestPeriod,
     whenSummary,
     whySummary,
@@ -37,8 +40,13 @@ import { classNames } from '../styles/classNames'
 import shared from '../styles/shared.module.css'
 import styles from './Statistics.module.css'
 
+import type { ReactNode } from 'react'
+
+import type { EvolutionMetric, EvolutionPoint } from '../components/statistics/Evolution'
+import type { PunctualityProps } from '../components/statistics/PunctualityDetail'
 import type { TabItem } from '../components/statistics/Tabs'
-import type { Granularity, NetworkLine, PeriodResult, StatisticQuery, StatisticRange } from '../model'
+import type { SeriesPoint } from '../hooks/useStatistics'
+import type { Granularity, LineType, NetworkLine, PeriodResult, Punctuality, StatisticQuery, StatisticRange } from '../model'
 
 /** How each period size is named in the address of the page. */
 const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK: 'semana', MONTH: 'mes', YEAR: 'anio' }
@@ -56,7 +64,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MIN_DATE = '2000-01-01'
 
 /** The views of the page: what is shown under the summary. */
-const VIEWS = { detalle: 'Cuándo y por qué', evolucion: 'Evolución', lineas: 'Líneas' } as const
+const VIEWS = { detalle: 'Cuándo y por qué', puntualidad: 'Puntualidad', evolucion: 'Evolución', lineas: 'Líneas' } as const
 type View = keyof typeof VIEWS
 const DEFAULT_VIEW: View = 'detalle'
 
@@ -104,6 +112,8 @@ function validDate(value: string | null): string | undefined {
 
 interface SummaryProps {
     readonly result: PeriodResult
+    readonly punctuality: Punctuality | undefined
+    readonly type: LineType
     readonly subject: string
     readonly previous: PeriodResult | null | undefined
     readonly compact: boolean
@@ -113,7 +123,7 @@ interface SummaryProps {
     readonly attach: (element: HTMLElement | null) => void
 }
 
-function Summary({ result, subject, previous, compact, onAll, attach }: SummaryProps) {
+function Summary({ result, punctuality, type, subject, previous, compact, onAll, attach }: SummaryProps) {
     const { granularity, periodStart } = result.statistic
 
     return (
@@ -121,7 +131,7 @@ function Summary({ result, subject, previous, compact, onAll, attach }: SummaryP
         <section key={periodStart} ref={attach} aria-labelledby="statistics-summary" className={`${styles.summary} arrive`}>
             <h2 id="statistics-summary" className="sr-only">Resumen {ofPeriod(granularity, periodStart)}</h2>
             {onAll && <Button compact onClick={onAll}>Ver todo el mapa</Button>}
-            <StatisticVerdict subject={subject} result={result} previous={previous} compact={compact} />
+            <StatisticVerdict subject={subject} result={result} arrived={punctuality && { figures: punctuality.whole, type }} previous={previous} compact={compact} />
         </section>
     )
 }
@@ -138,6 +148,23 @@ function Detail({ result: { statistic, lines } }: { readonly result: PeriodResul
             <Card as="section">
                 <h2>Gravedad y causa</h2>
                 <Why metrics={statistic.metrics} hasLine={!lines} />
+            </Card>
+        </div>
+    )
+}
+
+/** On wide screens: how they arrive and at what times, side by side. */
+function PunctualDetail({ punctuality, type }: PunctualityProps) {
+    return (
+        <div className={styles.pair}>
+            <Card as="section">
+                <h2>Cómo llegan</h2>
+                <Arrivals figures={punctuality.whole} type={type} />
+            </Card>
+
+            <Card as="section">
+                <h2>A qué horas</h2>
+                <ArrivalTimes punctuality={punctuality} type={type} />
             </Card>
         </div>
     )
@@ -202,6 +229,8 @@ function NoMaps() {
 
 interface TrendProps {
     readonly query: StatisticQuery
+    /** Whether it can also be seen by punctuality: only if it is known how some arrived. */
+    readonly measured: boolean
     readonly onSelect: (date: string) => void
     readonly bare?: boolean
 }
@@ -221,16 +250,55 @@ function scopeOf({ mapId, lineId, granularity }: StatisticQuery): string {
     return [mapId, lineId, granularity].join('/')
 }
 
-/** The evolution: it requests its periods only when its tab is opened. */
-function Trend({ query, onSelect, bare }: TrendProps) {
+/** What can be seen in the evolution: the affected time only of a line, because a whole map is almost always affected. */
+function metricsOf(query: StatisticQuery, measured: boolean): EvolutionMetric[] {
+    return [
+        'incidences',
+        ...(query.lineId === undefined ? [] : ['affected'] as const),
+        ...(measured ? ['punctuality', 'lateness'] as const : []),
+    ]
+}
+
+function incidencePoint({ start, statistic }: SeriesPoint, metric: EvolutionMetric): EvolutionPoint {
+    if (!statistic) return { start, value: null }
+
+    return { start, value: metric === 'affected' ? statistic.metrics.affectedSeconds : statistic.metrics.incidenceCount }
+}
+
+function arrivalPoint({ periodStart, whole }: Punctuality, metric: EvolutionMetric): EvolutionPoint {
+    return { start: periodStart, value: metric === 'lateness' ? latenessOf(whole) : whole.onTimePercentage }
+}
+
+/** The evolution: it requests its periods only when its tab is opened, and the punctuality only when it is chosen. */
+function Trend({ query, measured, onSelect, bare }: TrendProps) {
+    const [chosen, setChosen] = useState<EvolutionMetric>('incidences')
+    const metrics = metricsOf(query, measured)
+    const metric = metrics.find(candidate => candidate === chosen) ?? 'incidences'
+    const byArrival = metric === 'punctuality' || metric === 'lateness'
     const periods = useSeriesLength()
-    const series = useStatisticSeries(query, periods)
-    const points = useLast(`${scopeOf(query)}/${periods}`, series.data)
+    const key = `${scopeOf(query)}/${periods}`
+    const incidences = useStatisticSeries(byArrival ? undefined : query, periods)
+    const arrivals = usePunctualitySeries(byArrival ? query : undefined, periods)
+    const statistics = useLast(key, byArrival ? undefined : incidences.data)
+    const punctuality = useLast(key, byArrival ? arrivals.data : undefined)
+    const { error, reload } = byArrival ? arrivals : incidences
+    const points = byArrival
+        ? punctuality?.map(period => arrivalPoint(period, metric))
+        : statistics?.map(point => incidencePoint(point, metric))
 
-    if (series.error) return <Retry error={series.error} retry={series.reload} />
-    if (!points) return <Skeleton />
-
-    return <Evolution series={points} granularity={query.granularity} byTime={query.lineId !== undefined} selected={query.date} onSelect={onSelect} bare={bare} />
+    return (
+        <Evolution
+            points={error ? undefined : points}
+            instead={error ? <Retry error={error} retry={reload} bare /> : <Skeleton />}
+            granularity={query.granularity}
+            metrics={metrics}
+            metric={metric}
+            onMetric={setChosen}
+            selected={query.date}
+            onSelect={onSelect}
+            bare={bare}
+        />
+    )
 }
 
 interface ChangeOptions {
@@ -314,13 +382,17 @@ interface AnswerProps {
 function Answer({ query, period, subject, line, lines, view, narrow, change, attach }: AnswerProps) {
     const current = usePeriodResult(query)
     const { data: before, loading: comparing } = usePeriodResult({ ...query, date: shiftPeriod(query.granularity, query.date, -1) })
+    const { data: punctuality, loading: measuring, error: unmeasured, reload: measure } = usePunctuality(query)
     const previous = comparing ? undefined : before
     // Together, so that a period is never compared with the previous one of another.
-    const answer = useMemo(() => current.data && { result: current.data, previous }, [current.data, previous])
+    const answer = useMemo(
+        () => (measuring ? undefined : current.data && { result: current.data, previous, punctuality }),
+        [current.data, previous, punctuality, measuring],
+    )
     const shown = useLast(scopeOf(query), answer)
 
     if (current.error) return <Retry error={current.error} retry={current.reload} />
-    if (!shown && current.loading) return <Skeleton />
+    if (!shown && (current.loading || measuring)) return <Skeleton />
 
     if (!shown) {
         const onTheLastDay = query.granularity === 'DAY' && period.start === period.latest
@@ -335,11 +407,14 @@ function Answer({ query, period, subject, line, lines, view, narrow, change, att
     }
 
     return (
-        <div className={classNames(shared.stack, styles.answer)} aria-busy={current.loading}>
+        <div className={classNames(shared.stack, styles.answer)} aria-busy={current.loading || measuring}>
             <Loaded
                 query={{ ...query, date: shown.result.statistic.periodStart }}
                 result={shown.result}
                 previous={shown.previous}
+                punctuality={shown.punctuality}
+                instead={unmeasured && <Retry error={unmeasured} retry={measure} bare={narrow} />}
+                type={commonType(line ? [line] : lines ?? [])}
                 subject={subject}
                 line={line}
                 lines={lines}
@@ -356,6 +431,11 @@ interface LoadedProps {
     readonly query: StatisticQuery
     readonly result: PeriodResult
     readonly previous: PeriodResult | null | undefined
+    /** How the ones of the period arrived; nothing if it could not be loaded, and then `instead` says it. */
+    readonly punctuality: Punctuality | undefined
+    readonly instead: ReactNode
+    /** What runs on the map or the line. */
+    readonly type: LineType
     readonly subject: string
     readonly line: NetworkLine | undefined
     readonly lines: readonly NetworkLine[] | undefined
@@ -365,31 +445,43 @@ interface LoadedProps {
     readonly attach: (element: HTMLElement | null) => void
 }
 
+/** Whether it is known how any arrived: there are networks whose vehicles nobody publishes, and of them nothing is said. */
+function isMeasured(punctuality: Punctuality | undefined): punctuality is Punctuality {
+    return punctuality !== undefined && punctuality.whole.known > 0
+}
+
 /** On a narrow screen: the answer and, below, sections shaped as questions that unfold. */
-function Sections({ query, result, previous, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
+function Sections({ query, result, previous, punctuality, instead, type, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
     const { statistic } = result
     const { metrics } = statistic
     const ranked = line ? undefined : result.lines
+    const measured = isMeasured(punctuality)
+    const isMap = Boolean(ranked && lines)
 
     return (
         <>
-            <Summary result={result} subject={subject} previous={previous} compact onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
+            <Summary result={result} punctuality={punctuality} type={type} subject={subject} previous={previous} compact onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
                 {ranked && lines && (
                     <Fold title="¿Qué líneas fallan más?" hint="Ordenadas por tiempo afectado" defaultOpen>
-                        <LineRanking statistics={ranked} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
+                        <LineRanking statistics={ranked} lines={lines} punctuality={measured ? query : undefined} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} bare />
                     </Fold>
                 )}
-                {/* The key makes the section go back to its default state, instead of inheriting the previous one, once it is known whether it is a map or a line. */}
-                <Fold key={ranked && lines ? 'map' : 'line'} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!(ranked && lines)}>
+                {/* The keys make each section go back to its default state, instead of inheriting the previous one, once it is known whether it is a map or a line. */}
+                {(measured || instead) && (
+                    <Fold key={isMap ? 'map-arrivals' : 'line-arrivals'} title="¿Llegan a tiempo?" hint="Cómo llegan y a qué horas" defaultOpen={!isMap}>
+                        {measured ? <PunctualitySection punctuality={punctuality} type={type} /> : instead}
+                    </Fold>
+                )}
+                <Fold key={isMap ? 'map' : `line-${measured}`} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!isMap && !measured}>
                     <When statistic={statistic} />
                 </Fold>
                 <Fold title="¿Por qué ocurren?" hint={whySummary(metrics)}>
                     <Why metrics={metrics} hasLine={Boolean(line)} limit={NARROW_ROWS} />
                 </Fold>
                 <Fold title="¿Cómo ha ido hasta ahora?" hint="Los últimos periodos">
-                    <Trend query={query} onSelect={date => change({ fecha: date }, { reveal: true })} bare />
+                    <Trend query={query} measured={measured} onSelect={date => change({ fecha: date }, { reveal: true })} bare />
                 </Fold>
             </div>
         </>
@@ -397,24 +489,28 @@ function Sections({ query, result, previous, subject, line, lines, change, attac
 }
 
 /** The statistic of the period with its summary and, under it, the chosen view: the detail, the evolution or the line ranking. */
-function Loaded({ query, result, previous, subject, line, lines, view, narrow, change, attach }: LoadedProps) {
+function Loaded({ view, narrow, ...content }: LoadedProps) {
+    const { query, result, previous, punctuality, instead, type, subject, line, lines, change, attach } = content
+    const measured = isMeasured(punctuality)
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
         .filter(id => id !== 'lineas' || (result.lines && lines))
+        .filter(id => id !== 'puntualidad' || measured || instead)
         .map(id => ({ id, label: VIEWS[id] }))
     const selected = tabs.some(tab => tab.id === view) ? view : DEFAULT_VIEW
 
-    if (narrow) return <Sections query={query} result={result} previous={previous} subject={subject} line={line} lines={lines} change={change} attach={attach} />
+    if (narrow) return <Sections {...content} />
 
     return (
         <>
-            <Summary result={result} subject={subject} previous={previous} compact={false} onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
+            <Summary result={result} punctuality={punctuality} type={type} subject={subject} previous={previous} compact={false} onAll={line ? () => change({ linea: undefined }) : undefined} attach={attach} />
 
             <div>
                 <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, { replace: true })} />
                 <TabPanel tab={selected} className={shared.stack}>
                     {selected === 'detalle' && <Detail result={result} />}
-                    {selected === 'evolucion' && <Trend query={query} onSelect={date => change({ fecha: date }, { reveal: true })} />}
-                    {selected === 'lineas' && result.lines && lines && <LineRanking statistics={result.lines} lines={lines} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
+                    {selected === 'puntualidad' && (measured ? <PunctualDetail punctuality={punctuality} type={type} /> : instead)}
+                    {selected === 'evolucion' && <Trend query={query} measured={measured} onSelect={date => change({ fecha: date }, { reveal: true })} />}
+                    {selected === 'lineas' && result.lines && lines && <LineRanking statistics={result.lines} lines={lines} punctuality={measured ? query : undefined} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
                 </TabPanel>
             </div>
         </>

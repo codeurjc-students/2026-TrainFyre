@@ -78,6 +78,25 @@ function statistic(granularity: string, date: string, lineId: number | null) {
     }
 }
 
+/** How 20 trains arrived, that many of them on time; of another 2 nothing is known. */
+function arrivals(onTime: number) {
+    const late = 20 - onTime
+
+    return {
+        trips: 22, known: 20, onTime, cancelled: 0, onTimePercentage: onTime * 5, meanLateness: 'PT9M',
+        delays: { UP_TO_3: onTime, UP_TO_5: 0, UP_TO_10: late, UP_TO_15: 0, OVER_15: 0 },
+    }
+}
+
+function punctuality(granularity: string, date: string, lineId: number | null) {
+    const figures = arrivals(10 + (lineId ?? 0))
+
+    return {
+        mapId: MAP_ID, lineId, granularity, periodStart: startOf(granularity, date), whole: figures,
+        byDayPart: { EARLY_MORNING: figures, MORNING: figures, AFTERNOON: figures, NIGHT: figures },
+    }
+}
+
 /** A simulated API of maps and statistics, enough to go through the page. */
 export async function stubStatistics(page: Page): Promise<void> {
     await page.route(`${API}/**`, async route => {
@@ -85,6 +104,16 @@ export async function stubStatistics(page: Page): Promise<void> {
         const respond = (status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) })
 
         if (url.pathname === '/api/v2/statistics/range') return respond(200, RANGE)
+
+        if (url.pathname.startsWith('/api/v2/statistics/punctuality')) {
+            const granularity = url.searchParams.get('granularity') ?? 'MONTH'
+            const date = url.searchParams.get('date') ?? ''
+            const lineId = url.searchParams.get('lineId')
+
+            return respond(200, url.pathname.endsWith('/lines')
+                ? LINES.map(line => punctuality(granularity, date, line.id))
+                : punctuality(granularity, date, lineId ? Number(lineId) : null))
+        }
 
         if (url.pathname === '/api/v2/statistics/lines') {
             const granularity = url.searchParams.get('granularity') ?? 'MONTH'

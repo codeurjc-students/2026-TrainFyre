@@ -105,6 +105,24 @@ export function decorate(
     }
 }
 
+/** With a line open, only that line stands out: the others stay, dimmed and without severity, to go from one to another. */
+export function decorateOpen(collection: LineFeatureCollection, statuses: readonly LineStatus[], lineId: number): DecoratedCollection {
+    const severity = statuses.find(status => status.line.id === lineId)?.severity ?? ''
+
+    return {
+        type: 'FeatureCollection',
+        features: collection.features.map((feature): DecoratedFeature => ({
+            ...feature,
+            properties: {
+                ...feature.properties,
+                ...(feature.properties.lineId === lineId
+                    ? { emphasis: 'mine', severity, muted: false }
+                    : { emphasis: 'quiet', severity: '', muted: true }),
+            },
+        })),
+    }
+}
+
 /** The middle point of the longest path of the line: its plate goes there. */
 export function anchorOf(paths: readonly GeoPath[]): [number, number] | undefined {
     const longest = paths.reduce<GeoPath | undefined>(

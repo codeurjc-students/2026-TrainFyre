@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { anchorOf, CROWD_THRESHOLD, declutter, decorate, isCovered, lineExtent, linesExtent, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from '../../src/model/mapView'
+import { anchorOf, CROWD_THRESHOLD, declutter, decorate, decorateOpen, isCovered, lineExtent, linesExtent, mapExtent, MIN_DISTINCT_COLORS, platesOf, SEVERITY_HALO, SPAIN_COVERAGE } from '../../src/model/mapView'
 
 import type { Plate } from '../../src/model/mapView'
 import type { LineStatus } from '../../src/model/network'
@@ -22,6 +22,15 @@ function feature(id: number, coordinates: [number, number][][] = [[[-3.7, 40.4],
 const collection = (...ids: number[]): LineFeatureCollection => ({ type: 'FeatureCollection', features: ids.map(id => feature(id)) })
 const map = { id: 'm' } as TransportMap
 const status = (id: number, severity?: Severity): LineStatus => ({ line: networkLine(id), map, severity })
+
+describe('decorateOpen', () => {
+    it('makes the line that is open stand out with its severity and dims the others, also the affected ones', () => {
+        const result = decorateOpen(collection(1, 2), [status(1, 'LOW'), status(2, 'HIGH')], 1)
+
+        expect(result.features.map(({ properties: { emphasis, severity, muted } }) => [emphasis, severity, muted])).toEqual([['mine', 'LOW', false], ['quiet', '', true]])
+        expect(decorateOpen(collection(1), [status(1)], 1).features[0].properties.severity).toBe('')
+    })
+})
 
 describe('decorate', () => {
     it('makes the lines of the rider and the affected ones stand out and the rest recede', () => {

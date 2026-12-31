@@ -183,3 +183,33 @@ export interface LineFeatureCollection {
     type: 'FeatureCollection'
     features: LineFeature[]
 }
+
+export interface MapStop {
+    externalId: string
+    /** The station it belongs to, if it is one of its platforms. */
+    stationExternalId?: string | null
+    name: string
+    latitude: number
+    longitude: number
+}
+
+/** The stops of a line in one direction, in order. */
+export interface StopSequence {
+    /** What the vehicles announce, if the provider says it. */
+    headsign?: string | null
+    stopExternalIds: string[]
+}
+
+export interface LineStops {
+    lineId: number
+    externalId: string
+    stopSequences: StopSequence[]
+    /** Every stop of the line, also the ones where only some trips stop, which are in no sequence. */
+    stopExternalIds: string[]
+}
+
+/** The stops of a map and the ones of each of its lines. */
+export interface MapStops {
+    stops: MapStop[]
+    lines: LineStops[]
+}

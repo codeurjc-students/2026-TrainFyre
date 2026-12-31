@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ATTRIBUTION, hoverFilter, LINE_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MUTED_COLOR, selectedFilter, SPAIN_SOURCE, WORLD_SOURCE } from '../../src/model/mapStyle'
+import { ATTRIBUTION, hoverFilter, LINE_LAYERS, STOP_LAYERS, LINES_SOURCE, lineLayers, mapStyle, MUTED_COLOR, selectedFilter, SPAIN_SOURCE, WORLD_SOURCE } from '../../src/model/mapStyle'
 
 const style = mapStyle('https://localhost')
 
@@ -30,8 +30,9 @@ describe('style of the map', () => {
 
         expect(ids[0]).toBe('background')
         expect(ids.findIndex(id => id.startsWith(`${WORLD_SOURCE}-`))).toBeLessThan(ids.findIndex(id => id.startsWith(`${SPAIN_SOURCE}-`)))
-        expect(ids.slice(-Object.keys(LINE_LAYERS).length)).toEqual(Object.values(LINE_LAYERS))
-        expect(ids.at(-1)).toBe(LINE_LAYERS.hit)
+        const own = [...Object.values(LINE_LAYERS), ...Object.values(STOP_LAYERS)]
+
+        expect(ids.slice(-own.length)).toEqual(own)
     })
 
     it('removes the world on zooming in and does not limit the detail of Spain', () => {

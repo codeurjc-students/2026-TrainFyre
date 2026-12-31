@@ -109,9 +109,17 @@ class LineServiceDayPersistenceIntegrationTest {
                         new LineServiceDayId("renfe", "10", "C5", MONDAY.plusDays(1)), new LineServiceDayId("renfe", "10", "C1", MONDAY),
                         new LineServiceDayId("renfe", "20", "C5", MONDAY), new LineServiceDayId("emt", "10", "C5", MONDAY))
                 .forEach(id -> save(aLineServiceDay().on(id).build()));
+        save(LineServiceDay.reconstitute(ofC3, 0L, false, List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, Duration.ZERO, false)), List.of()));
 
         assertThat(adapter.findAllBetween("renfe", "10", List.of("C5", "C3"), MONDAY.minusDays(1), MONDAY))
                 .extracting(LineServiceDay::getId).containsExactlyInAnyOrder(C5_ON_MONDAY, onSunday, ofC3);
+    }
+
+    @Test
+    void shouldNotReadTheDaysWhenItIsNotKnownHowAnyOfTheirTripsWent() {
+        save(aLineServiceDay().withTrips(aTrip("T1", "2026-12-28T10:00:00Z")).build());
+
+        assertThat(adapter.findAllBetween("renfe", "10", List.of("C5"), MONDAY, MONDAY)).isEmpty();
     }
 
     @Test

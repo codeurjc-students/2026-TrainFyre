@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Duration;
@@ -103,6 +104,26 @@ class LineServiceDayTest {
                         Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1,
                         Map.of(DelayBand.UP_TO_3, Duration.ZERO, DelayBand.UP_TO_5, Duration.ofMinutes(4))),
                 new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), 0, Map.of()));
+    }
+
+    static Stream<Arguments> tripsOfADay() {
+        Instant departure = EARLY.departure();
+        return Stream.of(
+                Arguments.of("none", List.of(), false),
+                Arguments.of("some that nobody saw", List.of(EARLY, LATE), false),
+                Arguments.of("one whose delay is known", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), false, 0, Duration.ZERO, false)), true),
+                Arguments.of("a cancelled one", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), true, 0, null, false)), true));
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("tripsOfADay")
+    void shouldTellWhetherItIsKnownHowAnyOfItsTripsWentCompactedOrNot(String scenario, List<ServedTrip> trips, boolean known) {
+        LineServiceDay day = aLineServiceDay().withTrips(trips.toArray(ServedTrip[]::new)).build();
+        assertThat(day.hasKnownTrips()).isEqualTo(known);
+
+        day.compact();
+
+        assertThat(day.hasKnownTrips()).isEqualTo(known);
     }
 
     @Test

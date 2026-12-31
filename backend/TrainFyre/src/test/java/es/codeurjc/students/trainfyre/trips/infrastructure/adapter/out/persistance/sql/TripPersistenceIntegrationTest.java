@@ -17,6 +17,8 @@ import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import es.codeurjc.students.trainfyre.trips.domain.VehicleStatus;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -254,6 +256,35 @@ class TripPersistenceIntegrationTest {
         assertThat(adapter.findAllSeenSince("renfe", "10", "C5", SEEN_AT))
                 .extracting(trip -> trip.getId().tripExternalId())
                 .containsExactly("the day before", "later");
+    }
+
+    @Test
+    void shouldFindTheTripsOfALineThatDepartSinceAnInstantByTheirDeparture() {
+        save(aTrip("tomorrow").on(on(MONDAY.plusDays(1))).departingAt("2026-12-29T07:00:00Z").build(),
+                aTrip("exact").departingAt("2026-12-28T07:00:00Z").build(),
+                aTrip("before").departingAt("2026-12-28T06:59:59Z").build(),
+                aTrip("other line").on(new LineDay("renfe", "10", "C4", MONDAY)).build(),
+                aTrip("other map").on(new LineDay("renfe", "20", "C5", MONDAY)).build(),
+                aTrip("other provider").on(new LineDay("metro", "10", "C5", MONDAY)).build());
+
+        assertThat(adapter.findAllDepartingSince("renfe", "10", "C5", Instant.parse("2026-12-28T07:00:00Z")))
+                .extracting(trip -> trip.getId().tripExternalId())
+                .containsExactly("exact", "tomorrow");
+    }
+
+    /** The only trip of the map is of another line, and departs at 07:10. */
+    @ParameterizedTest(name = "{0}, {1}, {2} until {3}: {4}")
+    @CsvSource({
+            "renfe, 10, 2026-12-28, 2026-12-28T07:10:00Z, true",
+            "renfe, 10, 2026-12-28, 2026-12-28T07:09:59Z, false",
+            "renfe, 10, 2026-12-29, 2026-12-28T07:10:00Z, true",
+            "renfe, 10, 2026-12-30, 2026-12-28T07:10:00Z, false",
+            "renfe, 20, 2026-12-28, 2026-12-28T07:10:00Z, false",
+            "metro, 10, 2026-12-28, 2026-12-28T07:10:00Z, false"})
+    void shouldTellWhetherTheServiceOfAMapHasBegunThatDayOrTheOneBefore(String provider, String map, LocalDate day, Instant now, boolean begun) {
+        save(aTrip("T1").on(new LineDay("renfe", "10", "C4", MONDAY)).build());
+
+        assertThat(adapter.hasServiceBegun(provider, map, day, now)).isEqualTo(begun);
     }
 
     private static LineDay on(LocalDate serviceDate) {

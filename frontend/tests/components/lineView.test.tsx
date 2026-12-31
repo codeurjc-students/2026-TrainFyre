@@ -369,7 +369,7 @@ describe('the vehicles of a line', () => {
         vi.mocked(loadRunningTrips).mockResolvedValue([trip('bd', 1, { seenAt: '2026-12-01T09:57:00Z' })])
         show('/?proveedor=seed&mapa=Metro&linea=x2')
 
-        expect((await screen.findByText('1 tren en marcha')).parentElement).toHaveTextContent(/^1 tren en marcha\.$/)
+        expect((await screen.findByText('1 tren en marcha')).parentElement).toHaveTextContent('1 tren en marcha. Visto hace menos de 4 min.')
         expect(rows()[1]).toBe('Parada d. En camino · visto hace 3 min')
     })
 

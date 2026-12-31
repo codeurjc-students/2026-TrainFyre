@@ -106,22 +106,25 @@ function movementLabel({ status, platform }: Train): string {
     return 'En camino'
 }
 
-/** Up to here a reading is of now. */
-const FRESH_MS = 60_000
+const MINUTE_MS = 60_000
+/** From here on, a reading is old next to the ones of the rest and it is said. */
+const OLD_MS = 2 * MINUTE_MS
 
-/** Whether all of them were seen less than a minute ago. */
-export function allFresh(trains: readonly Train[], now: number): boolean {
-    return trains.every(({ seenAt }) => now - Date.parse(seenAt) < FRESH_MS)
+/** How old the reading of the vehicle seen the longest ago is. It is always said, so nothing moves when it changes. */
+export function seenLabel(trains: readonly Train[], now: number): string {
+    const oldest = Math.max(0, ...trains.map(({ seenAt }) => now - Date.parse(seenAt)))
+
+    return `${trains.length === 1 ? 'Visto' : 'Vistos'} hace menos de ${Math.floor(oldest / MINUTE_MS) + 1} min`
 }
 
-/** What it does, where it goes if it is not where the rest go, and how old this is if it is not of now. */
+/** What it does, where it goes if it is not where the rest go, and how old this is if it is no longer of now. */
 export function trainLabel(train: Train, now: number): string {
     const age = now - Date.parse(train.seenAt)
 
     return [
         movementLabel(train),
         train.destination && `a ${train.destination}`,
-        age >= FRESH_MS && `visto ${ageLabel(age)}`,
+        age >= OLD_MS && `visto ${ageLabel(age)}`,
     ].filter(Boolean).join(' · ')
 }
 

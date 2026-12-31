@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import { useNow } from '../../hooks/useNow'
-import { allFresh, routeName, vehicleCount } from '../../model'
+import { routeName, seenLabel, vehicleCount } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { classNames } from '../../styles/classNames'
 import { Field } from '../Field'
@@ -89,7 +89,7 @@ interface TrainCountProps {
 function TrainCount({ line, trains, oneWay, now }: TrainCountProps) {
     if (trains.length === 0) return null
 
-    return <p className={styles.count}><b>{vehicleCount(trains.length, line.type)} en marcha</b>{oneWay && ' en este sentido'}.{allFresh(trains, now) && ' Vistos hace menos de 1 min.'}</p>
+    return <p className={styles.count}><b>{vehicleCount(trains.length, line.type)} en marcha</b>{oneWay && ' en este sentido'}. {seenLabel(trains, now)}.</p>
 }
 
 /** The title of the stops of only some trips, with the vehicles that are in them, which are not seen while it is folded. */

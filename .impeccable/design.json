@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T16:07:20.913Z",
+  "generatedAt": "2026-12-31T12:15:47.228Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -292,6 +292,11 @@
         "name": "reduced-motion",
         "value": "transition, animation and smooth scroll off globally (base.css)",
         "purpose": "Every motion above is disabled under prefers-reduced-motion; the disclosure grow and the plate and preset sink are only declared under no-preference."
+      },
+      {
+        "name": "answer-dim",
+        "value": "opacity 1 to 0.6, 150ms ease-out, only after 200ms",
+        "purpose": "The statistics on screen while the next period arrives."
       }
     ],
     "breakpoints": [
@@ -306,6 +311,10 @@
       {
         "name": "two-column",
         "value": "1000px"
+      },
+      {
+        "name": "floating-panels",
+        "value": "1200px"
       }
     ],
     "darkTheme": {
@@ -577,6 +586,14 @@
       "description": "Flat pill track with a fill that grows and turns brand blue on reaching the goal; always written next to its words.",
       "html": "<div class=\"ds-pb\"><div class=\"ds-pb-t\" role=\"progressbar\" aria-label=\"Longitud de la contraseña\" aria-valuemin=\"0\" aria-valuemax=\"12\" aria-valuenow=\"6\"><span class=\"ds-pb-f\" style=\"width:50%\"></span></div><small>6 de 12 caracteres como mínimo.</small></div>",
       "css": ".ds-pb{max-width:20rem;display:grid;gap:6px}.ds-pb-t{height:.75rem;overflow:hidden;background:#eef1f4;border:2px solid #66788a;border-radius:999px}.ds-pb-f{display:block;height:100%;background:#46586a;border-radius:inherit}.ds-pb small{color:#46586a;font-size:.9375rem}"
+    },
+    {
+      "name": "Stop List",
+      "kind": "custom",
+      "refersTo": "stop-row",
+      "description": "The stops of a line drawn as the line: band of its colour, rings at the ends and transfers, ticks at the others.",
+      "html": "<ol class=\"ds-st\"><li class=\"ds-st-ring ds-st-end\"><button>Alcobendas-S.S. Reyes</button></li><li><button>Valdelasfuentes</button></li><li class=\"ds-st-ring ds-st-chosen\"><button aria-pressed=\"true\">Chamartín <span class=\"ds-st-p\" style=\"background:#4FB0E5\">C1</span></button></li><li class=\"ds-st-ring ds-st-end\"><button>Parla</button></li></ol>",
+      "css": ".ds-st{--c:#2C2A86;margin:0;padding:0;width:340px;list-style:none;color:#12263a;font:400 1.0625rem/1.3 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-st li{position:relative;border-radius:10px}.ds-st li::before{content:'';position:absolute;top:0;bottom:0;left:16px;width:8px;box-sizing:border-box;background:var(--c);border-inline:1px solid #12263a}.ds-st li:first-child::before{top:22px}.ds-st li:last-child::before{bottom:auto;height:22px}.ds-st li::after{content:'';position:absolute;top:19px;left:23px;width:8px;height:6px;background:#12263a}.ds-st .ds-st-ring::after{box-sizing:border-box;top:12px;left:10px;width:20px;height:20px;background:#fff;border:4px solid #12263a;border-radius:50%}.ds-st button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 8px 8px 44px;background:none;border:0;border-radius:inherit;color:inherit;font:inherit;text-align:start;cursor:pointer}.ds-st button:focus-visible{outline:3px solid #12263a;outline-offset:-3px}.ds-st button:active{background:color-mix(in srgb,currentColor 14%,transparent)}.ds-st-end button,.ds-st-chosen button{font-weight:700}.ds-st .ds-st-chosen{outline:3px solid #12263a;outline-offset:-3px;background:#eef1f4}.ds-st-p{padding:4px 6px;border-radius:5px;color:#fff;font:800 .8125rem/1 'Overpass Variable',sans-serif}"
     }
   ],
   "narrative": {
@@ -672,22 +689,22 @@
       },
       {
         "name": "The Severity Blocks Rule",
-        "body": "Incident panels are listed in blocks by severity, each titled with its word and count (\"Moderada (17)\"); the most severe block is open and the others fold, and a block opens by itself when a line chosen on the map is inside it.",
+        "body": "Incident panels are listed in blocks by severity, each titled with its word and count (\"Moderada (17)\"); the most severe block is open and the others fold.",
         "section": "components"
       },
       {
         "name": "The Compact Single Line Rule",
-        "body": "An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with \"Ver incidencia\" and \"Ver en el mapa\"; it takes about half the height of the long panel.",
+        "body": "An incident that touches one line (the usual case of real alerts) is a compact sign panel: the line plate on the left, the title in at most three lines, and one row with \"Ver incidencia\" and \"Ver la línea\"; it takes about half the height of the long panel.",
         "section": "components"
       },
       {
         "name": "The Phone Opens The Map Rule",
-        "body": "Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and \"Ver en el mapa\" on any panel unfolds it and scrolls to it.",
+        "body": "Below 1000px the folded map is the first block after the headline, its summary reads as a control and carries the count of affected lines, and \"Ver en el mapa\" on an incident of several lines unfolds it and scrolls to it.",
         "section": "components"
       },
       {
         "name": "The Quiet Rows Rule",
-        "body": "Lines with no incident are thin-bordered one-row entries, never sign panels; the whole row leads to the map. Past thirty they fold behind \"Ver las N líneas\" and a search by code, and the chosen line is always shown.",
+        "body": "Lines with no incident are thin-bordered one-row entries, never sign panels; the whole row opens its line (see The Open Line Rule). Past thirty they fold behind \"Ver las N líneas\" and a search by code.",
         "section": "components"
       },
       {
@@ -962,7 +979,7 @@
       },
       {
         "name": "The Pressed Veil Rule",
-        "body": "Every pressable answers the press. Buttons sink (translateY(1px) scale(.985)); a pressable without its own button style (a disclosure summary, the close cross of the app notice and of a chosen-line tag, \"Ver en el mapa\" on a line panel, a colour preset) takes --pressed on :active, a 14% veil of its own text colour (color-mix(in srgb, currentColor 14%, transparent)), so it reads the same on a card and on a severity panel and needs no dark value; the browser's tap highlight is off everywhere. Map plates and colour presets also sink to scale(.96) with --duration-fast and --ease-out, only under prefers-reduced-motion: no-preference.",
+        "body": "Every pressable answers the press. Buttons sink (translateY(1px) scale(.985)); a pressable without its own button style (a disclosure summary, the close cross of the app notice and of a chosen-line tag, \"Ver la línea\" and \"Ver en el mapa\" on a panel, a stop, a transfer, the way back to the network, a colour preset) takes --pressed on :active, a 14% veil of its own text colour (color-mix(in srgb, currentColor 14%, transparent)), so it reads the same on a card and on a severity panel and needs no dark value; the browser's tap highlight is off everywhere. Map plates and colour presets also sink to scale(.96) with --duration-fast and --ease-out, only under prefers-reduced-motion: no-preference.",
         "section": "elevation"
       },
       {
@@ -998,6 +1015,36 @@
       {
         "name": "The File Picker Rule",
         "body": "A file is chosen with the File Picker, never the bare native input, whose \"Choose File\" and \"No file chosen\" follow the browser\\'s language instead of the page\\'s. It is a box like a text field (44px, 2px --control-border, --radius-control, 4px padding, --surface) holding a secondary-style button, \"Elegir <noun>\" (surface, 2px ink border, 700 --text-sm, 12px side padding, as tall as the target minus the box padding and border, --radius-nested), and beside it the chosen file name or \"Ninguna <noun> elegida\" in --muted --text-sm, cut with an ellipsis; the profile photo reads \"Elegir imagen\". The real input stays, invisible (opacity 0, never hidden) and stretched over the whole box, so the click, the keyboard, the focus and the accessible name are its own and the drawn button and name are aria-hidden. Its focus is drawn on the box through :has(:focus-visible) (3px --focus outline, 3px offset), aria-invalid turns the box border --error-text, a fine-pointer hover gives the button the quiet fill and a press gives it --pressed. Nothing styles ::file-selector-button.",
+        "section": "components"
+      },
+      {
+        "name": "The Open Line Rule",
+        "body": "A line opens inside the network page, never on a page of its own that repeats it: in the panel, the line takes the place of the list, which stays hidden and is as it was on coming back. The panel says, in this order, the way back (\"Estado de la red\", with a drawn chevron), the plate with the route name, how the line runs (its sign panel without plate, route or link, because the title already says them) and its stops. Its address is the home page with proveedor, mapa and linea, so it can be shared, and Back closes it. Opening it starts at the top, focuses the title and names the tab (\"Línea C4: …\"); closing it returns the focus to what opened it. Every plate or link that names a line leads here.",
+        "section": "components"
+      },
+      {
+        "name": "The Line Is Drawn Rule",
+        "body": "The stops of a line are an ordered list drawn as the line itself: a vertical band of its colour (8px, with a 1px ink edge at each side so that a light colour shows on white and a dark one on dark), a 20px ring with a 4px ink border at the ends of the route and at the stops with transfers, and a short ink tick at the others. A stop is a full-width button of at least 44px; the ends are bold and the chosen one has a 3px ink ring, a quiet fill and bold text. A line of two routes shows the direction as a title (\"Hacia Parla\") with \"Cambiar sentido\"; with more than two, a \"Recorrido\" select names them. The band joins only stops that follow one another: the ones where only some services stop go apart, folded under \"Algunos servicios paran en N paradas más\", without band or ends.",
+        "section": "components"
+      },
+      {
+        "name": "The Transfers On Request Rule",
+        "body": "A stop names at most three transfer lines, with their small plates, and then \"+N\"; choosing it unfolds all of them as 44px links, each to its line. The summary is part of the button of the stop, never a link inside a button.",
+        "section": "components"
+      },
+      {
+        "name": "The Open Line On The Map Rule",
+        "body": "With a line open, only that line keeps its colour and casing and the others recede; its code plate leaves, because the panel says which line it is and the names of the stops need the room. Its stops are dots with the outline of the line (larger for the chosen one, with a 32px invisible target), and only the two ends and the chosen stop carry a name: a flat ink-bordered label beside the dot, moved to another side or left out where it would cover a stop or fall under a panel. The names on the map are for the eye only: the list has all of them. Choosing a stop on the map or on the list marks it in both, and the map moves only if the stop is out of sight, without changing its scale.",
+        "section": "components"
+      },
+      {
+        "name": "The Dimmed Answer Rule",
+        "body": "Changing the period, the map or the line of the statistics never empties the page: the answer on screen stays, dimmed to 0.6 opacity only after 200ms, with aria-busy, until the next one arrives, so the open sections and the chosen metric are kept. The skeleton is only for the first load.",
+        "section": "components"
+      },
+      {
+        "name": "The Focus Comes Back Rule",
+        "body": "When a request fails, or its button was disabled meanwhile, the focus returns to what started it. In a dialog or an editor panel, Tab stays inside and closing returns the focus to its opener. Holding Enter counts as one press, never as the two that confirm a deletion.",
         "section": "components"
       }
     ],
@@ -1045,7 +1092,9 @@
       "Do hang a mark in its own column and align everything beside it on one axis.",
       "Do draw close crosses and chevrons as SVG strokes centred by eye, never as font glyphs.",
       "Do keep list filters, view and page in the address with replace navigation, and return to the saved scroll position on Back and Forward.",
-      "Do end every page with the footer: who makes TrainFyre, the code, the licence, the version and the data sources, never the sections again, with list links 44px high."
+      "Do end every page with the footer: who makes TrainFyre, the code, the licence, the version and the data sources, never the sections again, with list links 44px high.",
+      "Do open a line in the panel of the network, over the same map, and draw its stops as the line itself.",
+      "Do keep the previous answer on screen, dimmed, while the next one arrives."
     ],
     "donts": [
       "Don't use shadows.",
@@ -1091,7 +1140,14 @@
       "Don't use a severity panel colour as text on the dark surface; destructive text and borders take --danger.",
       "Don't write a bare line-height number in a component.",
       "Don't use the × glyph or any font character as a close icon.",
-      "Don't push a history entry for every filter change, or let Back undo a filter."
+      "Don't push a history entry for every filter change, or let Back undo a filter.",
+      "Don't give a line, a stop or a train a page that repeats what the network page already shows.",
+      "Don't join with the band stops that do not follow one another, or name every stop on the map."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ab42592c7ba13d1980158073b9b4e262a3a2018f0535f511af42b7dc4eeba7ac"
   }
 }

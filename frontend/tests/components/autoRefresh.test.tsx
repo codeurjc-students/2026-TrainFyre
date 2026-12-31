@@ -57,6 +57,19 @@ describe('a page left open', () => {
         expect(refresh).toHaveBeenCalledOnce()
     })
 
+    it('can have its own pace, also on coming back', () => {
+        const at = new Date()
+
+        renderHook(() => useAutoRefresh(at, refresh, true, 5000))
+        show('hidden')
+        wait(5000)
+        expect(refresh).not.toHaveBeenCalled()
+        show('visible')
+        expect(refresh).toHaveBeenCalledOnce()
+        wait(5000)
+        expect(refresh).toHaveBeenCalledTimes(2)
+    })
+
     it.each([
         ['nothing has arrived yet', undefined, true],
         ['it is turned off', new Date(0), false],

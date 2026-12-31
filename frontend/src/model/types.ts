@@ -208,6 +208,25 @@ export interface LineStops {
     stopExternalIds: string[]
 }
 
+/** What a vehicle does with its current stop: goes to it from far, is about to arrive or is in it. */
+export type VehicleStatus = 'IN_TRANSIT' | 'ARRIVING' | 'STOPPED'
+
+/** A trip of a line whose vehicle is on its way now. What the provider does not say is `null`. */
+export interface RunningTrip {
+    tripExternalId: string
+    /** All its stops, in order. */
+    stopExternalIds: string[]
+    /** The place in `stopExternalIds` of the stop where it is, or the one it goes to. */
+    currentStop?: number | null
+    status: VehicleStatus
+    latitude?: number | null
+    longitude?: number | null
+    platform?: string | null
+    /** Negative if it is early. */
+    delaySeconds?: number | null
+    seenAt: string
+}
+
 /** The stops of a map and the ones of each of its lines. */
 export interface MapStops {
     stops: MapStop[]

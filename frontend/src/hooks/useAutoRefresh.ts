@@ -10,7 +10,7 @@ export const STALE_MS = 60_000
  * Refreshes a page that is left open: every so often while it is in view, and on coming back to it. While it is hidden
  * nothing is requested. The count starts with the last data that arrived, so pressing «Actualizar» delays it.
  */
-export function useAutoRefresh(updatedAt: Date | undefined, refresh: () => void, enabled = true) {
+export function useAutoRefresh(updatedAt: Date | undefined, refresh: () => void, enabled = true, every = REFRESH_MS) {
     const onDue = useEffectEvent(refresh)
     const since = updatedAt?.getTime()
 
@@ -23,8 +23,8 @@ export function useAutoRefresh(updatedAt: Date | undefined, refresh: () => void,
             if (document.visibilityState === 'visible' && Date.now() - arrived >= age) onDue()
         }
 
-        const onReturn = () => refreshIfOlderThan(STALE_MS)
-        const timer = setInterval(() => refreshIfOlderThan(0), REFRESH_MS)
+        const onReturn = () => refreshIfOlderThan(Math.min(STALE_MS, every))
+        const timer = setInterval(() => refreshIfOlderThan(0), every)
 
         document.addEventListener('visibilitychange', onReturn)
 
@@ -32,5 +32,5 @@ export function useAutoRefresh(updatedAt: Date | undefined, refresh: () => void,
             clearInterval(timer)
             document.removeEventListener('visibilitychange', onReturn)
         }
-    }, [enabled, since])
+    }, [enabled, since, every])
 }

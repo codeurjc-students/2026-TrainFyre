@@ -88,10 +88,13 @@ public class IncidenceTestBuilder {
         return this;
     }
 
+    public IncidenceDetails details() {
+        return new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId);
+    }
+
     public Incidence build() {
         if (version != null) {
-            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision, dismissed,
-                    new IncidenceDetails(affectedNetwork, occurrence, description, classification, externalId));
+            return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision, dismissed, details());
         }
 
         return Incidence.createIncidence(

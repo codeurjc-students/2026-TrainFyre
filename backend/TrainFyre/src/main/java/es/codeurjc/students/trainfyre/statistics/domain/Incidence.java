@@ -73,6 +73,14 @@ public class Incidence {
 
     }
 
+    public static Incidence createIncidence(IncidenceDetails details) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void changeDetails(IncidenceDetails newDetails) {
+        throw new UnsupportedOperationException();
+    }
+
     /**
      * Rebuilds an incidence from its stored state, keeping its id, version, revision and dismissal instead of generating them.
      *

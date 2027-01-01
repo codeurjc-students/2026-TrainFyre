@@ -19,6 +19,19 @@ public record IncidenceDetails(AffectedNetwork affectedNetwork, Occurrence occur
         Objects.requireNonNull(classification, "classification should not be null");
     }
 
+    /** Whether a rider would read the same in both: the end that this application calculates does not count. */
+    public boolean saysTheSameToARiderAs(IncidenceDetails other) {
+        throw new UnsupportedOperationException();
+    }
+
+    public IncidenceDetails withOccurrence(Occurrence otherOccurrence) {
+        throw new UnsupportedOperationException();
+    }
+
+    public IncidenceDetails withExternalId(String otherExternalId) {
+        throw new UnsupportedOperationException();
+    }
+
     /** Whether it lasts and is not only a notice, which can apply to several days without affecting any train. */
     public boolean disturbsTheService() {
         return !occurrence.isInstantaneous() && classification.severity() != Severity.INFORMATIONAL;

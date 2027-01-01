@@ -146,7 +146,12 @@ public class TransportMap {
      * @throws LineNotFoundException if the map does not have that line
      */
     public Line findLine(LineRef line) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(line, "line should not be null");
+
+        return switch (line) {
+            case LineRef.ById(LineId id) -> findLine(id);
+            case LineRef.ByExternalId(String externalId) -> findLine(externalId);
+        };
     }
 
     /**
@@ -229,49 +234,18 @@ public class TransportMap {
     }
 
     /**
-     * Removes the geometry of the line with the given {@link LineId} and sets {@code now} as the last update. A
-     * line that has none is left as it is, with the last update of the map too, so clearing is idempotent.
+     * Removes the geometry of a line and sets {@code now} as the last update. A line that has none is left as it
+     * is, with the last update of the map too, so clearing is idempotent.
      *
      * @throws NullPointerException if any argument is {@code null}
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that id
+     * @throws LineNotFoundException if the map does not have that line
      */
     public void clearLineGeometry(LineRef line, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public void updateLine(LineRef line, LineChanges lineChanges, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public void removeLine(LineRef line, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
-    public void clearLineGeometry(LineId lineId, Instant now) {
         requireNotBeforeLastUpdate(now);
 
-        clearGeometry(findLine(lineId), now);
-    }
-
-    /**
-     * Removes the geometry of the line with the given external id, which is stripped and case sensitive, and
-     * sets {@code now} as the last update. A line that has none is left as it is, with the last update of the
-     * map too, so clearing is idempotent.
-     *
-     * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank
-     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that external id
-     */
-    public void clearLineGeometry(String externalId, Instant now) {
-        requireNotBeforeLastUpdate(now);
-
-        clearGeometry(findLine(externalId), now);
-    }
-
-    private void clearGeometry(Line line, Instant now) {
-        if (line.clearGeometry()) {
+        Line found = findLine(line);
+        if (found.replaceData(found.getData().withoutGeometry())) {
             this.lastUpdatedAt = now;
         }
     }
@@ -303,61 +277,33 @@ public class TransportMap {
     }
 
     /**
-     * Applies the changes to the line with the given {@link LineId}. Only the components of the changes
-     * that are not {@code null} are applied, and the ids of the line never change.
+     * Applies the changes to a line. Only the components of the changes that are not {@code null} are applied, and
+     * the ids of the line never change.
      *
      * @throws NullPointerException if any argument is {@code null}
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that id
+     * @throws LineNotFoundException if the map does not have that line
      */
-    public void updateLine(LineId lineId, LineChanges lineChanges, Instant now) {
+    public void updateLine(LineRef line, LineChanges lineChanges, Instant now) {
         requireNotBeforeLastUpdate(now);
 
-        applyChanges(findLine(lineId), lineChanges, now);
+        Line found = findLine(line);
+        found.replaceData(found.getData().with(lineChanges));
+        this.lastUpdatedAt = now;
     }
 
     /**
-     * Applies the changes to the line with the given external id, which is stripped and case sensitive. Only
-     * the components of the changes that are not {@code null} are applied, and the ids of the line never change.
-     *
-     * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank
-     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that external id
-     */
-    public void updateLine(String externalId, LineChanges lineChanges, Instant now) {
-        requireNotBeforeLastUpdate(now);
-
-        applyChanges(findLine(externalId), lineChanges, now);
-    }
-
-    /**
-     * Removes the line with the given {@link LineId} from the map. A line with the same ids can be added
-     * again afterwards.
+     * Removes a line from the map. A line with the same ids can be added again afterwards.
      *
      * @throws NullPointerException if any argument is {@code null}
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that id
+     * @throws LineNotFoundException if the map does not have that line
      */
-    public void removeLine(LineId lineId, Instant now) {
+    public void removeLine(LineRef line, Instant now) {
         requireNotBeforeLastUpdate(now);
 
-        remove(findLine(lineId), now);
-    }
-
-    /**
-     * Removes the line with the given external id, which is stripped and case sensitive, from the map.
-     * A line with the same ids can be added again afterwards.
-     *
-     * @throws NullPointerException if any argument is {@code null}
-     * @throws IllegalArgumentException if {@code externalId} is empty or blank
-     * @throws OutdatedUpdateException if {@code now} is earlier than the last update
-     * @throws LineNotFoundException if the map has no line with that external id
-     */
-    public void removeLine(String externalId, Instant now) {
-        requireNotBeforeLastUpdate(now);
-
-        remove(findLine(externalId), now);
+        unindex(findLine(line));
+        this.lastUpdatedAt = now;
     }
 
     /**
@@ -458,26 +404,11 @@ public class TransportMap {
     private boolean synchronizeLine(Line reported) {
         Line stored = linesByExternalId.get(reported.getExternalId());
         if (stored == null) {
-            index(Line.createLine(reported.getExternalId(), reported.getName(), reported.getType(), reported.getColors(), reported.getGeometry(), reported.getStops()));
+            index(Line.createLine(reported.getExternalId(), reported.getData()));
             return true;
         }
 
-        LineName name = differing(stored.getName(), reported.getName());
-        LineType type = differing(stored.getType(), reported.getType());
-        LineColors colors = differing(stored.getColors(), reported.getColors());
-        LineGeometry geometry = reported.getGeometry() == null ? null : differing(stored.getGeometry(), reported.getGeometry());
-        LineStops stops = reported.getStops() == null ? null : differing(stored.getStops(), reported.getStops());
-        if (name == null && type == null && colors == null && geometry == null && stops == null) {
-            return false;
-        }
-
-        stored.update(new LineChanges(name, type, colors, geometry, stops));
-        return true;
-    }
-
-    /** The reported value if it differs from the stored one, which may be absent, and {@code null} if they are the same. */
-    private static <T> T differing(T stored, T reported) {
-        return reported.equals(stored) ? null : reported;
+        return stored.replaceData(stored.getData().reportedAs(reported.getData()));
     }
 
     private static void requirePersisted(Line line) {
@@ -508,16 +439,6 @@ public class TransportMap {
         if (line.getId() != null) {
             lines.remove(line.getId());
         }
-    }
-
-    private void applyChanges(Line line, LineChanges lineChanges, Instant now) {
-        line.update(lineChanges);
-        this.lastUpdatedAt = now;
-    }
-
-    private void remove(Line line, Instant now) {
-        unindex(line);
-        this.lastUpdatedAt = now;
     }
 
     private void requireNotBeforeLastUpdate(Instant now) {

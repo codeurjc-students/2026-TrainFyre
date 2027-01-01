@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Update
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -73,7 +74,7 @@ class UpdateLineServiceTest {
         updateLineUseCase = new UpdateLineService(
                 transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
         existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT,
-                List.of(Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS)));
+                List.of(Line.reconstitute(LINE_ID, EXTERNAL_ID, new LineData(NAME, TYPE, COLORS))));
     }
 
     @ParameterizedTest(name = "{0}")

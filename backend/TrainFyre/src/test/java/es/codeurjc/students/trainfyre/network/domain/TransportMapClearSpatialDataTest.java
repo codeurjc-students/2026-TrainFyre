@@ -28,8 +28,8 @@ class TransportMapClearSpatialDataTest {
     private static final Instant NOW = Instant.parse("2026-12-04T10:00:00Z");
 
     private static TransportMap map(MapBounds bounds) {
-        Line withGeometry = Line.reconstitute(WITH_GEOMETRY_ID, "L1", NAME, LineType.METRO, LineColors.defaultFor("L1"), GEOMETRY);
-        Line withoutGeometry = Line.reconstitute(WITHOUT_GEOMETRY_ID, "L2", NAME, LineType.METRO, LineColors.defaultFor("L2"));
+        Line withGeometry = Line.reconstitute(WITH_GEOMETRY_ID, "L1", new LineData(NAME, LineType.METRO, LineColors.defaultFor("L1"), GEOMETRY, null));
+        Line withoutGeometry = Line.reconstitute(WITHOUT_GEOMETRY_ID, "L2", new LineData(NAME, LineType.METRO, LineColors.defaultFor("L2")));
 
         return TransportMap.reconstitute(new MapId(UUID.randomUUID()), 3L, METADATA, bounds, STORED_AT, List.of(withGeometry, withoutGeometry));
     }

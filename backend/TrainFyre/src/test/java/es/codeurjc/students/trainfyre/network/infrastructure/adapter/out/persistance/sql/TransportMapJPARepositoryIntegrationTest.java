@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
@@ -643,7 +644,7 @@ class TransportMapJPARepositoryIntegrationTest {
     @Test
     void shouldReturnTheGeometryOfALineWithItsPathsAndPointsInOrderAndWithoutLosingPrecision() {
         persist(TransportMap.createTransportMap(METADATA, List.of(
-                Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS, GEOMETRY),
+                Line.createLine("C1", new LineData(FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS, GEOMETRY, null)),
                 Line.createLine("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS)), LAST_UPDATED_AT));
 
         TransportMap found = adapter.findBySource(SOURCE).orElseThrow();

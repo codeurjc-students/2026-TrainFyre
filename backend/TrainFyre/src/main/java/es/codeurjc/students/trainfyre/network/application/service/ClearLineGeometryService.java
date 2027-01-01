@@ -1,7 +1,5 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
-import es.codeurjc.students.trainfyre.network.domain.LineRef;
-import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
@@ -22,10 +20,7 @@ public class ClearLineGeometryService implements ClearLineGeometryUseCase {
     public Void execute(ClearLineGeometryCommand input) {
         TransportMap map = mapResolver.require(input.map());
 
-        switch (input.line()) {
-            case LineRef.ById(LineId id) -> map.clearLineGeometry(id, input.now());
-            case LineRef.ByExternalId(String externalId) -> map.clearLineGeometry(externalId, input.now());
-        }
+        map.clearLineGeometry(input.line(), input.now());
 
         transportMapPort.save(map);
 

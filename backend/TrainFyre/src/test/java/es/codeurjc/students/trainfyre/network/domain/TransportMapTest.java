@@ -970,6 +970,6 @@ class TransportMapTest {
         if (id == null) {
             return Line.createLine(externalId, name, LineType.RAIL, null);
         }
-        return Line.reconstitute(new LineId(id), externalId, name, LineType.RAIL, LineColors.defaultFor(externalId));
+        return Line.reconstitute(new LineId(id), externalId, new LineData(name, LineType.RAIL, LineColors.defaultFor(externalId)));
     }
 }

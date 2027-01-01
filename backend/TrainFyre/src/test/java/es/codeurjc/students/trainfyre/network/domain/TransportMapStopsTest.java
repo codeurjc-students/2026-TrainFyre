@@ -22,7 +22,7 @@ class TransportMapStopsTest {
     }
 
     private static Line reported(String externalId, LineStops stops) {
-        return Line.createLine(externalId, new LineName(externalId, null), LineType.RAIL, COLORS, null, stops);
+        return Line.createLine(externalId, new LineData(new LineName(externalId, null), LineType.RAIL, COLORS, null, stops));
     }
 
     private static TransportMap mapWith(Line... lines) {

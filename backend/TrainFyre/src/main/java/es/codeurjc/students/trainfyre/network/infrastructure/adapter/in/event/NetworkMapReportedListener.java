@@ -11,6 +11,7 @@ import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LinePath;
@@ -86,17 +87,18 @@ public class NetworkMapReportedListener {
     }
 
     private static Line toLine(ReportedLine line) {
-        LineColors colors = line.colors() == null
-                ? null
-                : new LineColors(new HexColor(line.colors().color()), new HexColor(line.colors().textColor()));
-
-        return Line.createLine(
-                line.externalId(),
+        return Line.createLine(line.externalId(), new LineData(
                 new LineName(line.name().shortName(), line.name().longName()),
                 LineType.valueOf(line.mode().name()),
-                colors,
+                toColors(line),
                 toGeometry(line.geometry()),
-                toLineStops(line.stops()));
+                toLineStops(line.stops())));
+    }
+
+    private static LineColors toColors(ReportedLine line) {
+        return line.colors() == null
+                ? LineColors.defaultFor(line.externalId())
+                : new LineColors(new HexColor(line.colors().color()), new HexColor(line.colors().textColor()));
     }
 
     private static LineStops toLineStops(es.codeurjc.students.trainfyre.ingest.domain.LineStops stops) {

@@ -4,6 +4,8 @@ import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineStops;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -103,7 +105,7 @@ class StopPersistenceIntegrationTest {
                 List.of(new StopSequence("Pinar de Chamartín", List.of("A", "B", "A")), new StopSequence(null, List.of("B", "A"))),
                 List.of("A", "B", "C"));
         MapId madrid = savedMap("madrid",
-                Line.createLine("L1", new LineName("L1", null), LineType.METRO, null, null, lineStops),
+                Line.createLine("L1", new LineData(new LineName("L1", null), LineType.METRO, LineColors.defaultFor("L1"), null, lineStops)),
                 Line.createLine("L3", new LineName("L3", null), LineType.METRO, null));
 
         TransportMap stored = maps.findById(madrid.value(), TransportMap.class);

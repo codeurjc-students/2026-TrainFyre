@@ -85,6 +85,13 @@ class TrackedMapTest {
     }
 
     @Test
+    void shouldHaveStatisticsOfTheWholeMapAndOfEachOfItsLines() {
+        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, SECOND));
+
+        assertThat(map.targets()).containsExactly(new MapTarget(MAP_ID), new LineTarget(MAP_ID, 1L), new LineTarget(MAP_ID, 2L));
+    }
+
+    @Test
     void shouldFindTheLineIdOfALineByItsExternalId() {
         TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(FIRST, SECOND));
 

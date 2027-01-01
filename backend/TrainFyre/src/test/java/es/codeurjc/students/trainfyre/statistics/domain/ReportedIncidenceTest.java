@@ -34,57 +34,58 @@ class ReportedIncidenceTest {
     @ParameterizedTest(name = "from {0} to {1}: {2}")
     @CsvSource({
             "07:20, 07:30, true", "06:00, 12:00, true", "06:00, 07:11, true", "07:59, 09:00, true",
-            "06:00, 07:10, false", "08:00, 09:00, false", "07:30, 07:30, false"
+            "06:00, 07:10, false", "08:00, 09:00, false"
     })
-    void shouldAffectATripOfItsLinesWhenTheyCoincide(String start, String end, boolean affects) {
+    void shouldCoincideWithATripWhenItLastsAtSomeInstantOfItsPlannedHours(String start, String end, boolean coincides) {
         ReportedIncidence incidence = incidence(Severity.HIGH, start, end, false, null);
 
-        assertThat(incidence.affects(C5_ON_MONDAY, TRIP, AFTER_THE_TRIP)).isEqualTo(affects);
+        assertThat(incidence.coincidesWith(TRIP, AFTER_THE_TRIP)).isEqualTo(coincides);
     }
 
     @ParameterizedTest(name = "{0}/{1}, line {2}: {3}")
     @CsvSource({"renfe, 10, C5, true", "renfe, 10, C4, true", "renfe, 10, C3, false", "renfe, 20, C5, false", "metro, 10, C5, false"})
-    void shouldOnlyAffectTheTripsOfItsLines(String provider, String map, String line, boolean affects) {
+    void shouldOnlyDisturbItsLines(String provider, String map, String line, boolean disturbs) {
         ReportedIncidence incidence = incidence(Severity.HIGH, "07:20", "07:30", false, null);
 
-        assertThat(incidence.affects(new LineServiceDayId(provider, map, line, MONDAY), TRIP, AFTER_THE_TRIP)).isEqualTo(affects);
+        assertThat(incidence.disturbs(new LineServiceDayId(provider, map, line, MONDAY))).isEqualTo(disturbs);
     }
 
-    @Test
-    void shouldNotAffectAnyTripWhenItIsOnlyANotice() {
-        ReportedIncidence notice = incidence(Severity.INFORMATIONAL, "06:00", "12:00", false, null);
+    @ParameterizedTest(name = "{0} from {1} to {2}")
+    @CsvSource({"INFORMATIONAL, 06:00, 12:00", "HIGH, 07:30, 07:30"})
+    void shouldNotDisturbAnyLineWhenItIsOnlyANoticeOrDoesNotLast(Severity severity, String start, String end) {
+        ReportedIncidence incidence = incidence(severity, start, end, false, null);
 
-        assertThat(notice.affects(C5_ON_MONDAY, TRIP, AFTER_THE_TRIP)).isFalse();
+        assertThat(incidence.disturbs(C5_ON_MONDAY)).isFalse();
     }
 
     @ParameterizedTest(name = "last seen at {0}: {1}")
     @CsvSource({"07:09, false", "07:10, false", "07:11, true", ", true"})
-    void shouldEndWhenItWasLastSeenForATripThatHasLeftIfNobodyHasSaidItsEnd(String lastSeen, boolean affects) {
+    void shouldEndWhenItWasLastSeenForATripThatHasLeftIfNobodyHasSaidItsEnd(String lastSeen, boolean coincides) {
         Instant lastSeenAt = lastSeen == null ? null : Instant.parse("2026-12-28T" + lastSeen + ":00Z");
         ReportedIncidence incidence = incidence(Severity.HIGH, "06:00", "09:00", true, lastSeenAt);
 
-        assertThat(incidence.affects(C5_ON_MONDAY, TRIP, AFTER_THE_TRIP)).isEqualTo(affects);
+        assertThat(incidence.coincidesWith(TRIP, AFTER_THE_TRIP)).isEqualTo(coincides);
     }
 
     @Test
     void shouldUseItsCalculatedEndForATripThatHasNotLeft() {
         ReportedIncidence incidence = incidence(Severity.HIGH, "06:00", "09:00", true, BEFORE_THE_TRIP);
 
-        assertThat(incidence.affects(C5_ON_MONDAY, TRIP, BEFORE_THE_TRIP)).isTrue();
+        assertThat(incidence.coincidesWith(TRIP, BEFORE_THE_TRIP)).isTrue();
     }
 
     @Test
     void shouldIgnoreWhenItWasLastSeenIfItsEndIsKnown() {
         ReportedIncidence incidence = incidence(Severity.HIGH, "06:00", "09:00", false, BEFORE_THE_TRIP);
 
-        assertThat(incidence.affects(C5_ON_MONDAY, TRIP, AFTER_THE_TRIP)).isTrue();
+        assertThat(incidence.coincidesWith(TRIP, AFTER_THE_TRIP)).isTrue();
     }
 
     @Test
-    void shouldAffectTheTripInProgressWhenItWasOnlySeenAsItStartedOrBefore() {
+    void shouldCoincideWithTheTripInProgressWhenItWasOnlySeenAsItStartedOrBefore() {
         ReportedIncidence incidence = incidence(Severity.HIGH, "07:30", "09:00", true, BEFORE_THE_TRIP);
 
-        assertThat(incidence.affects(C5_ON_MONDAY, TRIP, AFTER_THE_TRIP)).isTrue();
+        assertThat(incidence.coincidesWith(TRIP, AFTER_THE_TRIP)).isTrue();
     }
 
     @Test

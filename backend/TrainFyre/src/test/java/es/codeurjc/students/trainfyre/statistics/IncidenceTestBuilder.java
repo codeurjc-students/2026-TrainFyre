@@ -97,13 +97,14 @@ public class IncidenceTestBuilder {
             return Incidence.reconstitute(java.util.UUID.randomUUID(), version, revision, dismissed, details());
         }
 
-        return Incidence.createIncidence(
-                externalId,
-                affectedNetwork,
-                occurrence,
-                description,
-                classification
-        );
+        return Incidence.createIncidence(details());
+    }
+
+    /** Changes only the description of an incidence, as an administrator does. */
+    public static void describe(Incidence incidence, Description description) {
+        IncidenceDetails details = incidence.getIncidenceDetails();
+        incidence.changeDetails(new IncidenceDetails(
+                details.affectedNetwork(), details.occurrence(), description, details.classification(), details.externalId()));
     }
 
     public static AffectedNetwork generateDefaultAffectedNetwork() {

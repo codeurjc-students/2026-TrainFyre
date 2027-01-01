@@ -26,13 +26,13 @@ public class UpdateIncidenceService implements UpdateIncidenceUseCase {
         Incidence incidence = incidencePort.findById(input.uuid(), Incidence.class);
         IncidenceDetails before = incidence.getIncidenceDetails();
 
-        // The parts that the command does not change keep their current value, so the domain validates them together.
-        incidence.changeDetails(
-                requireNonNullElse(input.changeAffectedNetwork(), incidence.getAffectedNetwork()),
-                requireNonNullElse(input.changeOccurrence(), incidence.getOccurrence()),
-                requireNonNullElse(input.changeDescription(), incidence.getDescription()),
-                requireNonNullElse(input.changeClassification(), incidence.getClassification())
-        );
+        // The parts that the command does not change keep their current value.
+        incidence.changeDetails(new IncidenceDetails(
+                requireNonNullElse(input.changeAffectedNetwork(), before.affectedNetwork()),
+                requireNonNullElse(input.changeOccurrence(), before.occurrence()),
+                requireNonNullElse(input.changeDescription(), before.description()),
+                requireNonNullElse(input.changeClassification(), before.classification()),
+                before.externalId()));
 
         incidencePort.save(incidence);
 

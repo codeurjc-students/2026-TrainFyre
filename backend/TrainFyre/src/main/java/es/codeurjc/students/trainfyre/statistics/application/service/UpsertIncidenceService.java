@@ -30,39 +30,37 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     @CommandHandler
     @Override
     public UpsertResult execute(UpsertIncidenceCommand input) {
+        IncidenceDetails reported = new IncidenceDetails(
+                input.affectedNetwork(), input.occurrence(), input.description(), input.classification(), input.externalId());
         try {
-            return upsert(input);
+            return upsert(reported);
         } catch (IncidenceAlreadyExistsException | ConcurrentIncidenceUpdateException conflict) {
             // Another report wrote the same incidence at the same time: read it again and apply this one on top, once.
-            return upsert(input);
+            return upsert(reported);
         }
     }
 
-    private UpsertResult upsert(UpsertIncidenceCommand command) {
-        return incidencePort.findByExternalId(command.affectedNetwork().provider(), command.externalId())
-                .map(stored -> update(stored, command))
-                .orElseGet(() -> create(command));
+    private UpsertResult upsert(IncidenceDetails reported) {
+        return incidencePort.findByExternalId(reported.affectedNetwork().provider(), reported.externalId())
+                .map(stored -> update(stored, reported))
+                .orElseGet(() -> create(reported));
     }
 
-    private UpsertResult create(UpsertIncidenceCommand command) {
-        saveAndPublish(Incidence.createIncidence(
-                command.externalId(), command.affectedNetwork(), command.occurrence(), command.description(), command.classification()));
+    private UpsertResult create(IncidenceDetails reported) {
+        saveAndPublish(Incidence.createIncidence(reported));
 
         return UpsertResult.CREATED;
     }
 
-    private UpsertResult update(Incidence stored, UpsertIncidenceCommand command) {
-        IncidenceDetails reported = new IncidenceDetails(
-                command.affectedNetwork(), command.occurrence(), command.description(), command.classification(), command.externalId());
-
+    private UpsertResult update(Incidence stored, IncidenceDetails reported) {
         if (stored.isDismissed() || stored.getIncidenceDetails().equals(reported)) {
             incidencePort.noteReported(stored.getId(), clock.instant());
             return UpsertResult.UNCHANGED;
         }
 
-        if (stored.hasDisturbedTheServiceBefore(clock.instant()) && !reported.disturbsTheService()) return endAndUpsertNotice(stored, command);
+        if (stored.hasDisturbedTheServiceBefore(clock.instant()) && !reported.disturbsTheService()) return endAndUpsertNotice(stored, reported);
 
-        stored.changeDetails(command.affectedNetwork(), command.occurrence(), command.description(), command.classification());
+        stored.changeDetails(reported);
         saveAndPublish(stored);
 
         return UpsertResult.UPDATED;
@@ -72,12 +70,12 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
      * Its provider says that it is solved: it ends, but it keeps what it did to the service, and what the provider says now is
      * another incidence.
      */
-    private UpsertResult endAndUpsertNotice(Incidence stored, UpsertIncidenceCommand command) {
+    private UpsertResult endAndUpsertNotice(Incidence stored, IncidenceDetails reported) {
         Instant now = clock.instant();
         if (stored.endAt(now)) saveAndPublish(stored);
         else incidencePort.noteReported(stored.getId(), now);
 
-        return upsert(command.withExternalId(command.externalId() + NOTICE_SUFFIX));
+        return upsert(reported.withExternalId(reported.externalId() + NOTICE_SUFFIX));
     }
 
     private void saveAndPublish(Incidence incidence) {

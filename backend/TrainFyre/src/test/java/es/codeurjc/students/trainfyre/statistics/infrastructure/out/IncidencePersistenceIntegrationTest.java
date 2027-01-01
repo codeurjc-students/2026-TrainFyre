@@ -19,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
-import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
@@ -27,6 +26,8 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.describe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -130,7 +131,7 @@ class IncidencePersistenceIntegrationTest {
         Incidence loaded = adapter.findById(original.getId(), Incidence.class);
         assertEquals(0L, loaded.getVersion());
 
-        loaded.changeDescription(new Description("New name", "New summary"));
+        describe(loaded, new Description("New name", "New summary"));
         adapter.save(loaded);
         entityManager.clear();
 
@@ -145,10 +146,10 @@ class IncidencePersistenceIntegrationTest {
         Incidence first = adapter.findById(original.getId(), Incidence.class);
         Incidence second = adapter.findById(original.getId(), Incidence.class);
 
-        first.changeDescription(new Description("First name", "First summary"));
+        describe(first, new Description("First name", "First summary"));
         adapter.save(first);
         entityManager.clear();
-        second.changeDescription(new Description("Second name", "Second summary"));
+        describe(second, new Description("Second name", "Second summary"));
 
         assertThrows(ConcurrentIncidenceUpdateException.class, () -> adapter.save(second));
     }
@@ -240,7 +241,7 @@ class IncidencePersistenceIntegrationTest {
         Incidence stored = adapter.findById(created.getId(), Incidence.class);
         assertEquals(created.versionOnceSaved(), stored.getVersion());
 
-        stored.changeDescription(new Description("Otro nombre", "Otro resumen"));
+        describe(stored, new Description("Otro nombre", "Otro resumen"));
         long expected = stored.versionOnceSaved();
         adapter.save(stored);
         entityManager.flush();
@@ -320,7 +321,7 @@ class IncidencePersistenceIntegrationTest {
         }
         entityManager.clear();
         Incidence edited = adapter.findById(openEnded.getId(), Incidence.class);
-        edited.changeDescription(new Description("Edited", "By an administrator"));
+        describe(edited, new Description("Edited", "By an administrator"));
         adapter.save(edited);
         entityManager.clear();
 

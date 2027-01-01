@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.statistics.application.port.in.command.Cre
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
@@ -23,7 +24,8 @@ public class CreateIncidenceService implements CreateIncidenceUseCase{
     @Override
     public UUID execute(CreateIncidenceCommand input) {
 
-        Incidence incidence = Incidence.createIncidence(input.externalId(), input.affectedNetwork(), input.occurrence(), input.description(), input.classification());
+        Incidence incidence = Incidence.createIncidence(new IncidenceDetails(
+                input.affectedNetwork(), input.occurrence(), input.description(), input.classification(), input.externalId()));
 
         incidencePort.save(incidence);
         changePublisher.publish(IncidenceChanged.of(incidence));

@@ -77,6 +77,16 @@ class RunningTripControllerIntegrationTest {
     }
 
     @Test
+    void shouldAnswerThatATrainThatHasLeftAStopIsInTransitToTheNextOne() throws Exception {
+        Trip trip = aTrip("T1").build();
+        trip.apply(new Sighting(SEEN_AT, VehicleStatus.DEPARTED, "35012", null, null));
+        givenRunning(trip);
+
+        mockMvc.perform(get(OF_THE_C5)).andExpect(status().isOk())
+                .andExpect(content().json("[{\"tripExternalId\": \"T1\", \"currentStop\": 1, \"status\": \"IN_TRANSIT\"}]"));
+    }
+
+    @Test
     void shouldAnswerNullToWhatTheProviderDoesNotSay() throws Exception {
         Trip trip = aTrip("T1").build();
         trip.apply(new Sighting(SEEN_AT, VehicleStatus.IN_TRANSIT, null, null, null));

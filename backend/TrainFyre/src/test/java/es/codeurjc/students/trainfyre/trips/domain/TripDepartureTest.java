@@ -121,15 +121,22 @@ class TripDepartureTest {
 
     @Test
     void shouldNotLeaveAgainTheStopsThatItHasLeft() {
-        seeAll("07:10:00 ARRIVING B", "07:10:20 STOPPED B", "07:10:40 IN_TRANSIT B");
+        seeAll("07:10:00 ARRIVING B", "07:10:20 STOPPED B", "07:10:40 DEPARTED B");
 
         assertNoDeparture("A", "07:10:50");
         assertNoDeparture("B", "07:10:50");
     }
 
     @Test
+    void shouldNotLeaveAgainAStopThatItHasLeftAlthoughNobodySawItThere() {
+        seeAll("07:10:40 DEPARTED B");
+
+        assertNoDeparture("B", "07:10:50");
+    }
+
+    @Test
     void shouldNotLeaveAgainAStopThatItWasSeenLeavingWhenTheLastReadingNamesNone() {
-        seeAll("07:10:00 ARRIVING B", "07:10:20 STOPPED B", "07:10:40 IN_TRANSIT B");
+        seeAll("07:10:00 ARRIVING B", "07:10:20 STOPPED B", "07:10:40 DEPARTED B");
         trip.apply(new Sighting(at("07:10:55"), VehicleStatus.IN_TRANSIT, null, null, null));
 
         assertNoDeparture("B", "07:10:58");

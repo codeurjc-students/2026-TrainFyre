@@ -18,8 +18,21 @@ import java.util.Optional;
  * @param delaySeconds negative if it is early
  */
 public record RunningTripResponse(
-        String tripExternalId, List<String> stopExternalIds, Integer currentStop, VehicleStatus status,
+        String tripExternalId, List<String> stopExternalIds, Integer currentStop, Status status,
         Double latitude, Double longitude, String platform, Long delaySeconds, Instant seenAt) {
+
+    /** What the vehicle does with its current stop, so a vehicle that has left one is in transit to the next one. */
+    public enum Status {
+        ARRIVING, STOPPED, IN_TRANSIT;
+
+        private static Status from(VehicleStatus status) {
+            return switch (status) {
+                case ARRIVING -> ARRIVING;
+                case STOPPED -> STOPPED;
+                case DEPARTED, IN_TRANSIT -> IN_TRANSIT;
+            };
+        }
+    }
 
     public static RunningTripResponse from(Trip trip, Instant now) {
         Sighting last = trip.getProgress().lastSighting();
@@ -27,7 +40,7 @@ public record RunningTripResponse(
 
         return new RunningTripResponse(
                 trip.getId().tripExternalId(), trip.plannedCalls().stream().map(PlannedCall::stopExternalId).toList(),
-                trip.currentStop().orElse(null), last.status(),
+                trip.currentStop().orElse(null), Status.from(last.status()),
                 location.map(GeoPoint::latitude).orElse(null), location.map(GeoPoint::longitude).orElse(null), last.platform(),
                 trip.liveDelay(now).map(live -> live.delay().toSeconds()).orElse(null), last.seenAt());
     }

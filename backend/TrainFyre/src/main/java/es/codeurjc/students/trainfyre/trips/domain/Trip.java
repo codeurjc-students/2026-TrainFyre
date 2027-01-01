@@ -160,9 +160,9 @@ public class Trip {
     }
 
     /**
-     * The position of the stop where its vehicle is, or that it goes to. A provider can go on naming the stop that the vehicle has
-     * just left: if it was measured there and now it moves, it goes to the next one. It is empty if the last reading does not name
-     * a stop of the trip, although it is known where the vehicle was before.
+     * The position of the stop where its vehicle is, or that it goes to, which is the next one if the provider names the one that
+     * it has left. It is empty if the last reading does not name a stop of the trip, although it is known where the vehicle was
+     * before.
      */
     public Optional<Integer> currentStop() {
         Sighting last = progress.lastSighting();
@@ -261,11 +261,11 @@ public class Trip {
         return !progress.cancelled() && last != null && !last.seenAt().isBefore(liveSince(now));
     }
 
-    /** Whether it moves after being measured at the stop that its last reading names. */
+    /** Whether its last reading says that it has left the stop that it names. */
     private boolean hasLeftCurrentCall() {
         Sighting last = progress.lastSighting();
 
-        return last != null && last.isInTransit() && isAtCurrentCall(last) && calls.get(progress.currentCall()).isMeasured();
+        return last != null && last.hasDeparted() && isAtCurrentCall(last);
     }
 
     private Departure departureFrom(int position, Instant now) {
@@ -405,7 +405,8 @@ public class Trip {
     }
 
     private Optional<Call> nextExpectedCall(Sighting last) {
-        int next = Math.max(1, last.isStopped() ? progress.restOfTheTrip() + 1 : progress.restOfTheTrip());
+        boolean isStopBehind = last.isStopped() || hasLeftCurrentCall();
+        int next = Math.max(1, isStopBehind ? progress.restOfTheTrip() + 1 : progress.restOfTheTrip());
 
         return getCalls().stream().skip(next)
                 .filter(call -> !call.skipped() && call.arrivedAt() == null && call.expectedAt() != null)

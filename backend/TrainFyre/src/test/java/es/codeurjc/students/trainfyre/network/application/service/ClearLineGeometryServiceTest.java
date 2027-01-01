@@ -1,13 +1,14 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
@@ -77,8 +78,8 @@ class ClearLineGeometryServiceTest {
         clearLineGeometryUseCase = new ClearLineGeometryService(
                 transportMapPort, new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
         existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT, List.of(
-                Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS, GEOMETRY),
-                Line.reconstitute(OTHER_LINE_ID, OTHER_EXTERNAL_ID, NAME, TYPE, COLORS, GEOMETRY)));
+                Line.reconstitute(LINE_ID, EXTERNAL_ID, new LineData(NAME, TYPE, COLORS, GEOMETRY, null)),
+                Line.reconstitute(OTHER_LINE_ID, OTHER_EXTERNAL_ID, new LineData(NAME, TYPE, COLORS, GEOMETRY, null))));
     }
 
     @ParameterizedTest(name = "{0}")

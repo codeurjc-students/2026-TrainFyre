@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persis
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -102,14 +103,11 @@ public class LineEntity {
     }
 
     public Line toDomain() {
-        return Line.reconstitute(
-                new LineId(id),
-                externalId,
+        return Line.reconstitute(new LineId(id), externalId, new LineData(
                 new LineName(shortName, longName),
                 type,
                 new LineColors(new HexColor(color), new HexColor(textColor)),
                 geometry != null ? GeometryCoordinates.toGeometry(geometry) : null,
-                stops != null ? stops.toDomain() : null
-        );
+                stops != null ? stops.toDomain() : null));
     }
 }

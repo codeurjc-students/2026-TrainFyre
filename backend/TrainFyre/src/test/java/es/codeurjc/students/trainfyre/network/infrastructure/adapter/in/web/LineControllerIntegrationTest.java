@@ -12,7 +12,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Delete
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateLineCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllLinesQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetLineQuery;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
@@ -21,6 +21,7 @@ import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LinePath;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
@@ -144,8 +145,7 @@ class LineControllerIntegrationTest {
     }
 
     private static Line line(long id, String externalId, String shortName) {
-        return Line.reconstitute(new LineId(id), externalId, new LineName(shortName, "Long " + shortName),
-                LineType.RAIL, COLORS);
+        return Line.reconstitute(new LineId(id), externalId, new LineData(new LineName(shortName, "Long " + shortName), LineType.RAIL, COLORS));
     }
 
     private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
@@ -469,7 +469,7 @@ class LineControllerIntegrationTest {
     }
 
     private static Line lineWithGeometry() {
-        return Line.reconstitute(new LineId(5L), "c1", new LineName("C1", "Long C1"), LineType.RAIL, COLORS, GEOMETRY);
+        return Line.reconstitute(new LineId(5L), "c1", new LineData(new LineName("C1", "Long C1"), LineType.RAIL, COLORS, GEOMETRY, null));
     }
 
     private static Stream<Arguments> invalidGeometryBodies() {

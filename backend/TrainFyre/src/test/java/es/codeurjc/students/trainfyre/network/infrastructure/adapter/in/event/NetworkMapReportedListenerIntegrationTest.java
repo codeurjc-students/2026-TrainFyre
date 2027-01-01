@@ -16,6 +16,7 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineStops;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
@@ -182,7 +183,9 @@ class NetworkMapReportedListenerIntegrationTest {
         LineStops lineStops = new LineStops(List.of(new StopSequence(null, List.of("A", "B", "A"))), List.of("A", "B"));
         UpsertTransportMapCommand report = new UpsertTransportMapCommand(
                 stored(EMT).getMapMetadata(), null,
-                List.of(Line.createLine("C9", new es.codeurjc.students.trainfyre.network.domain.LineName("C9", null), LineType.RAIL, null, null, lineStops)),
+                List.of(Line.createLine("C9", new LineData(
+                        new es.codeurjc.students.trainfyre.network.domain.LineName("C9", null), LineType.RAIL,
+                        es.codeurjc.students.trainfyre.network.domain.LineColors.defaultFor("C9"), null, lineStops))),
                 List.of(new Stop("A", "S1", "Cercedilla", new GeoPoint(40.7376129, -4.0662985)), new Stop("B", null, "Los Cotos", new GeoPoint(40.8223419, -3.9644961))),
                 NOW);
 

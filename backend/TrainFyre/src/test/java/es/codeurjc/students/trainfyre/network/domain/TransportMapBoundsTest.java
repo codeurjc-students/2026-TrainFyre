@@ -25,7 +25,7 @@ class TransportMapBoundsTest {
     private static final Instant STORED_AT = Instant.parse("2026-12-01T10:00:00Z");
     private static final Instant NOW = Instant.parse("2026-12-04T10:00:00Z");
     private static final Line LINE = Line.createLine("L1", new LineName("L1", "Line 1"), LineType.METRO, null);
-    private static final Line PERSISTED_LINE = Line.reconstitute(new LineId(1L), "L1", new LineName("L1", "Line 1"), LineType.METRO, LineColors.defaultFor("L1"));
+    private static final Line PERSISTED_LINE = Line.reconstitute(new LineId(1L), "L1", new LineData(new LineName("L1", "Line 1"), LineType.METRO, LineColors.defaultFor("L1")));
 
     private static TransportMap mapWithBounds(MapBounds bounds) {
         return TransportMap.reconstitute(ID, 2L, METADATA, bounds, STORED_AT, List.of(PERSISTED_LINE));

@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.ClearLineGeometryUseCase;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.ClearLineGeometryCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;

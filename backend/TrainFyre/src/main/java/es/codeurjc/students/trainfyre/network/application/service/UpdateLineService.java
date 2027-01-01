@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateLineUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateLineCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;

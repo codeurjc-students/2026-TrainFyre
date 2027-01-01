@@ -140,6 +140,16 @@ public class TransportMap {
     }
 
     /**
+     * Finds the line that a reference identifies.
+     *
+     * @throws NullPointerException if {@code line} is {@code null}
+     * @throws LineNotFoundException if the map does not have that line
+     */
+    public Line findLine(LineRef line) {
+        throw new UnsupportedOperationException();
+    }
+
+    /**
      * Finds a line by its {@link LineId}. A line that has no id can only be found by its external id.
      *
      * @throws NullPointerException if {@code lineId} is {@code null}
@@ -226,6 +236,18 @@ public class TransportMap {
      * @throws OutdatedUpdateException if {@code now} is earlier than the last update
      * @throws LineNotFoundException if the map has no line with that id
      */
+    public void clearLineGeometry(LineRef line, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void updateLine(LineRef line, LineChanges lineChanges, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
+    public void removeLine(LineRef line, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
     public void clearLineGeometry(LineId lineId, Instant now) {
         requireNotBeforeLastUpdate(now);
 

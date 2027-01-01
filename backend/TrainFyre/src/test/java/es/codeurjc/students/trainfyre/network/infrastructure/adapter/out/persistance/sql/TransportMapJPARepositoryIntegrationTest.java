@@ -14,6 +14,7 @@ import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LinePath;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -29,7 +30,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
@@ -279,7 +279,7 @@ class TransportMapJPARepositoryIntegrationTest {
     void shouldUpdateTheLineKeepingItsIdWhenALineChanges() {
         TransportMap existing = saveAndReload(newMapWithTwoLines());
         LineId firstId = existing.findLine("C1").getId();
-        existing.updateLine("C1", new LineChanges(SECOND_LINE_NAME, LineType.METRO, SECOND_LINE_COLORS), LATER);
+        existing.updateLine(new LineRef.ByExternalId("C1"), new LineChanges(SECOND_LINE_NAME, LineType.METRO, SECOND_LINE_COLORS), LATER);
 
         TransportMap updated = saveAndReload(existing);
 
@@ -294,7 +294,7 @@ class TransportMapJPARepositoryIntegrationTest {
     @Test
     void shouldDeleteTheLineWhenALineIsRemoved() {
         TransportMap existing = saveAndReload(newMapWithTwoLines());
-        existing.removeLine("C1", LATER);
+        existing.removeLine(new LineRef.ByExternalId("C1"), LATER);
 
         TransportMap updated = saveAndReload(existing);
 
@@ -307,7 +307,7 @@ class TransportMapJPARepositoryIntegrationTest {
         persist(TransportMap.createTransportMap(OTHER_METADATA, List.of(
                 Line.createLine("M1", FIRST_LINE_NAME, LineType.METRO, FIRST_LINE_COLORS)), LAST_UPDATED_AT));
         TransportMap existing = saveAndReload(newMapWithTwoLines());
-        existing.removeLine("C1", LATER);
+        existing.removeLine(new LineRef.ByExternalId("C1"), LATER);
 
         saveAndReload(existing);
 
@@ -667,7 +667,7 @@ class TransportMapJPARepositoryIntegrationTest {
     void shouldSaveTheNewGeometryOfALineOfAnExistingMapKeepingItsId() {
         TransportMap existing = saveAndReload(newMapWithTwoLines());
         LineId firstId = existing.findLine("C1").getId();
-        existing.updateLine("C1", new LineChanges(null, null, null, GEOMETRY), LATER);
+        existing.updateLine(new LineRef.ByExternalId("C1"), new LineChanges(null, null, null, GEOMETRY), LATER);
 
         TransportMap updated = saveAndReload(existing);
 

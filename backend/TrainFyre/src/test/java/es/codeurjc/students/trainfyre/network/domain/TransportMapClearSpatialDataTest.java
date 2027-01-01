@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -121,15 +120,10 @@ class TransportMapClearSpatialDataTest {
     void shouldThrowLineNotFoundExceptionWhenTheLineDoesNotExist() {
         TransportMap map = map(BOUNDS);
 
-        assertThatThrownBy(() -> map.clearLineGeometry(new LineId(99L), NOW)).isInstanceOf(LineNotFoundException.class);
-        assertThatThrownBy(() -> map.clearLineGeometry("missing", NOW)).isInstanceOf(LineNotFoundException.class);
+        assertThatThrownBy(() -> map.clearLineGeometry(new LineRef.ById(new LineId(99L)), NOW)).isInstanceOf(LineNotFoundException.class);
+        assertThatThrownBy(() -> map.clearLineGeometry(new LineRef.ByExternalId("missing"), NOW)).isInstanceOf(LineNotFoundException.class);
     }
 
-    @ParameterizedTest(name = "externalId = \"{0}\"")
-    @ValueSource(strings = {"", "  "})
-    void shouldThrowIllegalArgumentExceptionWhenTheExternalIdIsBlank(String externalId) {
-        assertThatThrownBy(() -> map(BOUNDS).clearLineGeometry(externalId, NOW)).isInstanceOf(IllegalArgumentException.class);
-    }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("nullArguments")
@@ -139,21 +133,20 @@ class TransportMapClearSpatialDataTest {
 
     private static Stream<Arguments> lineWithGeometryClearers() {
         return Stream.of(
-                Arguments.of("line id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(WITH_GEOMETRY_ID, now)),
-                Arguments.of("external id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry("L1", now)));
+                Arguments.of("line id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(new LineRef.ById(WITH_GEOMETRY_ID), now)),
+                Arguments.of("external id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(new LineRef.ByExternalId("L1"), now)));
     }
 
     private static Stream<Arguments> lineWithoutGeometryClearers() {
         return Stream.of(
-                Arguments.of("line id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(WITHOUT_GEOMETRY_ID, now)),
-                Arguments.of("external id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry("L2", now)));
+                Arguments.of("line id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(new LineRef.ById(WITHOUT_GEOMETRY_ID), now)),
+                Arguments.of("external id", (BiConsumer<TransportMap, Instant>) (map, now) -> map.clearLineGeometry(new LineRef.ByExternalId("L2"), now)));
     }
 
     private static Stream<Arguments> nullArguments() {
         return Stream.of(
-                Arguments.of("null line id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry((LineId) null, NOW)),
-                Arguments.of("null external id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry((String) null, NOW)),
-                Arguments.of("null now with line id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry(WITH_GEOMETRY_ID, null)),
-                Arguments.of("null now with external id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry("L1", null)));
+                Arguments.of("null line", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry((LineRef) null, NOW)),
+                Arguments.of("null now with line id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry(new LineRef.ById(WITH_GEOMETRY_ID), null)),
+                Arguments.of("null now with external id", (BiConsumer<TransportMap, Void>) (map, ignored) -> map.clearLineGeometry(new LineRef.ByExternalId("L1"), null)));
     }
 }

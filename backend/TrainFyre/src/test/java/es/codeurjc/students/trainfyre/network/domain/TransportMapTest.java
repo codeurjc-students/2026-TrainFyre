@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.URI;
 import java.time.Instant;
@@ -515,22 +516,30 @@ class TransportMapTest {
         assertMapUnchanged(map);
     }
 
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("nullLineRefs")
-    void shouldThrowNullPointerExceptionWhenLineIsFoundWithNullArgument(String scenario, LineRef ref) {
+    @Test
+    void shouldThrowNullPointerExceptionWhenLineIsFoundWithNullArgument() {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.find(map))
-                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> map.findLine((LineRef) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> map.findLine((LineId) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> map.findLine((String) null)).isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("blankExternalIdRefs")
-    void shouldThrowIllegalArgumentExceptionWhenLineIsFoundWithEmptyOrBlankExternalId(String scenario, LineRef ref) {
+    @ValueSource(strings = {"", " ", "\t\n"})
+    void shouldThrowIllegalArgumentExceptionWhenLineIsFoundWithEmptyOrBlankExternalId(String externalId) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.find(map))
+        assertThatThrownBy(() -> map.findLine(externalId))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("existingLineRefs")
+    void shouldReturnSameLineWhenLineIsFoundByAReference(String scenario, LineRef ref) {
+        TransportMap map = mapWithLinesWithAndWithoutId();
+
+        assertThat(map.findLine(ref)).isSameAs(LINE_WITH_ID);
     }
 
     @Test
@@ -553,7 +562,7 @@ class TransportMapTest {
     void shouldThrowLineNotFoundExceptionWhenLineDoesNotExist(String scenario, LineRef ref) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.find(map))
+        assertThatThrownBy(() -> map.findLine(ref))
                 .isInstanceOf(LineNotFoundException.class);
     }
 
@@ -572,7 +581,7 @@ class TransportMapTest {
     void shouldThrowNullPointerExceptionWhenLineIsUpdatedWithNullArguments(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithUpdatableLines();
 
-        assertThatThrownBy(() -> ref.update(map, LINE_CHANGES, now))
+        assertThatThrownBy(() -> map.updateLine(ref, LINE_CHANGES, now))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -581,18 +590,18 @@ class TransportMapTest {
     void shouldThrowNullPointerExceptionWhenLineIsUpdatedWithNullChanges(String scenario, LineRef ref) {
         TransportMap map = mapWithUpdatableLines();
 
-        assertThatThrownBy(() -> ref.update(map, null, LATER))
+        assertThatThrownBy(() -> map.updateLine(ref, null, LATER))
                 .isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("illegalArgumentCalls")
-    void shouldThrowIllegalArgumentExceptionWhenLineIsUpdatedWithBlankExternalIdOrInstantBeforeLastUpdate(
+    @MethodSource("outdatedLineCalls")
+    void shouldThrowOutdatedUpdateExceptionWhenLineIsUpdatedWithInstantBeforeLastUpdate(
             String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithUpdatableLines();
 
-        assertThatThrownBy(() -> ref.update(map, LINE_CHANGES, now))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> map.updateLine(ref, LINE_CHANGES, now))
+                .isInstanceOf(OutdatedUpdateException.class);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -600,7 +609,7 @@ class TransportMapTest {
     void shouldThrowLineNotFoundExceptionWhenUpdatedLineDoesNotExist(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithUpdatableLines();
 
-        assertThatThrownBy(() -> ref.update(map, LINE_CHANGES, now))
+        assertThatThrownBy(() -> map.updateLine(ref, LINE_CHANGES, now))
                 .isInstanceOf(LineNotFoundException.class);
     }
 
@@ -610,7 +619,7 @@ class TransportMapTest {
         TransportMap map = mapWithUpdatableLines();
         Line line = map.findLine(UPDATABLE_LINE_ID);
 
-        ref.update(map, LINE_CHANGES, LATER);
+        map.updateLine(ref, LINE_CHANGES, LATER);
 
         assertThat(map.findLine(UPDATABLE_LINE_ID)).isSameAs(line);
         assertThat(line.getName()).isEqualTo(NEW_LINE_NAME);
@@ -624,7 +633,7 @@ class TransportMapTest {
         TransportMap map = mapWithUpdatableLines();
         Line line = map.findLine(UPDATABLE_LINE_ID);
 
-        ref.update(map, LINE_CHANGES, LATER);
+        map.updateLine(ref, LINE_CHANGES, LATER);
 
         assertThat(line.getId()).isEqualTo(UPDATABLE_LINE_ID);
         assertThat(line.getExternalId()).isEqualTo(UPDATABLE_EXTERNAL_ID);
@@ -638,7 +647,7 @@ class TransportMapTest {
     void shouldNotChangeOtherLinesWhenLineIsUpdated(String scenario, LineRef ref) {
         TransportMap map = mapWithUpdatableLines();
 
-        ref.update(map, LINE_CHANGES, LATER);
+        map.updateLine(ref, LINE_CHANGES, LATER);
 
         assertLineHasOriginalValues(map.findLine(OTHER_LINE_ID), newLine(2L, THIRD_EXTERNAL_ID));
     }
@@ -648,7 +657,7 @@ class TransportMapTest {
     void shouldSetLastUpdatedAtToNowWhenLineIsUpdated(String scenario, LineRef ref) {
         TransportMap map = mapWithUpdatableLines();
 
-        ref.update(map, LINE_CHANGES, LATER);
+        map.updateLine(ref, LINE_CHANGES, LATER);
 
         assertThat(map.getLastUpdatedAt()).isEqualTo(LATER);
     }
@@ -658,7 +667,7 @@ class TransportMapTest {
     void shouldAcceptInstantEqualToLastUpdateWhenLineIsUpdated(String scenario, LineRef ref) {
         TransportMap map = mapWithUpdatableLines();
 
-        assertThatCode(() -> ref.update(map, LINE_CHANGES, NOW)).doesNotThrowAnyException();
+        assertThatCode(() -> map.updateLine(ref, LINE_CHANGES, NOW)).doesNotThrowAnyException();
         assertThat(map.findLine(UPDATABLE_LINE_ID).getName()).isEqualTo(NEW_LINE_NAME);
     }
 
@@ -667,7 +676,7 @@ class TransportMapTest {
     void shouldKeepLineAndLastUpdatedAtWhenLineUpdateIsRejected(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithUpdatableLines();
 
-        catchThrowable(() -> ref.update(map, LINE_CHANGES, now));
+        catchThrowable(() -> map.updateLine(ref, LINE_CHANGES, now));
 
         assertLineHasOriginalValues(map.findLine(UPDATABLE_LINE_ID), newLine(1L, SECOND_EXTERNAL_ID));
         assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
@@ -678,18 +687,18 @@ class TransportMapTest {
     void shouldThrowNullPointerExceptionWhenLineIsRemovedWithNullArguments(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.remove(map, now))
+        assertThatThrownBy(() -> map.removeLine(ref, now))
                 .isInstanceOf(NullPointerException.class);
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("illegalArgumentCalls")
-    void shouldThrowIllegalArgumentExceptionWhenLineIsRemovedWithBlankExternalIdOrInstantBeforeLastUpdate(
+    @MethodSource("outdatedLineCalls")
+    void shouldThrowOutdatedUpdateExceptionWhenLineIsRemovedWithInstantBeforeLastUpdate(
             String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.remove(map, now))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> map.removeLine(ref, now))
+                .isInstanceOf(OutdatedUpdateException.class);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -697,7 +706,7 @@ class TransportMapTest {
     void shouldThrowLineNotFoundExceptionWhenRemovedLineDoesNotExist(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatThrownBy(() -> ref.remove(map, now))
+        assertThatThrownBy(() -> map.removeLine(ref, now))
                 .isInstanceOf(LineNotFoundException.class);
     }
 
@@ -706,7 +715,7 @@ class TransportMapTest {
     void shouldRemoveLineFromBothIndexesAndKeepOthersWhenLineWithIdIsRemoved(String scenario, LineRef ref) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        ref.remove(map, LATER);
+        map.removeLine(ref, LATER);
 
         assertThat(map.lines()).isEmpty();
         assertThat(map.linesByExternalId()).containsExactly(LINE_WITHOUT_ID);
@@ -716,7 +725,7 @@ class TransportMapTest {
     void shouldRemoveLineFromExternalIdIndexWhenLineWithoutIdIsRemoved() {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        map.removeLine(LINE_WITHOUT_ID.getExternalId(), LATER);
+        map.removeLine(new LineRef.ByExternalId(LINE_WITHOUT_ID.getExternalId()), LATER);
 
         assertThat(map.linesByExternalId()).containsExactly(LINE_WITH_ID);
         assertThat(map.lines()).containsExactly(LINE_WITH_ID);
@@ -727,7 +736,7 @@ class TransportMapTest {
     void shouldAllowAddingLineWithSameIdentityWhenLineIsRemoved(String scenario, LineRef ref) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        ref.remove(map, LATER);
+        map.removeLine(ref, LATER);
         Line lineWithSameIdentity = newLine(1L, SECOND_EXTERNAL_ID);
 
         assertThatCode(() -> map.addLine(lineWithSameIdentity)).doesNotThrowAnyException();
@@ -738,7 +747,7 @@ class TransportMapTest {
     void shouldSetLastUpdatedAtToNowWhenLineIsRemoved(String scenario, LineRef ref) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        ref.remove(map, LATER);
+        map.removeLine(ref, LATER);
 
         assertThat(map.getLastUpdatedAt()).isEqualTo(LATER);
     }
@@ -748,7 +757,7 @@ class TransportMapTest {
     void shouldAcceptInstantEqualToLastUpdateWhenLineIsRemoved(String scenario, LineRef ref) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        assertThatCode(() -> ref.remove(map, NOW)).doesNotThrowAnyException();
+        assertThatCode(() -> map.removeLine(ref, NOW)).doesNotThrowAnyException();
         assertThat(map.lines()).isEmpty();
     }
 
@@ -757,68 +766,26 @@ class TransportMapTest {
     void shouldKeepLinesAndLastUpdatedAtWhenLineRemovalIsRejected(String scenario, LineRef ref, Instant now) {
         TransportMap map = mapWithLinesWithAndWithoutId();
 
-        catchThrowable(() -> ref.remove(map, now));
+        catchThrowable(() -> map.removeLine(ref, now));
 
         assertThat(map.lines()).containsExactly(LINE_WITH_ID);
         assertThat(map.linesByExternalId()).containsExactlyInAnyOrder(LINE_WITHOUT_ID, LINE_WITH_ID);
         assertThat(map.getLastUpdatedAt()).isEqualTo(NOW);
     }
 
-    private record LineRef(boolean usesLineId, LineId lineId, String externalId) {
-
-        Line find(TransportMap map) {
-            return usesLineId ? map.findLine(lineId) : map.findLine(externalId);
-        }
-
-        void update(TransportMap map, LineChanges changes, Instant now) {
-            if (usesLineId) {
-                map.updateLine(lineId, changes, now);
-            } else {
-                map.updateLine(externalId, changes, now);
-            }
-        }
-
-        void remove(TransportMap map, Instant now) {
-            if (usesLineId) {
-                map.removeLine(lineId, now);
-            } else {
-                map.removeLine(externalId, now);
-            }
-        }
-    }
-
-    private static LineRef byLineId(LineId lineId) {
-        return new LineRef(true, lineId, null);
-    }
-
-    private static LineRef byExternalId(String externalId) {
-        return new LineRef(false, null, externalId);
-    }
 
     private static Stream<Arguments> existingLineRefs() {
         return Stream.of(
-                Arguments.of("by line id", byLineId(UPDATABLE_LINE_ID)),
-                Arguments.of("by external id", byExternalId(UPDATABLE_EXTERNAL_ID)));
+                Arguments.of("by line id", new LineRef.ById(UPDATABLE_LINE_ID)),
+                Arguments.of("by external id", new LineRef.ByExternalId(UPDATABLE_EXTERNAL_ID)));
     }
 
-    private static Stream<Arguments> nullLineRefs() {
-        return Stream.of(
-                Arguments.of("null line id", byLineId(null)),
-                Arguments.of("null external id", byExternalId(null)));
-    }
-
-    private static Stream<Arguments> blankExternalIdRefs() {
-        return Stream.of(
-                Arguments.of("empty external id", byExternalId("")),
-                Arguments.of("blank external id", byExternalId(" ")),
-                Arguments.of("external id with only whitespace", byExternalId("\t\n")));
-    }
 
     private static Stream<Arguments> unknownLineRefs() {
         return Stream.of(
-                Arguments.of("unknown line id", byLineId(new LineId(99L))),
-                Arguments.of("unknown external id", byExternalId("C99")),
-                Arguments.of("external id with different case", byExternalId("c2")));
+                Arguments.of("unknown line id", new LineRef.ById(new LineId(99L))),
+                Arguments.of("unknown external id", new LineRef.ByExternalId("C99")),
+                Arguments.of("external id with different case", new LineRef.ByExternalId("c2")));
     }
 
     private static Stream<Arguments> withInstant(Stream<Arguments> refs, Instant now, String suffix) {
@@ -827,14 +794,12 @@ class TransportMapTest {
 
     private static Stream<Arguments> nullLineCalls() {
         return Stream.concat(
-                withInstant(nullLineRefs(), LATER, ""),
+                Stream.of(Arguments.of("null line", null, LATER)),
                 withInstant(existingLineRefs(), null, " with null now"));
     }
 
-    private static Stream<Arguments> illegalArgumentCalls() {
-        return Stream.concat(
-                withInstant(blankExternalIdRefs(), LATER, ""),
-                withInstant(existingLineRefs(), EARLIER, " with instant before last update"));
+    private static Stream<Arguments> outdatedLineCalls() {
+        return withInstant(existingLineRefs(), EARLIER, " with instant before last update");
     }
 
     private static Stream<Arguments> unknownLineCalls() {
@@ -842,7 +807,7 @@ class TransportMapTest {
     }
 
     private static Stream<Arguments> rejectedLineCalls() {
-        return Stream.of(nullLineCalls(), illegalArgumentCalls(), unknownLineCalls())
+        return Stream.of(nullLineCalls(), outdatedLineCalls(), unknownLineCalls())
                 .flatMap(Function.identity());
     }
 
@@ -923,13 +888,13 @@ class TransportMapTest {
                 Arguments.of("add line",
                         (Consumer<TransportMap>) map -> map.addLine(LINE_WITHOUT_ID, EARLIER)),
                 Arguments.of("update line by id",
-                        (Consumer<TransportMap>) map -> map.updateLine(new LineId(1L), LINE_CHANGES, EARLIER)),
+                        (Consumer<TransportMap>) map -> map.updateLine(new LineRef.ById(new LineId(1L)), LINE_CHANGES, EARLIER)),
                 Arguments.of("update line by external id",
-                        (Consumer<TransportMap>) map -> map.updateLine(SECOND_EXTERNAL_ID, LINE_CHANGES, EARLIER)),
+                        (Consumer<TransportMap>) map -> map.updateLine(new LineRef.ByExternalId(SECOND_EXTERNAL_ID), LINE_CHANGES, EARLIER)),
                 Arguments.of("remove line by id",
-                        (Consumer<TransportMap>) map -> map.removeLine(new LineId(1L), EARLIER)),
+                        (Consumer<TransportMap>) map -> map.removeLine(new LineRef.ById(new LineId(1L)), EARLIER)),
                 Arguments.of("remove line by external id",
-                        (Consumer<TransportMap>) map -> map.removeLine(SECOND_EXTERNAL_ID, EARLIER))
+                        (Consumer<TransportMap>) map -> map.removeLine(new LineRef.ByExternalId(SECOND_EXTERNAL_ID), EARLIER))
         );
     }
 

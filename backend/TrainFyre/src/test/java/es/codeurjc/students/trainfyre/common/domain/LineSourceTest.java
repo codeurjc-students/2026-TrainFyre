@@ -35,4 +35,9 @@ class LineSourceTest {
     void shouldRejectABlankExternalId(String blank) {
         assertThatThrownBy(() -> new LineSource(MADRID, blank)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void shouldBeWrittenAsItsIdsFromTheMapToTheLine() {
+        assertThat(new LineSource(MADRID, "C5")).hasToString("renfe/10/C5");
+    }
 }

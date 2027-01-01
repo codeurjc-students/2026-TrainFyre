@@ -78,7 +78,8 @@ public class SpaController {
     @GetMapping(path = {
             "/acceso", "/registro", "/confirmar-correo", "/recuperar-contrasena", "/nueva-contrasena", "/cuenta",
             INCIDENCES_PATH + "/nueva", INCIDENCES_PATH + "/" + ID + "/editar",
-            "/admin", "/admin/usuarios", "/admin/usuarios/" + ID, "/admin/mapas", "/admin/mapas/nuevo", "/admin/mapas/" + ID
+            "/admin", "/admin/usuarios", "/admin/usuarios/" + ID, "/admin/mapas", "/admin/mapas/nuevo", "/admin/mapas/" + ID,
+            "/admin/fuentes"
     }, produces = MediaType.TEXT_HTML_VALUE)
     public String privatePage() {
         return pages.render(HOME_PATH, PRIVATE);

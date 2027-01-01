@@ -22,6 +22,7 @@ const TITLES: readonly (readonly [RegExp, string])[] = [
     [/^\/admin\/mapas$/, 'Mapas'],
     [/^\/admin\/mapas\/nuevo$/, 'Nuevo mapa'],
     [new RegExp(`^/admin/mapas/${ID}$`), 'Mapa'],
+    [/^\/admin\/fuentes$/, 'Fuentes de datos'],
 ]
 
 /** The title of the tab for a route: it describes the screen, not the address (WCAG 2.4.2). What is unknown is a page that does not exist. */

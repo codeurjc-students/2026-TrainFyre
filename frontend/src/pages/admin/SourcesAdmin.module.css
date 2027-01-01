@@ -1,0 +1,27 @@
+.headline { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 800; line-height: var(--leading-tight); text-wrap: balance; }
+
+.provider { margin: 0; padding: var(--space-4) var(--space-5); font-size: var(--text-lg); }
+
+.sources { margin: 0; padding: 0; list-style: none; }
+
+.source {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) 7rem 11rem minmax(0, 1.5fr);
+    gap: var(--space-4);
+    align-items: start;
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--line);
+    font-size: var(--text-sm);
+}
+
+.name { display: block; font-size: var(--text-base); }
+
+.fact { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* On phones, the name with its state in the first row and the rest below. */
+@media (max-width: 720px) {
+    .headline { font-size: var(--text-xl); }
+    .provider { padding: var(--space-4); }
+    .source { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding: var(--space-4); }
+    .fact { grid-column: 1 / -1; }
+}

@@ -9,6 +9,7 @@ import { AdminUsers } from './pages/AdminUsers'
 import { MapCreate } from './pages/admin/MapCreate'
 import { MapDetail } from './pages/admin/MapDetail'
 import { MapsAdmin } from './pages/admin/MapsAdmin'
+import { SourcesAdmin } from './pages/admin/SourcesAdmin'
 import { Home } from './pages/Home'
 import { Statistics } from './pages/Statistics'
 import { NotFound } from './pages/NotFound'
@@ -73,6 +74,7 @@ export function AppRoutes() {
                 path="/admin/mapas/:id"
                 element={<WithUuid render={id => <Require admin><MapDetail id={id} /></Require>} />}
             />
+            <Route path="/admin/fuentes" element={<Require admin><SourcesAdmin /></Require>} />
             <Route path="*" element={<NotFound />} />
         </Routes>
     )

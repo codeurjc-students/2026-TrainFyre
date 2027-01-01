@@ -148,7 +148,11 @@ public class TransportMapJPARepository implements TransportMapPort {
     @Override
     @Transactional(readOnly = true)
     public SliceResponse<TransportMap> findSliceWithAnyOf(Set<LineId> lines, Pageable pageable) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(lines, "lines should not be null");
+        Objects.requireNonNull(pageable, "pageable should not be null");
+
+        return toDomain(mapRepository.findSliceWithAnyOf(
+                lines.stream().map(LineId::value).toList(), PageRequest.of(pageable.page(), pageable.size())));
     }
 
     private static SliceResponse<TransportMap> toDomain(Slice<TransportMapEntity> slice) {

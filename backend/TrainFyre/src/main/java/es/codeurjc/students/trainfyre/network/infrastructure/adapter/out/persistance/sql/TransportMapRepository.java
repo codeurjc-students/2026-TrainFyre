@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,4 +31,12 @@ public interface TransportMapRepository extends JpaRepository<TransportMapEntity
      */
     @Query("select m from TransportMapEntity m order by lower(m.name) asc, m.id asc")
     Slice<TransportMapEntity> findAllSlice(Pageable pageable);
+
+    /** Like {@link #findAllSlice(Pageable)}, only with the maps that have any of those lines. */
+    @Query("""
+            select m from TransportMapEntity m
+            where exists (select 1 from LineEntity l where l.map = m and l.id in :lineIds)
+            order by lower(m.name) asc, m.id asc
+            """)
+    Slice<TransportMapEntity> findSliceWithAnyOf(@Param("lineIds") Collection<Long> lineIds, Pageable pageable);
 }

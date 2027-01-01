@@ -16,6 +16,8 @@ public class GetAllTransportMapsSlicedService implements GetAllTransportMapsSlic
 
     @Override
     public SliceResponse<TransportMap> execute(GetAllTransportMapsSlicedQuery input) {
-        return transportMapPort.findSlice(input.pageable());
+        return input.lines().isEmpty()
+                ? transportMapPort.findSlice(input.pageable())
+                : transportMapPort.findSliceWithAnyOf(input.lines(), input.pageable());
     }
 }

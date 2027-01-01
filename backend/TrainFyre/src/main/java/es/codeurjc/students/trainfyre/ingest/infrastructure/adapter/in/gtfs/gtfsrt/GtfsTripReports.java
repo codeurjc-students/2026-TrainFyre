@@ -59,7 +59,7 @@ final class GtfsTripReports {
                 switch (vehicle.getCurrentStatus()) {
                     case INCOMING_AT -> VehicleStatus.ARRIVING;
                     case STOPPED_AT -> VehicleStatus.STOPPED;
-                    case IN_TRANSIT_TO -> VehicleStatus.IN_TRANSIT;
+                    case IN_TRANSIT_TO -> mapping.statusInTransit();
                 },
                 mapping.isStop(vehicle.getStopId()) ? vehicle.getStopId() : null,
                 vehicle.hasPosition() ? new GeoPoint(vehicle.getPosition().getLatitude(), vehicle.getPosition().getLongitude()) : null,

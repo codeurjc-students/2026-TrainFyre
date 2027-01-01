@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt;
 
+import es.codeurjc.students.trainfyre.ingest.domain.VehicleStatus;
+
 import java.net.URI;
 import java.util.Optional;
 
@@ -20,6 +22,12 @@ public interface GtfsTripMapping {
 
     /** The external id of the map of a trip, or nothing if the id does not follow the format of the provider. */
     Optional<String> mapOf(String tripId);
+
+    /**
+     * What a vehicle in transit does with the stop that the provider names: it goes to it, as the standard says, or it has left
+     * it.
+     */
+    VehicleStatus statusInTransit();
 
     /** The platform that the label of a vehicle names, or nothing if it does not name any. */
     Optional<String> platformIn(String vehicleLabel);

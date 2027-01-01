@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * Where a vehicle was seen. The stop, the coordinates and the platform are {@code null} when the provider does not know them.
  *
- * @param stopExternalId the stop where the vehicle is, or the one that it goes to if it is not stopped
+ * @param stopExternalId the stop where the vehicle is, the one that it goes to or, if it has departed, the one that it has left
  * @throws NullPointerException if the instant or the status is {@code null}
  */
 @ValueObject
@@ -27,8 +27,13 @@ public record Sighting(Instant seenAt, VehicleStatus status, String stopExternal
         return status == VehicleStatus.STOPPED;
     }
 
+    boolean hasDeparted() {
+        return status == VehicleStatus.DEPARTED;
+    }
+
+    /** Whether it is between two stops, whichever of them the provider names. */
     boolean isInTransit() {
-        return status == VehicleStatus.IN_TRANSIT;
+        return status == VehicleStatus.IN_TRANSIT || hasDeparted();
     }
 
     /** The same one, of a vehicle that is known to be stopped. */

@@ -92,6 +92,11 @@ class GtfsRealtimeTripsPollerTest {
         }
 
         @Override
+        public VehicleStatus statusInTransit() {
+            return VehicleStatus.IN_TRANSIT;
+        }
+
+        @Override
         public Optional<String> platformIn(String vehicleLabel) {
             return Optional.empty();
         }

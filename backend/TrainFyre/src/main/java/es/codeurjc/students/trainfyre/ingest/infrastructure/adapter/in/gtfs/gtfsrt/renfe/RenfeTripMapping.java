@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.renfe;
 
+import es.codeurjc.students.trainfyre.ingest.domain.VehicleStatus;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsTripMapping;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,6 +61,12 @@ public class RenfeTripMapping implements GtfsTripMapping {
         Matcher trip = TRIP.matcher(tripId);
 
         return trip.matches() ? Optional.of(trip.group(1)) : Optional.empty();
+    }
+
+    /** Renfe goes on naming the stop that the train has left until it arrives at the next one. */
+    @Override
+    public VehicleStatus statusInTransit() {
+        return VehicleStatus.DEPARTED;
     }
 
     @Override

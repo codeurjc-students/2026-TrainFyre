@@ -17,35 +17,23 @@ public record ReportedIncidence(IncidenceDetails details, Instant lastSeenAt) {
         Objects.requireNonNull(details, "details should not be null");
     }
 
-    public boolean disturbs(LineServiceDayId line) {
-        throw new UnsupportedOperationException();
-    }
-
-    public boolean coincidesWith(ServedTrip trip, Instant now) {
-        throw new UnsupportedOperationException();
-    }
-
     public Severity severity() {
         return details.classification().severity();
     }
 
-    /**
-     * Whether it disturbs a trip: the trip is of one of its lines and they coincide at some instant of the planned hours. A
-     * notice does not disturb any trip.
-     */
-    public boolean affects(LineServiceDayId line, ServedTrip trip, Instant now) {
-        return details.disturbsTheService()
-                && isIn(line)
-                && start().isBefore(trip.arrival())
-                && endFor(trip, now).isAfter(trip.departure());
-    }
-
-    private boolean isIn(LineServiceDayId line) {
+    /** Whether it disturbs the service of a line. A notice, or an incidence that does not last, disturbs none. */
+    public boolean disturbs(LineServiceDayId line) {
         AffectedNetwork network = details.affectedNetwork();
 
-        return network.provider().equals(line.provider())
+        return details.disturbsTheService()
+                && network.provider().equals(line.provider())
                 && network.mapExternalId().equals(line.mapExternalId())
                 && network.lineExternalIds().contains(line.lineExternalId());
+    }
+
+    /** Whether it goes on at some instant of the planned hours of a trip, whatever its line is. */
+    public boolean coincidesWith(ServedTrip trip, Instant now) {
+        return start().isBefore(trip.arrival()) && endFor(trip, now).isAfter(trip.departure());
     }
 
     /**

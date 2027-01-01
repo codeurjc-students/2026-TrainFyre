@@ -47,7 +47,8 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
 
     /** What has statistics of its own: the whole map and each of its lines. */
     public List<StatisticTarget> targets() {
-        throw new UnsupportedOperationException();
+        return Stream.<StatisticTarget>concat(
+                Stream.of(new MapTarget(mapId)), lines.stream().map(line -> new LineTarget(mapId, line.lineId()))).toList();
     }
 
     /**

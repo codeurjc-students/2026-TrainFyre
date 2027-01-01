@@ -22,7 +22,6 @@ import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -32,7 +31,7 @@ import java.util.stream.Collectors;
  * Computes the statistics of a day of a map from the stored incidences: one for the whole map, where every incidence
  * of the map counts once, and one for each line, where an incidence counts in every line it affects. Incidences that
  * mention a line the map does not have are kept in the statistic of the map and logged, but no line gets them.
- * The days that already have a statistic are not computed again.
+ * A statistic that is already stored is not computed again, and if all of them are the incidences are not even read.
  */
 @Slf4j
 @Service
@@ -50,6 +49,9 @@ public class GenerateDayStatisticsService implements GenerateDayStatisticsUseCas
                 .filter(TrackedMap::active)
                 .orElseThrow(() -> new NoSuchElementException("No active tracked map with id " + input.mapId()));
         LocalDate day = input.day();
+        List<StatisticTarget> missing = missingTargets(map, day);
+        if (missing.isEmpty()) return 0;
+
         List<IncidenceDetails> incidences = incidencePort
                 .findAllByMapStartingBefore(map.provider(), map.externalId(), day.plusDays(1).atStartOfDay(map.timezone()))
                 .stream()
@@ -57,27 +59,29 @@ public class GenerateDayStatisticsService implements GenerateDayStatisticsUseCas
                 .toList();
         logUntrackedLines(map, incidences);
 
-        int stored = store(new MapTarget(map.mapId()), incidences, day, map.timezone());
-        for (TrackedLine line : map.lines()) {
-            stored += store(new LineTarget(map.mapId(), line.lineId()), affecting(incidences, line), day, map.timezone());
-        }
+        missing.forEach(target -> statisticPort.save(new Statistic(
+                new StatisticKey(target, Granularity.DAY, day),
+                IncidenceMetricsCalculator.calculate(affecting(incidences, map, target), day, map.timezone()))));
 
-        return stored;
+        return missing.size();
     }
 
-    private int store(StatisticTarget target, List<IncidenceDetails> incidences, LocalDate day, ZoneId zone) {
-        StatisticKey key = new StatisticKey(target, Granularity.DAY, day);
-        if (statisticPort.existsByKey(key)) return 0;
+    private List<StatisticTarget> missingTargets(TrackedMap map, LocalDate day) {
+        Set<StatisticTarget> stored = statisticPort.findTargetsBetween(map.mapId(), Granularity.DAY, day, day);
 
-        statisticPort.save(new Statistic(key, IncidenceMetricsCalculator.calculate(incidences, day, zone)));
-
-        return 1;
+        return map.targets().stream().filter(target -> !stored.contains(target)).toList();
     }
 
-    private static List<IncidenceDetails> affecting(List<IncidenceDetails> incidences, TrackedLine line) {
-        return incidences.stream()
-                .filter(incidence -> incidence.affectedNetwork().lineExternalIds().contains(line.externalId()))
-                .toList();
+    private static List<IncidenceDetails> affecting(List<IncidenceDetails> incidences, TrackedMap map, StatisticTarget target) {
+        return switch (target) {
+            case MapTarget _ -> incidences;
+            case LineTarget line -> {
+                String externalId = map.externalIdOf(line.lineId()).orElseThrow();
+                yield incidences.stream()
+                        .filter(incidence -> incidence.affectedNetwork().lineExternalIds().contains(externalId))
+                        .toList();
+            }
+        };
     }
 
     private static void logUntrackedLines(TrackedMap map, List<IncidenceDetails> incidences) {

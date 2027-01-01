@@ -76,7 +76,8 @@ public class LineServiceDay {
      * @return whether something changes; a compacted day never does
      */
     public boolean assess(Collection<ReportedIncidence> incidences, Instant now) {
-        return replaceTrips(trips.stream().map(trip -> trip.affectedBy(highestSeverity(incidences, trip, now))).toList());
+        List<ReportedIncidence> ofTheLine = incidences.stream().filter(incidence -> incidence.disturbs(id)).toList();
+        return replaceTrips(trips.stream().map(trip -> trip.affectedBy(highestSeverity(ofTheLine, trip, now))).toList());
     }
 
     /**
@@ -116,9 +117,9 @@ public class LineServiceDay {
         return true;
     }
 
-    private Severity highestSeverity(Collection<ReportedIncidence> incidences, ServedTrip trip, Instant now) {
+    private static Severity highestSeverity(Collection<ReportedIncidence> incidences, ServedTrip trip, Instant now) {
         return incidences.stream()
-                .filter(incidence -> incidence.affects(id, trip, now))
+                .filter(incidence -> incidence.coincidesWith(trip, now))
                 .map(ReportedIncidence::severity)
                 .min(Comparator.naturalOrder())
                 .orElse(null);

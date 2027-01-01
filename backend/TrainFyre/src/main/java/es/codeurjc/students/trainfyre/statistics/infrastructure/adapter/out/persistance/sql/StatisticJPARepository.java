@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Stores statistics in the relational database. Every statistic is a row whose primary key is its target, granularity
@@ -80,7 +81,14 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public Set<StatisticTarget> findTargetsBetween(UUID mapId, Granularity granularity, LocalDate from, LocalDate to) {
-        throw new UnsupportedOperationException();
+        Objects.requireNonNull(mapId, "map id should not be null");
+        Objects.requireNonNull(granularity, "granularity should not be null");
+        Objects.requireNonNull(from, "from should not be null");
+        Objects.requireNonNull(to, "to should not be null");
+
+        return repository.findIdsOfMapBetween(mapId, granularity, from, to).stream()
+                .map(StatisticEntityId::target)
+                .collect(Collectors.toSet());
     }
 
     /**

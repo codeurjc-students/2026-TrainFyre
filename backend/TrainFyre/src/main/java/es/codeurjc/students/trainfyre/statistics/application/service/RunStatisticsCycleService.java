@@ -11,11 +11,9 @@ import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceP
 import es.codeurjc.students.trainfyre.statistics.application.port.out.StatisticPort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
 import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
-import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
-import es.codeurjc.students.trainfyre.statistics.domain.TrackedLine;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +24,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -118,10 +115,7 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
                 .sum();
 
         for (Granularity granularity : COMPACTED) {
-            LocalDate start = granularity.lastPeriodOver(today);
-            for (StatisticTarget target : targetsOf(map)) {
-                stored += compact(new StatisticKey(target, granularity, start));
-            }
+            stored += compact(map, granularity, granularity.lastPeriodOver(today));
         }
 
         return stored;
@@ -145,27 +139,17 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
                 .filter(day -> !stored.contains(day));
     }
 
-    private int compact(StatisticKey key) {
-        if (statisticPort.existsByKey(key)) return 0;
+    /** Compacts what the map does not have of a period, if something of it is stored day by day or month by month. */
+    private int compact(TrackedMap map, Granularity granularity, LocalDate start) {
+        Set<StatisticTarget> stored = statisticPort.findTargetsBetween(map.mapId(), granularity, start, start);
+        Set<StatisticTarget> withChildren = statisticPort.findTargetsBetween(
+                map.mapId(), granularity.source(), start, granularity.periodEnd(start));
+        List<StatisticTarget> missing = map.targets().stream()
+                .filter(target -> withChildren.contains(target) && !stored.contains(target))
+                .toList();
+        missing.forEach(target -> compactStatisticUseCase.execute(
+                new CompactStatisticCommand(new StatisticKey(target, granularity, start))));
 
-        Granularity granularity = key.granularity();
-        if (statisticPort.findAllByTargetAndGranularityBetween(
-                key.target(), granularity.source(), key.periodStart(), granularity.periodEnd(key.periodStart())).isEmpty()) {
-            return 0;
-        }
-
-        compactStatisticUseCase.execute(new CompactStatisticCommand(key));
-
-        return 1;
-    }
-
-    private static List<StatisticTarget> targetsOf(TrackedMap map) {
-        List<StatisticTarget> targets = new ArrayList<>();
-        targets.add(new MapTarget(map.mapId()));
-        for (TrackedLine line : map.lines()) {
-            targets.add(new LineTarget(map.mapId(), line.lineId()));
-        }
-
-        return targets;
+        return missing.size();
     }
 }

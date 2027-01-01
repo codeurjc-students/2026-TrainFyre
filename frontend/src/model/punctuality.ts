@@ -1,8 +1,9 @@
 import { durationSeconds } from './datetime'
+import { vehicleCount } from './runningTrains'
 import { DAYPARTS } from './statistics'
 
 import type { Granularity } from './statistics'
-import type { LineType, NetworkLine } from './types'
+import type { LineType, NetworkLine, Severity } from './types'
 
 /** How late one arrives: each band includes its limit, and the first one also has the ones that were early. */
 export type DelayBand = 'UP_TO_3' | 'UP_TO_5' | 'UP_TO_10' | 'UP_TO_15' | 'OVER_15'
@@ -26,6 +27,19 @@ export interface PunctualityFigures {
     /** How late the ones that were not on time arrived; `null` if it is not known or there were none. */
     readonly meanLatenessSeconds: number | null
     readonly delays: Readonly<Record<DelayBand, number>>
+    /** How many of the ones that were not cancelled met an incidence of each severity. */
+    readonly affected: Readonly<Record<Severity, number>>
+    /** How much of what was planned was given; `null` if nothing was. */
+    readonly servicePercentage: number | null
+    /** The score, from 0 to 100; `null` if too few are known to say it. */
+    readonly reliability: number | null
+}
+
+/** The figures of what has a score, which is the mean of the other two. */
+export interface ScoredFigures extends PunctualityFigures {
+    readonly onTimePercentage: number
+    readonly servicePercentage: number
+    readonly reliability: number
 }
 
 export interface Punctuality {
@@ -47,6 +61,9 @@ interface FiguresResponse {
     onTimePercentage: number | null
     meanLateness: string | null
     delays: Record<DelayBand, number>
+    affected: Record<Severity, number>
+    servicePercentage: number | null
+    reliability: number | null
 }
 
 /** The response of the API as it arrives. */
@@ -134,18 +151,41 @@ export function daypartFigures({ byDayPart }: Punctuality): DaypartFigures[] {
         .filter(({ figures }) => figures.trips > 0)
 }
 
-/** How punctual a line is, when it is known. */
-export interface LinePunctuality {
-    readonly lineId: number | null
-    readonly percentage: number
-    readonly figures: PunctualityFigures
+export function isScored(figures: PunctualityFigures): figures is ScoredFigures {
+    return figures.reliability !== null
 }
 
-/** The lines that it is known how punctual they are, from the least to the most; if equal, first the one that is later. */
-export function rankByPunctuality(lines: readonly Punctuality[]): LinePunctuality[] {
+/** What the service lost: «De 943 trenes, 5 cancelados y 10 con parte de su línea cortada, que cuentan la mitad». */
+export function serviceText({ trips, cancelled, affected: { CRITICAL, HIGH } }: PunctualityFigures, type: LineType): string {
+    const lost = [
+        ...(cancelled ? [`${cancelled} ${cancelled === 1 ? 'cancelado' : 'cancelados'}`] : []),
+        ...(CRITICAL ? [`${CRITICAL} con su línea parada`] : []),
+        ...(HIGH ? [`${HIGH} con parte de su línea cortada, que ${HIGH === 1 ? 'cuenta' : 'cuentan'} la mitad`] : []),
+    ]
+
+    return `De ${vehicleCount(trips, type)}, ${lost.length ? new Intl.ListFormat('es').format(lost) : 'ninguno cancelado ni con su línea cortada'}`
+}
+
+/** «(78 + 98) / 2 = 88», and that a half is left out if there is one. */
+export function scoreText({ onTimePercentage, servicePercentage, reliability }: ScoredFigures): string {
+    const mean = (onTimePercentage + servicePercentage) / 2
+    const result = mean === reliability ? reliability : `${mean.toLocaleString('es')}, que se queda en ${reliability}`
+
+    return `(${onTimePercentage} + ${servicePercentage}) / 2 = ${result}`
+}
+
+export interface LineReliability {
+    readonly lineId: number | null
+    readonly figures: ScoredFigures
+}
+
+/** The lines with a score, from the lowest to the highest; if equal, first the one with fewer on time and then the one that is later. */
+export function rankByReliability(lines: readonly Punctuality[]): LineReliability[] {
     return lines
-        .flatMap(({ lineId, whole }) => (whole.onTimePercentage === null ? [] : [{ lineId, percentage: whole.onTimePercentage, figures: whole }]))
-        .sort((first, second) => (first.percentage - second.percentage) || (Number(second.figures.meanLatenessSeconds) - Number(first.figures.meanLatenessSeconds)))
+        .flatMap(({ lineId, whole }) => (isScored(whole) ? [{ lineId, figures: whole }] : []))
+        .sort(({ figures: first }, { figures: second }) => (first.reliability - second.reliability)
+            || (first.onTimePercentage - second.onTimePercentage)
+            || (Number(second.meanLatenessSeconds) - Number(first.meanLatenessSeconds)))
 }
 
 /** «De C1 y C9 no se conocen bastantes trenes para saberlo.» */

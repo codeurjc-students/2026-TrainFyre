@@ -283,6 +283,22 @@ export function shortPeriodLabel(granularity: Granularity, start: string): strin
     }
 }
 
+/** The period as a station stamp has it: «31 DIC 2026», «21–27 DIC», «28 DIC–3 ENE», «DIC 2026» or «2026». */
+export function stampPeriod(granularity: Granularity, start: string): string {
+    const first = parseDate(start)
+    const month = SHORT_MONTH_NAMES[first.getUTCMonth() % MONTHS_IN_A_YEAR]
+    const end = shortPeriodLabel('DAY', periodEndOf('WEEK', start))
+    const days = end.endsWith(month) ? `${first.getUTCDate()}–${end}` : `${first.getUTCDate()} ${month}–${end}`
+    const labels: Record<Granularity, string> = {
+        DAY: `${first.getUTCDate()} ${month} ${first.getUTCFullYear()}`,
+        WEEK: days,
+        MONTH: `${month} ${first.getUTCFullYear()}`,
+        YEAR: String(first.getUTCFullYear()),
+    }
+
+    return labels[granularity].toUpperCase()
+}
+
 /** A duration in seconds as «45 min», «2 h» or «2 h 30 min»; loose seconds are rounded to the minute. */
 export function formatSeconds(seconds: number): string {
     const minutes = Math.round(seconds / SECONDS_PER_MINUTE)

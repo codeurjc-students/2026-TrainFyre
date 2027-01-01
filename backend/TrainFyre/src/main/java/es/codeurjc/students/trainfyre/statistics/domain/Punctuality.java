@@ -61,6 +61,14 @@ public record Punctuality(int trips, int cancelled, Map<DelayBand, Integer> dela
         return isKnown() && late > 0 ? Optional.of(lateness.dividedBy(late)) : Optional.empty();
     }
 
+    public Optional<Integer> servicePercentage() {
+        return Optional.empty();
+    }
+
+    public Optional<Integer> reliability() {
+        return Optional.empty();
+    }
+
     private int arrived() {
         return delays.values().stream().mapToInt(Integer::intValue).sum();
     }

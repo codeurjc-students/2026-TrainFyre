@@ -218,10 +218,11 @@ export async function loadIncidences(signal: AbortSignal, scope?: IncidenceScope
     return [...stream.rows]
 }
 
-/** A page of the public list of maps (only metadata, without lines). */
-export async function loadMapSummaryPage(page: number, signal: AbortSignal): Promise<Slice<TransportMapSummary>> {
+/** A page of the public list of maps (only metadata, without lines); with `lineIds`, only the maps that have any of them. */
+export async function loadMapSummaryPage(page: number, signal: AbortSignal, lineIds: readonly number[] = []): Promise<Slice<TransportMapSummary>> {
+    const lines = lineIds.map(id => `&lineId=${id}`).join('')
     const slice = await request<Slice<TransportMapSummary>>(
-        `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}`,
+        `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}${lines}`,
         { signal, public: true },
     )
 

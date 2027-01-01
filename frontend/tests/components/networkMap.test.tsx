@@ -358,7 +358,7 @@ describe('plates that cover each other', () => {
         expect(lib.Marker).toHaveBeenCalledTimes(1)
         expect(await screen.findByRole('button', { name: /Línea L1/ })).toBeInTheDocument()
 
-        lib.map.project.mockImplementation(([lng]: [number, number]) => ({ x: (lng + 10) * 100, y: 400 }))
+        lib.map.project.mockImplementation(([lng, lat]: [number, number]) => ({ x: (lng + 10) * 100, y: (lat - 40) * 1000 }))
         await act(async () => lib.handlers.get('moveend:')?.())
 
         expect(await screen.findByRole('button', { name: /Línea L2/ })).toBeInTheDocument()

@@ -16,6 +16,7 @@ import type {
     Page,
     RunningTrip,
     Slice,
+    SourceStatus,
     TransportMap,
     TransportMapSummary,
     UpdateUser,
@@ -28,6 +29,7 @@ const USERS_PATH = '/users'
 const AUTH_PATH = '/auth'
 const AVATARS_PATH = '/avatars'
 const MAPS_PATH = '/maps'
+const SOURCES_PATH = '/sources'
 const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
 const HTTP_CONFLICT = 409
@@ -314,4 +316,9 @@ export async function loadMapStops(id: string, signal: AbortSignal): Promise<Map
     }
 
     return network
+}
+
+/** Whether the sources of the providers are up to date; only for administrators. */
+export function loadSources(signal?: AbortSignal): Promise<SourceStatus[]> {
+    return request<SourceStatus[]>(SOURCES_PATH, { signal })
 }

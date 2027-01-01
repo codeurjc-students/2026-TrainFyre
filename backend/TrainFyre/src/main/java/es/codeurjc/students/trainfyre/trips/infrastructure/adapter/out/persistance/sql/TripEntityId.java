@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.domain.TripId;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -33,10 +34,10 @@ public class TripEntityId implements Serializable {
     private String tripExternalId;
 
     public static TripEntityId of(TripId id) {
-        return new TripEntityId(id.serviceDate(), id.provider(), id.mapExternalId(), id.tripExternalId());
+        return new TripEntityId(id.serviceDate(), id.map().provider(), id.map().externalId(), id.tripExternalId());
     }
 
     public TripId toDomain() {
-        return new TripId(provider, mapExternalId, tripExternalId, serviceDate);
+        return new TripId(new DataSource(provider, mapExternalId), tripExternalId, serviceDate);
     }
 }

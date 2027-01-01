@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.network.application.port.in.command;
 
 import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import org.junit.jupiter.api.Test;

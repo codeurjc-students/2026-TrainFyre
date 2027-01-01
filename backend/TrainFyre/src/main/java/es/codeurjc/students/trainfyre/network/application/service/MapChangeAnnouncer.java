@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.network.application.service;
 
 import es.codeurjc.students.trainfyre.network.application.port.out.MapChangePublisherPort;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import es.codeurjc.students.trainfyre.network.domain.event.SynchronizedLine;

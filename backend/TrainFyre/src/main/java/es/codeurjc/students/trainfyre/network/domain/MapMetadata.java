@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.network.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.net.URI;

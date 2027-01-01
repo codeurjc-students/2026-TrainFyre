@@ -76,7 +76,7 @@ public class LineServiceDay {
      * @return whether something changes; a compacted day never does
      */
     public boolean assess(Collection<ReportedIncidence> incidences, Instant now) {
-        List<ReportedIncidence> ofTheLine = incidences.stream().filter(incidence -> incidence.disturbs(id)).toList();
+        List<ReportedIncidence> ofTheLine = incidences.stream().filter(incidence -> incidence.disturbs(id.line())).toList();
         return replaceTrips(trips.stream().map(trip -> trip.affectedBy(highestSeverity(ofTheLine, trip, now))).toList());
     }
 

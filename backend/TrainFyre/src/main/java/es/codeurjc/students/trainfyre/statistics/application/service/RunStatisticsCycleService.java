@@ -78,7 +78,7 @@ public class RunStatisticsCycleService implements RunStatisticsCycleUseCase {
                 stored += run(map, input.now().atZone(map.timezone()).toLocalDate());
             } catch (RuntimeException failure) {
                 everythingGenerated = false;
-                log.error("The statistics of the map {}/{} could not be generated", map.provider(), map.externalId(), failure);
+                log.error("The statistics of the map {} could not be generated", map.source(), failure);
             }
         }
 

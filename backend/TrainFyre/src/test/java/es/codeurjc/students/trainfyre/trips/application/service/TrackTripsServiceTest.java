@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.ReportedTrip;
 import es.codeurjc.students.trainfyre.trips.application.port.in.TrackTripsCommand;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -51,12 +53,12 @@ class TrackTripsServiceTest {
     private TrackTripsService service;
 
     private void givenStored(Trip... trips) {
-        when(tripPort.findAllBetween(eq("renfe"), eq("10"), anyCollection(), eq(MONDAY.minusDays(1)), eq(MONDAY.plusDays(1))))
+        when(tripPort.findAllBetween(eq(new DataSource("renfe", "10")), anyCollection(), eq(MONDAY.minusDays(1)), eq(MONDAY.plusDays(1))))
                 .thenReturn(List.of(trips));
     }
 
     private void track(ReportedTrip... trips) {
-        service.execute(new TrackTripsCommand("renfe", "10", NOW, List.of(trips)));
+        service.execute(new TrackTripsCommand(new DataSource("renfe", "10"), NOW, List.of(trips)));
     }
 
     private static ReportedTrip[] seen(String... externalIds) {
@@ -64,7 +66,7 @@ class TrackTripsServiceTest {
     }
 
     private static Trip tripOn(int day) {
-        return aTrip("T1").on(new LineDay("renfe", "10", "C5", MONDAY.plusDays(day)))
+        return aTrip("T1").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.plusDays(day)))
                 .departingAt(MONDAY.plusDays(day) + "T07:10:00Z").build();
     }
 
@@ -142,18 +144,18 @@ class TrackTripsServiceTest {
 
     @Test
     void shouldReadTheTripsAgainOnceWhenATimetableChangesThemAtTheSameTime() {
-        when(tripPort.findAllBetween(any(), any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
+        when(tripPort.findAllBetween(any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
         doThrow(new ConcurrentTripUpdateException("changed")).doNothing().when(tripPort).saveAll(any());
 
         track(seen("T1"));
 
-        verify(tripPort, times(2)).findAllBetween(any(), any(), any(), any(), any());
+        verify(tripPort, times(2)).findAllBetween(any(), any(), any(), any());
         verify(tripPort, times(2)).saveAll(any());
     }
 
     @Test
     void shouldGiveUpAtTheSecondConflict() {
-        when(tripPort.findAllBetween(any(), any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
+        when(tripPort.findAllBetween(any(), any(), any(), any())).thenAnswer(_ -> List.of(aTrip("T1").build()));
         ConcurrentTripUpdateException conflict = new ConcurrentTripUpdateException("changed");
         doThrow(conflict).when(tripPort).saveAll(any());
 

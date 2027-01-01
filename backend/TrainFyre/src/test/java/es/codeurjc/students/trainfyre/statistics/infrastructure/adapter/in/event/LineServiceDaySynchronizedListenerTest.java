@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.SynchronizeLineServiceDayUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.SynchronizeLineServiceDayCommand;
 import es.codeurjc.students.trainfyre.statistics.domain.FinalDelay;
@@ -27,7 +29,7 @@ class LineServiceDaySynchronizedListenerTest {
         Duration delay = Duration.ofMinutes(4);
 
         new LineServiceDaySynchronizedListener(useCase).onLineServiceDaySynchronized(new LineServiceDaySynchronized(
-                "renfe", "10", "C5", MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2,
+                new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2,
                         es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay.forecast(delay)))));
 
         verify(useCase).execute(new SynchronizeLineServiceDayCommand(

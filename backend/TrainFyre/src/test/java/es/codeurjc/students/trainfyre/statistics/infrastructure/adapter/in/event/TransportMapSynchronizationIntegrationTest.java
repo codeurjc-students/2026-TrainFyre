@@ -6,7 +6,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Delete
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineData;
@@ -71,7 +71,7 @@ class TransportMapSynchronizationIntegrationTest {
         upsertTransportMapUseCase.execute(new UpsertTransportMapCommand(
                 METADATA, List.of(Line.createLine("C1", NAME, LineType.RAIL, COLORS)), NOW));
 
-        verify(trackedMapPort).save(TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(7L, "C1", "C1"))));
+        verify(trackedMapPort).save(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), ZONE, List.of(new TrackedLine(7L, "C1", "C1"))));
     }
 
     @Test
@@ -79,10 +79,10 @@ class TransportMapSynchronizationIntegrationTest {
         TransportMap map = stored();
         when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(map));
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(
-                TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(7L, "C1", "C1")))));
+                TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), ZONE, List.of(new TrackedLine(7L, "C1", "C1")))));
 
         deleteTransportMapUseCase.execute(new DeleteTransportMapCommand(new MapRef.BySource(SOURCE)));
 
-        verify(trackedMapPort).save(TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of()).removed());
+        verify(trackedMapPort).save(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), ZONE, List.of()).removed());
     }
 }

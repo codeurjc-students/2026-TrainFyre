@@ -6,7 +6,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Upsert
 import es.codeurjc.students.trainfyre.network.application.port.out.StopPort;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;

@@ -17,7 +17,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Update
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetTransportMapQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;

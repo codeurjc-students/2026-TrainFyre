@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -75,7 +77,7 @@ class SynchronizeTripsServiceTest {
 
         InOrder order = inOrder(tripPort, publisher);
         order.verify(tripPort).apply(new TimetableChanges(List.of(added), List.of(missing), List.of(gone, added)));
-        order.verify(publisher).publish(new LineServiceDaySynchronized("renfe", "10", "C5", MONDAY, List.of(
+        order.verify(publisher).publish(new LineServiceDaySynchronized(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY, List.of(
                 new TripSummary("T1", gone.departure(), gone.arrival(), false, 0, null),
                 new TripSummary("T3", added.departure(), added.arrival(), false, 0, null))));
     }
@@ -98,7 +100,7 @@ class SynchronizeTripsServiceTest {
             "2026-12-28T23:30:00Z, 2026-12-30, true"
     })
     void shouldOnlyKeepTheTripsOfTodayAndTomorrowInTheZoneOfTheMap(Instant importedAt, LocalDate serviceDate, boolean kept) {
-        LineDay lineDay = new LineDay("renfe", "10", "C5", serviceDate);
+        LineDay lineDay = new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), serviceDate);
         List<Trip> trips = List.of(aTrip("T1").on(lineDay).departingAt(serviceDate + "T10:00:00Z").build());
 
         service.execute(command(lineDay, importedAt, trips));

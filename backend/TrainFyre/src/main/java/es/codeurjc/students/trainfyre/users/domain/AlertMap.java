@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
@@ -16,22 +17,21 @@ import java.util.stream.Collectors;
 
 /**
  * The copy that the users module keeps of a map of the network module, with what it needs to tell riders about an
- * incidence without asking that module: its provider and external id, its name, its time zone and its lines. The
+ * incidence without asking that module: its source, its name, its time zone and its lines. The
  * lines are copied, and no two share a line id or an external id.
  *
  * @throws NullPointerException if any value, or any line, is {@code null}
- * @throws IllegalArgumentException if the provider, the external id or the name is blank, or two lines share a line
- *                                  id or an external id
+ * @throws IllegalArgumentException if the name is blank, or two lines share a line id or an external id
  */
 @AggregateRoot
-public record AlertMap(@Identity UUID mapId, String provider, String externalId, String name, ZoneId timezone,
+public record AlertMap(@Identity UUID mapId, DataSource source, String name, ZoneId timezone,
                        List<AlertLine> lines) {
 
     public AlertMap {
         Objects.requireNonNull(mapId, "map id should not be null");
-        requireText(provider, "provider");
-        requireText(externalId, "external id");
-        requireText(name, "name");
+        Objects.requireNonNull(source, "source should not be null");
+        Objects.requireNonNull(name, "name should not be null");
+        if (name.isBlank()) throw new IllegalArgumentException("name should not be blank");
         Objects.requireNonNull(timezone, "timezone should not be null");
         lines = List.copyOf(Objects.requireNonNull(lines, "lines should not be null"));
         requireDistinct(lines);
@@ -51,10 +51,6 @@ public record AlertMap(@Identity UUID mapId, String provider, String externalId,
         return externalIds.stream().map(byExternalId::get).filter(Objects::nonNull).toList();
     }
 
-    private static void requireText(String value, String name) {
-        Objects.requireNonNull(value, name + " should not be null");
-        if (value.isBlank()) throw new IllegalArgumentException(name + " should not be blank");
-    }
 
     private static void requireDistinct(List<AlertLine> lines) {
         Set<Long> lineIds = new HashSet<>();

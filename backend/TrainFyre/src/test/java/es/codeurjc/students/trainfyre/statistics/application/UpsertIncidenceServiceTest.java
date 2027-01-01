@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidenceChangePublisherPort;
@@ -59,7 +60,7 @@ class UpsertIncidenceServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
     private static final String EXTERNAL_ID = "ext-1";
     private static final AffectedNetwork NETWORK = generateDefaultAffectedNetwork();
-    private static final String PROVIDER = NETWORK.provider();
+    private static final String PROVIDER = NETWORK.map().provider();
     private static final Occurrence OCCURRENCE = generateDefaultOccurrence();
     private static final Description DESCRIPTION = generateDefaultDescription();
     private static final Classification CLASSIFICATION = generateDefaultClassification();
@@ -157,7 +158,7 @@ class UpsertIncidenceServiceTest {
     }
 
     static Stream<Arguments> commandsThatDifferInOnePart() {
-        AffectedNetwork otherNetwork = new AffectedNetwork(PROVIDER, "map-9", List.of("line-9"));
+        AffectedNetwork otherNetwork = new AffectedNetwork(new DataSource(PROVIDER, "map-9"), List.of("line-9"));
         Occurrence otherOccurrence = new Occurrence(OCCURRENCE.timestamp(), Duration.ofMinutes(90));
         Description otherDescription = new Description("New name", "New summary");
         Classification otherClassification = new Classification(Severity.CRITICAL, Cause.STRIKE);
@@ -225,7 +226,7 @@ class UpsertIncidenceServiceTest {
     @Test
     void shouldReturnUnchangedWhenTheOnlyDifferenceIsTheOrderOfTheLines() {
         whenTheStoreHas(storedWithTheDefaultData());
-        AffectedNetwork reordered = new AffectedNetwork(PROVIDER, NETWORK.mapExternalId(), NETWORK.lineExternalIds().reversed());
+        AffectedNetwork reordered = new AffectedNetwork(NETWORK.map(), NETWORK.lineExternalIds().reversed());
         UpsertIncidenceCommand command = new UpsertIncidenceCommand(EXTERNAL_ID, reordered, OCCURRENCE, DESCRIPTION, CLASSIFICATION);
 
         UpsertResult result = upsertIncidenceUseCase.execute(command);

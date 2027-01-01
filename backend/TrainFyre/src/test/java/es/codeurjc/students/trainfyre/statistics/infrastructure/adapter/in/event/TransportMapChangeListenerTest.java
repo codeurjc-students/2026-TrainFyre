@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.event.SynchronizedLine;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapRemoved;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapSynchronized;
@@ -47,7 +48,7 @@ class TransportMapChangeListenerTest {
                 MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "Ramal"))));
 
         verify(synchronizeTrackedMapUseCase).execute(new SynchronizeTrackedMapCommand(TrackedMap.of(
-                MAP_ID, "renfe", "madrid", ZONE, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")))));
+                MAP_ID, new DataSource("renfe", "madrid"), ZONE, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")))));
     }
 
     @Test
@@ -55,7 +56,7 @@ class TransportMapChangeListenerTest {
         listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", "Madrid", ZONE, List.of()));
 
         verify(synchronizeTrackedMapUseCase).execute(new SynchronizeTrackedMapCommand(
-                TrackedMap.of(MAP_ID, "renfe", "madrid", ZONE, List.of())));
+                TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), ZONE, List.of())));
     }
 
     @Test

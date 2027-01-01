@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.util.HashSet;
@@ -9,17 +10,15 @@ import java.util.Set;
 
 /**
  * The lines of a map that an incidence affects, identified by the external ids of the data provider so the
- * incidence does not depend on the ids of this system. The map is the pair {@code provider} and
- * {@code mapExternalId}; each line is identified by its external id inside that map. The list is copied, so
+ * incidence does not depend on the ids of this system. Each line is identified by its external id inside the map. The list is copied, so
  * changing the one given afterwards does not change the value. The order of the lines is kept as given but does
  * not matter when comparing: {@code C2, C3} and {@code C3, C2} are the same network.
  */
 @ValueObject
-public record AffectedNetwork(String provider, String mapExternalId, List<String> lineExternalIds) {
+public record AffectedNetwork(DataSource map, List<String> lineExternalIds) {
 
     public AffectedNetwork {
-        requireText(provider, "provider");
-        requireText(mapExternalId, "map external id");
+        Objects.requireNonNull(map, "map should not be null");
         if (lineExternalIds == null) throw new IllegalArgumentException("line external ids should not be null");
         if (lineExternalIds.isEmpty()) throw new IllegalArgumentException("line external ids should not be an empty list");
         lineExternalIds.forEach(lineExternalId -> requireText(lineExternalId, "line external id"));
@@ -32,14 +31,13 @@ public record AffectedNetwork(String provider, String mapExternalId, List<String
     @Override
     public boolean equals(Object other) {
         return other instanceof AffectedNetwork that
-                && provider.equals(that.provider)
-                && mapExternalId.equals(that.mapExternalId)
+                && map.equals(that.map)
                 && Set.copyOf(lineExternalIds).equals(Set.copyOf(that.lineExternalIds));
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(provider, mapExternalId, Set.copyOf(lineExternalIds));
+        return Objects.hash(map, Set.copyOf(lineExternalIds));
     }
 
     private static void requireText(String value, String name) {

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
@@ -56,7 +58,7 @@ class RunningTripControllerIntegrationTest {
     }
 
     private void givenRunning(Trip... trips) {
-        when(getRunningTripsUseCase.execute(new GetRunningTripsQuery("renfe", "10", "C5", NOW))).thenReturn(List.of(trips));
+        when(getRunningTripsUseCase.execute(new GetRunningTripsQuery(new LineSource(new DataSource("renfe", "10"), "C5"), NOW))).thenReturn(List.of(trips));
     }
 
     @Test
@@ -95,7 +97,8 @@ class RunningTripControllerIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"mapExternalId=10&lineExternalId=C5", "provider=renfe&lineExternalId=C5", "provider=renfe&mapExternalId=10"})
+    @ValueSource(strings = {"mapExternalId=10&lineExternalId=C5", "provider=renfe&lineExternalId=C5", "provider=renfe&mapExternalId=10",
+            "provider=&mapExternalId=10&lineExternalId=C5", "provider=renfe&mapExternalId=&lineExternalId=C5", "provider=renfe&mapExternalId=10&lineExternalId="})
     void shouldRejectARequestWithoutTheWholeLine(String parameters) throws Exception {
         mockMvc.perform(get("/api/v2/trips/running?" + parameters)).andExpect(status().isBadRequest());
 

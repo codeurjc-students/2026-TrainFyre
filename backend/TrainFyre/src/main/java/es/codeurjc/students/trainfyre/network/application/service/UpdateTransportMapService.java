@@ -3,7 +3,7 @@ package es.codeurjc.students.trainfyre.network.application.service;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpdateTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;

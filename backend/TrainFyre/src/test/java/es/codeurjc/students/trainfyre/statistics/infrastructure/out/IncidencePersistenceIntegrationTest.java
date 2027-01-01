@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
@@ -83,8 +84,8 @@ class IncidencePersistenceIntegrationTest {
         assertEquals(0, adapter.deleteEndedAndNotReportedSince(afterSaving, LONG_AGO.toInstant()));
         assertEquals(1, adapter.deleteEndedAndNotReportedSince(afterSaving, afterSaving));
 
-        assertTrue(adapter.findByExternalId(ended.getAffectedNetwork().provider(), "ended").isEmpty());
-        assertTrue(adapter.findByExternalId(lasting.getAffectedNetwork().provider(), "lasting").isPresent());
+        assertTrue(adapter.findByExternalId(ended.getAffectedNetwork().map().provider(), "ended").isEmpty());
+        assertTrue(adapter.findByExternalId(lasting.getAffectedNetwork().map().provider(), "lasting").isPresent());
     }
 
     @Test
@@ -170,7 +171,7 @@ class IncidencePersistenceIntegrationTest {
     @Test
     void shouldAcceptTheSameExternalIdOfAnotherProvider() {
         adapter.save(anIncidence().withExternalId("ext-1").build());
-        AffectedNetwork other = new AffectedNetwork("adif", "map-1", List.of("line-1"));
+        AffectedNetwork other = new AffectedNetwork(new DataSource("adif", "map-1"), List.of("line-1"));
 
         assertDoesNotThrow(() -> adapter.save(anIncidence().withAffectedNetwork(other).withExternalId("ext-1").build()));
     }
@@ -196,7 +197,7 @@ class IncidencePersistenceIntegrationTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<ReportedIncidence> found = adapter.findAllByMapStartingBefore("renfe", "map-1", before);
+        List<ReportedIncidence> found = adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), before);
 
         assertThat(found).extracting(reported -> reported.details().externalId()).containsExactlyInAnyOrder("a", "b");
     }
@@ -208,27 +209,27 @@ class IncidencePersistenceIntegrationTest {
         Incidence mine = anIncidence().withExternalId("a").withOccurrence(early).build();
         adapter.save(mine);
         adapter.save(anIncidence().withExternalId("b").withOccurrence(early)
-                .withAffectedNetwork(new AffectedNetwork("renfe", "map-2", List.of("line-1"))).build());
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "map-2"), List.of("line-1"))).build());
         adapter.save(anIncidence().withExternalId("c").withOccurrence(early)
-                .withAffectedNetwork(new AffectedNetwork("metro", "map-1", List.of("line-1"))).build());
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("metro", "map-1"), List.of("line-1"))).build());
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", before)).extracting(reported -> reported.details().externalId()).containsExactly("a");
+        assertThat(adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), before)).extracting(reported -> reported.details().externalId()).containsExactly("a");
     }
 
     @Test
     void shouldFindNothingWhenTheMapHasNoIncidenceBeforeTheInstant() {
-        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", ZonedDateTime.parse("2026-03-18T00:00:00Z"))).isEmpty();
+        assertThat(adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), ZonedDateTime.parse("2026-03-18T00:00:00Z"))).isEmpty();
     }
 
     @Test
     void shouldThrowNullPointerExceptionWhenLookingForTheIncidencesOfAMapWithANullArgument() {
         ZonedDateTime before = ZonedDateTime.parse("2026-03-18T00:00:00Z");
 
-        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore(null, "map-1", before));
-        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", null, before));
-        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore("renfe", "map-1", null));
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore(new DataSource(null, "map-1"), before));
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore(new DataSource("renfe", null), before));
+        assertThrows(NullPointerException.class, () -> adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), null));
     }
 
     @Test
@@ -271,11 +272,11 @@ class IncidencePersistenceIntegrationTest {
         Incidence dismissed = savedAndDismissed("dismissed", occurrence);
         UUID id = dismissed.getId();
         Pageable firstPage = new Pageable(0, 10);
-        IncidenceFilter ofTheMap = new IncidenceFilter("renfe", "map-1", null);
+        IncidenceFilter ofTheMap = new IncidenceFilter(new DataSource("renfe", "map-1"), null);
 
         assertThat(adapter.findByExternalId("renfe", "dismissed")).get().matches(Incidence::isDismissed);
         assertThrows(NoSuchElementException.class, () -> adapter.findById(id, Incidence.class));
-        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", LONG_AGO.plusDays(1)))
+        assertThat(adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), LONG_AGO.plusDays(1)))
                 .extracting(reported -> reported.details().externalId()).containsExactly("seen");
         for (PagedResponse<Incidence> page : List.of(adapter.findAll(firstPage), adapter.findAll(firstPage, ofTheMap))) {
             assertThat(page.content()).extracting(Incidence::getId).containsExactly(seen.getId());
@@ -327,7 +328,7 @@ class IncidencePersistenceIntegrationTest {
 
         assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
         assertThat(lastSeenAt(withAnEnd)).isNull();
-        assertThat(adapter.findAllByMapStartingBefore("renfe", "map-1", ZonedDateTime.parse("2100-01-01T00:00:00Z")))
+        assertThat(adapter.findAllByMapStartingBefore(new DataSource("renfe", "map-1"), ZonedDateTime.parse("2100-01-01T00:00:00Z")))
                 .extracting(reported -> reported.details().externalId(), ReportedIncidence::lastSeenAt)
                 .contains(tuple("open", aMinuteLater), tuple("closed", null));
     }

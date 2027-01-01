@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.users.application.port.in.NotifyIncidenceUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.NotifyIncidenceCommand;
@@ -30,7 +31,7 @@ class IncidenceChangedListenerTest {
                 new IncidenceChanged.Details("Avería", "Tren averiado", "LOW", "OTHER")));
 
         verify(notify).execute(new NotifyIncidenceCommand(id, 2L,
-                new IncidenceLines("renfe", "madrid", List.of("C1", "C2")), start, end, true,
+                new IncidenceLines(new DataSource("renfe", "madrid"), List.of("C1", "C2")), start, end, true,
                 new IncidenceSummary("Avería", "Tren averiado", "LOW", "OTHER")));
     }
 }

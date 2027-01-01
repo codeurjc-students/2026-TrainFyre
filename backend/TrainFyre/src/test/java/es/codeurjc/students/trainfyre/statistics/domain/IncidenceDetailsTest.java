@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -61,7 +62,7 @@ class IncidenceDetailsTest {
     static Stream<Arguments> changesThatMatter() {
         return Stream.of(
                 Arguments.of("other lines", anIncidence().withOccurrence(UNTIL_NOON)
-                        .withAffectedNetwork(new AffectedNetwork("renfe", "map-1", List.of("line-1"))).details()),
+                        .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1"))).details()),
                 Arguments.of("another text", anIncidence().withOccurrence(UNTIL_NOON)
                         .withDescription(new Description("New name", "New summary")).details()),
                 Arguments.of("another severity", anIncidence().withOccurrence(UNTIL_NOON)

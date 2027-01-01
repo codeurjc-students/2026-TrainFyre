@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.event.SynchronizedLine;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapRemoved;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapSynchronized;
@@ -30,7 +31,7 @@ class NetworkMapListenerTest {
         listener.onTransportMapSynchronized(new TransportMapSynchronized(MAP_ID, "renfe", "madrid", "Cercanías Madrid",
                 MADRID, List.of(new SynchronizedLine(1L, "C1", "C1"), new SynchronizedLine(2L, "C2", "Ramal"))));
 
-        verify(synchronize).execute(new AlertMap(MAP_ID, "renfe", "madrid", "Cercanías Madrid", MADRID,
+        verify(synchronize).execute(new AlertMap(MAP_ID, new DataSource("renfe", "madrid"), "Cercanías Madrid", MADRID,
                 List.of(new AlertLine(1L, "C1", "C1"), new AlertLine(2L, "C2", "Ramal"))));
     }
 

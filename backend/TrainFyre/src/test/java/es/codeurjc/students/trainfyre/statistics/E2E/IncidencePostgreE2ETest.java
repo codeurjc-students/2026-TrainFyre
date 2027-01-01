@@ -1,11 +1,10 @@
 package es.codeurjc.students.trainfyre.statistics.E2E;
 
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.AffectedNetworkRequest;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
-import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.Classification;
 import es.codeurjc.students.trainfyre.statistics.domain.Description;
@@ -289,18 +288,18 @@ class IncidencePostgreE2ETest {
     }
 
     private UUID create(String provider, Occurrence occurrence, Description description) throws Exception {
-        CreateIncidenceCommand command = new CreateIncidenceCommand(
-                new AffectedNetwork(provider, "map-1", List.of("line-2", "line-3")),
-                occurrence,
-                description,
-                new Classification(Severity.MODERATE, Cause.WEATHER)
+        Map<String, Object> request = Map.of(
+                "affectedNetwork", new AffectedNetworkRequest(provider, "map-1", List.of("line-2", "line-3")),
+                "occurrence", occurrence,
+                "description", description,
+                "classification", new Classification(Severity.MODERATE, Cause.WEATHER)
         );
 
         String response = given()
                 .port(port)
                 .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                 .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(command))
+                .body(objectMapper.writeValueAsString(request))
                 .when()
                 .post("/api/v2/incidences")
                 .then()

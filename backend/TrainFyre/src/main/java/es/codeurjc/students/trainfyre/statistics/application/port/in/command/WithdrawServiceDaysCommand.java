@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.port.in.command;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.architecture.cqrs.Command;
 
 import java.time.Instant;
@@ -14,5 +15,5 @@ import java.util.Set;
  */
 @Command
 public record WithdrawServiceDaysCommand(
-        String provider, String mapExternalId, Set<String> lineExternalIds, Instant importedAt, Set<LocalDate> serviceDates) {
+        DataSource map, Set<String> lineExternalIds, Instant importedAt, Set<LocalDate> serviceDates) {
 }

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.port.in;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.architecture.cqrs.Command;
 
 import java.time.Instant;
@@ -11,5 +12,5 @@ import java.util.List;
  * @param observedAt when it was so
  */
 @Command
-public record TrackTripsCommand(String provider, String mapExternalId, Instant observedAt, List<ReportedTrip> trips) {
+public record TrackTripsCommand(DataSource map, Instant observedAt, List<ReportedTrip> trips) {
 }

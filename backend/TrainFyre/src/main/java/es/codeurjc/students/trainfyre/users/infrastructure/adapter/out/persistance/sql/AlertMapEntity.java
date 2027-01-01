@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -43,15 +44,15 @@ public class AlertMapEntity {
 
     AlertMapEntity(AlertMap map) {
         this.mapId = map.mapId();
-        this.provider = map.provider();
-        this.externalId = map.externalId();
+        this.provider = map.source().provider();
+        this.externalId = map.source().externalId();
         this.name = map.name();
         this.timezone = map.timezone().getId();
         this.lines = new ArrayList<>(map.lines().stream().map(AlertLineEmbeddable::new).toList());
     }
 
     AlertMap toDomain() {
-        return new AlertMap(mapId, provider, externalId, name, ZoneId.of(timezone),
+        return new AlertMap(mapId, new DataSource(provider, externalId), name, ZoneId.of(timezone),
                 lines.stream().map(AlertLineEmbeddable::toDomain).toList());
     }
 }

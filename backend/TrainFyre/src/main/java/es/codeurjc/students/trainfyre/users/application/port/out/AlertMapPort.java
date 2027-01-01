@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.port.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
@@ -18,6 +19,6 @@ public interface AlertMapPort {
     /** Forgets the map with that id; nothing happens if there is none. */
     void deleteById(UUID mapId);
 
-    /** The map that the provider identifies with {@code externalId}, if this module has a copy. */
-    Optional<AlertMap> findBySource(String provider, String externalId);
+    /** The map of a source, if this module has a copy. */
+    Optional<AlertMap> findBySource(DataSource source);
 }

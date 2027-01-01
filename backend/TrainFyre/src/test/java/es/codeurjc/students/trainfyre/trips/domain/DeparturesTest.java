@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.TripTestBuilder;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +80,7 @@ class DeparturesTest {
 
     @Test
     void shouldTrustTheTimetableWhenNoTripOfTheLineHasBeenSeenThatDay() {
-        LineDay theDayBefore = new LineDay("renfe", "10", "C5", MONDAY.minusDays(1));
+        LineDay theDayBefore = new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.minusDays(1));
 
         assertThat(Departures.next(List.of(aTripTo("B", -6, "missing").build(), seen(aTripTo("B", -90, "seen").on(theDayBefore))), "A", NOW))
                 .extracting(Departure::status).containsExactly(SCHEDULED);

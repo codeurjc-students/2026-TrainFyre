@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.LocalDate;
@@ -13,11 +14,10 @@ import java.util.Objects;
  * @throws IllegalArgumentException if {@code tripExternalId} is blank
  */
 @ValueObject
-public record TripId(String provider, String mapExternalId, String tripExternalId, LocalDate serviceDate) {
+public record TripId(DataSource map, String tripExternalId, LocalDate serviceDate) {
 
     public TripId {
-        Objects.requireNonNull(provider, "provider should not be null");
-        Objects.requireNonNull(mapExternalId, "map external id should not be null");
+        Objects.requireNonNull(map, "map should not be null");
         Objects.requireNonNull(tripExternalId, "trip external id should not be null");
         if (tripExternalId.isBlank()) throw new IllegalArgumentException("trip external id should not be blank");
         Objects.requireNonNull(serviceDate, "service date should not be null");

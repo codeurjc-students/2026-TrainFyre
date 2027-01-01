@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.network.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

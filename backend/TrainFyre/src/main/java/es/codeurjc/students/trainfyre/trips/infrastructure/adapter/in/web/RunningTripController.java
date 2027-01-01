@@ -1,8 +1,11 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.GetRunningTripsUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.in.query.GetRunningTripsQuery;
 import es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.web.response.RunningTripResponse;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,9 +32,9 @@ public class RunningTripController {
 
     @GetMapping("/running")
     public List<RunningTripResponse> getRunningTrips(
-            @RequestParam String provider, @RequestParam String mapExternalId, @RequestParam String lineExternalId) {
+            @RequestParam @NotBlank String provider, @RequestParam @NotBlank String mapExternalId, @RequestParam @NotBlank String lineExternalId) {
         Instant now = clock.instant();
-        var query = new GetRunningTripsQuery(provider, mapExternalId, lineExternalId, now);
+        var query = new GetRunningTripsQuery(new LineSource(new DataSource(provider, mapExternalId), lineExternalId), now);
 
         return getRunningTripsUseCase.execute(query).stream().map(trip -> RunningTripResponse.from(trip, now)).toList();
     }

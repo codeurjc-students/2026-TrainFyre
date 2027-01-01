@@ -42,7 +42,7 @@ public class NotifyIncidenceService implements NotifyIncidenceUseCase {
     @Override
     public Integer execute(NotifyIncidenceCommand input) {
         var lines = input.lines();
-        Optional<AlertMap> map = alertMapPort.findBySource(lines.provider(), lines.mapExternalId());
+        Optional<AlertMap> map = alertMapPort.findBySource(lines.map());
         List<AlertLine> affected = map.map(found -> found.linesWithExternalIds(lines.lineExternalIds())).orElse(List.of());
         if (affected.isEmpty()) return 0;
 

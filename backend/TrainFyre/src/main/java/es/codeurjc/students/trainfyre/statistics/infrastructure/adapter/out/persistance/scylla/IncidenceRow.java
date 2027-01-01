@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import com.datastax.oss.driver.api.core.cql.Row;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
@@ -33,9 +34,9 @@ final class IncidenceRow {
         Occurrence occurrence = incidence.getOccurrence();
 
         return new Object[]{
-                network.provider(),
+                network.map().provider(),
                 incidence.getExternalId(),
-                network.mapExternalId(),
+                network.map().externalId(),
                 List.copyOf(network.lineExternalIds()),
                 occurrence.timestamp().toString(),
                 occurrence.duration().toNanos(),
@@ -59,7 +60,7 @@ final class IncidenceRow {
                 row.getLong(row.isNull("revision") ? "version" : "revision"),
                 isDismissed(row),
                 new IncidenceDetails(
-                        new AffectedNetwork(row.getString("provider"), row.getString("map_external_id"),
+                        new AffectedNetwork(new DataSource(row.getString("provider"), row.getString("map_external_id")),
                                 row.getList("line_external_ids", String.class)),
                         new Occurrence(startOf(row), Duration.ofNanos(row.getLong("duration_nanos")), row.getBoolean("open_ended")),
                         new Description(row.getString("name"), row.getString("summary")),

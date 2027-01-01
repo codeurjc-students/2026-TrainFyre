@@ -1,6 +1,6 @@
-# Features of version 0.2
+# Features
 
-This document describes what TrainFyre version 0.2 offers, organized by type of user. The user interface is written in Spanish and uses browser routes (for example `/incidencias`).
+This document describes what TrainFyre offers, organized by type of user. What is marked *(1.0.0)* is in the `main` branch and is published with that version; the rest is in version 0.2. The user interface is written in Spanish and uses browser routes (for example `/incidencias`).
 
 The roles are:
 
@@ -15,6 +15,16 @@ The roles are:
 The home page (`/`) shows the current status of a selected transport map. It displays available line paths on a geographic map, with line and incidence panels grouped by current status and severity. A line with several incidences shows the most serious one and how many more it has. Visitors can choose a map, select a line or incidence, and show it on the map. The map and incidence information are public. A page left open refreshes by itself every few minutes and when the user comes back to it. If the browser cannot draw the map, the diagram of the network takes its place.
 
 ![Home page](images/01-home.png)
+
+Choosing a line opens its view *(1.0.0)*, whose address can be shared:
+
+- its stops in order, for the direction that the visitor chooses, with the lines to change to,
+- the trains that are running, in the list and on the map, with how late they are,
+- the next departures of the stop that is opened, with what is known about each one: its delay, on time, cancelled, only the timetable, or not confirmed.
+
+The trains and the departures are asked again every 20 seconds while the page is visible. Only Renfe publishes where its trains are. Metro de Madrid has no departures, because the calendar of its timetable is over.
+
+![A line with its stops and its trains](images/26-linea.png)
 
 ### Browsing incidences
 
@@ -41,11 +51,19 @@ Selecting an incidence opens its detail page (`/incidencias/<id>`), which shows 
 
 ![Incidence detail](images/04-incidencia-detalle.png)
 
+The detail also says the impact of the incidence *(1.0.0)*: which part of the lines of its map it affects, and which part of today it lasts. An informational one does not have it, because it does not affect the service, and one without an announced end only says the part of the map.
+
+![Impact of an incidence](images/28-impacto.png)
+
 ### Statistics
 
 The statistics page (`/estadisticas`) is public. It shows statistics for a map or one of its lines by day, week, month or year, and opens on the last day that has data. A period has statistics when it is over. The page includes a summary of when incidences start and why they occur, an evolution over earlier periods, and a ranking of affected lines. It only draws conclusions when there are enough incidences.
 
 ![Statistics](images/15-estadisticas.png)
+
+The *Fiabilidad* view *(1.0.0)* gives each map and each line a score from 0 to 100, with the two parts that it comes from, how late the trains arrived and at which hours. The ranking of lines can also be sorted by it, with the least reliable first. [How the score is calculated](FUNCTIONALITIES.md#how-the-score-is-calculated) explains the rule. If less than half of the trains are known, or the operator does not publish how its vehicles arrive, there is no score and the page says it.
+
+![Reliability of a map](images/27-fiabilidad.png)
 
 ### Registration and sign in
 
@@ -88,6 +106,12 @@ Until a changed email address is confirmed, alerts continue to go to the current
 
 ![Account page: alert subscriptions](images/07b-cuenta.png)
 
+### Your week
+
+The account of a user with alerts begins with *Tu semana* *(1.0.0)*: how the lines of those alerts were last week, from Monday to Sunday. Each line has its score, the reason in one sentence and a button to its statistics, with the least reliable first. A line without a score says why. The capture uses a sample account and the data of a single day.
+
+![How the followed lines were last week](images/29-tu-semana.png)
+
 ### Profile picture
 
 From the account page the user can upload or delete a profile picture, in PNG, JPEG or WebP format and of up to 2 MB. The picture is displayed in the site header.
@@ -129,6 +153,10 @@ An administrator has the visitor and registered-user features and, in addition, 
 - **Manage profile pictures** through the REST API; the backend allows the owner or an administrator to access an avatar.
 
 ![User administration](images/12-admin-usuarios.png)
+
+- **Check the data sources** (`/admin/fuentes`) *(1.0.0)*: for each thing that a provider publishes, whether it is up to date, should be reviewed or is failing, when it was read and what is wrong. A timetable should be reviewed if it is incomplete, is over or ends in less than 7 days.
+
+![State of the data sources](images/30-admin-fuentes.png)
 
 ## Error pages
 

@@ -338,9 +338,9 @@ flowchart LR
 | Module | Contents |
 | --- | --- |
 | `users` | Accounts, email confirmation, user administration, alert subscriptions, and alerts for affected users. |
-| `statistics` | Incidences, aggregate statistics, the days of service of each line with the incidences that affect them, and the tracked map data used to calculate them. |
+| `statistics` | Incidences, aggregate statistics, the days of service of each line with the incidences that affect them, their punctuality and reliability score, and the tracked map data used to calculate them. |
 | `network` | Transport maps, lines and stops, including map bounds, line geometry and the main stop sequences of each line. |
-| `trips` | The trips of each day: what the timetable plans, where the vehicle is, its delay and its cancellation. |
+| `trips` | The trips of each day: what the timetable plans, where the vehicle is, its delay and its cancellation. It answers the running trips of a line and the next departures of a stop. |
 | `images` | User avatar upload, retrieval, and deletion through the S3 storage port. |
 | `ingest` | Reads the GTFS and GTFS-Realtime sources, corrects what is particular to each provider, archives the readings, notes the state of each source, and publishes reports to other modules. |
 | `notifications` | Sends requested email messages through SMTP. |
@@ -378,7 +378,13 @@ Two occurrences are the same when they have the same instant, duration and end, 
 
 Listeners run after the transaction that publishes, and each module saves its own data. If one fails, the next reading or the next closing publishes the same day again.
 
-These data have no pages yet, and the only new endpoints are the [stops of a map and the state of the sources](API.md#maps-and-lines).
+### From the days of service to the score
+
+- **Now.** `trips` answers where the vehicles of a line are and what leaves a stop next. `Trip` decides whether it is running, which is its current stop and when it leaves the next time; `Departures`, what a trip alone cannot know, such as that nobody has seen it although others of its line have been.
+- **Each day.** `Punctuality` adds the hours of `LineServiceDay` of a line or a map, and has the whole rule: what is on time, how much service was lost, the score and when there is none. Nothing else is stored: a period is added when it is asked for, from its days that are over.
+- **In the client.** The impact of an incidence (`model/impact.ts`) and the week of the followed lines (`model/followedLines.ts`) are calculated in the browser with endpoints that already existed, so they add nothing to the server.
+
+The figures are only as good as what the provider publishes. Without the positions of the vehicles there is no punctuality, and then no score.
 
 ### Archive of the readings
 

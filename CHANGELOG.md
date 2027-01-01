@@ -6,10 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-The timetables and the trains, which are the data that the reliability of the lines needs. They have no pages yet.
+How reliable each line is, and not only what is happening now.
 
 ### Added
 
+- Reliability score of each map and line, from 0 to 100, for a day, week, month or year, with the punctuality and the service that it comes from. `GET /api/v2/statistics/punctuality` and `/statistics/punctuality/lines`.
+- View of a line, with its stops, its running trains and the next departures of each stop. `GET /api/v2/trips/running` and `/trips/departures`.
+- Impact of an incidence: which part of its map it affects and which part of the day it lasts.
+- *Tu semana* in the account: how the lines of the user's alerts were last week.
+- Page with the state of the data sources for the administrators (`/admin/fuentes`).
 - The timetables of EMT Madrid and Renfe, and the running trains of Renfe: their real hours, their delay and their cancellations.
 - The trips of each line and day, with the highest severity of the incidences that affect them. After 7 days only the summary of each hour is kept.
 - The stops of the maps and the ones where each line stops, in `GET /api/v2/maps/{id}/stops`.

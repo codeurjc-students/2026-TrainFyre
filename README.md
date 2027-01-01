@@ -22,20 +22,20 @@ TrainFyre is a web application to consult and manage transport incidents. In ver
 | ![Statistics](docs/images/15-estadisticas.png) | ![Administration of a map](docs/images/17-admin-mapa-lineas.png) |
 | Statistics of a map | Administration of maps and lines |
 
-More screenshots, by type of user, in [Features of version 0.2](docs/FEATURES.md).
+More screenshots, by type of user, in [Features](docs/FEATURES.md).
 
 [Video of version 0.2](https://github.com/codeurjc-students/2026-TrainFyre/releases/download/0.2.0/trainfyre-v0.2.mp4): one-minute walkthrough, in Spanish, of the features by type of user.
 
 ## Next versions
 
-Version 1.0, planned for 2027-01-22, will measure how reliable each line is: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence. It will also complete what is partial or pending in the [detailed functionalities](docs/FUNCTIONALITIES.md).
+Version 1.0, planned for 2027-01-22, says how reliable each line is. Its [advanced functionality](docs/FUNCTIONALITIES.md#advanced-functionality) is already in `main`: reliability score and punctuality, impact of an incidence, running trains and next departures, how the lines of each user were last week, and state of the data sources.
 
 ## Documentation index
 
 **Using the application**
 
-- [Features of version 0.2](docs/FEATURES.md): what the application offers, by type of user
-- [Detailed functionalities](docs/FUNCTIONALITIES.md): status of every functionality (implemented, partial or pending)
+- [Features](docs/FEATURES.md): what the application offers, by type of user
+- [Detailed functionalities](docs/FUNCTIONALITIES.md): status of every functionality (implemented, partial or pending), and what was left out
 - [Execution](docs/EXECUTION.md): how to run the application with Docker, on a computer or on a server
 
 **Development**

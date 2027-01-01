@@ -1057,6 +1057,49 @@
           }
         }
       ]
+    },
+    {
+      "name": "punctuality-controller",
+      "item": [
+        {
+          "name": "getPunctuality",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/statistics/punctuality?mapId={{mapId}}&lineId={{lineId}}&granularity=DAY&date=2026-12-31"
+          }
+        },
+        {
+          "name": "getLinePunctuality",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/statistics/punctuality/lines?mapId={{mapId}}&granularity=DAY&date=2026-12-31"
+          }
+        }
+      ]
+    },
+    {
+      "name": "running-trip-controller",
+      "item": [
+        {
+          "name": "getRunningTrips",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/trips/running?provider=renfe&mapExternalId=10&lineExternalId=C4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "departure-controller",
+      "item": [
+        {
+          "name": "getDepartures",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/trips/departures?provider=renfe&mapExternalId=10&lineExternalId=C4&stopExternalId=18000"
+          }
+        }
+      ]
     }
   ]
 }

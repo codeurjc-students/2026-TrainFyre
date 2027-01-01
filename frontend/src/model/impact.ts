@@ -23,8 +23,9 @@ export function mapShare({ map, lines }: NetworkDescription): string | undefined
     if (!map || affected === 0) return undefined
 
     const total = map.lines.length
+    const count = total === 1 ? 'su única línea' : `${affected} de sus ${total} líneas`
 
-    return `${shareText(affected, total)}: ${total === 1 ? 'su única línea' : `${affected} de sus ${total} líneas`}`
+    return `${shareText(affected, total)}: ${count}`
 }
 
 /**

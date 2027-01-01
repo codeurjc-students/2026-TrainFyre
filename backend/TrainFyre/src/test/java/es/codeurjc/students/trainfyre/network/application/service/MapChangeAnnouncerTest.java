@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapP
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -29,7 +30,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -60,8 +60,8 @@ class MapChangeAnnouncerTest {
     private static TransportMap stored() {
         return TransportMap.reconstitute(new MapId(ID), 3L, new MapMetadata(SOURCE, "Renfe Madrid", ZONE, "ES", null),
                 Instant.parse("2026-12-01T10:00:00Z"),
-                List.of(Line.reconstitute(new LineId(1L), "C1", NAME, LineType.RAIL, COLORS),
-                        Line.reconstitute(new LineId(2L), "C2", new LineName(null, "Ramal"), LineType.RAIL, COLORS)));
+                List.of(Line.reconstitute(new LineId(1L), "C1", new LineData(NAME, LineType.RAIL, COLORS)),
+                        Line.reconstitute(new LineId(2L), "C2", new LineData(new LineName(null, "Ramal"), LineType.RAIL, COLORS))));
     }
 
     @Test

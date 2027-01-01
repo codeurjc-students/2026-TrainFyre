@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.res
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
@@ -21,7 +22,7 @@ class LineFeatureCollectionResponseTest {
     private static final LineGeometry GEOMETRY = new LineGeometry(List.of(new LinePath(List.of(new GeoPoint(40.4, -3.7), new GeoPoint(40.5, -3.6)))));
 
     private static Line line(long id, String externalId, String shortName, LineGeometry geometry) {
-        return Line.reconstitute(new LineId(id), externalId, new LineName(shortName, "Long " + shortName), LineType.METRO, COLORS, geometry);
+        return Line.reconstitute(new LineId(id), externalId, new LineData(new LineName(shortName, "Long " + shortName), LineType.METRO, COLORS, geometry, null));
     }
 
     @Test

@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateLineCommand;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;

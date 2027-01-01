@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.network.application.port.in;
 
 import es.codeurjc.students.trainfyre.common.UseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.DeleteLineCommand;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.LineNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;

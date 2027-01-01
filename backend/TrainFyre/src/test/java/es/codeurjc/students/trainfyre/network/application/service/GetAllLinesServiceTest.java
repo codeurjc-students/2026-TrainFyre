@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllLi
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -60,8 +61,8 @@ class GetAllLinesServiceTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource(MAP_REFS)
     void shouldReturnAllTheLinesOfTheMapFoundByTheRefWhenQueryIsValid(String scenario, MapRef mapRef) {
-        Line firstLine = Line.reconstitute(new LineId(7L), "C-1", NAME, TYPE, COLORS);
-        Line secondLine = Line.reconstitute(new LineId(8L), "C-2", NAME, TYPE, COLORS);
+        Line firstLine = Line.reconstitute(new LineId(7L), "C-1", new LineData(NAME, TYPE, COLORS));
+        Line secondLine = Line.reconstitute(new LineId(8L), "C-2", new LineData(NAME, TYPE, COLORS));
         givenMapFound(transportMapPort, mapRef, mapWith(firstLine, secondLine));
 
         Collection<Line> result = getAllLinesUseCase.execute(new GetAllLinesQuery(mapRef));
@@ -80,12 +81,12 @@ class GetAllLinesServiceTest {
 
     @Test
     void shouldReturnASnapshotThatDoesNotReflectLaterChangesOfTheMap() {
-        Line existingLine = Line.reconstitute(new LineId(7L), "C-1", NAME, TYPE, COLORS);
+        Line existingLine = Line.reconstitute(new LineId(7L), "C-1", new LineData(NAME, TYPE, COLORS));
         TransportMap map = mapWith(existingLine);
         givenMapFound(transportMapPort, BY_SOURCE, map);
         Collection<Line> result = getAllLinesUseCase.execute(new GetAllLinesQuery(BY_SOURCE));
 
-        map.addLine(Line.reconstitute(new LineId(8L), "C-2", NAME, TYPE, COLORS));
+        map.addLine(Line.reconstitute(new LineId(8L), "C-2", new LineData(NAME, TYPE, COLORS)));
 
         assertThat(result).containsExactly(existingLine);
     }

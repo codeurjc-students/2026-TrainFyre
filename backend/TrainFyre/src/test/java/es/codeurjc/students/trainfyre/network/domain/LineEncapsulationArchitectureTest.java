@@ -17,7 +17,7 @@ class LineEncapsulationArchitectureTest {
     void shouldOnlyAllowTransportMapToUpdateLines() {
         noClasses()
                 .that().doNotHaveFullyQualifiedName(TransportMap.class.getName())
-                .should().callMethod(Line.class, "update", LineChanges.class)
+                .should().callMethod(Line.class, "replaceData", LineData.class)
                 .because("a line must only be modified through its aggregate root")
                 .check(PRODUCTION_CLASSES);
     }

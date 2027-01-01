@@ -21,6 +21,7 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
@@ -147,7 +148,7 @@ class TransportMapControllerIntegrationTest {
     }
 
     private static TransportMap map() {
-        Line line = Line.reconstitute(new LineId(1L), "c1", new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS);
+        Line line = Line.reconstitute(new LineId(1L), "c1", new LineData(new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS));
         return TransportMap.reconstitute(new MapId(MAP_ID), 9L, METADATA, NOW, List.of(line));
     }
 
@@ -471,8 +472,8 @@ class TransportMapControllerIntegrationTest {
     }
 
     private static TransportMap mapWithBoundsAndGeometry() {
-        Line withGeometry = Line.reconstitute(new LineId(1L), "c1", new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS, GEOMETRY);
-        Line withoutGeometry = Line.reconstitute(new LineId(2L), "c2", new LineName("C2", "Cercanías C2"), LineType.RAIL, COLORS);
+        Line withGeometry = Line.reconstitute(new LineId(1L), "c1", new LineData(new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS, GEOMETRY, null));
+        Line withoutGeometry = Line.reconstitute(new LineId(2L), "c2", new LineData(new LineName("C2", "Cercanías C2"), LineType.RAIL, COLORS));
 
         return TransportMap.reconstitute(new MapId(MAP_ID), 9L, METADATA, BOUNDS, NOW, List.of(withGeometry, withoutGeometry));
     }

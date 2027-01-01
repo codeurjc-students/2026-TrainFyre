@@ -2,7 +2,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.req
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateLineCommand;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;

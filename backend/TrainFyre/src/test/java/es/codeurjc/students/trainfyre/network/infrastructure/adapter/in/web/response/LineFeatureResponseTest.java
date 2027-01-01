@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.res
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
@@ -22,7 +23,7 @@ class LineFeatureResponseTest {
     private static final LineGeometry GEOMETRY = new LineGeometry(List.of(
             new LinePath(List.of(new GeoPoint(40.4, -3.7), new GeoPoint(40.5, -3.6))),
             new LinePath(List.of(new GeoPoint(41.0, -4.0), new GeoPoint(41.1, -4.1)))));
-    private static final Line LINE = Line.reconstitute(new LineId(7L), "c-1", new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS, GEOMETRY);
+    private static final Line LINE = Line.reconstitute(new LineId(7L), "c-1", new LineData(new LineName("C1", "Cercanías C1"), LineType.RAIL, COLORS, GEOMETRY, null));
 
     @Test
     void shouldWriteTheGeometryAsAGeoJsonMultiLineStringWithLongitudeBeforeLatitude() {
@@ -47,7 +48,7 @@ class LineFeatureResponseTest {
 
     @Test
     void shouldRejectALineWithoutGeometry() {
-        Line line = Line.reconstitute(new LineId(8L), "c-2", new LineName("C2", "Cercanías C2"), LineType.RAIL, COLORS);
+        Line line = Line.reconstitute(new LineId(8L), "c-2", new LineData(new LineName("C2", "Cercanías C2"), LineType.RAIL, COLORS));
 
         assertThatThrownBy(() -> LineFeatureResponse.from(line)).isInstanceOf(IllegalArgumentException.class);
     }

@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.network.application.port.in.command;
 
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.LineChanges;
 import org.jmolecules.architecture.cqrs.Command;

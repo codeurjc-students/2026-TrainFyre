@@ -1,6 +1,7 @@
 package es.codeurjc.students.trainfyre.common;
 
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Repeats a change once when somebody else saved the same thing at the same time. The action has to read again what it changes,
@@ -13,11 +14,19 @@ public final class RetryOnce {
 
     @SafeVarargs
     public static <T> T on(Supplier<T> action, Class<? extends RuntimeException>... conflicts) {
-        throw new UnsupportedOperationException();
+        try {
+            return action.get();
+        } catch (RuntimeException failure) {
+            if (Stream.of(conflicts).noneMatch(conflict -> conflict.isInstance(failure))) throw failure;
+            return action.get();
+        }
     }
 
     @SafeVarargs
     public static void on(Runnable action, Class<? extends RuntimeException>... conflicts) {
-        throw new UnsupportedOperationException();
+        on(() -> {
+            action.run();
+            return null;
+        }, conflicts);
     }
 }

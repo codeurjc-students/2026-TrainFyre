@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
@@ -32,12 +33,10 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     public UpsertResult execute(UpsertIncidenceCommand input) {
         IncidenceDetails reported = new IncidenceDetails(
                 input.affectedNetwork(), input.occurrence(), input.description(), input.classification(), input.externalId());
-        try {
-            return upsert(reported);
-        } catch (IncidenceAlreadyExistsException | ConcurrentIncidenceUpdateException conflict) {
-            // Another report wrote the same incidence at the same time: read it again and apply this one on top, once.
-            return upsert(reported);
-        }
+
+        // Another report can write the same incidence at the same time.
+        return RetryOnce.on(
+                () -> upsert(reported), IncidenceAlreadyExistsException.class, ConcurrentIncidenceUpdateException.class);
     }
 
     private UpsertResult upsert(IncidenceDetails reported) {

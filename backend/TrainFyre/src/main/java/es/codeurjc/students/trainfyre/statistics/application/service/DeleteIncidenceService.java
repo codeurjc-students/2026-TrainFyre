@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.DeleteIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.DeleteIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
@@ -22,13 +23,8 @@ public class DeleteIncidenceService implements DeleteIncidenceUseCase {
     @CommandHandler
     @Override
     public Void execute(DeleteIncidenceCommand input) {
-        try {
-            dismissOrDelete(input.id());
-        } catch (ConcurrentIncidenceUpdateException conflict) {
-            // A report changed it at the same time: read it again and dismiss it, once.
-            dismissOrDelete(input.id());
-        }
-
+        // A report can change it at the same time.
+        RetryOnce.on(() -> dismissOrDelete(input.id()), ConcurrentIncidenceUpdateException.class);
         return null;
     }
 

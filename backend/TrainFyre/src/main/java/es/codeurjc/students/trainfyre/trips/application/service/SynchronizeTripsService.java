@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
@@ -36,18 +37,13 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
         LocalDate tomorrow = LocalDate.ofInstant(command.importedAt(), command.timezone()).plusDays(1);
         boolean kept = !command.lineDay().serviceDate().isAfter(tomorrow);
 
-        publisher.publish(LineServiceDaySynchronized.of(command.lineDay(), kept ? synchronizeWithRetry(command) : command.trips()));
+        // A reading of the trains can change the trips at the same time.
+        List<Trip> trips = kept
+                ? RetryOnce.on(() -> synchronize(command), ConcurrentTripUpdateException.class) : command.trips();
+        publisher.publish(LineServiceDaySynchronized.of(command.lineDay(), trips));
         return null;
     }
 
-    private List<Trip> synchronizeWithRetry(SynchronizeTripsCommand command) {
-        try {
-            return synchronize(command);
-        } catch (ConcurrentTripUpdateException conflict) {
-            // A reading of the trains changed the trips at the same time: read them again, once.
-            return synchronize(command);
-        }
-    }
 
     private List<Trip> synchronize(SynchronizeTripsCommand command) {
         Set<TripId> inOtherLines = tripPort.findIdsInOtherLines(command.lineDay(), command.trips().stream().map(Trip::getId).toList());

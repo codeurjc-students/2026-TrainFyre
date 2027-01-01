@@ -4,7 +4,7 @@ import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;

@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response;
 
 import es.codeurjc.students.trainfyre.common.SliceResponse;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;

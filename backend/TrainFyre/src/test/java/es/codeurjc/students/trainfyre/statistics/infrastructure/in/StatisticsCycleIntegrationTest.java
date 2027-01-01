@@ -4,7 +4,7 @@ import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;

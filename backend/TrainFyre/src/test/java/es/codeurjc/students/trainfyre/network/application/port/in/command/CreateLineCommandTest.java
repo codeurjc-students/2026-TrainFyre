@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.network.application.port.in.command;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineName;

@@ -5,7 +5,7 @@ import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.in.AnnounceAllMapsUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.AnnounceAllMapsCommand;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import org.junit.jupiter.api.BeforeEach;

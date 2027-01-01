@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request;
 
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

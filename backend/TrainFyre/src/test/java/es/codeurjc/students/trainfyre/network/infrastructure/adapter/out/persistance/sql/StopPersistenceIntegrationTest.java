@@ -1,7 +1,7 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.out.persistance.sql;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;

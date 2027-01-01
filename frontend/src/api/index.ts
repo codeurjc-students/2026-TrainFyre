@@ -18,6 +18,7 @@ export {
     getMapStops,
     loadFirstSummaries,
     mapCacheVersion,
+    getMapsOfLines,
     resolveLines,
     subscribeMapCache,
 } from './mapCache'

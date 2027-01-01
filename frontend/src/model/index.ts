@@ -14,6 +14,7 @@ export {
     hourLabel,
     incidencesText,
     isClosed,
+    isoToday,
     latestPeriod,
     periodEndOf,
     periodLabel,
@@ -128,6 +129,8 @@ export {
 } from './incidence'
 export type { IncidenceStream } from './incidence'
 export { dayShare, mapShare } from './impact'
+export { followedLines, leastReliableFirst, weekText } from './followedLines'
+export type { FollowedLine } from './followedLines'
 export { activeFilters, readIncidenceView, scopeOf, writeIncidenceView } from './incidenceView'
 export type { IncidenceView } from './incidenceView'
 export {

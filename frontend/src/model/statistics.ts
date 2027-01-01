@@ -212,6 +212,13 @@ function dayInWords(date: string, withYear = true): string {
     return withYear ? `${text} de ${day.getUTCFullYear()}` : text
 }
 
+/** Today in the clocks of the device, as `2026-03-18`. */
+export function isoToday(): string {
+    const now = new Date()
+
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
 /** The period in words: «18 de marzo de 2026», «semana del 16 al 22 de marzo de 2026», «marzo de 2026», «2026». */
 export function periodLabel(granularity: Granularity, start: string): string {
     const first = parseDate(start)

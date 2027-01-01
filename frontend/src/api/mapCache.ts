@@ -301,6 +301,15 @@ export async function resolveLines(ids: readonly number[]): Promise<void> {
     await scanLines(new Set(ids.filter(id => !cachedLine(id))), new Set())
 }
 
+/** The maps that have any of those lines, found with the same scan; the lines that are on no map are left out. */
+export async function getMapsOfLines(ids: readonly number[]): Promise<TransportMap[]> {
+    await resolveLines(ids)
+
+    const mapIds = new Set(ids.flatMap(id => alive(linesById.get(id))?.mapId ?? []))
+
+    return Promise.all([...mapIds].map(id => getMap(id)))
+}
+
 /** One step of the scan of `resolveLines`: looks at the next batch of maps and goes on until it finds every line or runs out of maps. */
 async function scanLines(pending: Set<number>, visited: Set<string>): Promise<void> {
     if (!pending.size) return

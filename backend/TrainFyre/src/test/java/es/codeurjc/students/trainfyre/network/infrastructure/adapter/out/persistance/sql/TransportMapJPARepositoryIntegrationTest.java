@@ -42,6 +42,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -509,6 +510,30 @@ class TransportMapJPARepositoryIntegrationTest {
     }
 
     @Test
+    void shouldReturnOnceAndInNameOrderOnlyTheMapsWithAnyOfTheLines() {
+        TransportMap charlie = saveAndReload(mapWithTwoLinesNamed("charlie"));
+        TransportMap alpha = saveAndReload(mapWithTwoLinesNamed("alpha"));
+        saveAndReload(mapWithTwoLinesNamed("bravo"));
+        Set<LineId> lines = Set.of(
+                charlie.findLine("C1").getId(), charlie.findLine("C2").getId(), alpha.findLine("C1").getId());
+
+        SliceResponse<TransportMap> first = adapter.findSliceWithAnyOf(lines, new Pageable(0, 1));
+        SliceResponse<TransportMap> second = adapter.findSliceWithAnyOf(lines, new Pageable(1, 1));
+
+        assertThat(first.content()).extracting(TransportMap::getId).containsExactly(alpha.getId());
+        assertThat(first.hasNext()).isTrue();
+        assertThat(second.content()).extracting(TransportMap::getId).containsExactly(charlie.getId());
+        assertThat(second.hasNext()).isFalse();
+    }
+
+    @Test
+    void shouldReturnNoMapsWhenNoMapHasTheLines() {
+        saveAndReload(newMapWithTwoLines());
+
+        assertThat(adapter.findSliceWithAnyOf(Set.of(new LineId(-1L)), new Pageable(0, SLICE_SIZE)).content()).isEmpty();
+    }
+
+    @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void shouldReturnTheMapsWithTheirLinesWhenTheCallerHasNoTransactionAndAskedForASlice() {
         persist(newMapWithTwoLines());
@@ -687,7 +712,15 @@ class TransportMapJPARepositoryIntegrationTest {
     }
 
     private static TransportMap newMapWithTwoLines() {
-        return TransportMap.createTransportMap(METADATA, List.of(
+        return mapWithTwoLines(METADATA);
+    }
+
+    private static TransportMap mapWithTwoLinesNamed(String name) {
+        return mapWithTwoLines(new MapMetadata(new DataSource(PROVIDER, name), name, TIMEZONE, null, null));
+    }
+
+    private static TransportMap mapWithTwoLines(MapMetadata metadata) {
+        return TransportMap.createTransportMap(metadata, List.of(
                 Line.createLine("C1", FIRST_LINE_NAME, LineType.RAIL, FIRST_LINE_COLORS),
                 Line.createLine("C2", SECOND_LINE_NAME, LineType.BUS, SECOND_LINE_COLORS)), LAST_UPDATED_AT);
     }

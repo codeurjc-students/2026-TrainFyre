@@ -7,7 +7,6 @@ import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateExceptio
 import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
-import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -135,8 +133,21 @@ public class TransportMapJPARepository implements TransportMapPort {
     public SliceResponse<TransportMap> findSlice(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");
 
-        Slice<TransportMapEntity> slice = mapRepository.findAllSlice(PageRequest.of(pageable.page(), pageable.size()));
+        return toDomain(mapRepository.findAllSlice(PageRequest.of(pageable.page(), pageable.size())));
+    }
 
+    /**
+     * The same order and the same read-only transaction as {@link #findSlice(Pageable)}.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public SliceResponse<TransportMap> findSliceWithAnyOf(Set<LineId> lines, Pageable pageable) {
+        throw new UnsupportedOperationException();
+    }
+
+    private static SliceResponse<TransportMap> toDomain(Slice<TransportMapEntity> slice) {
         return new SliceResponse<>(
                 slice.map(TransportMapEntity::toDomain).getContent(),
                 slice.getNumber(),

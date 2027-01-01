@@ -42,6 +42,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -86,7 +87,7 @@ public class TransportMapController {
     public SliceResponse<TransportMapSummaryResponse> getMaps(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) @Min(1) @Max(MAX_PAGE_SIZE) int size) {
-        var query = new GetAllTransportMapsSlicedQuery(new Pageable(page, size));
+        var query = new GetAllTransportMapsSlicedQuery(new Pageable(page, size), Set.of());
 
         return TransportMapSummaryResponse.fromSlice(getAllTransportMapsSlicedUseCase.execute(query));
     }

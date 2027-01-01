@@ -17,6 +17,14 @@ public record ReportedIncidence(IncidenceDetails details, Instant lastSeenAt) {
         Objects.requireNonNull(details, "details should not be null");
     }
 
+    public boolean disturbs(LineServiceDayId line) {
+        throw new UnsupportedOperationException();
+    }
+
+    public boolean coincidesWith(ServedTrip trip, Instant now) {
+        throw new UnsupportedOperationException();
+    }
+
     public Severity severity() {
         return details.classification().severity();
     }

@@ -45,6 +45,11 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
         return new TrackedMap(mapId, provider, externalId, timezone, lines, true);
     }
 
+    /** What has statistics of its own: the whole map and each of its lines. */
+    public List<StatisticTarget> targets() {
+        throw new UnsupportedOperationException();
+    }
+
     /**
      * The line id of the line that the provider identifies with the external id.
      *

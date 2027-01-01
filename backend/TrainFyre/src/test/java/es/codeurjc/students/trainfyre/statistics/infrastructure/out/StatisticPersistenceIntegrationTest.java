@@ -12,6 +12,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.StatisticJPARepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -126,6 +127,34 @@ class StatisticPersistenceIntegrationTest {
         flushAndClear();
 
         assertThat(adapter.findAllLinesOfMap(MAP_ID, Granularity.MONTH, MARCH_LAST)).containsExactly(month);
+    }
+
+    @Test
+    void shouldFindWhatOfTheMapHasAnyStatisticBetweenTwoDaysBothIncluded() {
+        adapter.save(day(MAP, MARCH_FIRST));
+        adapter.save(day(MAP, MARCH_FIRST.plusDays(1)));
+        adapter.save(day(LINE, MARCH_LAST));
+        adapter.save(day(new LineTarget(MAP_ID, 8L), MARCH_LAST.plusDays(1)));
+        adapter.save(day(new LineTarget(OTHER_MAP_ID, 9L), MARCH_FIRST));
+        adapter.save(new Statistic(new StatisticKey(new LineTarget(MAP_ID, 10L), Granularity.MONTH, MARCH_FIRST), anIncidenceMetrics().build()));
+        flushAndClear();
+
+        assertThat(adapter.findTargetsBetween(MAP_ID, Granularity.DAY, MARCH_FIRST, MARCH_LAST)).containsExactlyInAnyOrder(MAP, LINE);
+    }
+
+    static Stream<Executable> searchesOfTargetsWithANull() {
+        StatisticJPARepository port = new StatisticJPARepository(null);
+        return Stream.of(
+                () -> port.findTargetsBetween(null, Granularity.DAY, MARCH_FIRST, MARCH_LAST),
+                () -> port.findTargetsBetween(MAP_ID, null, MARCH_FIRST, MARCH_LAST),
+                () -> port.findTargetsBetween(MAP_ID, Granularity.DAY, null, MARCH_LAST),
+                () -> port.findTargetsBetween(MAP_ID, Granularity.DAY, MARCH_FIRST, null));
+    }
+
+    @ParameterizedTest
+    @MethodSource("searchesOfTargetsWithANull")
+    void shouldNeedEveryArgumentToFindWhatHasStatistics(Executable search) {
+        assertThatThrownBy(search::execute).isInstanceOf(NullPointerException.class).hasMessageContaining("should not be null");
     }
 
     @Test

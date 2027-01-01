@@ -34,6 +34,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,6 +83,11 @@ class GenerateDayStatisticsServiceTest {
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
         when(incidencePort.findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY)).thenReturn(
                 Arrays.stream(incidences).map(incidence -> new ReportedIncidence(incidence.getIncidenceDetails(), null)).toList());
+    }
+
+    private void givenStored(StatisticKey... keys) {
+        when(statisticPort.findTargetsBetween(MAP_ID, Granularity.DAY, DAY, DAY))
+                .thenReturn(Arrays.stream(keys).map(StatisticKey::target).collect(Collectors.toSet()));
     }
 
     private List<Statistic> savedStatistics(int times) {
@@ -162,13 +168,23 @@ class GenerateDayStatisticsServiceTest {
     @Test
     void shouldLeaveAsTheyAreTheStatisticsThatAlreadyExistAndStoreTheOthers() {
         givenIncidences();
-        when(statisticPort.existsByKey(any(StatisticKey.class)))
-                .thenAnswer(call -> call.getArgument(0).equals(MAP_KEY) || call.getArgument(0).equals(SECOND_LINE_KEY));
+        givenStored(MAP_KEY, SECOND_LINE_KEY);
 
         Integer stored = generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(MAP_ID, DAY));
 
         assertThat(stored).isEqualTo(1);
         assertThat(savedStatistics(1)).extracting(Statistic::key).containsExactly(FIRST_LINE_KEY);
+    }
+
+    @Test
+    void shouldReadNoIncidenceWhenEveryStatisticOfTheDayAlreadyExists() {
+        when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
+        givenStored(MAP_KEY, FIRST_LINE_KEY, SECOND_LINE_KEY);
+
+        Integer stored = generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(MAP_ID, DAY));
+
+        assertThat(stored).isZero();
+        verifyNoInteractions(incidencePort);
     }
 
     @Test

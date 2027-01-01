@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -75,6 +76,11 @@ public class StatisticJPARepository implements StatisticPort {
         Objects.requireNonNull(key, "key should not be null");
 
         return repository.existsById(StatisticEntityId.of(key));
+    }
+
+    @Override
+    public Set<StatisticTarget> findTargetsBetween(UUID mapId, Granularity granularity, LocalDate from, LocalDate to) {
+        throw new UnsupportedOperationException();
     }
 
     /**

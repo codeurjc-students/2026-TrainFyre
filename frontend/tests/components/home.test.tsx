@@ -580,11 +580,11 @@ describe('names in incidences', () => {
 })
 
 describe('the table of incidences', () => {
-    it('says since when and until when, and does not repeat the lines that the provider counts', async () => {
+    it('says since when and until when, with its title as a link', async () => {
         const { IncidenceTable } = await import('../../src/pages/incidences/IncidenceTable')
-        const counted = { ...delay, description: { ...delay.description, name: 'Obras: Marianistas. Afectadas 3 líneas de EMT.' } }
+        const works = { ...delay, description: { ...delay.description, name: 'Obras: Marianistas' } }
 
-        render(<IncidenceTable title="Listado" rows={[counted]} total={1} filteredCount={1} onMore={() => {}} maps={[metro]} />)
+        render(<IncidenceTable title="Listado" rows={[works]} total={1} filteredCount={1} onMore={() => {}} maps={[metro]} />)
 
         expect(screen.getAllByRole('columnheader').map(header => header.textContent))
             .toEqual(['Incidencia', 'Red afectada', 'Gravedad', 'Desde', 'Hasta'])
@@ -805,8 +805,8 @@ describe('verdict of the detail', () => {
         expect(document.title).toBe('L6: Aviso 01 · TrainFyre')
     })
 
-    it('does not repeat the lines that the provider counts, neither in the title nor in the tab', async () => {
-        await detail({ ...delay, description: { ...delay.description, name: 'Obras: Marianistas. Afectadas 3 líneas de EMT.' } })
+    it('has its title in the heading and in the tab', async () => {
+        await detail({ ...delay, description: { ...delay.description, name: 'Obras: Marianistas' } })
 
         expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Moderada\. Obras: Marianistas$/)
         expect(document.title).toBe('L6: Obras: Marianistas · TrainFyre')

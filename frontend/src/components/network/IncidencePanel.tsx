@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, lineAddress, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
+import { lineAddress, plateColors, routeName, severityLabels, timingLabel, withoutFinalStop } from '../../model'
 import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
@@ -29,7 +29,7 @@ export function IncidencePanel({ group, selected, onLocate }: IncidencePanelProp
     const instant = incidence.occurrence.duration === 'PT0S'
     const count = single ? routeName(lines[0].longName) : `${lines.length} líneas afectadas`
     // Without the final period of the title: the accessible name has its own periods and must not read «EMT.. Línea».
-    const title = displayName(incidence.description.name)
+    const title = incidence.description.name
     const who = single ? `Línea ${lines[0].shortName}` : `${lines.length} líneas`
     const name = `${severityLabels[severity]}. ${withoutFinalStop(title)}. ${who}`
     const locatable = onLocate && !single && lines.some(line => line.hasGeometry)

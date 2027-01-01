@@ -19,7 +19,6 @@ import {
     causeLabels,
     dayShare,
     describeNetwork,
-    displayName,
     elapsedLabel,
     FROM_APP,
     incidenceTitle,
@@ -57,7 +56,7 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
 
     const { severity } = item.classification
     const instant = item.occurrence.duration === 'PT0S'
-    const name = displayName(item.description.name)
+    const name = item.description.name
     const title = incidenceTitle(network.lines.map(line => line.label), name)
 
     useEffect(() => {

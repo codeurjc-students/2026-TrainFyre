@@ -151,7 +151,6 @@ export {
     startLabel,
     untilLabel,
     timingLabel,
-    displayName,
     withoutFinalStop,
     routeName,
     severityOrder,

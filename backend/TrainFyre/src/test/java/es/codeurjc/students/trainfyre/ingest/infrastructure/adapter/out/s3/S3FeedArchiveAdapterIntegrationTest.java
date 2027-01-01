@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.out.s3;
 
+import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedRetention;
+import es.codeurjc.students.trainfyre.ingest.application.service.PurgeFeedArchiveService;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.ArchivedFeed;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedKind;
 import es.codeurjc.students.trainfyre.ingest.domain.archive.FeedReading;
@@ -25,6 +27,7 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -125,6 +128,24 @@ class S3FeedArchiveAdapterIntegrationTest {
         adapter.save(new FeedReading(TIMETABLE, AFTER_MIDNIGHT.plusSeconds(60)), bytes("another source"));
 
         assertThat(adapter.findLatestContent(POSITIONS)).hasValue(bytes("last"));
+    }
+
+    @Test
+    void shouldKeepTheReadingsOfTheLastSevenDaysAndTheCurrentTimetableWhenItIsPurgedEveryDay() {
+        PurgeFeedArchiveService purge = new PurgeFeedArchiveService(adapter, new FeedRetention(7, DataSize.ofGigabytes(1).toBytes()));
+        FeedReading timetable = new FeedReading(TIMETABLE, AFTER_MIDNIGHT);
+        adapter.save(timetable, bytes("timetable"));
+
+        for (int day = 0; day < 10; day++) {
+            Instant now = AFTER_MIDNIGHT.plus(Duration.ofDays(day));
+            adapter.save(new FeedReading(POSITIONS, now), bytes("day " + day));
+
+            assertThat(purge.execute(now)).isEqualTo(day > 7 ? 1 : 0);
+        }
+
+        assertThat(adapter.findAll()).extracting(ArchivedFeed::reading).contains(timetable).hasSize(9)
+                .filteredOn(reading -> reading.source().equals(POSITIONS))
+                .allSatisfy(reading -> assertThat(reading.readAt()).isAfterOrEqualTo(AFTER_MIDNIGHT.plus(Duration.ofDays(2))));
     }
 
     @Test

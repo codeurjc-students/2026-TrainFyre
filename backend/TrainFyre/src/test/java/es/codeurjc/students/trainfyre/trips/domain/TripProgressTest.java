@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.aTrip;
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.callsFrom;
 import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.ARRIVING;
+import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.DEPARTED;
 import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.IN_TRANSIT;
 import static es.codeurjc.students.trainfyre.trips.domain.VehicleStatus.STOPPED;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -453,9 +454,9 @@ class TripProgressTest {
                 Arguments.of("where it is stopped", 1, new String[]{"07:12:20 STOPPED B"}),
                 Arguments.of("the one that it goes to", 2, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT C"}),
                 Arguments.of("the one that it goes to, whose departure nobody saw", 1, new String[]{"07:12:20 IN_TRANSIT B"}),
-                Arguments.of("the next one, because it has already left the one of the reading", 2, new String[]{"07:12:20 STOPPED B", "07:12:40 IN_TRANSIT B"}),
-                Arguments.of("the next one, because it was there and nobody saw it leaving", 2, new String[]{"07:12:00 ARRIVING B", "07:12:20 STOPPED B", "07:20:00 IN_TRANSIT B"}),
-                Arguments.of("where it is stopped again", 1, new String[]{"07:12:20 STOPPED B", "07:12:40 IN_TRANSIT B", "07:13:00 STOPPED B"}),
+                Arguments.of("the next one, because it has already left the one of the reading", 2, new String[]{"07:12:20 STOPPED B", "07:12:40 DEPARTED B"}),
+                Arguments.of("the next one, although nobody saw it at the one that it has left", 2, new String[]{"07:12:40 DEPARTED B"}),
+                Arguments.of("where it is stopped again", 1, new String[]{"07:12:20 STOPPED B", "07:12:40 DEPARTED B", "07:13:00 STOPPED B"}),
                 Arguments.of("one that is not of the trip", null, new String[]{"07:12:20 STOPPED B", "07:14:20 IN_TRANSIT Z"}));
     }
 
@@ -471,9 +472,19 @@ class TripProgressTest {
     void shouldGoToTheNextStopThatItDoesNotSkipWhenItHasLeftTheOneOfItsReading() {
         see("07:12:20", STOPPED, "B");
         expect(arrival("D", "07:31:00"), skipped("C"));
-        see("07:12:40", IN_TRANSIT, "B");
+        see("07:12:40", DEPARTED, "B");
 
         assertThat(trip.currentStop()).contains(3);
+    }
+
+    @Test
+    void shouldBeAsLateAsItIsExpectedAtTheNextStopWhenItHasLeftTheOneOfItsReading() {
+        expect(arrival("B", "07:12:00"), arrival("C", "07:25:00"));
+
+        see("07:12:40", DEPARTED, "B");
+
+        assertThat(trip.liveDelay(at("07:12:50")).orElseThrow().delay())
+                .isEqualTo(Duration.between(call(2).planned().arrival(), at("07:25:00")));
     }
 
     @Test
@@ -611,6 +622,7 @@ class TripProgressTest {
             it was there and its place is not said       | 07:55:00 ARRIVING F 2, 07:55:20 ARRIVING F, 07:55:40 ARRIVING F 2, 07:56:00 ARRIVING F 2
             it was always at the same stop               | 07:43:00 ARRIVING E 1, 07:43:20 ARRIVING E 1
             it is lost after five minutes without moving | 07:31:00 STOPPED D 0, 07:50:00 IN_TRANSIT E 2, 07:55:00 IN_TRANSIT E 2
+            it left a stop and has not moved since then  | 07:31:00 STOPPED D 0, 07:50:00 DEPARTED E 2, 07:55:00 DEPARTED E 2
             """)
     void shouldNotKnowTheFinalDelayWhenNobodySawHowItEnded(String scenario, String readings) {
         expect(arrival("F", "07:56:00"));
@@ -717,7 +729,7 @@ class TripProgressTest {
         assertThat(call(0).isMeasured()).isFalse();
 
         see("07:01:00", STOPPED, "A");
-        see("07:01:20", IN_TRANSIT, "A");
+        see("07:01:20", DEPARTED, "A");
         see("07:02:40", ARRIVING, "B");
 
         assertThat(call(0).leftAt()).isEqualTo(at("07:01:00"));
@@ -726,7 +738,7 @@ class TripProgressTest {
     @Test
     void shouldTakeBackADepartureWhenTheTrainIsStillAtTheStop() {
         see("07:14:00", STOPPED, "B");
-        see("07:14:20", IN_TRANSIT, "B");
+        see("07:14:20", DEPARTED, "B");
         assertThat(call(1).leftAt()).isEqualTo(at("07:14:00"));
 
         see("07:18:00", STOPPED, "B");

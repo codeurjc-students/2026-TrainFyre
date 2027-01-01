@@ -43,7 +43,7 @@ class GtfsTripReportsTest {
     }
 
     @Test
-    void shouldTellWhereEachTrainIsByMap() throws Exception {
+    void shouldTellWhereEachTrainIsByMapAndThatTheOnesInTransitHaveLeftTheStopThatRenfeNames() throws Exception {
         Map<String, List<TripReport>> reports = reportsOf(
                 position("3060D23657C4", VehicleStopStatus.INCOMING_AT, "51003", "C4-23657-PLATF.(8)"),
                 position("1060D27757C5", VehicleStopStatus.STOPPED_AT, "35607", "C5-27757"),
@@ -52,7 +52,7 @@ class GtfsTripReportsTest {
         assertThat(reports).containsOnlyKeys("30", "10");
         assertThat(reports.get("30")).containsExactly(
                 new TripPosition("3060D23657C4", VehicleStatus.ARRIVING, "51003", new GeoPoint(37.5, -5.25), "8"),
-                new TripPosition("3060D23659C4", VehicleStatus.IN_TRANSIT, "51009", new GeoPoint(37.5, -5.25), null));
+                new TripPosition("3060D23659C4", VehicleStatus.DEPARTED, "51009", new GeoPoint(37.5, -5.25), null));
         assertThat(reports.get("10")).containsExactly(
                 new TripPosition("1060D27757C5", VehicleStatus.STOPPED, "35607", new GeoPoint(37.5, -5.25), null));
     }
@@ -63,7 +63,7 @@ class GtfsTripReportsTest {
                 .setVehicle(VehiclePosition.newBuilder().setTrip(trip("3060D23665C4")).setStopId("00000")).build();
 
         assertThat(reportsOf(train).get("30")).containsExactly(
-                new TripPosition("3060D23665C4", VehicleStatus.IN_TRANSIT, null, null, null));
+                new TripPosition("3060D23665C4", VehicleStatus.DEPARTED, null, null, null));
     }
 
     @Test

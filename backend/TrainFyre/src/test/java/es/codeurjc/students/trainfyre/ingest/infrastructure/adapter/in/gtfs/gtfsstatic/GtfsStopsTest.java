@@ -215,4 +215,18 @@ class GtfsStopsTest {
 
         assertThatThrownBy(this::read).isInstanceOf(IOException.class).hasMessageContaining("T1");
     }
+
+    @Test
+    void shouldWriteTheNamesOfTheStopsAndTheHeadsignsThatThereAreByTheRuleAndLeaveTheRest() {
+        ReportedStop first = new ReportedStop("A", "S1", "alfa", new GeoPoint(40.1, -3.1));
+        ReportedStop second = new ReportedStop("B", null, "bravo", new GeoPoint(40.2, -3.2));
+        Map<TripPattern, Integer> trips = Map.of(
+                new TripPattern("0", "bravo", List.of("A", "B")), 3, new TripPattern("1", null, List.of("B", "A")), 2);
+
+        GtfsStops named = new GtfsStops(Map.of("A", first, "B", second), Map.of("1", trips)).named(String::toUpperCase);
+
+        assertThat(named).isEqualTo(new GtfsStops(
+                Map.of("A", new ReportedStop("A", "S1", "ALFA", first.location()), "B", new ReportedStop("B", null, "BRAVO", second.location())),
+                Map.of("1", Map.of(new TripPattern("0", "BRAVO", List.of("A", "B")), 3, new TripPattern("1", null, List.of("B", "A")), 2))));
+    }
 }

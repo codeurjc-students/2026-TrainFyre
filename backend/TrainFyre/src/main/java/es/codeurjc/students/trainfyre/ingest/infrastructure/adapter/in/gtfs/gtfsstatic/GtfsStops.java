@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.StopSequence;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BinaryOperator;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +44,19 @@ public record GtfsStops(Map<String, ReportedStop> stops, Map<String, Map<TripPat
      */
     static GtfsStops read(byte[] zip) throws IOException {
         return new GtfsStopsReader().read(zip);
+    }
+
+    /** The same stops and trips, with the names of the stops and the headsigns written by that rule. */
+    public GtfsStops named(UnaryOperator<String> writing) {
+        Map<String, ReportedStop> namedStops = new HashMap<>();
+        stops.forEach((id, stop) -> namedStops.put(
+                id, new ReportedStop(stop.externalId(), stop.stationExternalId(), writing.apply(stop.name()), stop.location())));
+
+        Map<String, Map<TripPattern, Integer>> namedTrips = new HashMap<>();
+        tripsByPattern.forEach((routeId, patterns) -> namedTrips.put(routeId, patterns.entrySet().stream().collect(
+                Collectors.toMap(pattern -> pattern.getKey().named(writing), Map.Entry::getValue, Integer::sum, LinkedHashMap::new))));
+
+        return new GtfsStops(namedStops, namedTrips);
     }
 
     /** The stops of the line that is made of these routes, or {@code null} if they have no trips. */

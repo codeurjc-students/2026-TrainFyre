@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsGeometry;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStops;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GeometryGtfsStaticMapMapping;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +31,7 @@ import java.util.regex.Pattern;
  * which the reading of the feed already ignores. A feed with no routes reports nothing, so a broken or empty file
  * never replaces the map. It also reads the shapes of the feed: each line gets its geometry, simplified to a tolerance
  * of five meters so it draws and travels lightly, and the map gets as bounds the smallest rectangle that contains
- * all of them, or none if no line has shapes.
+ * all of them, or none if no line has shapes. The feed writes the stations in capitals, so {@link StationNames} writes them well.
  */
 @Component
 @Profile({"dev", "prod"})
@@ -59,15 +60,16 @@ public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
 
     @Override
     public List<NetworkMapReported> toReports(GtfsStaticFeed feed) {
+        GtfsStops stops = feed.stops().named(StationNames::written);
         Map<String, ReportedLine> linesByCode = new LinkedHashMap<>();
         for (GtfsRoute route : feed.routes()) {
             String code = lineCodeOf(route);
-            linesByCode.computeIfAbsent(code, ignored -> lineOf(code, route, feed));
+            linesByCode.computeIfAbsent(code, ignored -> lineOf(code, route, feed, stops));
         }
         if (linesByCode.isEmpty()) return List.of();
 
         List<ReportedLine> lines = List.copyOf(linesByCode.values());
-        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines, feed.stops().stopsOf(lines)));
+        return List.of(new NetworkMapReported(PROVIDER_ID, MAP_EXTERNAL_ID, DESCRIPTION, GtfsGeometry.boundsOf(lines), lines, stops.stopsOf(lines)));
     }
 
     /** {@code L1} for the short name {@code 1}, the short name as it is for {@code R} or {@code ML1}, the route id with none. */
@@ -77,11 +79,11 @@ public class MetroMadridMapMapping extends GeometryGtfsStaticMapMapping {
         return NUMBER.matcher(route.shortName()).matches() ? LINE_PREFIX + route.shortName() : route.shortName();
     }
 
-    private static ReportedLine lineOf(String code, GtfsRoute route, GtfsStaticFeed feed) {
+    private static ReportedLine lineOf(String code, GtfsRoute route, GtfsStaticFeed feed, GtfsStops stops) {
         ReportedLine standard = route.toLine();
         LineGeometry geometry = GtfsGeometry.of(feed, List.of(route.routeId()), SIMPLIFICATION_TOLERANCE_METERS);
 
         return new ReportedLine(code, new LineName(code, route.longName()), standard.mode(), standard.colors(), geometry,
-                feed.stops().of(List.of(route.routeId())));
+                stops.of(List.of(route.routeId())));
     }
 }

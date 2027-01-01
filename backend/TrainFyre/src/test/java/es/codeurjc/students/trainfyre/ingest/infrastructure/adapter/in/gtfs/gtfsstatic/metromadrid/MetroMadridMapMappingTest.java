@@ -8,9 +8,11 @@ import es.codeurjc.students.trainfyre.ingest.domain.LinePath;
 import es.codeurjc.students.trainfyre.ingest.domain.MapBounds;
 import es.codeurjc.students.trainfyre.ingest.domain.NetworkMapReported;
 import es.codeurjc.students.trainfyre.ingest.domain.ReportedLine;
+import es.codeurjc.students.trainfyre.ingest.domain.StopSequence;
 import es.codeurjc.students.trainfyre.ingest.domain.TransportMode;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsRoute;
 import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFeed;
+import es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStops;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Profile;
@@ -22,6 +24,7 @@ import java.util.Map;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stop;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfALine;
+import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfATrip;
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsstatic.GtfsStaticFixtures.stopsOfRoutes;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -156,5 +159,16 @@ class MetroMadridMapMappingTest {
         assertThat(report.stops()).containsExactly(stop("A"), stop("B"));
         assertThat(report.lines().getFirst().stops()).isEqualTo(stopsOfALine());
         assertThat(report.lines().getLast().stops()).isNull();
+    }
+
+    @Test
+    void shouldReportTheNamesOfTheStopsAndOfTheDestinationsWellWritten() {
+        GtfsStops stops = stopsOfATrip("4__1___", "PRINCIPE PIO", stop("A", "GRAN VIA"), stop("B", "PRINCIPE PIO"));
+
+        NetworkMapReported report = mapping.toReports(new GtfsStaticFeed(List.of(L1), Map.of(), stops)).getFirst();
+
+        assertThat(report.stops()).containsExactly(stop("A", "Gran Vía"), stop("B", "Príncipe Pío"));
+        assertThat(report.lines().getFirst().stops().sequences())
+                .containsExactly(new StopSequence("Príncipe Pío", List.of("A", "B")));
     }
 }

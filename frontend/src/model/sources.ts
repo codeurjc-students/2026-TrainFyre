@@ -141,5 +141,7 @@ export function sourcesHeadline(groups: readonly SourceGroup[]): string {
 
     if (!review) return failure
 
-    return `${failure} y hay ${review === 1 ? 'otra' : `otras ${review}`} por revisar`
+    const others = review === 1 ? 'otra' : `otras ${review}`
+
+    return `${failure} y hay ${others} por revisar`
 }

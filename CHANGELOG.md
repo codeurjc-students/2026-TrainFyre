@@ -31,11 +31,13 @@ How reliable each line is, and not only what is happening now.
 - The lines of the alerts and of *Tu semana* are found with one request, instead of downloading the maps until they appear.
 - The cycle of the statistics asks once for what is stored: with the real maps, from 2,408 queries to 24.
 - The provider of an incidence is stored in lower case, as the one of a map.
+- The stations and destinations of Metro de Madrid are written with accents and not all in capitals: *Gran Vía* instead of `GRAN VIA`.
 
 ### Fixed
 
 - An incidence of a provider that an administrator deleted came back with the next reading.
 - A notice of Renfe *in force since* a day was stored as if it only lasted that day.
+- A notice of EMT Madrid whose dates are the wrong way round was lost. It is now shown from when it is first read until its end.
 - The website stayed blank when it was served in a port other than 443, because the rules of the API for other origins also applied to its files.
 
 ## [0.2.2] - 2026-12-27

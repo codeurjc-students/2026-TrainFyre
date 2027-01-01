@@ -18,14 +18,15 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
-import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,6 +39,9 @@ import java.util.regex.Pattern;
  * its line. Two things are deduced: the severity, which EMT does not give, from the effect; and that the end is not
  * known when the text says "a fin de obras", because the period then ends on a made up date, months later. The header ends
  * with the lines that EMT counts ("Afectadas 3 líneas de EMT."), which are left out of the name.
+ * <p>
+ * EMT sometimes writes a wrong date, and the notice ends before it starts. It then starts when it is first read, and it is
+ * skipped if it is already over.
  * <p>
  * Alerts that inform about stops and no route, or that have no id, text or start, are skipped, because without a
  * line there is no network to affect.
@@ -62,6 +66,9 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
     private static final Pattern UNTIL_THE_END_OF_THE_WORKS =
             Pattern.compile("\\ba fin de (?:las )?obras\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
+    /** When each notice with the dates the wrong way round was first read, so that it does not change in every reading. */
+    private final Map<String, Instant> firstReadings = new ConcurrentHashMap<>();
+
     public EmtMadridAlertMapping(Clock clock, @Value("${trainfyre.ingest.emt-madrid.alerts-url:" + DEFAULT_FEED_URL + "}") String feedUrl) {
         super(PROVIDER_ID, clock, feedUrl);
     }
@@ -76,13 +83,18 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
             return List.of();
         }
 
+        String notice = noticeOf(alertId);
+        TimeRange period = currentOrNext(periods);
+        Instant start = startOf(notice, period);
+        if (endsBefore(period, start)) return List.of();
+
         Classification classification = new Classification(severityOf(alert.getEffect()), causeOf(alert.getCause()));
 
         return List.of(new IncidenceReported(
                 PROVIDER_ID,
-                noticeOf(alertId),
+                notice,
                 new AffectedNetwork(MAP_EXTERNAL_ID, lines),
-                occurrenceOf(currentOrNext(periods), description),
+                occurrenceOf(start, period, description),
                 new Description(
                         shorten(header.isBlank() ? description : withoutLineCount(header), NAME_MAX_LENGTH),
                         shorten(description.isBlank() ? header : description, SUMMARY_MAX_LENGTH)),
@@ -146,8 +158,18 @@ public class EmtMadridAlertMapping extends FeedGtfsAlertMapping {
                 .orElse(periods.getLast());
     }
 
-    private Occurrence occurrenceOf(TimeRange period, String text) {
+    /** The one of the period or, if EMT wrote the dates the wrong way round, when the notice was first read. */
+    private Instant startOf(String notice, TimeRange period) {
         Instant start = Instant.ofEpochSecond(period.getStart());
+
+        return endsBefore(period, start) ? firstReadings.computeIfAbsent(notice, ignored -> clock.instant()) : start;
+    }
+
+    private static boolean endsBefore(TimeRange period, Instant start) {
+        return period.hasEnd() && Instant.ofEpochSecond(period.getEnd()).isBefore(start);
+    }
+
+    private Occurrence occurrenceOf(Instant start, TimeRange period, String text) {
         ZonedDateTime startsAt = start.atZone(ZONE);
         if (!period.hasEnd() || UNTIL_THE_END_OF_THE_WORKS.matcher(text).find()) return openEndedFrom(startsAt);
 

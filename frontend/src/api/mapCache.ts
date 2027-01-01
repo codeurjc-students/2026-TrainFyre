@@ -5,9 +5,6 @@ import type { NetworkLine, TransportMap, TransportMapSummary } from '../model'
 /** How long what is downloaded of a map lives in memory before it is requested again. */
 export const CACHE_TTL_MS = 10 * 60_000
 
-/** How many maps are requested at once when looking for lines by their numeric identifier. */
-const SCAN_BATCH = 3
-
 /** Shared requests are not cancelled: a consumer that leaves must not break the others. */
 const NEVER_ABORTED = new AbortController().signal
 
@@ -290,44 +287,29 @@ export async function loadFirstSummaries(): Promise<readonly TransportMapSummary
     return catalogSnapshot()
 }
 
-/**
- * Finds the lines with those numeric identifiers and leaves their maps in the cache.
- *
- * PROVISIONAL scan: the API does not say which map a line belongs to, so the maps of the catalogue are scanned 3 at a
- * time, without repeating the ones already in memory, until all the lines are found or the maps run out. It can be
- * removed when the backend offers the map of each line (e.g. GET /lines/{id}).
- */
-export async function resolveLines(ids: readonly number[]): Promise<void> {
-    await scanLines(new Set(ids.filter(id => !cachedLine(id))), new Set())
+/** The metadata of the maps that have any of those lines, all the pages. */
+async function summariesOfLines(ids: readonly number[], page = 0): Promise<readonly TransportMapSummary[]> {
+    const slice = await loadMapSummaryPage(page, NEVER_ABORTED, ids)
+
+    return slice.hasNext ? [...slice.content, ...await summariesOfLines(ids, page + 1)] : slice.content
 }
 
-/** The maps that have any of those lines, found with the same scan; the lines that are on no map are left out. */
+/** Finds the lines with those numeric identifiers and leaves their maps in the cache; a map that fails does not spoil the others. */
+export async function resolveLines(ids: readonly number[]): Promise<void> {
+    const pending = ids.filter(id => !cachedLine(id))
+
+    if (!pending.length) return
+
+    const summaries = await shared(`lines:${pending.join(',')}`, () => summariesOfLines(pending))
+
+    await Promise.all(summaries.map(summary => getMap(summary.id).catch(() => undefined)))
+}
+
+/** The maps that have any of those lines; the lines that are on no map are left out. */
 export async function getMapsOfLines(ids: readonly number[]): Promise<TransportMap[]> {
     await resolveLines(ids)
 
     const mapIds = new Set(ids.flatMap(id => alive(linesById.get(id))?.mapId ?? []))
 
     return Promise.all([...mapIds].map(id => getMap(id)))
-}
-
-/** One step of the scan of `resolveLines`: looks at the next batch of maps and goes on until it finds every line or runs out of maps. */
-async function scanLines(pending: Set<number>, visited: Set<string>): Promise<void> {
-    if (!pending.size) return
-
-    const batch = catalogSnapshot().filter(summary => !visited.has(summary.id)).slice(0, SCAN_BATCH)
-
-    if (!batch.length) {
-        if (catalogComplete()) return
-
-        await fetchNextPage()
-        return scanLines(pending, visited)
-    }
-
-    for (const summary of batch) visited.add(summary.id)
-
-    await Promise.all(batch.map(summary => getMap(summary.id).catch(() => undefined)))
-
-    for (const id of pending) if (cachedLine(id)) pending.delete(id)
-
-    return scanLines(pending, visited)
 }

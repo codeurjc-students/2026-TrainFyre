@@ -10,7 +10,7 @@ paths:
 Layers in `frontend/src`: `pages` → `components` / `hooks` → `api` → `model`. `fetch` through `api/http.ts`, with no HTTP or UI library. Rules and calculations are pure functions in `model`, with their unit tests.
 
 - Styles are CSS Modules over the tokens of `src/styles/tokens.css`. Look for an existing piece in `components/ui`, `components` and `styles/shared.module.css` before creating one.
-- Map, line and stop data goes through one cache in memory (`api/mapCache.ts`), read with the hooks of `hooks/useMapCatalog.ts`, so that the same map is never asked for twice. Do not download the whole catalogue: the only scan is `resolveLines`, until the API can say which map a numeric line id belongs to.
+- Map, line and stop data goes through one cache in memory (`api/mapCache.ts`), read with the hooks of `hooks/useMapCatalog.ts`, so that the same map is never asked for twice. Do not download the whole catalogue: `resolveLines` asks the API which maps have some lines (`GET /maps?lineId=`) and downloads only those.
 - Prefer calculating in the browser with endpoints that exist over adding one to the server.
 - Lists of incidences ask the server for one map or only the current ones (`provider`, `mapExternalId`, `current`), and filter the rest in the browser.
 - `Require` only hides UI; the backend enforces authorization. Sessions live in `sessionStorage`.

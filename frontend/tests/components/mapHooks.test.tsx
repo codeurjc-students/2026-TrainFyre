@@ -157,7 +157,7 @@ describe('line labels on the screens', () => {
         expect(screen.queryByText('#7')).not.toBeInTheDocument()
     })
 
-    it('the line picker does not scan maps if there are no chosen lines', async () => {
+    it('the line picker asks for no maps if there are no chosen lines', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a')], false))
 
         render(<LinePicker selected={[]} />)

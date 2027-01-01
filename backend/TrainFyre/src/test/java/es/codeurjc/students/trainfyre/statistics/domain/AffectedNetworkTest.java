@@ -91,6 +91,12 @@ class AffectedNetworkTest {
     }
 
     @Test
+    void shouldBeTheSameNetworkWhateverTheCaseOfItsProvider() {
+        assertThat(new AffectedNetwork("Renfe", MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS))
+                .isEqualTo(new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, LINE_EXTERNAL_IDS));
+    }
+
+    @Test
     void shouldKeepTheOrderOfTheLinesAsGiven() {
         AffectedNetwork network = new AffectedNetwork(PROVIDER, MAP_EXTERNAL_ID, List.of("C10", "C1", "C2"));
 

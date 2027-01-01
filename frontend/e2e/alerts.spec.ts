@@ -32,6 +32,8 @@ async function openAccount(page: Page) {
 
     await page.route(`${API}/maps?**`, route => route.fulfill(answer(() => ({ content: [summary], page: 0, hasNext: false }))))
     await page.route(`${API}/maps/${MAP_ID}`, route => route.fulfill(answer(() => ({ ...summary, lines: LINES }))))
+    await page.route(`${API}/statistics/punctuality/lines?**`, route => route.fulfill(answer(() => [])))
+    await page.route(`${API}/statistics/lines?**`, route => route.fulfill(answer(() => [])))
     await page.route(`${API}/users/*`, async route => {
         const request = route.request()
 
@@ -72,8 +74,12 @@ test('a rider creates, edits and deletes an alert', async ({ page }) => {
     await page.getByRole('button', { name: 'Añadir alerta' }).click()
 
     const alert = page.getByRole('article')
+    const week = page.getByRole('heading', { name: 'Tu semana' })
 
     await expect(page.getByRole('heading', { name: 'Alertas (1)' })).toBeVisible()
+    // How its lines were last week is there as soon as there is one.
+    await expect(week).toBeVisible()
+    await expect(page.getByText('Todavía no hay datos de esa semana.')).toBeVisible()
     await expect(alert).toContainText('18:00 – 20:30')
     await expect(alert).toContainText('187')
     expect(alerts).toMatchObject([{ lines: [187], startTime: '18:00:00', daysOfTheWeek: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'] }])
@@ -94,6 +100,7 @@ test('a rider creates, edits and deletes an alert', async ({ page }) => {
 
     await expect(page.getByRole('heading', { name: 'Alertas (0)' })).toBeVisible()
     await expect(page.getByText('Todavía no hay alertas configuradas.')).toBeVisible()
+    await expect(week).toHaveCount(0)
     expect(alerts).toEqual([])
 })
 

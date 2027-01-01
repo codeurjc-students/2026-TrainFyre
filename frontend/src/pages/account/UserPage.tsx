@@ -13,6 +13,7 @@ import { AvatarSection } from './AvatarSection'
 import { DeleteAccount } from './DeleteAccount'
 import { EmailStatus } from './EmailStatus'
 import { SubscriptionsSection } from './SubscriptionsSection'
+import { YourWeek } from './YourWeek'
 
 import shared from '../../styles/shared.module.css'
 
@@ -107,6 +108,7 @@ export function UserPage({ id = 'me' }: UserPageProps) {
     if (!resource.data) return null
 
     const user = resource.data
+    const followed = user.alertSubscriptions.flatMap(subscription => subscription.lines)
 
     return (
         <div className={shared.stack}>
@@ -115,6 +117,8 @@ export function UserPage({ id = 'me' }: UserPageProps) {
             </Heading>
 
             {resource.refreshError && <Retry error={resource.refreshError} retry={resource.reload} />}
+
+            {own && followed.length > 0 && <YourWeek lines={followed} />}
 
             <div className={shared.detailGrid}>
                 <AccessData id={id} targetId={targetId} own={own} user={user} type={accountType(user, own, session?.user.roles)} onSaved={resource.reload} />

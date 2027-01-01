@@ -13,6 +13,9 @@ import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -56,8 +59,20 @@ public final class GtfsStaticFixtures {
         return new GtfsStops(Map.of("A", stop("A"), "B", stop("B")), tripsByPattern);
     }
 
+    /** A trip of that route, which has that headsign and makes those stops. */
+    public static GtfsStops stopsOfATrip(String routeId, String headsign, ReportedStop... stops) {
+        List<String> stopIds = Stream.of(stops).map(ReportedStop::externalId).toList();
+        return new GtfsStops(
+                Stream.of(stops).collect(Collectors.toMap(ReportedStop::externalId, Function.identity())),
+                Map.of(routeId, Map.of(new TripPattern("0", headsign, stopIds), 1)));
+    }
+
     public static ReportedStop stop(String externalId) {
-        return new ReportedStop(externalId, null, "Stop " + externalId, new GeoPoint(40.0, -3.0));
+        return stop(externalId, "Stop " + externalId);
+    }
+
+    public static ReportedStop stop(String externalId, String name) {
+        return new ReportedStop(externalId, null, name, new GeoPoint(40.0, -3.0));
     }
 
     /** The stops of a line of {@link #stopsOfRoutes(String...)}. */

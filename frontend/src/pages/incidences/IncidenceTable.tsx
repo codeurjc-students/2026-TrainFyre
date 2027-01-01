@@ -6,7 +6,7 @@ import { Badge, SeverityBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { Loading, TableRowsSkeleton } from '../../components/ui/Skeleton'
 import shared from '../../styles/shared.module.css'
-import { causeLabels, describeNetwork, displayName, linesLabel, startLabel, untilLabel } from '../../model'
+import { causeLabels, describeNetwork, linesLabel, startLabel, untilLabel } from '../../model'
 import styles from './Incidences.module.css'
 
 import type { Incidence, TransportMap } from '../../model'
@@ -114,7 +114,7 @@ export function IncidenceTable({
                                     <tr key={row.id}>
                                         <td data-label="Incidencia">
                                             <IncidenceLink id={row.id} className={styles.name} onClick={onOpen}>
-                                                {displayName(row.description.name)}
+                                                {row.description.name}
                                             </IncidenceLink>
                                             <small>{causeLabels[row.classification.cause]}</small>
                                         </td>

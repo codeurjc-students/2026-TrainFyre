@@ -1,4 +1,4 @@
-import { displayName, severityLabels } from '../../model'
+import { severityLabels } from '../../model'
 import { IncidenceLink } from '../IncidenceLink'
 import shared from '../../styles/shared.module.css'
 import { classNames } from '../../styles/classNames'
@@ -24,7 +24,7 @@ export function MoreIncidences({ incidences }: { readonly incidences: readonly I
                     <li key={id}>
                         <IncidenceLink id={id} className={styles.item}>
                             <SeverityMark kind={severity} size={20} />
-                            <span><strong>{severityLabels[severity]}.</strong>{' '}{displayName(description.name)}</span>
+                            <span><strong>{severityLabels[severity]}.</strong>{' '}{description.name}</span>
                         </IncidenceLink>
                     </li>
                 ))}

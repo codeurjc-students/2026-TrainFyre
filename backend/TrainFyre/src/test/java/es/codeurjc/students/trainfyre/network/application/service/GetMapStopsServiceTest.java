@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.network.application.port.out.StopPort;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -41,8 +42,7 @@ import static org.mockito.Mockito.when;
 class GetMapStopsServiceTest {
 
     private static final Stop ATOCHA = new Stop("18000", null, "Madrid-Atocha Cercanías", new GeoPoint(40.4065, -3.6895));
-    private static final Line LINE = Line.reconstitute(
-            new LineId(7L), "C5", new LineName("C5", null), LineType.RAIL, LineColors.defaultFor("C5"));
+    private static final Line LINE = Line.reconstitute(new LineId(7L), "C5", new LineData(new LineName("C5", null), LineType.RAIL, LineColors.defaultFor("C5")));
     private static final TransportMap MAP = TransportMap.reconstitute(MapId.generate(), 0L,
             new MapMetadata(SOURCE, "Cercanias Madrid", ZoneId.of("Europe/Madrid"), null, null),
             Instant.parse("2026-12-30T10:00:00Z"), List.of(LINE));

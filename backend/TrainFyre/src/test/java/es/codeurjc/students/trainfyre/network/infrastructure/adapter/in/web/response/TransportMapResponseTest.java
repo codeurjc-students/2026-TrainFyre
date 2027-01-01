@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -29,9 +30,9 @@ class TransportMapResponseTest {
     private static final Instant UPDATED_AT = Instant.parse("2026-01-01T10:00:00Z");
     private static final LineColors COLORS = new LineColors(new HexColor("FF0000"), new HexColor("000000"));
     private static final Line FIRST_LINE =
-            Line.reconstitute(new LineId(1L), "c10", new LineName("C10", "Long C10"), LineType.RAIL, COLORS);
+            Line.reconstitute(new LineId(1L), "c10", new LineData(new LineName("C10", "Long C10"), LineType.RAIL, COLORS));
     private static final Line SECOND_LINE =
-            Line.reconstitute(new LineId(2L), "c2", new LineName("C2", "Long C2"), LineType.RAIL, COLORS);
+            Line.reconstitute(new LineId(2L), "c2", new LineData(new LineName("C2", "Long C2"), LineType.RAIL, COLORS));
 
     private static final MapMetadata METADATA = new MapMetadata(new DataSource("renfe", "cercanias-madrid"), "Cercanías Madrid", ZoneId.of("Europe/Madrid"), null, null);
 

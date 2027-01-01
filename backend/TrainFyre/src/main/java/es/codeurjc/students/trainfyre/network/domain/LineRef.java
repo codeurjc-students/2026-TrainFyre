@@ -1,16 +1,16 @@
-package es.codeurjc.students.trainfyre.network.application.port.in.ref;
+package es.codeurjc.students.trainfyre.network.domain;
 
-import es.codeurjc.students.trainfyre.network.domain.Line;
-import es.codeurjc.students.trainfyre.network.domain.LineId;
+import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.util.Objects;
 
 /**
- * Way to identify an existing line of a transport map in a use case: by its {@link LineId} or by its
- * external id.
+ * Way to identify an existing line of a {@link TransportMap}: by its {@link LineId} or by its external id.
  */
+@ValueObject
 public sealed interface LineRef {
 
+    @ValueObject
     record ById(LineId id) implements LineRef {
 
         public ById {
@@ -18,6 +18,8 @@ public sealed interface LineRef {
         }
     }
 
+    /** The external id is stripped, but it is case sensitive. */
+    @ValueObject
     record ByExternalId(String externalId) implements LineRef {
 
         public ByExternalId {

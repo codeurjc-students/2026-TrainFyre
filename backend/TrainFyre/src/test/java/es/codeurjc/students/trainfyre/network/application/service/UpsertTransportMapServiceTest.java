@@ -11,6 +11,7 @@ import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineGeometry;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
@@ -90,7 +91,7 @@ class UpsertTransportMapServiceTest {
     }
 
     private static TransportMap stored() {
-        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS);
+        Line line = Line.reconstitute(new LineId(1L), "027", new LineData(NAME, LineType.BUS, COLORS));
 
         return TransportMap.reconstitute(MAP_ID, 4L, METADATA, STORED_AT, List.of(line));
     }
@@ -148,7 +149,7 @@ class UpsertTransportMapServiceTest {
     void shouldCreateTheMapWithTheReportedBoundsAndLineGeometries() {
         when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.empty());
         UpsertTransportMapCommand command = new UpsertTransportMapCommand(
-                METADATA, BOUNDS, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW);
+                METADATA, BOUNDS, List.of(Line.createLine("027", new LineData(NAME, LineType.BUS, COLORS, GEOMETRY, null))), NOW);
 
         UpsertResult result = upsertTransportMapUseCase.execute(command);
 
@@ -176,7 +177,7 @@ class UpsertTransportMapServiceTest {
         when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(stored));
 
         UpsertResult result = upsertTransportMapUseCase.execute(new UpsertTransportMapCommand(
-                METADATA, null, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW));
+                METADATA, null, List.of(Line.createLine("027", new LineData(NAME, LineType.BUS, COLORS, GEOMETRY, null))), NOW));
 
         assertThat(result).isEqualTo(UpsertResult.UPDATED);
         assertThat(savedMap().findLine("027").getGeometry()).isEqualTo(GEOMETRY);
@@ -185,12 +186,12 @@ class UpsertTransportMapServiceTest {
 
     @Test
     void shouldReturnUnchangedWithoutSavingWhenBoundsAndGeometriesAreTheStoredOnes() {
-        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, GEOMETRY);
+        Line line = Line.reconstitute(new LineId(1L), "027", new LineData(NAME, LineType.BUS, COLORS, GEOMETRY, null));
         when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(
                 TransportMap.reconstitute(MAP_ID, 4L, METADATA, BOUNDS, STORED_AT, List.of(line))));
 
         UpsertResult result = upsertTransportMapUseCase.execute(new UpsertTransportMapCommand(
-                METADATA, BOUNDS, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, GEOMETRY)), NOW));
+                METADATA, BOUNDS, List.of(Line.createLine("027", new LineData(NAME, LineType.BUS, COLORS, GEOMETRY, null))), NOW));
 
         assertThat(result).isEqualTo(UpsertResult.UNCHANGED);
         verify(transportMapPort, never()).save(any());
@@ -198,7 +199,7 @@ class UpsertTransportMapServiceTest {
 
     @Test
     void shouldKeepTheStoredBoundsAndGeometryWhenTheReportHasNone() {
-        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, GEOMETRY);
+        Line line = Line.reconstitute(new LineId(1L), "027", new LineData(NAME, LineType.BUS, COLORS, GEOMETRY, null));
         when(transportMapPort.findBySource(SOURCE)).thenReturn(Optional.of(
                 TransportMap.reconstitute(MAP_ID, 4L, METADATA, BOUNDS, STORED_AT, List.of(line))));
 
@@ -322,11 +323,11 @@ class UpsertTransportMapServiceTest {
 
     private static UpsertTransportMapCommand commandWithStops(Stop... stops) {
         return new UpsertTransportMapCommand(
-                METADATA, null, List.of(Line.createLine("027", NAME, LineType.BUS, COLORS, null, LINE_STOPS)), List.of(stops), NOW);
+                METADATA, null, List.of(Line.createLine("027", new LineData(NAME, LineType.BUS, COLORS, null, LINE_STOPS))), List.of(stops), NOW);
     }
 
     private static TransportMap storedWithStops() {
-        Line line = Line.reconstitute(new LineId(1L), "027", NAME, LineType.BUS, COLORS, null, LINE_STOPS);
+        Line line = Line.reconstitute(new LineId(1L), "027", new LineData(NAME, LineType.BUS, COLORS, null, LINE_STOPS));
         return TransportMap.reconstitute(MAP_ID, 4L, METADATA, STORED_AT, List.of(line));
     }
 

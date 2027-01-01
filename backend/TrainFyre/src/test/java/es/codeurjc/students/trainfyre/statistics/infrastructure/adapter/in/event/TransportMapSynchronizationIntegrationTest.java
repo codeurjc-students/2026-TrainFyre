@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapP
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -60,7 +61,7 @@ class TransportMapSynchronizationIntegrationTest {
 
     private TransportMap stored() {
         return TransportMap.reconstitute(new MapId(MAP_ID), 0L, METADATA, NOW,
-                List.of(Line.reconstitute(new LineId(7L), "C1", NAME, LineType.RAIL, COLORS)));
+                List.of(Line.reconstitute(new LineId(7L), "C1", new LineData(NAME, LineType.RAIL, COLORS))));
     }
 
     @Test

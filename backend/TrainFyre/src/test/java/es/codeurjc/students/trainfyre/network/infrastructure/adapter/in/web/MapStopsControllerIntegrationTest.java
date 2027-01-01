@@ -7,6 +7,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
@@ -61,7 +62,7 @@ class MapStopsControllerIntegrationTest {
     private GetMapStopsUseCase getMapStopsUseCase;
 
     private static Line line(long id, String externalId, LineStops stops) {
-        return Line.reconstitute(new LineId(id), externalId, new LineName(externalId, null), LineType.METRO, LineColors.defaultFor(externalId), null, stops);
+        return Line.reconstitute(new LineId(id), externalId, new LineData(new LineName(externalId, null), LineType.METRO, LineColors.defaultFor(externalId), null, stops));
     }
 
     static Stream<Arguments> paths() {

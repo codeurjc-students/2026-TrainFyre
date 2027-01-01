@@ -31,7 +31,7 @@ class TransportMapSynchronizationTest {
     private static final MapBounds OTHER_BOUNDS = new MapBounds(new GeoPoint(40.0, -4.0), new GeoPoint(41.0, -3.0));
 
     private static Line stored(long id, String externalId, LineName name) {
-        return Line.reconstitute(new LineId(id), externalId, name, LineType.BUS, BLUE);
+        return Line.reconstitute(new LineId(id), externalId, new LineData(name, LineType.BUS, BLUE));
     }
 
     private static Line reported(String externalId, LineName name) {
@@ -168,11 +168,11 @@ class TransportMapSynchronizationTest {
     }
 
     private static Line storedWithGeometry(long id, String externalId, LineName name, LineGeometry geometry) {
-        return Line.reconstitute(new LineId(id), externalId, name, LineType.BUS, BLUE, geometry);
+        return Line.reconstitute(new LineId(id), externalId, new LineData(name, LineType.BUS, BLUE, geometry, null));
     }
 
     private static Line reportedWithGeometry(String externalId, LineName name, LineGeometry geometry) {
-        return Line.createLine(externalId, name, LineType.BUS, BLUE, geometry);
+        return Line.createLine(externalId, new LineData(name, LineType.BUS, BLUE, geometry, null));
     }
 
     private static TransportMap storedMapWith(MapBounds bounds, Line... lines) {

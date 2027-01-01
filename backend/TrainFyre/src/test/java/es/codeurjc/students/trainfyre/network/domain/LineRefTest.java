@@ -1,6 +1,5 @@
-package es.codeurjc.students.trainfyre.network.application.port.in.ref;
+package es.codeurjc.students.trainfyre.network.domain;
 
-import es.codeurjc.students.trainfyre.network.domain.LineId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;

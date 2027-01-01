@@ -1,12 +1,13 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
 import es.codeurjc.students.trainfyre.network.application.port.in.GetLineUseCase;
-import es.codeurjc.students.trainfyre.network.application.port.in.ref.LineRef;
+import es.codeurjc.students.trainfyre.network.domain.LineRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetLineQuery;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
+import es.codeurjc.students.trainfyre.network.domain.LineData;
 import es.codeurjc.students.trainfyre.network.domain.LineColors;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineNotFoundException;
@@ -60,7 +61,7 @@ class GetLineServiceTest {
     @BeforeEach
     void setUp() {
         getLineUseCase = new GetLineService(new MapResolver(transportMapPort, new MapSourcePolicy(transportMapPort)));
-        existingLine = Line.reconstitute(LINE_ID, EXTERNAL_ID, NAME, TYPE, COLORS);
+        existingLine = Line.reconstitute(LINE_ID, EXTERNAL_ID, new LineData(NAME, TYPE, COLORS));
         existingMap = TransportMap.reconstitute(MapId.generate(), 0L, METADATA, CREATED_AT, List.of(existingLine));
     }
 

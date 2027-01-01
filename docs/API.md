@@ -94,6 +94,18 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
 | GET | `/api/v2/statistics/range` | Public | 200 | The first and the last day with statistics of a map; 404 while it has none |
 
+| GET | `/api/v2/statistics/punctuality` | Public | 200 | How the trips of a map, or of one line with `lineId`, arrived in a period, and its reliability score |
+| GET | `/api/v2/statistics/punctuality/lines` | Public | 200 | The same for every line of a map, also the ones without trips |
+
+### Trips
+
+A line is addressed by its source, with `provider`, `mapExternalId` and `lineExternalId`.
+
+| Method | URL | Access | Success | Description |
+| --- | --- | --- | --- | --- |
+| GET | `/api/v2/trips/running` | Public | 200 | Where the vehicles of a line are now, and how late |
+| GET | `/api/v2/trips/departures` | Public | 200 | The next departures of a line from the stop `stopExternalId` |
+
 ### State of the sources
 
 | Method | URL | Access | Success | Description |
@@ -263,6 +275,82 @@ GET /api/v2/statistics?mapId=d645debd-3a5e-4a53-8f12-0efc22da5529&granularity=DA
 ```
 
 The answer has the number of incidences, by severity, cause, start hour and weekday, and their total, longest and affected time. Only periods that are over have statistics; the others answer `404`.
+
+**Read the punctuality and the score.** With the same `granularity` and `date`. Only the days of the period that are over count, and there is an answer also while the period goes on. `byDayPart` has the same figures for each quarter of the day:
+
+```http
+GET /api/v2/statistics/punctuality?mapId=ad166fa9-3c87-4fc4-bfeb-12f8217bde42&granularity=DAY&date=2026-12-31
+```
+
+```json
+{
+  "mapId": "ad166fa9-3c87-4fc4-bfeb-12f8217bde42",
+  "lineId": null,
+  "granularity": "DAY",
+  "periodStart": "2026-12-31",
+  "periodEnd": "2026-12-31",
+  "whole": {
+    "trips": 943,
+    "known": 650,
+    "onTime": 507,
+    "cancelled": 5,
+    "onTimePercentage": 78,
+    "meanLateness": "PT9M46.695652173S",
+    "delays": { "UP_TO_3": 413, "UP_TO_5": 94, "UP_TO_10": 98, "UP_TO_15": 26, "OVER_15": 14 },
+    "affected": { "CRITICAL": 0, "HIGH": 10, "MODERATE": 0, "LOW": 0, "INFORMATIONAL": 0 },
+    "servicePercentage": 98,
+    "reliability": 88
+  },
+  "byDayPart": { "EARLY_MORNING": {}, "MORNING": {}, "AFTERNOON": {}, "NIGHT": {} }
+}
+```
+
+The figures of `byDayPart` are left out of the example. `known` has the cancelled trips and the ones whose delay is known. On time is 5 minutes late or less, and `meanLateness` is the mean of the others. If less than half of the trips are known, `onTimePercentage`, `meanLateness` and `reliability` are `null`. `affected` does not count the cancelled trips. [How the score is calculated](FUNCTIONALITIES.md#how-the-score-is-calculated) explains `servicePercentage` and `reliability`.
+
+**Read the running trips of a line.** `currentStop` is the position in `stopExternalIds` of the stop where the vehicle is, or that it goes to. What the provider does not say is `null`, and `delaySeconds` is negative if it is early:
+
+```http
+GET /api/v2/trips/running?provider=renfe&mapExternalId=10&lineExternalId=C4
+```
+
+```json
+[
+  {
+    "tripExternalId": "1065V27413C4b",
+    "stopExternalIds": ["18000", "18101", "18002", "17000", "17001", "17009", "17003", "17004", "17005"],
+    "currentStop": 0,
+    "status": "STOPPED",
+    "latitude": 40.40653991699219,
+    "longitude": -3.6895105838775635,
+    "platform": "5",
+    "delaySeconds": 120,
+    "seenAt": "2027-01-01T05:43:26Z"
+  }
+]
+```
+
+The status is `STOPPED`, `ARRIVING` or `IN_TRANSIT`. The list is empty if nothing runs, the line does not exist or its provider does not publish where its vehicles are.
+
+**Read the next departures of a stop.** At most 4 for each destination, plus the cancelled ones between them. `stop` is the position of the stop in `stopExternalIds`, and `expectedAt` is never before `plannedAt`:
+
+```http
+GET /api/v2/trips/departures?provider=renfe&mapExternalId=10&lineExternalId=C4&stopExternalId=18000
+```
+
+```json
+[
+  {
+    "tripExternalId": "1065V27214C4",
+    "stopExternalIds": ["18000", "60100", "37001", "37010", "37002", "37011", "37012"],
+    "stop": 0,
+    "plannedAt": "2027-01-01T06:06:00Z",
+    "expectedAt": "2027-01-01T06:06:00Z",
+    "status": "EXPECTED"
+  }
+]
+```
+
+The status is `EXPECTED` (its vehicle is being seen), `SCHEDULED` (only the timetable says it), `UNCONFIRMED` (it should be on its way and nobody has seen it, although others of its line have been) or `CANCELLED`.
 
 **Upload an avatar.** Multipart form with a `file` part. The web client limits it to PNG, JPEG and WebP images of up to 2 MB:
 

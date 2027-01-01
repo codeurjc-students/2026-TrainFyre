@@ -2497,6 +2497,232 @@
      }
     }
    }
+  },
+  "/api/v2/trips/running": {
+   "get": {
+    "tags": [
+     "running-trip-controller"
+    ],
+    "operationId": "getRunningTrips",
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "mapExternalId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lineExternalId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RunningTripResponse"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/trips/departures": {
+   "get": {
+    "tags": [
+     "departure-controller"
+    ],
+    "operationId": "getDepartures",
+    "parameters": [
+     {
+      "name": "provider",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "mapExternalId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "lineExternalId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "stopExternalId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DepartureResponse"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/statistics/punctuality": {
+   "get": {
+    "tags": [
+     "punctuality-controller"
+    ],
+    "operationId": "getPunctuality",
+    "parameters": [
+     {
+      "name": "mapId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "lineId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "name": "granularity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "DAY",
+        "WEEK",
+        "MONTH",
+        "YEAR"
+       ]
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "$ref": "#/components/schemas/PunctualityResponse"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v2/statistics/punctuality/lines": {
+   "get": {
+    "tags": [
+     "punctuality-controller"
+    ],
+    "operationId": "getLinePunctuality",
+    "parameters": [
+     {
+      "name": "mapId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "granularity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "DAY",
+        "WEEK",
+        "MONTH",
+        "YEAR"
+       ]
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PunctualityResponse"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -3678,6 +3904,176 @@
      "validUntil": {
       "type": "string",
       "format": "date"
+     }
+    }
+   },
+   "RunningTripResponse": {
+    "type": "object",
+    "properties": {
+     "tripExternalId": {
+      "type": "string"
+     },
+     "stopExternalIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "currentStop": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "ARRIVING",
+       "STOPPED",
+       "IN_TRANSIT"
+      ]
+     },
+     "latitude": {
+      "type": "number",
+      "format": "double"
+     },
+     "longitude": {
+      "type": "number",
+      "format": "double"
+     },
+     "platform": {
+      "type": "string"
+     },
+     "delaySeconds": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "seenAt": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "DepartureResponse": {
+    "type": "object",
+    "properties": {
+     "tripExternalId": {
+      "type": "string"
+     },
+     "stopExternalIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "stop": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "plannedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "expectedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "EXPECTED",
+       "SCHEDULED",
+       "UNCONFIRMED",
+       "CANCELLED"
+      ]
+     }
+    }
+   },
+   "PunctualityFiguresResponse": {
+    "type": "object",
+    "properties": {
+     "trips": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "known": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "onTime": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "cancelled": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "onTimePercentage": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "meanLateness": {
+      "type": "string",
+      "format": "duration"
+     },
+     "delays": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     "affected": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "format": "int32"
+      }
+     },
+     "servicePercentage": {
+      "type": "integer",
+      "format": "int32"
+     },
+     "reliability": {
+      "type": "integer",
+      "format": "int32"
+     }
+    }
+   },
+   "PunctualityResponse": {
+    "type": "object",
+    "properties": {
+     "mapId": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "lineId": {
+      "type": "integer",
+      "format": "int64"
+     },
+     "granularity": {
+      "type": "string",
+      "enum": [
+       "DAY",
+       "WEEK",
+       "MONTH",
+       "YEAR"
+      ]
+     },
+     "periodStart": {
+      "type": "string",
+      "format": "date"
+     },
+     "periodEnd": {
+      "type": "string",
+      "format": "date"
+     },
+     "whole": {
+      "$ref": "#/components/schemas/PunctualityFiguresResponse"
+     },
+     "byDayPart": {
+      "type": "object",
+      "additionalProperties": {
+       "$ref": "#/components/schemas/PunctualityFiguresResponse"
+      }
      }
     }
    }

@@ -34,6 +34,15 @@ describe('public reads of maps', () => {
         expect(fetchMock.mock.calls[0][1].headers as object).not.toHaveProperty('Authorization')
     })
 
+    it('reads only the maps of some lines', async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(json({ content: [], page: 0, hasNext: false }))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await loadMapSummaryPage(0, signal(), [7, 12])
+
+        expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/v2/maps?page=0&size=2&lineId=7&lineId=12')
+    })
+
     it('reads a map with its lines by id', async () => {
         const fetchMock = vi.fn().mockResolvedValueOnce(json({ ...summary('a'), lines: [{ id: 1 }] }))
         vi.stubGlobal('fetch', fetchMock)

@@ -33,6 +33,20 @@ public interface SpringDataStatisticRepository extends JpaRepository<StatisticEn
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
+    /** Only the keys, without the metrics, which are the heavy part. */
+    @Query("""
+        SELECT s.id
+        FROM StatisticEntity s
+        WHERE s.id.mapId = :mapId
+          AND s.id.granularity = :granularity
+          AND s.id.periodStart BETWEEN :from AND :to
+    """)
+    List<StatisticEntityId> findIdsOfMapBetween(
+            @Param("mapId") UUID mapId,
+            @Param("granularity") Granularity granularity,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
+
     @Query("""
         SELECT new es.codeurjc.students.trainfyre.statistics.domain.StatisticRange(MIN(s.id.periodStart), MAX(s.id.periodStart))
         FROM StatisticEntity s

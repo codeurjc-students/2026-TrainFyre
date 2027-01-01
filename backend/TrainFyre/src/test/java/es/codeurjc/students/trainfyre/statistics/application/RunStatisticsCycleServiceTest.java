@@ -37,6 +37,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -93,9 +94,16 @@ class RunStatisticsCycleServiceTest {
         when(trackedMapPort.findAllActive()).thenReturn(List.of(maps));
     }
 
+    /** The days and months of every target, but no week, month or year that is over on the first Monday of the year. */
     private void givenStoredChildren() {
-        Statistic child = new Statistic(new StatisticKey(MAP_TARGET, Granularity.DAY, LocalDate.of(2026, 1, 1)), anIncidenceMetrics().build());
-        when(statisticPort.findAllByTargetAndGranularityBetween(any(), any(), any(), any())).thenReturn(List.of(child));
+        givenTargetsBetween(Granularity.DAY, "2025-12-29", "2026-01-04", MAP_TARGET, FIRST_LINE, SECOND_LINE);
+        givenTargetsBetween(Granularity.DAY, "2025-12-01", "2025-12-31", MAP_TARGET, FIRST_LINE, SECOND_LINE);
+        givenTargetsBetween(Granularity.MONTH, "2025-01-01", "2025-12-31", MAP_TARGET, FIRST_LINE, SECOND_LINE);
+    }
+
+    private void givenTargetsBetween(Granularity granularity, String from, String to, StatisticTarget... targets) {
+        lenient().when(statisticPort.findTargetsBetween(MAP_ID, granularity, LocalDate.parse(from), LocalDate.parse(to)))
+                .thenReturn(Set.of(targets));
     }
 
     private List<GenerateDayStatisticsCommand> generatedDays(int times) {
@@ -161,23 +169,13 @@ class RunStatisticsCycleServiceTest {
         assertThat(compactedKeys(9)).containsExactlyInAnyOrderElementsOf(expected);
     }
 
-    @Test
-    void shouldCompactFromTheChildrenOfTheSourceGranularityInsideThePeriod() {
-        givenMaps(MAP);
-        givenStoredChildren();
-
-        runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
-
-        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.DAY, LocalDate.of(2025, 12, 29), LocalDate.of(2026, 1, 4));
-        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.DAY, LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31));
-        verify(statisticPort).findAllByTargetAndGranularityBetween(MAP_TARGET, Granularity.MONTH, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31));
-    }
 
     @ParameterizedTest(name = "on {0} the last {1} that is over starts on {2}")
     @MethodSource("lastPeriodsThatAreOver")
     void shouldCompactOnlyThePeriodsThatAreAlreadyOver(String today, Granularity granularity, String start) {
         givenMaps(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of()));
-        givenStoredChildren();
+        when(statisticPort.findTargetsBetween(any(), any(), any(), any()))
+                .thenAnswer(call -> call.getArgument(2).equals(call.getArgument(3)) ? Set.of() : Set.of(MAP_TARGET));
 
         runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(Instant.parse(today + "T09:00:00Z")));
 
@@ -195,22 +193,25 @@ class RunStatisticsCycleServiceTest {
     }
 
     @Test
-    void shouldNotCompactAPeriodThatIsAlreadyStored() {
+    void shouldCompactOnlyWhatIsNotStoredAndHasChildren() {
         givenMaps(MAP);
-        when(statisticPort.existsByKey(any(StatisticKey.class))).thenReturn(true);
+        givenTargetsBetween(Granularity.WEEK, "2025-12-29", "2025-12-29", MAP_TARGET);
+        givenTargetsBetween(Granularity.DAY, "2025-12-29", "2026-01-04", MAP_TARGET, FIRST_LINE);
 
         runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
 
-        verify(compactStatisticUseCase, never()).execute(any(CompactStatisticCommand.class));
+        assertThat(compactedKeys(1)).containsExactly(new StatisticKey(FIRST_LINE, Granularity.WEEK, LocalDate.of(2025, 12, 29)));
     }
 
     @Test
-    void shouldNotCompactAPeriodWithoutChildren() {
+    void shouldAskForThePeriodsOfTheWholeMapAtOnceInsteadOfForEachLine() {
         givenMaps(MAP);
+        givenStoredChildren();
 
         runStatisticsCycleUseCase.execute(new RunStatisticsCycleCommand(NEW_YEAR_WEEK));
 
-        verify(compactStatisticUseCase, never()).execute(any(CompactStatisticCommand.class));
+        verify(statisticPort, times(6)).findTargetsBetween(any(), any(), any(), any());
+        verify(statisticPort, never()).existsByKey(any(StatisticKey.class));
     }
 
     @Test

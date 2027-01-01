@@ -2,10 +2,13 @@ package es.codeurjc.students.trainfyre.trips.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * The stops of a trip, in the order in which the vehicle makes them. Each one is known by its position, from zero, because a
@@ -50,25 +53,28 @@ public record Calls(List<Call> inOrder) {
 
     /** The first time that the trip passes by a stop, from a position on. */
     Optional<Integer> find(String stopExternalId, int from) {
-        throw new UnsupportedOperationException();
+        return IntStream.range(from, size()).filter(position -> get(position).isAt(stopExternalId)).boxed().findFirst();
     }
 
     /** The next one where the vehicle stops, because it can skip some. */
     Optional<Integer> nextStopAfter(int position) {
-        throw new UnsupportedOperationException();
+        return IntStream.range(position + 1, size()).filter(next -> !get(next).skipped()).boxed().findFirst();
     }
 
     /** Whether the vehicle stops at none between them, so going from one to the other is going to the next one. */
     boolean isSameOrNext(int from, int to) {
-        throw new UnsupportedOperationException();
+        return to >= from && IntStream.range(from + 1, to).allMatch(between -> get(between).skipped());
     }
 
     /** The last one where the vehicle was seen arriving or leaving. */
     Optional<Integer> lastMeasured() {
-        throw new UnsupportedOperationException();
+        return IntStream.range(0, size()).filter(position -> get(position).isMeasured()).boxed().max(Comparator.naturalOrder());
     }
 
     Calls with(int position, UnaryOperator<Call> change) {
-        throw new UnsupportedOperationException();
+        List<Call> changed = new ArrayList<>(inOrder);
+        changed.set(position, change.apply(get(position)));
+
+        return new Calls(changed);
     }
 }

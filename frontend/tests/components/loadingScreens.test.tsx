@@ -40,7 +40,7 @@ describe('incidence detail while it loads', () => {
         expect(screen.queryByRole('heading', { name: 'Qué está ocurriendo' })).not.toBeInTheDocument()
     })
 
-    it('with the incidence already loaded, leaves placeholders for the name of the map and the lines until they arrive', () => {
+    it('with the incidence already loaded, leaves placeholders for the name of the map, its affected part and the lines until they arrive', () => {
         resource.mockImplementation(((key: string) => ({
             data: key.startsWith('network') ? undefined : incidence,
             error: '',
@@ -53,7 +53,7 @@ describe('incidence detail while it loads', () => {
         expect(screen.getByRole('heading', { name: /Mantenimiento/ })).toBeInTheDocument()
         expect(screen.queryByText('Mapa 1')).not.toBeInTheDocument()
         expect(screen.queryByText(/Línea 101/)).not.toBeInTheDocument()
-        expect(container.querySelectorAll('[class*="reserved"]')).toHaveLength(3)
+        expect(container.querySelectorAll('[class*="reserved"]')).toHaveLength(4)
     })
 
     it('when the names arrive, they take the place of the placeholders', () => {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-01T04:14:22.159Z",
+  "generatedAt": "2027-01-01T04:28:43.412Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -1107,6 +1107,11 @@
         "name": "The Reliability Stamp Rule",
         "section": "components",
         "body": "The score of a map or a line, from 0 to 100, is never shown without where it comes from. \"Por qué tiene un 88\" has its two parts, Puntualidad and Servicio, each with the trains it is calculated with, its number and a signal bar over 100, and the sum in bold (\"La nota es la media de las dos: (78 + 98) / 2 = 88.\"). Beside it, the score is drawn as the date stamp of an old station: two signal blue rings turned 7 degrees, the name of the map or \"LÍNEA C7\" around the top, \"FIABILIDAD\" around the bottom, the score and the period in the middle; 12rem, 10.5rem on a phone. It is blue and never red, because red means a severity, and it does not change with the score. It is only drawn (hidden from screen readers, the title says the same), appears once per page and never in a list, where the score is a plain number. Without a score there is no stamp and the view says why."
+      },
+      {
+        "name": "The Impact Rule",
+        "section": "components",
+        "body": "The page of an incidence ends its facts with how much it takes, as two plain facts and never as one mixed figure nor a gauge: \"Parte del mapa\" (\"92 %: 219 de sus 238 líneas\") and \"Parte del día\" (\"36 %: 8 h 45 min de hoy\", over 24 hours and in the clocks of its place). The percentage goes first and is rounded down (\"Menos del 1 %\" instead of zero). What is not known is left out with its label: the part of the day without an announced end, both parts in a notice, because it does not affect the service."
       }
     ],
     "dos": [
@@ -1213,6 +1218,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "aaba91ab5078f4ac527df35cdf94c423b31835b6315fca901054b809bef9b7d6"
+    "digest": "9a350f7c8561258c1e142a6ef7b4cfd551abdd13a5fadb84f861ae197a015896"
   }
 }

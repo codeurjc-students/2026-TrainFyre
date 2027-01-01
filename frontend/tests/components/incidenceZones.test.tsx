@@ -71,8 +71,31 @@ describe('the times of an incidence, seen from another zone', () => {
 
         expect(screen.getByText('25 dic 2026, 10:00 (hora de Madrid)')).toBeInTheDocument()
         expect(screen.getByText('Hasta las 12:00 (hora de Madrid)')).toBeInTheDocument()
-        expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['Red', 'Causa', 'Desde', 'Hasta', 'Duración'])
+        expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['Red', 'Causa', 'Desde', 'Hasta', 'Duración', 'Parte del mapa', 'Parte del día'])
         expect(screen.getByText('25 dic 2026, 12:00 (hora de Madrid)')).toBeInTheDocument()
+    })
+
+    it('tell which part of the map and of the day it takes, except for a notice', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-25T10:00:00Z'), toFake: ['Date'] })
+        const { unmount } = render(<IncidencePage id={incidence.id} />)
+
+        expect(screen.getByText('100 %: su única línea')).toBeInTheDocument()
+        expect(screen.getByText('8 %: 2 h de hoy')).toBeInTheDocument()
+
+        unmount()
+        provide([madrid], { ...incidence, classification: { severity: 'INFORMATIONAL', cause: 'OTHER' } })
+        render(<IncidencePage id={incidence.id} />)
+
+        expect(screen.getAllByRole('term').map(term => term.textContent)).toEqual(['Red', 'Causa', 'Desde', 'Hasta', 'Duración'])
+    })
+
+    it('say nothing of the map nor of the day if neither is known', () => {
+        vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00Z'), toFake: ['Date'] })
+        provide([])
+        render(<IncidencePage id={incidence.id} />)
+
+        expect(screen.queryByText('Parte del mapa')).not.toBeInTheDocument()
+        expect(screen.queryByText('Parte del día')).not.toBeInTheDocument()
     })
 
     it('are the ones of its network in the list, and the ones of the device if there is no map', () => {

@@ -17,11 +17,13 @@ import { useNetworksOf } from '../../hooks/useMapCatalog'
 import { useResource } from '../../hooks/useResource'
 import {
     causeLabels,
+    dayShare,
     describeNetwork,
     displayName,
     elapsedLabel,
     FROM_APP,
     incidenceTitle,
+    mapShare,
     severityLabels,
     startLabel,
     timingLabel,
@@ -87,9 +89,29 @@ function IncidenceDetail({ item, maps, namesLoading = false, actions, identifier
                     <dt>Desde</dt><dd>{startLabel(item, network.map)}</dd>
                     <dt>Hasta</dt><dd>{untilLabel(item, network.map)}</dd>
                     <dt>Duración</dt><dd>{elapsedLabel(item, network.map)}</dd>
+                    {severity !== 'INFORMATIONAL' && <Impact item={item} network={network} loading={namesLoading} />}
                 </dl>
             </Card>
         </div>
+    )
+}
+
+interface ImpactProps {
+    readonly item: Incidence
+    readonly network: NetworkDescription
+    readonly loading: boolean
+}
+
+/** How much of the map and of today it takes, when it is known. A notice has none, because it does not affect the service. */
+function Impact({ item, network, loading }: ImpactProps) {
+    const ofMap = loading ? <InlineSkeleton /> : mapShare(network)
+    const ofDay = dayShare(item, network.map)
+
+    return (
+        <>
+            {ofMap && <><dt>Parte del mapa</dt><dd>{ofMap}</dd></>}
+            {ofDay && <><dt>Parte del día</dt><dd>{ofDay}</dd></>}
+        </>
     )
 }
 

@@ -1,11 +1,11 @@
 import { vi } from 'vitest'
 
 /**
- * Value of a simulated resource: the map catalogues arrive empty and the detail of a map, without data; the other
+ * Value of a simulated resource: the map catalogues and the week of the followed lines arrive empty and the detail of a map, without data; the other
  * resources return `fallback`.
  */
 export function resourceData(key: string, fallback: unknown): unknown {
-    if (key.startsWith('network') || key === 'map-summaries') return []
+    if (key.startsWith('network') || key === 'map-summaries' || key.startsWith('last-week')) return []
     if (key.startsWith('map:')) return undefined
 
     return fallback

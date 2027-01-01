@@ -348,6 +348,19 @@ describe('account and administration pages', () => {
         expect(getAuthState().session?.user.email).toBe('pablo@trainfyre.test')
     })
 
+    it.each([
+        ['the own account with alerts', 'me', user, 1],
+        ['the own account without alerts', 'me', { ...user, alertSubscriptions: [] }, 0],
+        ['the account of someone else', '00000000-0000-4000-8000-000000000002', user, 0],
+    ])('shows how the followed lines were last week only in the own account: %s', (_name, shown, account, times) => {
+        publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user })
+        loaded(account)
+
+        render(<UserPage id={shown} />)
+
+        expect(screen.queryAllByRole('heading', { name: 'Tu semana' })).toHaveLength(times)
+    })
+
     it('shows profiles of others without the roles given', () => {
         const other = { ...user, email: 'otro@trainfyre.test', roles: undefined }
         publishSession({

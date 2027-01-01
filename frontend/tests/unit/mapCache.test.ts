@@ -12,6 +12,7 @@ import {
     getMapBySource,
     loadFirstSummaries,
     mapCacheVersion,
+    getMapsOfLines,
     resolveLines,
     subscribeMapCache,
 } from '../../src/api/mapCache'
@@ -372,6 +373,16 @@ describe('search of lines by their identifier', () => {
         // e.
         expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c', 'd', 'e'])
         expect(loadMapSummaryPage).toHaveBeenCalledTimes(2)
+    })
+
+    it('gives each map of those lines once, and leaves out the lines that are on none', async () => {
+        const maps = [full('a', [line(1, '101'), line(2, '102')]), full('b', [line(3, '103')]), full('c', [line(4, '104')])]
+
+        vi.mocked(loadMapSummaryPage).mockResolvedValue(slice(maps, false))
+        vi.mocked(loadMap).mockImplementation(async id => maps.find(map => map.id === id)!)
+
+        expect((await getMapsOfLines([1, 4, 2, 999])).map(map => map.id)).toEqual(['a', 'c'])
+        expect(loadMap).toHaveBeenCalledTimes(3)
     })
 
     it('stops as soon as it finds all the pending ones', async () => {

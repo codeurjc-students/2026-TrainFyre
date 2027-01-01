@@ -26,6 +26,7 @@ import {
     granularities,
     granularityLabels,
     isClosed,
+    isoToday,
     isScored,
     isUuid,
     latenessOf,
@@ -69,12 +70,6 @@ const MIN_DATE = '2000-01-01'
 const VIEWS = { detalle: 'Cuándo y por qué', fiabilidad: 'Fiabilidad', evolucion: 'Evolución', lineas: 'Líneas' } as const
 type View = keyof typeof VIEWS
 const DEFAULT_VIEW: View = 'detalle'
-
-function isoToday(): string {
-    const now = new Date()
-
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
 
 /** The period on screen, among the days that the map has statistics of. */
 interface Period {

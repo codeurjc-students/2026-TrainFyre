@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-01T04:28:43.412Z",
+  "generatedAt": "2027-01-01T04:36:02.621Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -1112,6 +1112,11 @@
         "name": "The Impact Rule",
         "section": "components",
         "body": "The page of an incidence ends its facts with how much it takes, as two plain facts and never as one mixed figure nor a gauge: \"Parte del mapa\" (\"92 %: 219 de sus 238 líneas\") and \"Parte del día\" (\"36 %: 8 h 45 min de hoy\", over 24 hours and in the clocks of its place). The percentage goes first and is rounded down (\"Menos del 1 %\" instead of zero). What is not known is left out with its label: the part of the day without an announced end, both parts in a notice, because it does not affect the service."
+      },
+      {
+        "name": "The Your Week Rule",
+        "section": "components",
+        "body": "\"Tu semana\" opens \"Mi cuenta\" when the account has alerts, before any form, and never appears in the account of someone else. It is a list of the followed lines in the last whole week, from the least to the most reliable and the ones without a score last: the plate, the route in bold, its map muted, one line that says why (\"54 % a tiempo · 10 min de retraso medio · 2 cancelados · 3 incidencias\"), the score in Overpass 800 over \"de 100\" and a compact \"Ver\" that leads to the reliability of that line that week, with the same signal bar over 100 as the line ranking. Without a score there is neither a number nor a bar but the reason (\"Sin nota: no se sabe cómo llegan sus autobuses\"). The stamp is not used here. On a phone the plate, the score and the button share the first line. Ten lines show at first."
       }
     ],
     "dos": [
@@ -1218,6 +1223,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "9a350f7c8561258c1e142a6ef7b4cfd551abdd13a5fadb84f861ae197a015896"
+    "digest": "34844f75b2271f704335c99d52279a5ee5f02ebfdf66ac17a0cfe5c74d6a0f48"
   }
 }

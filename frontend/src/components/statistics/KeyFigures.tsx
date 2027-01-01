@@ -1,5 +1,5 @@
 import { useDisclosure } from '../../hooks/useDisclosure'
-import { affectedLines, compareResults, describeChange, formatSeconds, percentText, periodReference, shiftPeriod, vehicleCount } from '../../model'
+import { affectedLines, compareResults, describeChange, formatSeconds, isScored, percentText, periodReference, shiftPeriod, vehicleCount } from '../../model'
 import { Chevron } from './Chevron'
 import styles from './KeyFigures.module.css'
 
@@ -57,11 +57,12 @@ function affectedFigure({ statistic, lines }: PeriodResult, change: Change | und
     }
 }
 
-/** How many arrive on time and how late the others are. */
+/** The score, how many arrive on time and how late the others are. */
 function arrivalFigures({ figures, type }: Arrived): Figure[] {
-    if (figures.onTimePercentage === null) return []
+    if (!isScored(figures)) return []
 
     return [
+        { label: 'Fiabilidad', value: String(figures.reliability), detail: 'de 100' },
         { label: 'Llegan a tiempo', value: percentText(figures.onTimePercentage), detail: `${figures.onTime} de ${vehicleCount(figures.known, type)}` },
         ...(figures.meanLatenessSeconds === null ? [] : [{ label: 'Los que llegan tarde', value: formatSeconds(figures.meanLatenessSeconds), detail: 'de media' }]),
     ]

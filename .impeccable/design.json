@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-01T03:26:59.025Z",
+  "generatedAt": "2027-01-01T04:14:22.159Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -755,7 +755,7 @@
       },
       {
         "name": "The Key Figures Rule",
-        "body": "The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 9.5rem) that wraps without empty cells: Incidencias; Llegan a tiempo (\"77 %\", with \"480 de 620 trenes\" under it) and Los que llegan tarde (\"10 min\", \"de media\") when the punctuality is known; Líneas afectadas on a map, or Tiempo afectado and Máximo en un día (La más larga on a day) on a line; and Afectaron al servicio (\"1 de 3\"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words (\"... que el 14 de diciembre\"). On a phone only the first two show (see The Short Answer Rule).",
+        "body": "The period's key figures are one short row: a 2px ink bordered grid (14px corners, 2px hairline dividers, cells of at least 9.5rem) that wraps without empty cells: Incidencias; Fiabilidad (\"88\", \"de 100\"), Llegan a tiempo (\"77 %\", with \"480 de 620 trenes\" under it) and Los que llegan tarde (\"10 min\", \"de media\") when the punctuality is known; Líneas afectadas on a map, or Tiempo afectado and Máximo en un día (La más larga on a day) on a line; and Afectaron al servicio (\"1 de 3\"). Each has a bold muted label, a value in Overpass 800 at 1.953rem and, where there is a previous period, its change in words (\"... que el 14 de diciembre\"). On a phone only the first two show (see The Short Answer Rule).",
         "section": "components"
       },
       {
@@ -765,7 +765,7 @@
       },
       {
         "name": "The Tabs Rule",
-        "body": "Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are \"Cuándo y por qué\", \"Puntualidad\" (only if it is known how some trains arrived), \"Evolución\" and \"Líneas\" (only on a whole map); the view lives in the address as `vista`, default \"detalle\" (left out), and below 30rem the tabs share the row. Tabs are for wide screens only; at 40rem and below the views are Fold sections (see The Fold Section Rule).",
+        "body": "Views under the summary are a flat tablist: 44px tabs with a 2px hairline border and 10px top corners over a 2px ink rule; the selected tab is filled ink with white text and merges with the rule (focus ring turns yellow on it). Arrow keys, Home and End move and activate, only the selected tab is in the tab order, and the panel is labelled by its tab. The views are \"Cuándo y por qué\", \"Fiabilidad\" (only if it is known how some trains arrived), \"Evolución\" and \"Líneas\" (only on a whole map); the view lives in the address as `vista`, default \"detalle\" (left out), and below 30rem the tabs share the row. Tabs are for wide screens only; at 40rem and below the views are Fold sections (see The Fold Section Rule).",
         "section": "components"
       },
       {
@@ -840,7 +840,7 @@
       },
       {
         "name": "The Ranking Row Rule",
-        "body": "Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact \"Ver\" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone (40rem and below) a row is the plate and name with the \"Ver\" button on the first line, the two figures on one line and then the proportional bar, about 104px per row; sorted by \"Menos puntuales\" a row has three figures (on time, how many trains, mean delay, the third under the other two), its bar is over 100 %, and the lines that it is not known of are named in the muted sentence; inside a Fold section the list is bare.",
+        "body": "Lines with most trouble are an ordered list of rows, never a table: the line plate and route name on the left, two figures right-aligned with tabular numerals (incidences, time affected) and a compact \"Ver\" button; a 2px ink rule opens the list and 1px rules separate rows, ten rows show at first and the rest unfold, and lines with no incidences are only counted in one muted sentence. On a phone (40rem and below) a row is the plate and name with the \"Ver\" button on the first line, the two figures on one line and then the proportional bar, about 104px per row; sorted by \"Menos fiables\" a row has three figures (the score, on time, mean delay, the third under the other two), its bar is the score over 100, and the lines without a score are named in the muted sentence; inside a Fold section the list is bare.",
         "section": "components"
       },
       {
@@ -851,16 +851,16 @@
       {
         "name": "The Known Or Not Said Rule",
         "section": "components",
-        "body": "Punctuality is only said when it is known. The view has two parts: \"Cómo llegan\", rows from \"A tiempo\" (5 min o menos) to \"Cancelados\" with a signal bar and the number, and \"A qué horas\", the four parts of the day with the percentage, \"11 de 21\" and a bar over 100 %. With less than half of the trains known there is no percentage but a sentence (\"Solo se sabe cómo llegaron 42 de 106 trenes: hace falta al menos la mitad para dar una cifra\"), a part of the day says \"No se sabe\", and a network of which nothing is known has no figure, tab, order nor metric about it. A muted note counts the unknown trains and says that TrainFyre measures it and that it is not an official figure. There is one hue: a delay is never coloured as a severity. The word for the trains comes from the type of the lines (trenes, autobuses, tranvías)."
+        "body": "Punctuality is only said when it is known. The view has two parts: \"Cómo llegan\", rows from \"A tiempo\" (5 min o menos) to \"Cancelados\" with a signal bar and the number, and \"A qué horas\", the four parts of the day with the percentage, \"11 de 21\" and a bar over 100 %. With less than half of the trains known there is no percentage but a sentence (\"Solo se sabe cómo llegaron 42 de 106 trenes: hace falta al menos la mitad para dar una nota\"), a part of the day says \"No se sabe\", and a network of which nothing is known has no figure, tab, order nor metric about it. A muted note counts the unknown trains and says that TrainFyre measures it and that it is not an official figure. There is one hue: a delay is never coloured as a severity. The word for the trains comes from the type of the lines (trenes, autobuses, tranvías)."
       },
       {
         "name": "The Fold Section Rule",
-        "body": "On a phone the tabs give way to flat sections titled as questions (\"¿Qué líneas fallan más?\", \"¿Llegan a tiempo?\", \"¿Cuándo empiezan?\", \"¿Por qué ocurren?\", \"¿Cómo ha ido hasta ahora?\"): a 2px ink rule above, the question in Overpass 800 at the large size, a one-line muted hint with the essence of the answer that stays visible when the section is closed, and a drawn SVG chevron (2.5px stroke, round caps) at the right, in a header button at least 3.5rem high with a 3px focus ring drawn inside. A section mounts its content, and fetches its data, only when opened. The line ranking is open by default on a whole map and absent when a line is chosen; \"¿Llegan a tiempo?\" is open by default when a line is chosen, or \"¿Cuándo empiezan?\" if the punctuality is not known. Content inside a section is bare: no card, no frame, no title of its own, never a box in a box.",
+        "body": "On a phone the tabs give way to flat sections titled as questions (\"¿Qué líneas fallan más?\", \"¿Es fiable?\", \"¿Cuándo empiezan?\", \"¿Por qué ocurren?\", \"¿Cómo ha ido hasta ahora?\"): a 2px ink rule above, the question in Overpass 800 at the large size, a one-line muted hint with the essence of the answer that stays visible when the section is closed, and a drawn SVG chevron (2.5px stroke, round caps) at the right, in a header button at least 3.5rem high with a 3px focus ring drawn inside. A section mounts its content, and fetches its data, only when opened. The line ranking is open by default on a whole map and absent when a line is chosen; \"¿Es fiable?\" is open by default when a line is chosen, or \"¿Cuándo empiezan?\" if the punctuality is not known. Content inside a section is bare: no card, no frame, no title of its own, never a box in a box.",
         "section": "components"
       },
       {
         "name": "The Short Answer Rule",
-        "body": "On a phone the answer comes first and the rest on request: the headline and only two key figures (Incidencias and Llegan a tiempo, or the affected lines or time if the punctuality is not known) are shown; the other figures, the gloss \"Las incidencias informativas no tienen duración, así que no suman tiempo afectado.\" and the notes sit behind a \"Más datos\" toggle (44px, bold, drawn chevron) that mounts them only when opened; the verdict sentence is kept for screen readers only. The page's lead sentence under \"Estadísticas\" is also left out on a phone. Breakdown lists show their 4 largest rows with \"Ver las N\" and \"Ver menos\".",
+        "body": "On a phone the answer comes first and the rest on request: the headline and only two key figures (Incidencias and Fiabilidad, or the affected lines or time if the punctuality is not known) are shown; the other figures, the gloss \"Las incidencias informativas no tienen duración, así que no suman tiempo afectado.\" and the notes sit behind a \"Más datos\" toggle (44px, bold, drawn chevron) that mounts them only when opened; the verdict sentence is kept for screen readers only. The page's lead sentence under \"Estadísticas\" is also left out on a phone. Breakdown lists show their 4 largest rows with \"Ver las N\" and \"Ver menos\".",
         "section": "components"
       },
       {
@@ -1102,6 +1102,11 @@
         "name": "The Source State Rule",
         "section": "components",
         "body": "The state of a data source (\"Al día\", \"Revisar\", \"Falla\") reuses the badge and the marks of the severities OK, Moderada and Alta with its own words, in Administración only. Each source is a row: what it is and what it brings, the badge, the age of its last reading and, in bold, why it is not up to date. The headline sums them up (\"Falla 1 fuente y hay otras 2 por revisar\") and the providers that need attention go first. It is evaluated at the time the data arrived, never with the clock, so a page left open does not say that everything has stopped."
+      },
+      {
+        "name": "The Reliability Stamp Rule",
+        "section": "components",
+        "body": "The score of a map or a line, from 0 to 100, is never shown without where it comes from. \"Por qué tiene un 88\" has its two parts, Puntualidad and Servicio, each with the trains it is calculated with, its number and a signal bar over 100, and the sum in bold (\"La nota es la media de las dos: (78 + 98) / 2 = 88.\"). Beside it, the score is drawn as the date stamp of an old station: two signal blue rings turned 7 degrees, the name of the map or \"LÍNEA C7\" around the top, \"FIABILIDAD\" around the bottom, the score and the period in the middle; 12rem, 10.5rem on a phone. It is blue and never red, because red means a severity, and it does not change with the score. It is only drawn (hidden from screen readers, the title says the same), appears once per page and never in a list, where the score is a plain number. Without a score there is no stamp and the view says why."
       }
     ],
     "dos": [
@@ -1208,6 +1213,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "fdb4c6bf1c20faffad8704b9a9918cd0c3a3deb6c65cb4332414590ac2413cb5"
+    "digest": "aaba91ab5078f4ac527df35cdf94c423b31835b6315fca901054b809bef9b7d6"
   }
 }

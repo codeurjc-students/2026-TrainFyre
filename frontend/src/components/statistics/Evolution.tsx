@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import type { Granularity } from '../../model'
 
 /** What is measured of each period. */
-export type EvolutionMetric = 'incidences' | 'affected' | 'punctuality' | 'lateness'
+export type EvolutionMetric = 'incidences' | 'affected' | 'reliability' | 'punctuality' | 'lateness'
 
 /** A period with what is measured of it, or `null` if it is not known. */
 export interface EvolutionPoint {
@@ -54,6 +54,7 @@ const UNKNOWN = 'del que se conocen muy pocas llegadas'
 const MEASURES: Readonly<Record<EvolutionMetric, Measure>> = {
     incidences: { label: 'Incidencias', chart: 'Incidencias por periodo', format: String, gap: WITHOUT_STATISTICS },
     affected: { label: 'Tiempo afectado', chart: 'Tiempo afectado por periodo', format: formatSeconds, formatShort: formatSecondsShort, gap: WITHOUT_STATISTICS },
+    reliability: { label: 'Fiabilidad', chart: 'Fiabilidad por periodo', format: String, max: WHOLE_PERCENT, gap: UNKNOWN },
     punctuality: { label: 'Puntualidad', chart: 'Puntualidad por periodo', format: percentText, formatShort: percentText, max: WHOLE_PERCENT, gap: UNKNOWN },
     lateness: { label: 'Retraso medio', chart: 'Retraso medio de los que llegan tarde por periodo', format: formatSeconds, formatShort: formatSecondsShort, gap: UNKNOWN },
 }

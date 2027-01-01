@@ -100,10 +100,10 @@ class LineServiceDayTest {
         assertThat(day.isCompacted()).isTrue();
         assertThat(day.getTrips()).isEmpty();
         assertThat(day.getHours()).containsExactly(
-                new ServiceHour(seven, 3, 1, 0, 1, Map.of(Severity.HIGH, 2),
+                new ServiceHour(seven, 3, 1, 1, Map.of(Severity.HIGH, 1),
                         Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1,
                         Map.of(DelayBand.UP_TO_3, Duration.ZERO, DelayBand.UP_TO_5, Duration.ofMinutes(4))),
-                new ServiceHour(nine, 2, 1, 1, 0, Map.of(), Map.of(), 0, Map.of()));
+                new ServiceHour(nine, 2, 1, 0, Map.of(), Map.of(), 0, Map.of()));
     }
 
     static Stream<Arguments> tripsOfADay() {

@@ -91,12 +91,14 @@ class PunctualityControllerIntegrationTest {
                   "periodStart": "2026-12-28", "periodEnd": "2026-12-28",
                   "whole": {
                     "trips": 4, "known": 3, "onTime": 2, "cancelled": 0, "onTimePercentage": 66, "meanLateness": "PT9M",
-                    "delays": {"UP_TO_3": 1, "UP_TO_5": 1, "UP_TO_10": 1, "UP_TO_15": 0, "OVER_15": 0}
+                    "delays": {"UP_TO_3": 1, "UP_TO_5": 1, "UP_TO_10": 1, "UP_TO_15": 0, "OVER_15": 0},
+                    "affected": {"CRITICAL": 0, "HIGH": 0, "MODERATE": 0, "LOW": 0, "INFORMATIONAL": 0},
+                    "servicePercentage": 100, "reliability": 83
                   },
                   "byDayPart": {
-                    "EARLY_MORNING": {"trips": 0, "known": 0, "onTime": 0, "onTimePercentage": null},
+                    "EARLY_MORNING": {"trips": 0, "known": 0, "onTime": 0, "onTimePercentage": null, "servicePercentage": null},
                     "MORNING": {"trips": 3, "known": 3, "onTime": 2, "onTimePercentage": 66},
-                    "AFTERNOON": {"trips": 1, "known": 0, "onTime": 0, "onTimePercentage": null, "meanLateness": null},
+                    "AFTERNOON": {"trips": 1, "known": 0, "onTime": 0, "onTimePercentage": null, "meanLateness": null, "reliability": null},
                     "NIGHT": {"trips": 0}
                   }
                 }""", JsonCompareMode.LENIENT));

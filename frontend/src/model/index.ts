@@ -25,6 +25,7 @@ export {
     rankLines,
     shiftPeriod,
     shortPeriodLabel,
+    stampPeriod,
     peakDaypart,
     topCause,
     whenSummary,
@@ -53,12 +54,15 @@ export {
     daypartFigures,
     latenessOf,
     percentText,
-    rankByPunctuality,
+    isScored,
+    rankByReliability,
+    scoreText,
+    serviceText,
     toPunctuality,
     unknownLinesNote,
     WHOLE_PERCENT,
 } from './punctuality'
-export type { ArrivalRow, DaypartFigures, DayPart, DelayBand, LinePunctuality, Punctuality, PunctualityFigures, PunctualityResponse } from './punctuality'
+export type { ArrivalRow, DaypartFigures, DayPart, DelayBand, LineReliability, Punctuality, PunctualityFigures, PunctualityResponse, ScoredFigures } from './punctuality'
 export {
     AVATAR_MAX_BYTES,
     AVATAR_MAX_MB,

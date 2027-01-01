@@ -12,6 +12,7 @@ import { Evolution } from '../components/statistics/Evolution'
 import { Fold } from '../components/statistics/Fold'
 import { Arrivals, ArrivalTimes, PunctualitySection } from '../components/statistics/PunctualityDetail'
 import { LineRanking } from '../components/statistics/LineRanking'
+import { Reliability } from '../components/statistics/Reliability'
 import { StatisticVerdict } from '../components/statistics/StatisticVerdict'
 import { StatisticsControls } from '../components/statistics/StatisticsControls'
 import { TabPanel, Tabs } from '../components/statistics/Tabs'
@@ -25,6 +26,7 @@ import {
     granularities,
     granularityLabels,
     isClosed,
+    isScored,
     isUuid,
     latenessOf,
     latestPeriod,
@@ -43,7 +45,7 @@ import styles from './Statistics.module.css'
 import type { ReactNode } from 'react'
 
 import type { EvolutionMetric, EvolutionPoint } from '../components/statistics/Evolution'
-import type { PunctualityProps } from '../components/statistics/PunctualityDetail'
+import type { PunctualitySectionProps } from '../components/statistics/PunctualityDetail'
 import type { TabItem } from '../components/statistics/Tabs'
 import type { SeriesPoint } from '../hooks/useStatistics'
 import type { Granularity, LineType, NetworkLine, PeriodResult, Punctuality, StatisticQuery, StatisticRange } from '../model'
@@ -64,7 +66,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const MIN_DATE = '2000-01-01'
 
 /** The views of the page: what is shown under the summary. */
-const VIEWS = { detalle: 'Cuándo y por qué', puntualidad: 'Puntualidad', evolucion: 'Evolución', lineas: 'Líneas' } as const
+const VIEWS = { detalle: 'Cuándo y por qué', fiabilidad: 'Fiabilidad', evolucion: 'Evolución', lineas: 'Líneas' } as const
 type View = keyof typeof VIEWS
 const DEFAULT_VIEW: View = 'detalle'
 
@@ -153,20 +155,30 @@ function Detail({ result: { statistic, lines } }: { readonly result: PeriodResul
     )
 }
 
-/** On wide screens: how they arrive and at what times, side by side. */
-function PunctualDetail({ punctuality, type }: PunctualityProps) {
-    return (
-        <div className={styles.pair}>
-            <Card as="section">
-                <h2>Cómo llegan</h2>
-                <Arrivals figures={punctuality.whole} type={type} />
-            </Card>
+/** On wide screens: where the score comes from and, below, how they arrive and at what times, side by side. */
+function ReliabilityDetail({ punctuality, type, name }: PunctualitySectionProps) {
+    const { whole } = punctuality
 
-            <Card as="section">
-                <h2>A qué horas</h2>
-                <ArrivalTimes punctuality={punctuality} type={type} />
-            </Card>
-        </div>
+    return (
+        <>
+            {isScored(whole) && (
+                <Card as="section">
+                    <h2>Por qué tiene un {whole.reliability}</h2>
+                    <Reliability figures={whole} period={punctuality} type={type} name={name} />
+                </Card>
+            )}
+            <div className={styles.pair}>
+                <Card as="section">
+                    <h2>Cómo llegan</h2>
+                    <Arrivals figures={whole} type={type} />
+                </Card>
+
+                <Card as="section">
+                    <h2>A qué horas</h2>
+                    <ArrivalTimes punctuality={punctuality} type={type} />
+                </Card>
+            </div>
+        </>
     )
 }
 
@@ -229,7 +241,7 @@ function NoMaps() {
 
 interface TrendProps {
     readonly query: StatisticQuery
-    /** Whether it can also be seen by punctuality: only if it is known how some arrived. */
+    /** Whether its score and its punctuality can also be seen: only if it is known how some arrived. */
     readonly measured: boolean
     readonly onSelect: (date: string) => void
     readonly bare?: boolean
@@ -250,12 +262,16 @@ function scopeOf({ mapId, lineId, granularity }: StatisticQuery): string {
     return [mapId, lineId, granularity].join('/')
 }
 
+/** What is measured by how they arrive. */
+const ARRIVAL_METRICS = ['reliability', 'punctuality', 'lateness'] as const
+type ArrivalMetric = typeof ARRIVAL_METRICS[number]
+
 /** What can be seen in the evolution: the affected time only of a line, because a whole map is almost always affected. */
 function metricsOf(query: StatisticQuery, measured: boolean): EvolutionMetric[] {
     return [
         'incidences',
         ...(query.lineId === undefined ? [] : ['affected'] as const),
-        ...(measured ? ['punctuality', 'lateness'] as const : []),
+        ...(measured ? ARRIVAL_METRICS : []),
     ]
 }
 
@@ -265,8 +281,14 @@ function incidencePoint({ start, statistic }: SeriesPoint, metric: EvolutionMetr
     return { start, value: metric === 'affected' ? statistic.metrics.affectedSeconds : statistic.metrics.incidenceCount }
 }
 
-function arrivalPoint({ periodStart, whole }: Punctuality, metric: EvolutionMetric): EvolutionPoint {
-    return { start: periodStart, value: metric === 'lateness' ? latenessOf(whole) : whole.onTimePercentage }
+function arrivalPoint({ periodStart, whole }: Punctuality, metric: ArrivalMetric): EvolutionPoint {
+    const values: Record<ArrivalMetric, number | null> = {
+        reliability: whole.reliability,
+        punctuality: whole.onTimePercentage,
+        lateness: latenessOf(whole),
+    }
+
+    return { start: periodStart, value: values[metric] }
 }
 
 /** The evolution: it requests its periods only when its tab is opened, and the punctuality only when it is chosen. */
@@ -274,7 +296,7 @@ function Trend({ query, measured, onSelect, bare }: TrendProps) {
     const [chosen, setChosen] = useState<EvolutionMetric>('incidences')
     const metrics = metricsOf(query, measured)
     const metric = metrics.find(candidate => candidate === chosen) ?? 'incidences'
-    const byArrival = metric === 'punctuality' || metric === 'lateness'
+    const byArrival = ARRIVAL_METRICS.find(candidate => candidate === metric)
     const periods = useSeriesLength()
     const key = `${scopeOf(query)}/${periods}`
     const incidences = useStatisticSeries(byArrival ? undefined : query, periods)
@@ -283,7 +305,7 @@ function Trend({ query, measured, onSelect, bare }: TrendProps) {
     const punctuality = useLast(key, byArrival ? arrivals.data : undefined)
     const { error, reload } = byArrival ? arrivals : incidences
     const points = byArrival
-        ? punctuality?.map(period => arrivalPoint(period, metric))
+        ? punctuality?.map(period => arrivalPoint(period, byArrival))
         : statistics?.map(point => incidencePoint(point, metric))
 
     return (
@@ -450,6 +472,11 @@ function isMeasured(punctuality: Punctuality | undefined): punctuality is Punctu
     return punctuality !== undefined && punctuality.whole.known > 0
 }
 
+/** What the stamp of the score has around: the line or, if none is chosen, the map. */
+function stampName(subject: string, line: NetworkLine | undefined): string {
+    return line ? `Línea ${line.shortName}` : subject
+}
+
 /** On a narrow screen: the answer and, below, sections shaped as questions that unfold. */
 function Sections({ query, result, previous, punctuality, instead, type, subject, line, lines, change, attach }: Omit<LoadedProps, 'view' | 'narrow'>) {
     const { statistic } = result
@@ -470,8 +497,8 @@ function Sections({ query, result, previous, punctuality, instead, type, subject
                 )}
                 {/* The keys make each section go back to its default state, instead of inheriting the previous one, once it is known whether it is a map or a line. */}
                 {(measured || instead) && (
-                    <Fold key={isMap ? 'map-arrivals' : 'line-arrivals'} title="¿Llegan a tiempo?" hint="Cómo llegan y a qué horas" defaultOpen={!isMap}>
-                        {measured ? <PunctualitySection punctuality={punctuality} type={type} /> : instead}
+                    <Fold key={isMap ? 'map-arrivals' : 'line-arrivals'} title="¿Es fiable?" hint="De dónde sale su nota y a qué horas falla" defaultOpen={!isMap}>
+                        {measured ? <PunctualitySection punctuality={punctuality} type={type} name={stampName(subject, line)} /> : instead}
                     </Fold>
                 )}
                 <Fold key={isMap ? 'map' : `line-${measured}`} title="¿Cuándo empiezan?" hint={whenSummary(metrics)} defaultOpen={!isMap && !measured}>
@@ -494,7 +521,7 @@ function Loaded({ view, narrow, ...content }: LoadedProps) {
     const measured = isMeasured(punctuality)
     const tabs: TabItem[] = (Object.keys(VIEWS) as View[])
         .filter(id => id !== 'lineas' || (result.lines && lines))
-        .filter(id => id !== 'puntualidad' || measured || instead)
+        .filter(id => id !== 'fiabilidad' || measured || instead)
         .map(id => ({ id, label: VIEWS[id] }))
     const selected = tabs.some(tab => tab.id === view) ? view : DEFAULT_VIEW
 
@@ -508,7 +535,7 @@ function Loaded({ view, narrow, ...content }: LoadedProps) {
                 <Tabs label="Qué quieres ver" tabs={tabs} selected={selected} onSelect={id => change({ vista: id === DEFAULT_VIEW ? undefined : id }, { replace: true })} />
                 <TabPanel tab={selected} className={shared.stack}>
                     {selected === 'detalle' && <Detail result={result} />}
-                    {selected === 'puntualidad' && (measured ? <PunctualDetail punctuality={punctuality} type={type} /> : instead)}
+                    {selected === 'fiabilidad' && (measured ? <ReliabilityDetail punctuality={punctuality} type={type} name={stampName(subject, line)} /> : instead)}
                     {selected === 'evolucion' && <Trend query={query} measured={measured} onSelect={date => change({ fecha: date }, { reveal: true })} />}
                     {selected === 'lineas' && result.lines && lines && <LineRanking statistics={result.lines} lines={lines} punctuality={measured ? query : undefined} onOpen={opened => change({ linea: String(opened.id) }, { reveal: true })} />}
                 </TabPanel>

@@ -110,7 +110,7 @@ describe('Punctuality', () => {
     const march = { mapId: MAP_ID, granularity: 'MONTH', date: '2026-03-18' } as const
 
     function arrived(known: number, lineId: number | null = null): PunctualityResponse {
-        const figures = { trips: 4, known, onTime: 1, cancelled: 0, onTimePercentage: 50, meanLateness: 'PT9M', delays: { UP_TO_3: 1, UP_TO_5: 0, UP_TO_10: 1, UP_TO_15: 0, OVER_15: 0 } }
+        const figures = { trips: 4, known, onTime: 1, cancelled: 0, onTimePercentage: 50, meanLateness: 'PT9M', delays: { UP_TO_3: 1, UP_TO_5: 0, UP_TO_10: 1, UP_TO_15: 0, OVER_15: 0 }, affected: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 }, servicePercentage: 100, reliability: 75 }
 
         return { mapId: MAP_ID, lineId, granularity: 'MONTH', periodStart: '2026-03-01', whole: figures, byDayPart: { EARLY_MORNING: figures, MORNING: figures, AFTERNOON: figures, NIGHT: figures } }
     }

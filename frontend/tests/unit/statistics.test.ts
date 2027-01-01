@@ -21,6 +21,7 @@ import {
     rankLines,
     shiftPeriod,
     shortPeriodLabel,
+    stampPeriod,
     averageOf,
     daypartCounts,
     peakDaypart,
@@ -200,6 +201,16 @@ describe('Period labels', () => {
         ['YEAR', '2026-01-01', '2026'],
     ])('abbreviates the %s that starts on %s', (granularity, start, expected) => {
         expect(shortPeriodLabel(granularity, start)).toBe(expected)
+    })
+
+    it.each<[Granularity, string, string]>([
+        ['DAY', '2026-12-31', '31 DIC 2026'],
+        ['WEEK', '2026-12-21', '21–27 DIC'],
+        ['WEEK', '2026-12-28', '28 DIC–3 ENE'],
+        ['MONTH', '2026-12-01', 'DIC 2026'],
+        ['YEAR', '2026-01-01', '2026'],
+    ])('stamps the %s that starts on %s as «%s»', (granularity, start, expected) => {
+        expect(stampPeriod(granularity, start)).toBe(expected)
     })
 })
 

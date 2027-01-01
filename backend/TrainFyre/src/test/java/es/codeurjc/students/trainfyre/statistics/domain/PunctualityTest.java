@@ -16,14 +16,21 @@ class PunctualityTest {
 
     private static final Instant SEVEN = Instant.parse("2026-12-28T07:00:00Z");
 
-    /** Each trip is its delay in minutes, {@code x} if it was cancelled or {@code ?} if nobody knows how it arrived. */
+    /**
+     * Each trip is its delay in minutes, {@code x} if it was cancelled or {@code ?} if nobody knows how it arrived, followed by
+     * the initial of the severity that affects it, if any.
+     */
     private static ServiceHour hourWith(String... trips) {
         return ServiceHour.of(SEVEN, Arrays.stream(trips).map(PunctualityTest::trip).toList());
     }
 
     private static ServedTrip trip(String result) {
-        Duration delay = result.matches("[x?]") ? null : Duration.ofMinutes(Long.parseLong(result));
-        return ServedTrip.of("T1", SEVEN, SEVEN.plusSeconds(3600), result.equals("x"), 0, delay, false);
+        String arrival = result.replaceAll("[A-Z]", "");
+        Duration delay = arrival.matches("[x?]") ? null : Duration.ofMinutes(Long.parseLong(arrival));
+        Severity severity = Arrays.stream(Severity.values())
+                .filter(value -> result.endsWith(value.name().substring(0, 1))).findFirst().orElse(null);
+
+        return ServedTrip.of("T1", SEVEN, SEVEN.plusSeconds(3600), arrival.equals("x"), 0, delay, false).affectedBy(severity);
     }
 
     @Test
@@ -57,6 +64,25 @@ class PunctualityTest {
         assertThat(punctuality.meanLateness().orElse(null)).isEqualTo(mean);
     }
 
+    @ParameterizedTest(name = "{0}: {1}%")
+    @CsvSource({
+            "0 20 ?, 100", "0 0 0 x, 75", "0 0 0 0C, 75", "0 0 0 0H, 87",
+            "0M 0L 0I ?, 100", "xC xH xM 0, 25", "0C 0C, 0", "0H 0H, 50"
+    })
+    void shouldTakeFromTheServiceTheCancelledTripsTheOnesOfACriticalIncidenceAndHalfOfTheOnesOfAHighOne(String trips, int percentage) {
+        Punctuality punctuality = Punctuality.of(List.of(hourWith(trips.split(" "))));
+
+        assertThat(punctuality.servicePercentage()).contains(percentage);
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"0 0, 100", "0 20, 75", "0 0 0 x, 75", "0 5 6 0H, 81", "20C 20C, 0", "0C ? ?, "})
+    void shouldScoreTheMeanOfThePunctualityAndTheServiceOnlyIfThePunctualityIsKnown(String trips, Integer score) {
+        Punctuality punctuality = Punctuality.of(List.of(hourWith(trips.split(" "))));
+
+        assertThat(punctuality.reliability().orElse(null)).isEqualTo(score);
+    }
+
     @Test
     void shouldNotKnowAnythingWithoutTrips() {
         Punctuality punctuality = Punctuality.of(List.of());
@@ -64,5 +90,7 @@ class PunctualityTest {
         assertThat(punctuality.trips()).isZero();
         assertThat(punctuality.onTimePercentage()).isEmpty();
         assertThat(punctuality.meanLateness()).isEmpty();
+        assertThat(punctuality.servicePercentage()).isEmpty();
+        assertThat(punctuality.reliability()).isEmpty();
     }
 }

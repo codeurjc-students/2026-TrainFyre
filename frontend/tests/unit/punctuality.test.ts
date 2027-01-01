@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { arrivalRows, commonType, daypartFigures, latenessOf, percentText, rankByPunctuality, toPunctuality, unknownLinesNote, vehicleWord } from '../../src/model'
+import { arrivalRows, commonType, daypartFigures, isScored, latenessOf, percentText, rankByReliability, scoreText, serviceText, toPunctuality, unknownLinesNote, vehicleWord } from '../../src/model'
 
-import type { LineType, NetworkLine, Punctuality, PunctualityFigures, PunctualityResponse } from '../../src/model'
+import type { LineType, NetworkLine, Punctuality, PunctualityFigures, PunctualityResponse, ScoredFigures } from '../../src/model'
 
 function figures(overrides: Partial<PunctualityFigures> = {}): PunctualityFigures {
     return {
         trips: 10, known: 8, onTime: 5, cancelled: 1, onTimePercentage: 62, meanLatenessSeconds: 540,
-        delays: { UP_TO_3: 4, UP_TO_5: 1, UP_TO_10: 1, UP_TO_15: 0, OVER_15: 1 }, ...overrides,
+        delays: { UP_TO_3: 4, UP_TO_5: 1, UP_TO_10: 1, UP_TO_15: 0, OVER_15: 1 },
+        affected: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 }, servicePercentage: 90, reliability: 76, ...overrides,
     }
 }
+
+const affected = (CRITICAL: number, HIGH: number) => ({ CRITICAL, HIGH, MODERATE: 3, LOW: 2, INFORMATIONAL: 1 })
 
 function punctuality(lineId: number | null, whole: PunctualityFigures): Punctuality {
     return { mapId: 'm', lineId, granularity: 'DAY', periodStart: '2026-12-31', whole, byDayPart: { EARLY_MORNING: figures({ trips: 0 }), MORNING: whole, AFTERNOON: whole, NIGHT: figures({ trips: 0 }) } }
@@ -62,17 +65,36 @@ describe('How they arrive', () => {
     })
 })
 
-describe('rankByPunctuality', () => {
-    it('goes from the least to the most punctual, then by how late they are, without the unknown ones', () => {
-        const ranked = rankByPunctuality([
-            punctuality(7, figures({ onTimePercentage: 90 })),
-            punctuality(6, figures({ onTimePercentage: 50, meanLatenessSeconds: null })),
-            punctuality(5, figures({ onTimePercentage: 50, meanLatenessSeconds: 300 })),
-            punctuality(4, figures({ onTimePercentage: 50, meanLatenessSeconds: 600 })),
-            punctuality(1, figures({ onTimePercentage: null })),
+describe('The score', () => {
+    it('ranks the lines from the lowest to the highest, then by how many are on time and how late they are, without the ones that have none', () => {
+        const ranked = rankByReliability([
+            punctuality(8, figures({ reliability: 90 })),
+            punctuality(7, figures({ reliability: 50, onTimePercentage: 60 })),
+            punctuality(6, figures({ reliability: 50, onTimePercentage: 40, meanLatenessSeconds: null })),
+            punctuality(5, figures({ reliability: 50, onTimePercentage: 40, meanLatenessSeconds: 300 })),
+            punctuality(4, figures({ reliability: 50, onTimePercentage: 40, meanLatenessSeconds: 600 })),
+            punctuality(1, figures({ reliability: null })),
         ])
 
-        expect(ranked.map(({ lineId }) => lineId)).toEqual([4, 5, 6, 7])
+        expect(ranked.map(({ lineId }) => lineId)).toEqual([4, 5, 6, 7, 8])
+    })
+
+    it.each([
+        [5, affected(0, 10), 'De 943 trenes, 5 cancelados y 10 con parte de su línea cortada, que cuentan la mitad'],
+        [1, affected(2, 1), 'De 943 trenes, 1 cancelado, 2 con su línea parada y 1 con parte de su línea cortada, que cuenta la mitad'],
+        [0, affected(0, 0), 'De 943 trenes, ninguno cancelado ni con su línea cortada'],
+    ])('tells what the service lost with %i cancelled and %j', (cancelled, severities, expected) => {
+        expect(serviceText(figures({ trips: 943, cancelled, affected: severities }), 'RAIL')).toBe(expected)
+    })
+
+    it.each([
+        [78, 98, 88, '(78 + 98) / 2 = 88'],
+        [54, 99, 76, '(54 + 99) / 2 = 76,5, que se queda en 76'],
+    ])('shows how %i and %i make %i', (onTimePercentage, servicePercentage, reliability, expected) => {
+        const scored = figures({ onTimePercentage, servicePercentage, reliability })
+
+        expect(isScored(scored)).toBe(true)
+        expect(scoreText(scored as ScoredFigures)).toBe(expected)
     })
 })
 

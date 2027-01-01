@@ -14,7 +14,6 @@ import java.util.Objects;
 @ValueObject
 public record DelayTotal(int trips, Duration total) {
 
-    static final DelayTotal NONE = new DelayTotal(0, Duration.ZERO);
 
     public DelayTotal {
         Objects.requireNonNull(total, "total should not be null");
@@ -23,10 +22,10 @@ public record DelayTotal(int trips, Duration total) {
 
     /** The one of a single trip. */
     static DelayTotal of(Duration delay) {
-        throw new UnsupportedOperationException();
+        return new DelayTotal(1, delay.isPositive() ? delay : Duration.ZERO);
     }
 
     DelayTotal plus(DelayTotal other) {
-        throw new UnsupportedOperationException();
+        return new DelayTotal(trips + other.trips, total.plus(other.total));
     }
 }

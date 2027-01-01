@@ -11,6 +11,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.PunctualityReport;
+import es.codeurjc.students.trainfyre.statistics.domain.FinalDelay;
 import es.codeurjc.students.trainfyre.statistics.domain.ServedTrip;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.PunctualityController;
@@ -72,7 +73,7 @@ class PunctualityControllerIntegrationTest {
 
     private static ServedTrip late(String departure, int minutes) {
         Instant start = Instant.parse(departure);
-        return ServedTrip.of("T" + minutes, start, start.plusSeconds(1800), false, 0, Duration.ofMinutes(minutes), false);
+        return ServedTrip.of("T" + minutes, start, start.plusSeconds(1800), false, 0, new FinalDelay(Duration.ofMinutes(minutes), false));
     }
 
     private static PunctualityReport reportOf(StatisticKey key, ServedTrip... trips) {

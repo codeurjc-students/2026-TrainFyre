@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.trips.domain.event.DelaySource;
+import es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +17,7 @@ class ServiceDaySummaryTest {
 
     private static TripSummary trip(boolean cancelled, Integer minutesLate, boolean forecast) {
         return new TripSummary("T1", DEPARTURE, DEPARTURE.plusSeconds(3600), cancelled, 0,
-                minutesLate == null ? null : Duration.ofMinutes(minutesLate), forecast);
+                minutesLate == null ? null : new FinalDelay(Duration.ofMinutes(minutesLate), forecast ? DelaySource.FORECAST : DelaySource.MEASURED));
     }
 
     @Test

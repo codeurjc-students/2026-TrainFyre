@@ -19,18 +19,18 @@ class ServedTripTest {
 
     @Test
     void shouldKeepItsValuesAndNotBeAffectedUntilItIsAssessed() {
-        ServedTrip trip = ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofMinutes(4), true);
+        ServedTrip trip = ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, new FinalDelay(Duration.ofMinutes(4), true));
 
-        assertThat(trip).isEqualTo(new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofMinutes(4), true, null));
+        assertThat(trip).isEqualTo(new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, new FinalDelay(Duration.ofMinutes(4), true), null));
         assertThat(trip.affectedBy(Severity.HIGH))
-                .isEqualTo(new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofMinutes(4), true, Severity.HIGH));
+                .isEqualTo(new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, new FinalDelay(Duration.ofMinutes(4), true), Severity.HIGH));
     }
 
     static Stream<Executable> nullValues() {
         return Stream.of(
-                () -> ServedTrip.of(null, DEPARTURE, ARRIVAL, false, 0, null, false),
-                () -> ServedTrip.of("T1", null, ARRIVAL, false, 0, null, false),
-                () -> ServedTrip.of("T1", DEPARTURE, null, false, 0, null, false));
+                () -> ServedTrip.of(null, DEPARTURE, ARRIVAL, false, 0, null),
+                () -> ServedTrip.of("T1", null, ARRIVAL, false, 0, null),
+                () -> ServedTrip.of("T1", DEPARTURE, null, false, 0, null));
     }
 
     @ParameterizedTest(name = "null value {index}")
@@ -41,9 +41,9 @@ class ServedTripTest {
 
     static Stream<Executable> invalidValues() {
         return Stream.of(
-                () -> ServedTrip.of(" ", DEPARTURE, ARRIVAL, false, 0, null, false),
-                () -> ServedTrip.of("T1", ARRIVAL, DEPARTURE, false, 0, null, false),
-                () -> ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, -1, null, false));
+                () -> ServedTrip.of(" ", DEPARTURE, ARRIVAL, false, 0, null),
+                () -> ServedTrip.of("T1", ARRIVAL, DEPARTURE, false, 0, null),
+                () -> ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, -1, null));
     }
 
     @ParameterizedTest(name = "invalid value {index}")

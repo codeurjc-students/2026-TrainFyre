@@ -2,6 +2,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.even
 
 import es.codeurjc.students.trainfyre.statistics.application.port.in.SynchronizeLineServiceDayUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.SynchronizeLineServiceDayCommand;
+import es.codeurjc.students.trainfyre.statistics.domain.FinalDelay;
 import es.codeurjc.students.trainfyre.statistics.domain.ServedTrip;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
@@ -26,9 +27,10 @@ class LineServiceDaySynchronizedListenerTest {
         Duration delay = Duration.ofMinutes(4);
 
         new LineServiceDaySynchronizedListener(useCase).onLineServiceDaySynchronized(new LineServiceDaySynchronized(
-                "renfe", "10", "C5", MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2, delay, true))));
+                "renfe", "10", "C5", MONDAY, List.of(new TripSummary("T1", departure, arrival, true, 2,
+                        es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay.forecast(delay)))));
 
         verify(useCase).execute(new SynchronizeLineServiceDayCommand(
-                C5_ON_MONDAY, List.of(ServedTrip.of("T1", departure, arrival, true, 2, delay, true))));
+                C5_ON_MONDAY, List.of(ServedTrip.of("T1", departure, arrival, true, 2, new FinalDelay(delay, true)))));
     }
 }

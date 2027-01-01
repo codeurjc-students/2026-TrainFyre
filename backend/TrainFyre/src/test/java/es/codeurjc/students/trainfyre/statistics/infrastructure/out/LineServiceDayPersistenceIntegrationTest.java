@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
+import es.codeurjc.students.trainfyre.statistics.domain.FinalDelay;
 import es.codeurjc.students.trainfyre.statistics.domain.ServedTrip;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.LineServiceDayJPARepository;
@@ -55,7 +56,7 @@ class LineServiceDayPersistenceIntegrationTest {
     @Test
     void shouldKeepADayWithEverythingThatIsKnownOfItsTrips() {
         List<ServedTrip> trips = List.of(
-                new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(-90), true, Severity.HIGH), aTrip("T2", "2026-12-28T10:00:00Z"));
+                new ServedTrip("T1", DEPARTURE, ARRIVAL, true, 2, new FinalDelay(Duration.ofSeconds(-90), true), Severity.HIGH), aTrip("T2", "2026-12-28T10:00:00Z"));
 
         save(LineServiceDay.of(C5_ON_MONDAY));
         save(LineServiceDay.reconstitute(C5_ON_MONDAY, 0L, false, trips, List.of()));
@@ -77,7 +78,7 @@ class LineServiceDayPersistenceIntegrationTest {
     @Test
     void shouldKeepTheHoursOfACompactedDay() {
         LineServiceDay day = LineServiceDay.of(C5_ON_MONDAY);
-        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, Duration.ofSeconds(200), true)));
+        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, true, 2, new FinalDelay(Duration.ofSeconds(200), true))));
         day.compact();
 
         save(day);
@@ -94,7 +95,7 @@ class LineServiceDayPersistenceIntegrationTest {
     })
     void shouldKeepTheNamesOfWhatIsAlreadyStored(String column, String names) {
         LineServiceDay day = LineServiceDay.of(C5_ON_MONDAY);
-        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, Duration.ofSeconds(200), true)));
+        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, new FinalDelay(Duration.ofSeconds(200), true))));
         if (column.equals("hours")) day.compact();
 
         save(day);
@@ -127,7 +128,7 @@ class LineServiceDayPersistenceIntegrationTest {
                         new LineServiceDayId("renfe", "10", "C5", MONDAY.plusDays(1)), new LineServiceDayId("renfe", "10", "C1", MONDAY),
                         new LineServiceDayId("renfe", "20", "C5", MONDAY), new LineServiceDayId("emt", "10", "C5", MONDAY))
                 .forEach(id -> save(aLineServiceDay().on(id).build()));
-        save(LineServiceDay.reconstitute(ofC3, 0L, false, List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, Duration.ZERO, false)), List.of()));
+        save(LineServiceDay.reconstitute(ofC3, 0L, false, List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, new FinalDelay(Duration.ZERO, false))), List.of()));
 
         assertThat(adapter.findAllBetween("renfe", "10", List.of("C5", "C3"), MONDAY.minusDays(1), MONDAY))
                 .extracting(LineServiceDay::getId).containsExactlyInAnyOrder(C5_ON_MONDAY, onSunday, ofC3);

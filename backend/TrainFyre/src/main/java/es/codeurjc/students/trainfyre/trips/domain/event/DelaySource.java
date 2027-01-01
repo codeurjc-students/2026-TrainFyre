@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.trips.domain;
+package es.codeurjc.students.trainfyre.trips.domain.event;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 

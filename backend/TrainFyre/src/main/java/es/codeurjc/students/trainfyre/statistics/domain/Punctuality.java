@@ -7,18 +7,17 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * How a group of trips arrived and how reliable they were. A cancelled one is not on time, and one whose arrival is not known does
  * not count, so there are no figures if less than half of them are known.
  *
  * @param affected how many of the trips that were not cancelled each severity affects; a severity without trips is not there
- * @param delays how many trips had each delay; a delay without trips is not there
- * @param lateness the sum of the delays of the ones that were not on time
+ * @param delays the trips that had each delay; a delay without trips is not there
  */
 @ValueObject
-public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affected, Map<DelayBand, Integer> delays,
-                          Duration lateness) {
+public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affected, Map<DelayBand, DelayTotal> delays) {
 
     private static final int PERCENT = 100;
 
@@ -31,18 +30,16 @@ public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affec
         int trips = 0;
         int cancelled = 0;
         Map<Severity, Integer> affected = new EnumMap<>(Severity.class);
-        Map<DelayBand, Integer> delays = new EnumMap<>(DelayBand.class);
-        Duration lateness = Duration.ZERO;
+        Map<DelayBand, DelayTotal> delays = new EnumMap<>(DelayBand.class);
 
         for (ServiceHour hour : hours) {
             trips += hour.planned();
             cancelled += hour.cancelled();
             hour.affected().forEach((severity, count) -> affected.merge(severity, count, Integer::sum));
-            hour.delays().forEach((band, count) -> delays.merge(band, count, Integer::sum));
-            lateness = lateness.plus(hour.lateness());
+            hour.delays().forEach((band, total) -> delays.merge(band, total, DelayTotal::plus));
         }
 
-        return new Punctuality(trips, cancelled, affected, delays, lateness);
+        return new Punctuality(trips, cancelled, affected, delays);
     }
 
     /** The trips that count: the ones that were cancelled and the ones whose delay is known. */
@@ -51,7 +48,11 @@ public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affec
     }
 
     public int onTime() {
-        return delays.entrySet().stream().filter(delay -> delay.getKey().isOnTime()).mapToInt(Map.Entry::getValue).sum();
+        return totalOf(DelayBand::isOnTime).trips();
+    }
+
+    public int tripsWith(DelayBand band) {
+        return totalOf(band::equals).trips();
     }
 
     /** How many of the known ones were on time, rounded down so that it is only 100 if all of them were. */
@@ -61,9 +62,9 @@ public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affec
 
     /** How late the ones that were not on time were; there is no mean if none was late. */
     public Optional<Duration> meanLateness() {
-        int late = arrived() - onTime();
+        DelayTotal late = totalOf(band -> !band.isOnTime());
 
-        return isKnown() && late > 0 ? Optional.of(lateness.dividedBy(late)) : Optional.empty();
+        return isKnown() && late.trips() > 0 ? Optional.of(late.total().dividedBy(late.trips())) : Optional.empty();
     }
 
     /**
@@ -88,7 +89,14 @@ public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affec
     }
 
     private int arrived() {
-        return delays.values().stream().mapToInt(Integer::intValue).sum();
+        return totalOf(_ -> true).trips();
+    }
+
+    private DelayTotal totalOf(Predicate<DelayBand> bands) {
+        return delays.entrySet().stream()
+                .filter(delay -> bands.test(delay.getKey()))
+                .map(Map.Entry::getValue)
+                .reduce(new DelayTotal(0, Duration.ZERO), DelayTotal::plus);
     }
 
     private boolean isKnown() {

@@ -26,11 +26,11 @@ class PunctualityTest {
 
     private static ServedTrip trip(String result) {
         String arrival = result.replaceAll("[A-Z]", "");
-        Duration delay = arrival.matches("[x?]") ? null : Duration.ofMinutes(Long.parseLong(arrival));
+        FinalDelay delay = arrival.matches("[x?]") ? null : new FinalDelay(Duration.ofMinutes(Long.parseLong(arrival)), false);
         Severity severity = Arrays.stream(Severity.values())
                 .filter(value -> result.endsWith(value.name().substring(0, 1))).findFirst().orElse(null);
 
-        return ServedTrip.of("T1", SEVEN, SEVEN.plusSeconds(3600), arrival.equals("x"), 0, delay, false).affectedBy(severity);
+        return ServedTrip.of("T1", SEVEN, SEVEN.plusSeconds(3600), arrival.equals("x"), 0, delay).affectedBy(severity);
     }
 
     @Test
@@ -42,7 +42,11 @@ class PunctualityTest {
         assertThat(punctuality.known()).isEqualTo(5);
         assertThat(punctuality.onTime()).isEqualTo(3);
         assertThat(punctuality.delays()).containsOnly(
-                Map.entry(DelayBand.UP_TO_3, 1), Map.entry(DelayBand.UP_TO_5, 2), Map.entry(DelayBand.UP_TO_15, 1));
+                Map.entry(DelayBand.UP_TO_3, new DelayTotal(1, Duration.ZERO)),
+                Map.entry(DelayBand.UP_TO_5, new DelayTotal(2, Duration.ofMinutes(8))),
+                Map.entry(DelayBand.UP_TO_15, new DelayTotal(1, Duration.ofMinutes(12))));
+        assertThat(punctuality.tripsWith(DelayBand.UP_TO_5)).isEqualTo(2);
+        assertThat(punctuality.tripsWith(DelayBand.OVER_15)).isZero();
     }
 
     @ParameterizedTest(name = "{0}: {1}%")

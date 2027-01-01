@@ -70,7 +70,7 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
-| GET | `/api/v2/maps` | Public | 200 | Slice of maps, without their lines |
+| GET | `/api/v2/maps` | Public | 200 | Slice of maps, without their lines. With one or more `lineId`, only the maps that have any of those lines |
 | POST | `/api/v2/maps` | `ADMIN` | 201 | Create a map, with or without lines |
 | GET | `{map}` | Public | 200 | A map with its lines |
 | PUT | `{map}` | `ADMIN` | 204 | Replace the data of the map |
@@ -93,13 +93,12 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | GET | `/api/v2/statistics` | Public | 200 | The statistic of a map, or of one line with `lineId` |
 | GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
 | GET | `/api/v2/statistics/range` | Public | 200 | The first and the last day with statistics of a map; 404 while it has none |
-
 | GET | `/api/v2/statistics/punctuality` | Public | 200 | How the trips of a map, or of one line with `lineId`, arrived in a period, and its reliability score |
 | GET | `/api/v2/statistics/punctuality/lines` | Public | 200 | The same for every line of a map, also the ones without trips |
 
 ### Trips
 
-A line is addressed by its source, with `provider`, `mapExternalId` and `lineExternalId`.
+A line is addressed by its source, with `provider`, `mapExternalId` and `lineExternalId`. If one of them is blank, the answer is 400.
 
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
@@ -393,4 +392,4 @@ A connection is a public IPv4 address or the first 64 bits of an IPv6 one. Its l
 
 ## CORS
 
-The published version is served from the same origin as the API and accepts no other one. The application reads others from `TRAINFYRE_CORS_ALLOWED_ORIGINS`, a variable that the published Compose file does not pass to it. The development version accepts `http://localhost:5173`, the Vite development server. The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, and the headers `Authorization` and `Content-Type`.
+These rules apply to `/api/**` only, so the files of the client load from any address that serves them. The published version is served from the same origin as the API and accepts no other one. The application reads others from `TRAINFYRE_CORS_ALLOWED_ORIGINS`, a variable that the published Compose file does not pass to it. The development version accepts `http://localhost:5173`, the Vite development server. The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE` and `OPTIONS`, and the headers `Authorization` and `Content-Type`.

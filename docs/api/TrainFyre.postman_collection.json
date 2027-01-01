@@ -427,6 +427,13 @@
           }
         },
         {
+          "name": "getMaps of some lines",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/maps?lineId=1&lineId=2"
+          }
+        },
+        {
           "name": "createMap",
           "request": {
             "method": "POST",

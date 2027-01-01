@@ -57,6 +57,12 @@ These figures are the effect of all the changes together. The conditions were ha
 - **Problem.** Incidences were never deleted, so the table and the time to list them would grow for ever.
 - **Change.** They are deleted 8 days after they end, only when their statistics are already stored and the provider no longer reports them. See [Storage of the incidences](ARCHITECTURE.md#storage-of-the-incidences).
 
+### Statistics that ask once
+
+- **Problem.** Every hour, the cycle of the statistics asked the database line by line and period by period whether each statistic was already stored. Almost all of them always are.
+- **Change.** It asks once for each period which statistics the map has and calculates only the missing ones. If nothing is missing, it does not read the incidences either. Made after version 0.2.
+- **Evidence.** With the 238 lines of the real maps and everything stored, on a local PostgreSQL, a cycle went from 2,408 queries and between 3.5 and 3.9 seconds to 24 queries and about 90 ms.
+
 ### Less data over the network and on the disk
 
 - Text responses are compressed, and the browser keeps the files of the client for a year, because their names change with their content.

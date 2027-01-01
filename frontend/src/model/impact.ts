@@ -1,6 +1,6 @@
 import { localInput, stripZone } from './datetime'
 import { incidenceEnd, incidenceZone } from './network'
-import { WHOLE_PERCENT } from './punctuality'
+import { percentText, WHOLE_PERCENT } from './punctuality'
 import { formatSeconds } from './statistics'
 
 import type { NetworkDescription } from './network'
@@ -13,7 +13,7 @@ const MS_PER_SECOND = 1000
 function shareText(part: number, whole: number): string {
     const percent = Math.floor((part * WHOLE_PERCENT) / whole)
 
-    return percent === 0 ? 'Menos del 1 %' : `${percent} %`
+    return percent === 0 ? `Menos del ${percentText(1)}` : percentText(percent)
 }
 
 /** How much of its map an incidence affects: «92 %: 219 de sus 238 líneas». Nothing if the map or the lines are not known. */

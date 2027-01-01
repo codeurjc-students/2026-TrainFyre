@@ -23,6 +23,7 @@ describe('title of the tab', () => {
         ['/admin/mapas', 'Mapas'],
         ['/admin/mapas/nuevo', 'Nuevo mapa'],
         ['/admin/mapas/6f0c1f1e-0000-4000-8000-000000000001', 'Mapa'],
+        ['/admin/fuentes', 'Fuentes de datos'],
         ['/incidencias/incorrecto', 'Página no encontrada'],
         ['/admin/mapas/abc', 'Página no encontrada'],
         ['/no-existe', 'Página no encontrada'],

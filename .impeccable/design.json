@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T20:30:10.352Z",
+  "generatedAt": "2027-01-01T03:26:59.025Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -1097,6 +1097,11 @@
         "name": "The Focus Comes Back Rule",
         "body": "When a request fails, or its button was disabled meanwhile, the focus returns to what started it. In a dialog or an editor panel, Tab stays inside and closing returns the focus to its opener. Holding Enter counts as one press, never as the two that confirm a deletion.",
         "section": "components"
+      },
+      {
+        "name": "The Source State Rule",
+        "section": "components",
+        "body": "The state of a data source (\"Al día\", \"Revisar\", \"Falla\") reuses the badge and the marks of the severities OK, Moderada and Alta with its own words, in Administración only. Each source is a row: what it is and what it brings, the badge, the age of its last reading and, in bold, why it is not up to date. The headline sums them up (\"Falla 1 fuente y hay otras 2 por revisar\") and the providers that need attention go first. It is evaluated at the time the data arrived, never with the clock, so a page left open does not say that everything has stopped."
       }
     ],
     "dos": [
@@ -1203,6 +1208,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "14b7093865dc1d63c15b397e7184c08f279d3969d60d32b2181f3ae2c5df4fde"
+    "digest": "fdb4c6bf1c20faffad8704b9a9918cd0c3a3deb6c65cb4332414590ac2413cb5"
   }
 }

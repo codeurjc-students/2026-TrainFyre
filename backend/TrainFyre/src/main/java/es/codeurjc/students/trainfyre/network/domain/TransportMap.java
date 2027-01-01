@@ -39,6 +39,7 @@ import java.util.Set;
 public class TransportMap {
 
     private static final String MAP_METADATA_REQUIRED = "map metadata should not be null";
+    private static final String LINE_REQUIRED = "line should not be null";
 
     @Identity
     @Getter
@@ -146,10 +147,10 @@ public class TransportMap {
      * @throws LineNotFoundException if the map does not have that line
      */
     public Line findLine(LineRef line) {
-        Objects.requireNonNull(line, "line should not be null");
+        Objects.requireNonNull(line, LINE_REQUIRED);
 
         return switch (line) {
-            case LineRef.ById(LineId id) -> findLine(id);
+            case LineRef.ById(LineId lineId) -> findLine(lineId);
             case LineRef.ByExternalId(String externalId) -> findLine(externalId);
         };
     }
@@ -412,14 +413,14 @@ public class TransportMap {
     }
 
     private static void requirePersisted(Line line) {
-        Objects.requireNonNull(line, "line should not be null");
+        Objects.requireNonNull(line, LINE_REQUIRED);
         if (line.getId() == null) {
             throw new IllegalArgumentException("a reconstituted line should have an id");
         }
     }
 
     private void index(Line line) {
-        Objects.requireNonNull(line, "line should not be null");
+        Objects.requireNonNull(line, LINE_REQUIRED);
 
         if (linesByExternalId.containsKey(line.getExternalId())) {
             throw new DuplicateLineException("a line with external id " + line.getExternalId() + " already exists");

@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Stores statistics in the relational database. Every statistic is a row whose primary key is its target, granularity
@@ -27,6 +29,9 @@ import java.util.UUID;
 @SecondaryAdapter
 @Repository
 public class StatisticJPARepository implements StatisticPort {
+
+    private static final String MAP_ID_REQUIRED = "map id should not be null";
+    private static final String GRANULARITY_REQUIRED = "granularity should not be null";
 
     private final SpringDataStatisticRepository repository;
 
@@ -59,8 +64,8 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public List<Statistic> findAllLinesOfMap(UUID mapId, Granularity granularity, LocalDate day) {
-        Objects.requireNonNull(mapId, "map id should not be null");
-        Objects.requireNonNull(granularity, "granularity should not be null");
+        Objects.requireNonNull(mapId, MAP_ID_REQUIRED);
+        Objects.requireNonNull(granularity, GRANULARITY_REQUIRED);
         Objects.requireNonNull(day, "day should not be null");
 
         return repository.findAllByIdTargetTypeAndIdMapIdAndIdGranularityAndIdPeriodStart(
@@ -77,13 +82,25 @@ public class StatisticJPARepository implements StatisticPort {
         return repository.existsById(StatisticEntityId.of(key));
     }
 
+    @Override
+    public Set<StatisticTarget> findTargetsBetween(UUID mapId, Granularity granularity, LocalDate from, LocalDate to) {
+        Objects.requireNonNull(mapId, MAP_ID_REQUIRED);
+        Objects.requireNonNull(granularity, GRANULARITY_REQUIRED);
+        Objects.requireNonNull(from, "from should not be null");
+        Objects.requireNonNull(to, "to should not be null");
+
+        return repository.findIdsOfMapBetween(mapId, granularity, from, to).stream()
+                .map(StatisticEntityId::target)
+                .collect(Collectors.toSet());
+    }
+
     /**
      * @throws NullPointerException if an argument is {@code null}
      */
     @Override
     public List<Statistic> findAllByTargetAndGranularityBetween(StatisticTarget target, Granularity granularity, LocalDate from, LocalDate to) {
         Objects.requireNonNull(target, "target should not be null");
-        Objects.requireNonNull(granularity, "granularity should not be null");
+        Objects.requireNonNull(granularity, GRANULARITY_REQUIRED);
         Objects.requireNonNull(from, "from should not be null");
         Objects.requireNonNull(to, "to should not be null");
 
@@ -98,7 +115,7 @@ public class StatisticJPARepository implements StatisticPort {
 
     @Override
     public Optional<StatisticRange> findDaysOfMap(UUID mapId) {
-        Objects.requireNonNull(mapId, "map id should not be null");
+        Objects.requireNonNull(mapId, MAP_ID_REQUIRED);
 
         return repository.findDays(StatisticTargetType.MAP, mapId, Granularity.DAY);
     }

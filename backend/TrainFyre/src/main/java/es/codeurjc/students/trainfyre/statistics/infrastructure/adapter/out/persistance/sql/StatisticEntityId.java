@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Granularity;
 import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
+import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -55,6 +56,13 @@ public class StatisticEntityId implements Serializable {
                     StatisticTargetType.MAP, map.mapId(), WHOLE_MAP_LINE_ID, key.granularity(), key.periodStart());
             case LineTarget line -> new StatisticEntityId(
                     StatisticTargetType.LINE, line.mapId(), line.lineId(), key.granularity(), key.periodStart());
+        };
+    }
+
+    public StatisticTarget target() {
+        return switch (targetType) {
+            case MAP -> new MapTarget(mapId);
+            case LINE -> new LineTarget(mapId, lineId);
         };
     }
 }

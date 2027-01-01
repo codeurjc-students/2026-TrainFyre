@@ -11,6 +11,7 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -33,6 +34,15 @@ public interface StatisticPort extends EntityPort<Statistic, StatisticKey> {
      * @throws NullPointerException if an argument is {@code null}
      */
     List<Statistic> findAllLinesOfMap(UUID mapId, Granularity granularity, LocalDate day);
+
+    /**
+     * Finds what of a map has any statistic of the granularity whose period starts between two days, both included: the
+     * whole map, some of its lines or both.
+     *
+     * @return the targets found, or an empty set if there are none
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    Set<StatisticTarget> findTargetsBetween(UUID mapId, Granularity granularity, LocalDate from, LocalDate to);
 
     /**
      * Finds the statistics of a target and granularity whose period starts between two days, both included.

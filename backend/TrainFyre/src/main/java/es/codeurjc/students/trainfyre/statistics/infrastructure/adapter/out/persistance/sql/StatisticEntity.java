@@ -2,12 +2,9 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.per
 
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceMetrics;
-import es.codeurjc.students.trainfyre.statistics.domain.LineTarget;
-import es.codeurjc.students.trainfyre.statistics.domain.MapTarget;
 import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import es.codeurjc.students.trainfyre.statistics.domain.Statistic;
 import es.codeurjc.students.trainfyre.statistics.domain.StatisticKey;
-import es.codeurjc.students.trainfyre.statistics.domain.StatisticTarget;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -84,7 +81,7 @@ public class StatisticEntity implements Persistable<StatisticEntityId> {
 
     public Statistic toDomain() {
         return new Statistic(
-                new StatisticKey(targetOf(id), id.getGranularity(), id.getPeriodStart()),
+                new StatisticKey(id.target(), id.getGranularity(), id.getPeriodStart()),
                 new IncidenceMetrics(
                         incidenceCount,
                         countBySeverity,
@@ -97,12 +94,6 @@ public class StatisticEntity implements Persistable<StatisticEntityId> {
                         affectedTime));
     }
 
-    private static StatisticTarget targetOf(StatisticEntityId id) {
-        return switch (id.getTargetType()) {
-            case MAP -> new MapTarget(id.getMapId());
-            case LINE -> new LineTarget(id.getMapId(), id.getLineId());
-        };
-    }
 
     /** A statistic is only inserted, so every entity that is saved is new. */
     @Override

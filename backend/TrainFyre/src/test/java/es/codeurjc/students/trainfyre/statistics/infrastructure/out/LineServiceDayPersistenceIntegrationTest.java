@@ -9,6 +9,8 @@ import es.codeurjc.students.trainfyre.statistics.domain.Severity;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.LineServiceDayJPARepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -83,6 +85,22 @@ class LineServiceDayPersistenceIntegrationTest {
         assertThat(stored().isCompacted()).isTrue();
         assertThat(stored().getTrips()).isEmpty();
         assertThat(stored().getHours()).hasSize(1).isEqualTo(day.getHours());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+            "trips, 'affectedBy, arrival, cancelled, delay, departure, forecastDelay, skippedCalls, trip'",
+            "hours, 'affected, cancelled, delays, forecastDelays, planned, start, totalDelays, withSkippedCalls'"
+    })
+    void shouldKeepTheNamesOfWhatIsAlreadyStored(String column, String names) {
+        LineServiceDay day = LineServiceDay.of(C5_ON_MONDAY);
+        day.synchronizeWith(List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, Duration.ofSeconds(200), true)));
+        if (column.equals("hours")) day.compact();
+
+        save(day);
+
+        assertThat(entityManager.createNativeQuery("select string_agg(name, ', ' order by name) from line_service_day, jsonb_object_keys("
+                + column + " -> 0) name").getSingleResult()).isEqualTo(names);
     }
 
     @Test

@@ -813,6 +813,15 @@ paths:
           default: 20
           maximum: 100
           minimum: 1
+      - name: lineId
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+          uniqueItems: true
       responses:
         "200":
           description: OK

@@ -21,17 +21,22 @@ How reliable each line is, and not only what is happening now.
 - The state of each source, for the administrators, in `GET /api/v2/sources`.
 - An archive of the original timetables, positions and forecasts, of up to 1 GB, in the storage of the profile pictures.
 - `./mvnw test -Punit` runs only the unit tests, in parallel in one process.
+- `GET /api/v2/maps` accepts `lineId`, once or more, to get only the maps that have any of those lines.
 
 ### Changed
 
 - An incidence that a provider reports as solved ends at that moment, keeps its text, and another informational one says that it is solved.
 - The names of the incidences of EMT Madrid no longer say how many lines they affect, also in the emails and in the API.
 - If a timetable is incomplete, the last good one is used for the days that it lacks.
+- The lines of the alerts and of *Tu semana* are found with one request, instead of downloading the maps until they appear.
+- The cycle of the statistics asks once for what is stored: with the real maps, from 2,408 queries to 24.
+- The provider of an incidence is stored in lower case, as the one of a map.
 
 ### Fixed
 
 - An incidence of a provider that an administrator deleted came back with the next reading.
 - A notice of Renfe *in force since* a day was stored as if it only lasted that day.
+- The website stayed blank when it was served in a port other than 443, because the rules of the API for other origins also applied to its files.
 
 ## [0.2.2] - 2026-12-27
 

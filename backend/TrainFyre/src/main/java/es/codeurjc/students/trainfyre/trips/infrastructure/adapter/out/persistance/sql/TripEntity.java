@@ -22,6 +22,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A stored trip. Its stops are JSON, because they are always read and written with it. The departure of the first one is also a
@@ -36,6 +37,9 @@ import java.util.List;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TripEntity {
+
+    /** The current stop that is stored for a trip without one. */
+    private static final int UNSEEN = -1;
 
     @EmbeddedId
     private TripEntityId id;
@@ -110,7 +114,7 @@ public class TripEntity {
         this.detailKept = trip.isDetailKept();
         this.cancelled = trip.getProgress().cancelled();
         this.left = trip.getProgress().left();
-        this.currentCall = trip.getProgress().currentCall();
+        this.currentCall = Objects.requireNonNullElse(trip.getProgress().currentCall(), UNSEEN);
         this.stillSince = trip.getProgress().stillSince();
         if (trip.getProgress().lastSighting() != null) setLastSighting(trip.getProgress().lastSighting());
     }
@@ -128,7 +132,7 @@ public class TripEntity {
 
     public Trip toDomain() {
         return Trip.reconstitute(id.toDomain(), version, lineExternalId, headsign, calls.stream().map(CallJson::toDomain).toList(),
-                new Progress(cancelled, left, currentCall, seenAt == null ? null : lastSighting(), stillSince), detailKept);
+                new Progress(cancelled, left, currentCall == UNSEEN ? null : currentCall, seenAt == null ? null : lastSighting(), stillSince), detailKept);
     }
 
     private Sighting lastSighting() {

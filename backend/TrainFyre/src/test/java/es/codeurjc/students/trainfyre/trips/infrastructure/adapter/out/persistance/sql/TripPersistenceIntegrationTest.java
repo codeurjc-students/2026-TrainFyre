@@ -189,7 +189,7 @@ class TripPersistenceIntegrationTest {
 
         saveAll(trip);
 
-        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, false, Progress.UNSEEN, null, null));
+        assertThat(stored("T1").getProgress()).isEqualTo(new Progress(true, false, null, null, null));
     }
 
     @Test

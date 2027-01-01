@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.trips.application.port.in.ReportedTrip;
 import es.codeurjc.students.trainfyre.trips.application.port.in.TrackTripsCommand;
 import es.codeurjc.students.trainfyre.trips.application.port.in.TrackTripsUseCase;
@@ -12,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Comparator;
@@ -40,12 +40,8 @@ public class TrackTripsService implements TrackTripsUseCase {
     @CommandHandler
     @Override
     public Void execute(TrackTripsCommand command) {
-        try {
-            track(command);
-        } catch (ConcurrentTripUpdateException conflict) {
-            // A new timetable changed the trips at the same time: read them again, once.
-            track(command);
-        }
+        // A new timetable can change the trips at the same time.
+        RetryOnce.on(() -> track(command), ConcurrentTripUpdateException.class);
         return null;
     }
 

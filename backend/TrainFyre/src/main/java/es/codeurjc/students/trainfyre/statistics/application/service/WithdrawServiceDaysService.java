@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
@@ -38,19 +39,11 @@ public class WithdrawServiceDaysService implements WithdrawServiceDaysUseCase {
 
     private void withdrawOrLog(LineServiceDayId id, Instant withdrawnAt) {
         try {
-            withdrawWithRetry(id, withdrawnAt);
+            // The day can be changed at the same time.
+            RetryOnce.on(() -> withdraw(id, withdrawnAt), ConcurrentLineServiceDayUpdateException.class);
         } catch (RuntimeException failure) {
             log.error("The withdrawn line {}/{}/{} could not lose its trips on {}",
                     id.provider(), id.mapExternalId(), id.lineExternalId(), id.serviceDate(), failure);
-        }
-    }
-
-    private void withdrawWithRetry(LineServiceDayId id, Instant withdrawnAt) {
-        try {
-            withdraw(id, withdrawnAt);
-        } catch (ConcurrentLineServiceDayUpdateException conflict) {
-            // The day was changed at the same time: read it again and try once more.
-            withdraw(id, withdrawnAt);
         }
     }
 

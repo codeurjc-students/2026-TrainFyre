@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.network.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
@@ -28,13 +29,9 @@ public class UpsertTransportMapService implements UpsertTransportMapUseCase {
     @CommandHandler
     @Override
     public UpsertResult execute(UpsertTransportMapCommand input) {
-        UpsertResult result;
-        try {
-            result = upsert(input);
-        } catch (MapAlreadyExistsException | ConcurrentMapUpdateException conflict) {
-            // Another report wrote the same map at the same time: read it again and apply this one on top, once.
-            result = upsert(input);
-        }
+        // Another report can write the same map at the same time.
+        UpsertResult result = RetryOnce.on(
+                () -> upsert(input), MapAlreadyExistsException.class, ConcurrentMapUpdateException.class);
         mapChangeAnnouncer.announceChangeOf(input.mapMetadata().source());
 
         return result;

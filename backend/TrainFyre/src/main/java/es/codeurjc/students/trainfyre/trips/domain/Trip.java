@@ -26,7 +26,6 @@ import java.util.stream.IntStream;
 @Getter
 public class Trip {
 
-
     /** How long a reading, or the hour of a forecast, can be old and still say something of now. */
     private static final Duration EXPIRY = Duration.ofMinutes(5);
     /** How long after its planned arrival a trip is over, so a late vehicle has arrived. */
@@ -293,7 +292,6 @@ public class Trip {
         return isDelayKnown ? DepartureStatus.EXPECTED : DepartureStatus.SCHEDULED;
     }
 
-
     /** A sighting that is not after the last one is ignored. */
     private boolean observe(Sighting sighting) {
         Sighting last = progress.lastSighting();
@@ -347,7 +345,6 @@ public class Trip {
     private boolean isAtCurrentCall(Sighting last) {
         return progress.currentCall() != null && calls.get(progress.currentCall()).isAt(last.stopExternalId());
     }
-
 
     /**
      * Notes what changes between two readings of the same stop or of two in a row. The first stop has no arrival, because the

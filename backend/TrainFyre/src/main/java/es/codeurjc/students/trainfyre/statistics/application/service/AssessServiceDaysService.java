@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.AssessServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
@@ -76,21 +77,13 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
     /** Returns whether the day is closed, so it does not need its incidences any more. */
     private boolean assessOrLog(LineServiceDayId id, Collection<ReportedIncidence> incidences, Instant now) {
         try {
-            assessWithRetry(id, incidences, now);
+            // A new timetable can change the day at the same time.
+            RetryOnce.on(() -> assess(id, incidences, now), ConcurrentLineServiceDayUpdateException.class);
             return retention.isOver(id.serviceDate(), now);
         } catch (RuntimeException failure) {
             log.error("The trips of the line {}/{}/{} on {} could not be assessed",
                     id.provider(), id.mapExternalId(), id.lineExternalId(), id.serviceDate(), failure);
             return false;
-        }
-    }
-
-    private void assessWithRetry(LineServiceDayId id, Collection<ReportedIncidence> incidences, Instant now) {
-        try {
-            assess(id, incidences, now);
-        } catch (ConcurrentLineServiceDayUpdateException conflict) {
-            // A new timetable changed the day at the same time: read it again, once.
-            assess(id, incidences, now);
         }
     }
 

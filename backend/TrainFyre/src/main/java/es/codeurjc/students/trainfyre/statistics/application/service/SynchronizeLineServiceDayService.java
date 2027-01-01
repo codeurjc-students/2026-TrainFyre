@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.SynchronizeLineServiceDayUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.SynchronizeLineServiceDayCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
@@ -18,12 +19,8 @@ public class SynchronizeLineServiceDayService implements SynchronizeLineServiceD
     @CommandHandler
     @Override
     public Void execute(SynchronizeLineServiceDayCommand input) {
-        try {
-            synchronize(input);
-        } catch (ConcurrentLineServiceDayUpdateException conflict) {
-            // The day was assessed at the same time: read it again and apply the trips on top, once.
-            synchronize(input);
-        }
+        // The day can be assessed at the same time.
+        RetryOnce.on(() -> synchronize(input), ConcurrentLineServiceDayUpdateException.class);
         return null;
     }
 

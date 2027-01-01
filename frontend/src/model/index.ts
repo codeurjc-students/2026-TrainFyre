@@ -127,6 +127,7 @@ export {
     normalizeIncidence,
 } from './incidence'
 export type { IncidenceStream } from './incidence'
+export { dayShare, mapShare } from './impact'
 export { activeFilters, readIncidenceView, scopeOf, writeIncidenceView } from './incidenceView'
 export type { IncidenceView } from './incidenceView'
 export {

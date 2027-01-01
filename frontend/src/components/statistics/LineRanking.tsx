@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useLinePunctuality } from '../../hooks/useStatistics'
-import { commonType, formatSeconds, percentText, rankByPunctuality, rankLines, routeName, unknownLinesNote, vehicleCount, vehicleWord, WHOLE_PERCENT } from '../../model'
+import { commonType, formatSeconds, isScored, percentText, rankByReliability, rankLines, routeName, unknownLinesNote, vehicleWord, WHOLE_PERCENT } from '../../model'
 import { LinePlate } from '../LineChoice'
 import { Retry } from '../Retry'
 import { Button } from '../ui/Button'
@@ -21,13 +21,13 @@ export const RANKING_LIMIT = 10
 /** A line with incidences is never left without a bar, even if it is much smaller than the first one. */
 const MIN_BAR_PERCENT = 2
 
-type Order = RankingOrder | 'punctuality'
+type Order = RankingOrder | 'reliability'
 
 interface LineRankingProps {
     readonly statistics: readonly Statistic[]
     readonly lines: readonly NetworkLine[]
     readonly onOpen: (line: NetworkLine) => void
-    /** What to ask for to sort them by punctuality too; nothing if it is not known how any of the map arrived. */
+    /** What to ask for to sort them by reliability too; nothing if it is not known how any of the map arrived. */
     readonly punctuality?: LineStatisticsQuery
     /** Without its own card or title: inside a folding section. */
     readonly bare?: boolean
@@ -36,11 +36,11 @@ interface LineRankingProps {
 const ORDERS: readonly { readonly value: Order, readonly label: string }[] = [
     { value: 'affected', label: 'Más tiempo afectado' },
     { value: 'incidences', label: 'Más incidencias' },
-    { value: 'punctuality', label: 'Menos puntuales' },
+    { value: 'reliability', label: 'Menos fiables' },
 ]
 
 /** What the list is announced as sorted by. */
-const ORDER_NAMES: Readonly<Record<Order, string>> = { affected: 'tiempo afectado', incidences: 'incidencias', punctuality: 'puntualidad' }
+const ORDER_NAMES: Readonly<Record<Order, string>> = { affected: 'tiempo afectado', incidences: 'incidencias', reliability: 'fiabilidad' }
 
 interface RankedLine {
     readonly line: NetworkLine
@@ -131,30 +131,30 @@ function ByIncidences({ statistics, lines, order, onOpen }: Omit<LineRankingProp
     )
 }
 
-/** By how many arrive on time; the ones that it is not known of are named, because they could be the worst. */
-function ByPunctuality({ query, lines, onOpen }: Pick<LineRankingProps, 'lines' | 'onOpen'> & { readonly query: LineStatisticsQuery }) {
+/** By their score; the ones that have none are named, because they could be the worst. */
+function ByReliability({ query, lines, onOpen }: Pick<LineRankingProps, 'lines' | 'onOpen'> & { readonly query: LineStatisticsQuery }) {
     const { data, error, reload } = useLinePunctuality(query)
 
     if (error) return <Retry error={error} retry={reload} bare />
-    if (!data) return <Loading label="Cargando la puntualidad…"><Bar height="14rem" /></Loading>
+    if (!data) return <Loading label="Cargando la fiabilidad…"><Bar height="14rem" /></Loading>
 
     const type = commonType(lines)
-    const ranked = withLine(rankByPunctuality(data), lines)
-    const unknown = withLine(data.filter(({ whole }) => whole.trips > 0 && whole.onTimePercentage === null), lines)
+    const ranked = withLine(rankByReliability(data), lines)
+    const unknown = withLine(data.filter(({ whole }) => whole.trips > 0 && !isScored(whole)), lines)
 
     return (
         <>
             {ranked.length > 0 && (
                 <RankedLines
-                    order="punctuality"
+                    order="reliability"
                     onOpen={onOpen}
-                    rows={ranked.map(({ element: { percentage, figures }, line }) => ({
+                    rows={ranked.map(({ element: { figures }, line }) => ({
                         line,
-                        percent: percentage,
+                        percent: figures.reliability,
                         figures: (
                             <>
-                                <span><b>{percentText(percentage)}</b> a tiempo</span>
-                                <span><b>{figures.onTime}</b> de {vehicleCount(figures.known, line.type)}</span>
+                                <span><b>{figures.reliability}</b> de fiabilidad</span>
+                                <span><b>{percentText(figures.onTimePercentage)}</b> a tiempo</span>
                                 {figures.meanLatenessSeconds !== null && <span><b>{formatSeconds(figures.meanLatenessSeconds)}</b> de retraso medio</span>}
                             </>
                         ),
@@ -169,16 +169,16 @@ function ByPunctuality({ query, lines, onOpen }: Pick<LineRankingProps, 'lines' 
 /** The lines of the map with most problems in the period. */
 export function LineRanking({ statistics, lines, onOpen, punctuality, bare }: LineRankingProps) {
     const [chosen, setChosen] = useState<Order>('affected')
-    const byPunctuality = chosen === 'punctuality' ? punctuality : undefined
-    const order = chosen === 'punctuality' ? 'affected' : chosen
-    const orders = ORDERS.filter(({ value }) => punctuality || value !== 'punctuality')
+    const byReliability = chosen === 'reliability' ? punctuality : undefined
+    const order = chosen === 'reliability' ? 'affected' : chosen
+    const orders = ORDERS.filter(({ value }) => punctuality || value !== 'reliability')
     const hasChoice = Boolean(punctuality) || statistics.some(statistic => statistic.metrics.incidenceCount > 0)
 
     return (
         <Frame title="Líneas con más problemas" bare={bare}>
-            {hasChoice && <ChoiceSwitch label="Ordenar por" name="ranking" options={orders} value={byPunctuality ? 'punctuality' : order} onChange={setChosen} />}
-            {byPunctuality
-                ? <ByPunctuality query={byPunctuality} lines={lines} onOpen={onOpen} />
+            {hasChoice && <ChoiceSwitch label="Ordenar por" name="ranking" options={orders} value={byReliability ? 'reliability' : order} onChange={setChosen} />}
+            {byReliability
+                ? <ByReliability query={byReliability} lines={lines} onOpen={onOpen} />
                 : <ByIncidences statistics={statistics} lines={lines} order={order} onOpen={onOpen} />}
         </Frame>
     )

@@ -1,0 +1,6 @@
+/* Turned a little, as if by hand. */
+.stamp { width: 12rem; max-width: 100%; height: auto; fill: var(--signal); transform: rotate(-7deg); }
+.ring { fill: none; stroke: var(--signal); }
+.stamp text { font-family: var(--font-display); font-weight: 800; text-anchor: middle; }
+
+@media (max-width: 40rem) { .stamp { width: 10.5rem; } }

@@ -1,7 +1,8 @@
-import { arrivalRows, daypartFigures, percentText, vehicleCount, vehicleWord } from '../../model'
+import { arrivalRows, daypartFigures, isScored, percentText, vehicleCount, vehicleWord } from '../../model'
 import { Breakdown } from './Breakdown'
 import detail from './DetailSections.module.css'
 import styles from './PunctualityDetail.module.css'
+import { Reliability } from './Reliability'
 
 import type { DaypartFigures, LineType, Punctuality, PunctualityFigures } from '../../model'
 
@@ -40,7 +41,7 @@ export function Arrivals({ figures, type }: ArrivalsProps) {
                 />
             ) : (
                 <p className={styles.unknown}>
-                    Solo se sabe cómo llegaron {figures.known} de {vehicleCount(figures.trips, type)}: hace falta al menos la mitad para dar una cifra.
+                    Solo se sabe cómo llegaron {figures.known} de {vehicleCount(figures.trips, type)}: hace falta al menos la mitad para dar una nota.
                 </p>
             )}
             <p className={detail.note}>
@@ -71,6 +72,11 @@ export interface PunctualityProps {
     readonly type: LineType
 }
 
+export interface PunctualitySectionProps extends PunctualityProps {
+    /** What the score is of. */
+    readonly name: string
+}
+
 /** At what times they arrive on time, by part of the day; by hour a line would have too few to say anything. */
 export function ArrivalTimes({ punctuality, type }: PunctualityProps) {
     return (
@@ -83,12 +89,20 @@ export function ArrivalTimes({ punctuality, type }: PunctualityProps) {
     )
 }
 
-/** Both in one column, inside a folding section. */
-export function PunctualitySection({ punctuality, type }: PunctualityProps) {
+/** The score and where it comes from, in one column, inside a folding section. */
+export function PunctualitySection({ punctuality, type, name }: PunctualitySectionProps) {
+    const { whole } = punctuality
+
     return (
         <>
+            {isScored(whole) && (
+                <>
+                    <h3 className={detail.chartTitle}>Por qué tiene un {whole.reliability}</h3>
+                    <Reliability figures={whole} period={punctuality} type={type} name={name} />
+                </>
+            )}
             <h3 className={detail.chartTitle}>Cómo llegan</h3>
-            <Arrivals figures={punctuality.whole} type={type} />
+            <Arrivals figures={whole} type={type} />
             <h3 className={detail.chartTitle}>A qué horas</h3>
             <ArrivalTimes punctuality={punctuality} type={type} />
         </>

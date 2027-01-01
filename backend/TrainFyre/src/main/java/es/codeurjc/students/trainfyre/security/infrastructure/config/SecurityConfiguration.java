@@ -94,6 +94,10 @@ public class SecurityConfiguration {
         }
     }
 
+    /**
+     * Only the API looks at the origin. The browser also sends it for the scripts and styles of the web, which are public and
+     * can be served on any port.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(SecurityProperties properties) {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -105,7 +109,7 @@ public class SecurityConfiguration {
         configuration.setMaxAge(Duration.ofHours(1));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
+        source.registerCorsConfiguration("/api/**", configuration);
         return source;
     }
 

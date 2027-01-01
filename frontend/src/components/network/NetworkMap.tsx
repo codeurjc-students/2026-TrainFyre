@@ -5,10 +5,11 @@ import { Protocol } from 'pmtiles'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { ATTRIBUTION, bearingOf, declutter, decorate, decorateOpen, hoverFilter, isCovered, LABEL, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, namedStops, placeLabels, platesOf, selectedFilter, SPAIN_COVERAGE, STOP_LAYERS, stopPoints, STOPS_SOURCE } from '../../model'
+import { ATTRIBUTION, declutter, decorate, decorateOpen, hoverFilter, isCovered, LABEL, LINE_LAYERS, LINES_SOURCE, linesExtent, mapExtent, mapStyle, namedStops, placeLabels, platesOf, selectedFilter, SPAIN_COVERAGE, STOP_LAYERS, stopPoints, STOPS_SOURCE } from '../../model'
 import { MapPlate } from './MapPlate'
 import styles from './NetworkMap.module.css'
-import { Vehicle } from './Vehicle'
+import { reducedMotion } from './reducedMotion'
+import { useVehicleMarkers } from './useVehicleMarkers'
 
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent, Marker, PositionAnchor } from 'maplibre-gl'
 import type { Root } from 'react-dom/client'
@@ -87,10 +88,6 @@ function ensureMapLibre() {
     ready = true
 }
 
-function reducedMotion(): boolean {
-    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
-
 /** From where the name of a stop hangs, and how far, for each side of the stop. */
 const HANGING: Readonly<Record<Side, { readonly anchor: PositionAnchor, readonly offset: [number, number] }>> = {
     right: { anchor: 'left', offset: [LABEL.gap, 0] },
@@ -153,9 +150,9 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
     const open = useEffectEvent(onOpen)
     const pickStop = useEffectEvent((id: string) => openLine?.onStop(id))
     /** A vehicle leads to its stop; pressing another one of the same stop does not leave it. */
-    const pickTrain = useEffectEvent(({ stop }: Train) => {
+    const pickTrain = ({ stop }: Train) => {
         if (stop && stop.id !== openLine?.stopId) openLine?.onStop(stop.id)
-    })
+    }
 
     // The line under the pointer is highlighted whole; among hundreds of identical lines it is what lets one be
     // followed.
@@ -209,6 +206,9 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
         if (!under(area) || avoid.some(zone => under(zone))) fit([stop.place, stop.place], map.getZoom())
     })
+
+    // Before the map, so that they leave it before it is removed.
+    useVehicleMarkers(mapRef, loaded, { line: opened, trains, geometry, onPick: pickTrain })
 
     // The map is created once; everything else is updated by the other effects.
     useEffect(() => {
@@ -392,39 +392,6 @@ export default function NetworkMap({ name, geometry, bounds, statuses, mine, neu
 
         return () => created.forEach(marker => marker.remove())
     }, [loaded, route, itinerary, stops, trains, stopId, view, inset, coveredBy])
-
-    // The vehicles of the line, each with its sign, seen from far, and its drawing, which follows the path and is seen from
-    // near: the styles choose. Also only for the eye: each one is said in the row of its stop.
-    useEffect(() => {
-        const map = mapRef.current
-
-        if (!map || !loaded || !opened) return
-
-        const paths = geometry.features.find(({ properties }) => properties.lineId === opened.id)?.geometry.coordinates ?? []
-        const created = trains.flatMap(train => {
-            if (!train.place) return []
-
-            const element = document.createElement('div')
-            const root = createRoot(element)
-            const bearing = bearingOf(train, paths)
-
-            element.className = styles.vehicle
-            element.ariaHidden = 'true'
-            // It is inside the map, which would also choose the stop or the line under it.
-            element.addEventListener('click', event => {
-                event.stopPropagation()
-                pickTrain(train)
-            })
-            root.render(<Vehicle type={opened.type} color={opened.color} bearing={bearing} />)
-
-            return [{ root, marker: new maplibregl.Marker({ element }).setLngLat([...train.place]).addTo(map) }]
-        })
-
-        return () => created.forEach(({ marker, root }) => {
-            marker.remove()
-            queueMicrotask(() => root.unmount())
-        })
-    }, [loaded, opened, trains, geometry])
 
     const hidden = plates.length - shown.length
 

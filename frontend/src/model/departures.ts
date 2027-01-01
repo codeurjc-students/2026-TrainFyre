@@ -53,7 +53,7 @@ export function departureTexts(departure: LineDeparture, now: number, zone?: str
     const minutes = Math.floor((at.getTime() - now) / MINUTE_MS)
     const soon = minutes < MINUTES_SAID
     const day = soon ? 'hoy' : dayPhrase(at, new Date(now), zone)
-    const wait = minutes < 1 ? 'Ahora' : `${minutes} min`
+    const wait = minutes < 1 ? 'Ahora' : `en ${minutes} min`
 
     return {
         day: day === 'hoy' ? '' : day.charAt(0).toUpperCase() + day.slice(1),

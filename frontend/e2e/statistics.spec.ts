@@ -68,7 +68,7 @@ test('a visitor checks how reliable the trains are and why, how they did before 
     await expect(page.getByText(/De otros 2 trenes no se sabe cómo llegaron/)).toBeVisible()
 
     await page.getByRole('tab', { name: 'Evolución' }).click()
-    await page.getByText('Fiabilidad', { exact: true }).last().click()
+    await page.getByRole('tabpanel', { name: 'Evolución' }).getByText('Fiabilidad', { exact: true }).click()
     await expect(page.getByRole('list', { name: 'Fiabilidad por periodo' })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Líneas' }).click()

@@ -4,7 +4,8 @@ import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
 import es.codeurjc.students.trainfyre.network.domain.ConcurrentMapUpdateException;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
+import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.MapAlreadyExistsException;
 import es.codeurjc.students.trainfyre.network.domain.MapNotFoundException;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -135,8 +137,25 @@ public class TransportMapJPARepository implements TransportMapPort {
     public SliceResponse<TransportMap> findSlice(Pageable pageable) {
         Objects.requireNonNull(pageable, "pageable should not be null");
 
-        Slice<TransportMapEntity> slice = mapRepository.findAllSlice(PageRequest.of(pageable.page(), pageable.size()));
+        return toDomain(mapRepository.findAllSlice(PageRequest.of(pageable.page(), pageable.size())));
+    }
 
+    /**
+     * The same order and the same read-only transaction as {@link #findSlice(Pageable)}.
+     *
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public SliceResponse<TransportMap> findSliceWithAnyOf(Set<LineId> lines, Pageable pageable) {
+        Objects.requireNonNull(lines, "lines should not be null");
+        Objects.requireNonNull(pageable, "pageable should not be null");
+
+        return toDomain(mapRepository.findSliceWithAnyOf(
+                lines.stream().map(LineId::value).toList(), PageRequest.of(pageable.page(), pageable.size())));
+    }
+
+    private static SliceResponse<TransportMap> toDomain(Slice<TransportMapEntity> slice) {
         return new SliceResponse<>(
                 slice.map(TransportMapEntity::toDomain).getContent(),
                 slice.getNumber(),

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetIncidencePreviewQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
@@ -30,7 +31,7 @@ import static org.mockito.Mockito.when;
 class GetIncidencePreviewServiceTest {
 
     private static final Incidence INCIDENCE = anIncidence()
-            .withAffectedNetwork(new AffectedNetwork("emt-madrid", "madrid", List.of("045", "027")))
+            .withAffectedNetwork(new AffectedNetwork(new DataSource("emt-madrid", "madrid"), List.of("045", "027")))
             .build();
     private static final GetIncidencePreviewQuery QUERY = new GetIncidencePreviewQuery(INCIDENCE.getId());
 
@@ -50,8 +51,8 @@ class GetIncidencePreviewServiceTest {
     @Test
     void shouldNameTheLinesWithTheCodeThatRidersKnowInTheOrderOfTheMap() {
         when(incidencePort.findById(INCIDENCE.getId(), Incidence.class)).thenReturn(INCIDENCE);
-        when(trackedMapPort.findActiveBySource("emt-madrid", "madrid")).thenReturn(Optional.of(TrackedMap.of(
-                UUID.randomUUID(), "emt-madrid", "madrid", ZoneId.of("Europe/Madrid"),
+        when(trackedMapPort.findActiveBySource(new DataSource("emt-madrid", "madrid"))).thenReturn(Optional.of(TrackedMap.of(
+                UUID.randomUUID(), new DataSource("emt-madrid", "madrid"), ZoneId.of("Europe/Madrid"),
                 List.of(new TrackedLine(1L, "027", "27"), new TrackedLine(2L, "045", "45")))));
 
         assertThat(service.execute(QUERY)).isEqualTo(new IncidencePreview(
@@ -61,7 +62,7 @@ class GetIncidencePreviewServiceTest {
     @Test
     void shouldNameTheLinesAsTheProviderDoesWhenTheMapIsNotKnown() {
         when(incidencePort.findById(INCIDENCE.getId(), Incidence.class)).thenReturn(INCIDENCE);
-        when(trackedMapPort.findActiveBySource("emt-madrid", "madrid")).thenReturn(Optional.empty());
+        when(trackedMapPort.findActiveBySource(new DataSource("emt-madrid", "madrid"))).thenReturn(Optional.empty());
 
         assertThat(service.execute(QUERY).lineCodes()).containsExactly("045", "027");
     }

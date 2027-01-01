@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.network.domain;
+package es.codeurjc.students.trainfyre.common.domain;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
@@ -6,9 +6,8 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Natural key of a {@link TransportMap} in the outside world: who publishes it ({@code provider},
- * e.g. {@code "renfe"}) and how that publisher identifies it ({@code externalId}). It is the
- * {@code source} of the map's {@link MapMetadata}.
+ * A map, as it is known in the outside world: who publishes it ({@code provider}, e.g. {@code "renfe"}) and how that
+ * publisher identifies it ({@code externalId}).
  * <p>
  * Both values are required, stripped and cannot be blank. The provider is case-insensitive, so it is
  * converted to lowercase, and the external id keeps its case.
@@ -21,7 +20,12 @@ public record DataSource(String provider, String externalId) {
         externalId = requireText(externalId, "external id");
     }
 
-    private static String requireText(String value, String fieldName) {
+    @Override
+    public String toString() {
+        return provider + "/" + externalId;
+    }
+
+    static String requireText(String value, String fieldName) {
         Objects.requireNonNull(value, fieldName + " should not be null");
 
         String stripped = value.strip();

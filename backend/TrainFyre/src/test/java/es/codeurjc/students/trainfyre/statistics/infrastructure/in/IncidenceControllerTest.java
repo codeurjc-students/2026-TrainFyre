@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
@@ -75,7 +76,7 @@ class IncidenceControllerTest {
     void shouldCreateAnIncidenceAndReturnId() throws Exception {
         UUID id = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
         CreateIncidenceCommand createIncidenceCommand = new CreateIncidenceCommand(
-                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
+                new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-2", "line-3")),
                 new Occurrence(
                         ZonedDateTime.parse("2026-09-30T10:00:00Z"),
                         Duration.ofMinutes(5)
@@ -194,10 +195,10 @@ class IncidenceControllerTest {
 
     static Stream<Arguments> filters() {
         return Stream.of(
-                Arguments.of("provider=renfe&mapExternalId=10", new IncidenceFilter("renfe", "10", null)),
-                Arguments.of("current=true", new IncidenceFilter(null, null, NOW)),
+                Arguments.of("provider=renfe&mapExternalId=10", new IncidenceFilter(new DataSource("renfe", "10"), null)),
+                Arguments.of("current=true", new IncidenceFilter(null, NOW)),
                 Arguments.of("current=false", IncidenceFilter.NONE),
-                Arguments.of("provider=renfe&mapExternalId=10&current=true", new IncidenceFilter("renfe", "10", NOW))
+                Arguments.of("provider=renfe&mapExternalId=10&current=true", new IncidenceFilter(new DataSource("renfe", "10"), NOW))
         );
     }
 
@@ -216,7 +217,10 @@ class IncidenceControllerTest {
     @CsvSource({
             "size=301, size should not be greater than 300",
             "size=0, size should not be zero or less",
-            "provider=renfe, provider and map external id should be given together and not be blank"
+            "provider=renfe, provider and map external id should be given together and not be blank",
+            "mapExternalId=10, provider and map external id should be given together and not be blank",
+            "provider=&mapExternalId=10, provider and map external id should be given together and not be blank",
+            "provider=renfe&mapExternalId=, provider and map external id should be given together and not be blank"
     })
     void shouldAnswerBadRequestSayingWhyWhenTheListCannotBeAsked(String parameters, String reason) throws Exception {
         mockMvc.perform(get("/api/v2/incidences?" + parameters))

@@ -31,10 +31,9 @@ public class WithdrawServiceDaysService implements WithdrawServiceDaysUseCase {
     }
 
     private static boolean isWithdrawn(LineServiceDayId id, WithdrawServiceDaysCommand command) {
-        return id.provider().equals(command.provider())
-                && id.mapExternalId().equals(command.mapExternalId())
+        return id.line().map().equals(command.map())
                 && command.serviceDates().contains(id.serviceDate())
-                && !command.lineExternalIds().contains(id.lineExternalId());
+                && !command.lineExternalIds().contains(id.line().externalId());
     }
 
     private void withdrawOrLog(LineServiceDayId id, Instant withdrawnAt) {
@@ -42,8 +41,7 @@ public class WithdrawServiceDaysService implements WithdrawServiceDaysUseCase {
             // The day can be changed at the same time.
             RetryOnce.on(() -> withdraw(id, withdrawnAt), ConcurrentLineServiceDayUpdateException.class);
         } catch (RuntimeException failure) {
-            log.error("The withdrawn line {}/{}/{} could not lose its trips on {}",
-                    id.provider(), id.mapExternalId(), id.lineExternalId(), id.serviceDate(), failure);
+            log.error("The withdrawn line {} could not lose its trips on {}", id.line(), id.serviceDate(), failure);
         }
     }
 

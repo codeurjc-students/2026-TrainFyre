@@ -14,6 +14,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Delete
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpdateTransportMapCommand;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetTransportMapQuery;
+import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.CreateTransportMapRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.MapBoundsRequest;
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request.MapMetadataRequest;
@@ -23,6 +24,7 @@ import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.resp
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
@@ -42,7 +44,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Endpoints of the transport maps. A map is addressed either by its id ({@code /{mapId}}) or by its source
@@ -82,11 +86,16 @@ public class TransportMapController {
         return ResponseEntity.created(location).body(id);
     }
 
+    /**
+     * @param lineId if there is any, only the maps that have one of these lines
+     */
     @GetMapping
     public SliceResponse<TransportMapSummaryResponse> getMaps(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) @Min(1) @Max(MAX_PAGE_SIZE) int size) {
-        var query = new GetAllTransportMapsSlicedQuery(new Pageable(page, size));
+            @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) @Min(1) @Max(MAX_PAGE_SIZE) int size,
+            @RequestParam(defaultValue = "") Set<@NotNull Long> lineId) {
+        Set<LineId> lines = lineId.stream().map(LineId::new).collect(Collectors.toSet());
+        var query = new GetAllTransportMapsSlicedQuery(new Pageable(page, size), lines);
 
         return TransportMapSummaryResponse.fromSlice(getAllTransportMapsSlicedUseCase.execute(query));
     }

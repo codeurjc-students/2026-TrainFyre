@@ -357,66 +357,53 @@ describe('search of lines by their identifier', () => {
         expect(loadMap).toHaveBeenCalledOnce()
     })
 
-    it('scans the maps 3 at a time, without repeating, until it finds all the pending ones', async () => {
-        const maps = ['a', 'b', 'c', 'd', 'e'].map(id => full(id, [line(id.charCodeAt(0), id)]))
-
+    it('asks which maps have the pending lines and downloads only those, all the pages', async () => {
         vi.mocked(loadMapSummaryPage)
-            .mockResolvedValueOnce(slice(maps.slice(0, 2), true))
-            .mockResolvedValueOnce(slice(maps.slice(2), false, 1))
-        vi.mocked(loadMap).mockImplementation(async id => maps.find(map => map.id === id)!)
+            .mockResolvedValueOnce(slice([summary('a')], true))
+            .mockResolvedValueOnce(slice([summary('b')], false, 1))
+        vi.mocked(loadMap).mockImplementation(async id => full(id, [line(id === 'a' ? 1 : 2, id)]))
 
-        await resolveLines([maps[1].lines[0].id, maps[3].lines[0].id])
+        await resolveLines([1, 2])
 
-        expect(cachedLine(maps[1].lines[0].id)).toBeDefined()
-        expect(cachedLine(maps[3].lines[0].id)).toBeDefined()
-        // With the first batch (a, b, c) it finds the one of b; the one of d requests the second page and the batch d,
-        // e.
-        expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c', 'd', 'e'])
-        expect(loadMapSummaryPage).toHaveBeenCalledTimes(2)
+        expect(cachedLine(1)).toBeDefined()
+        expect(cachedLine(2)).toBeDefined()
+        expect(loadMapSummaryPage).toHaveBeenNthCalledWith(1, 0, expect.any(AbortSignal), [1, 2])
+        expect(loadMapSummaryPage).toHaveBeenNthCalledWith(2, 1, expect.any(AbortSignal), [1, 2])
+        expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b'])
+        // The catalogue of the search is another list: these pages are not part of it.
+        expect(catalogSnapshot()).toEqual([])
     })
 
     it('gives each map of those lines once, and leaves out the lines that are on none', async () => {
-        const maps = [full('a', [line(1, '101'), line(2, '102')]), full('b', [line(3, '103')]), full('c', [line(4, '104')])]
+        const maps = [full('a', [line(1, '101'), line(2, '102')]), full('c', [line(4, '104')])]
 
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice(maps, false))
         vi.mocked(loadMap).mockImplementation(async id => maps.find(map => map.id === id)!)
 
         expect((await getMapsOfLines([1, 4, 2, 999])).map(map => map.id)).toEqual(['a', 'c'])
-        expect(loadMap).toHaveBeenCalledTimes(3)
+        expect(loadMap).toHaveBeenCalledTimes(2)
     })
 
-    it('stops as soon as it finds all the pending ones', async () => {
-        const maps = ['a', 'b', 'c', 'd'].map(id => full(id, [line(id.charCodeAt(0), id)]))
-
-        vi.mocked(loadMapSummaryPage).mockResolvedValue(slice(maps, false))
-        vi.mocked(loadMap).mockImplementation(async id => maps.find(map => map.id === id)!)
-
-        await resolveLines([maps[0].lines[0].id])
-
-        expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b', 'c'])
-    })
-
-    it('runs out of the catalogue without failing if some line does not exist and tolerates maps that do not load', async () => {
+    it('finds the lines of the maps that load even if another map does not', async () => {
         vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a'), summary('b')], false))
         vi.mocked(loadMap)
             .mockRejectedValueOnce(new Error('no disponible'))
             .mockResolvedValueOnce(full('b', [line(2, '102')]))
 
-        await resolveLines([2, 999])
+        await resolveLines([1, 2])
 
+        expect(cachedLine(1)).toBeUndefined()
         expect(cachedLine(2)).toBeDefined()
-        expect(cachedLine(999)).toBeUndefined()
-        expect(loadMap).toHaveBeenCalledTimes(2)
     })
 
-    it('does not repeat the maps that were already in the cache', async () => {
+    it('asks only for the lines that are not in the cache', async () => {
         vi.mocked(loadMap).mockImplementation(async id => full(id, [line(id === 'a' ? 1 : 2, id)]))
-        vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('a'), summary('b')], false))
+        vi.mocked(loadMapSummaryPage).mockResolvedValue(slice([summary('b')], false))
         await getMap('a')
-        vi.mocked(loadMap).mockClear()
 
-        await resolveLines([2])
+        await resolveLines([1, 2])
 
-        expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b'].filter(id => id === 'b'))
+        expect(loadMapSummaryPage).toHaveBeenCalledExactlyOnceWith(0, expect.any(AbortSignal), [2])
+        expect(vi.mocked(loadMap).mock.calls.map(call => call[0])).toEqual(['a', 'b'])
     })
 })

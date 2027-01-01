@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.port.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
@@ -27,10 +28,10 @@ public interface TrackedMapPort {
     Optional<TrackedMap> findById(UUID mapId);
 
     /**
-     * @return the active map that the provider identifies with the external id, or empty if there is none
-     * @throws NullPointerException if an argument is {@code null}
+     * @return the active map of a source, or empty if there is none
+     * @throws NullPointerException if {@code source} is {@code null}
      */
-    Optional<TrackedMap> findActiveBySource(String provider, String externalId);
+    Optional<TrackedMap> findActiveBySource(DataSource source);
 
     /**
      * @return every active map, in no particular order

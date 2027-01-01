@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
@@ -31,8 +32,8 @@ public class LineServiceDayJPARepository implements LineServiceDayPort {
 
     @Override
     public List<LineServiceDay> findAllBetween(
-            String provider, String mapExternalId, Collection<String> lineExternalIds, LocalDate from, LocalDate to) {
-        return repository.findAllBetween(provider, mapExternalId, lineExternalIds, from, to).stream()
+            DataSource map, Collection<String> lineExternalIds, LocalDate from, LocalDate to) {
+        return repository.findAllBetween(map.provider(), map.externalId(), lineExternalIds, from, to).stream()
                 .map(LineServiceDayEntity::toDomain).toList();
     }
 

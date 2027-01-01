@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
 import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
@@ -31,7 +33,8 @@ public class TripJPARepository implements TripPort {
     public List<Trip> findAllOf(LineDay lineDay) {
         Objects.requireNonNull(lineDay, "line day should not be null");
 
-        return repository.findAllOf(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate())
+        return repository.findAllOf(
+                        lineDay.line().map().provider(), lineDay.line().map().externalId(), lineDay.line().externalId(), lineDay.serviceDate())
                 .stream()
                 .map(TripEntity::toDomain)
                 .toList();
@@ -42,7 +45,8 @@ public class TripJPARepository implements TripPort {
         Objects.requireNonNull(lineDay, "line day should not be null");
         Objects.requireNonNull(ids, "ids should not be null");
 
-        return repository.findIdsInOtherLines(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
+        return repository.findIdsInOtherLines(
+                        lineDay.line().map().provider(), lineDay.line().map().externalId(), lineDay.line().externalId(), lineDay.serviceDate(),
                         ids.stream().map(TripId::tripExternalId).toList())
                 .stream()
                 .map(TripEntityId::toDomain)
@@ -50,25 +54,27 @@ public class TripJPARepository implements TripPort {
     }
 
     @Override
-    public List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last) {
+    public List<Trip> findAllBetween(DataSource map, Collection<String> externalIds, LocalDate first, LocalDate last) {
         Objects.requireNonNull(externalIds, "external ids should not be null");
 
-        return repository.findAllBetween(provider, mapExternalId, externalIds, first, last).stream().map(TripEntity::toDomain).toList();
+        return repository.findAllBetween(map.provider(), map.externalId(), externalIds, first, last).stream().map(TripEntity::toDomain).toList();
     }
 
     @Override
-    public List<Trip> findAllSeenSince(String provider, String mapExternalId, String lineExternalId, Instant since) {
-        return repository.findAllSeenSince(provider, mapExternalId, lineExternalId, since).stream().map(TripEntity::toDomain).toList();
+    public List<Trip> findAllSeenSince(LineSource line, Instant since) {
+        return repository.findAllSeenSince(line.map().provider(), line.map().externalId(), line.externalId(), since)
+                .stream().map(TripEntity::toDomain).toList();
     }
 
     @Override
-    public List<Trip> findAllDepartingSince(String provider, String mapExternalId, String lineExternalId, Instant since) {
-        return repository.findAllDepartingSince(provider, mapExternalId, lineExternalId, since).stream().map(TripEntity::toDomain).toList();
+    public List<Trip> findAllDepartingSince(LineSource line, Instant since) {
+        return repository.findAllDepartingSince(line.map().provider(), line.map().externalId(), line.externalId(), since)
+                .stream().map(TripEntity::toDomain).toList();
     }
 
     @Override
-    public boolean hasServiceBegun(String provider, String mapExternalId, LocalDate serviceDate, Instant now) {
-        return repository.existsDepartedBy(provider, mapExternalId, List.of(serviceDate.minusDays(1), serviceDate), now);
+    public boolean hasServiceBegun(DataSource map, LocalDate serviceDate, Instant now) {
+        return repository.existsDepartedBy(map.provider(), map.externalId(), List.of(serviceDate.minusDays(1), serviceDate), now);
     }
 
     @Override
@@ -105,12 +111,13 @@ public class TripJPARepository implements TripPort {
 
     @Override
     public List<LineDay> findLineDays() {
-        return repository.findLineDays();
+        return repository.findLineDays().stream().map(LineDayRow::toDomain).toList();
     }
 
     @Override
     @Transactional
     public int deleteAllOf(LineDay lineDay) {
-        return repository.deleteAllOf(lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate());
+        return repository.deleteAllOf(
+                lineDay.line().map().provider(), lineDay.line().map().externalId(), lineDay.line().externalId(), lineDay.serviceDate());
     }
 }

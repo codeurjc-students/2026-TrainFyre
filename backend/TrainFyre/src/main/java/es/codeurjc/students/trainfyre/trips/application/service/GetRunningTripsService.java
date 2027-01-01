@@ -18,7 +18,7 @@ public class GetRunningTripsService implements GetRunningTripsUseCase {
 
     @Override
     public List<Trip> execute(GetRunningTripsQuery input) {
-        return tripPort.findAllSeenSince(input.provider(), input.mapExternalId(), input.lineExternalId(), Trip.liveSince(input.now())).stream()
+        return tripPort.findAllSeenSince(input.line(), Trip.liveSince(input.now())).stream()
                 .filter(trip -> trip.isRunning(input.now()))
                 .toList();
     }

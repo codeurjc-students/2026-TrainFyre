@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.common.SliceResponse;
 import es.codeurjc.students.trainfyre.network.application.port.in.GetAllTransportMapsSlicedUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
 import es.codeurjc.students.trainfyre.network.application.port.out.TransportMapPort;
+import es.codeurjc.students.trainfyre.network.domain.LineId;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import es.codeurjc.students.trainfyre.network.domain.TransportMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.network.application.service.MapRefFixtures.SOURCE;
@@ -61,7 +63,19 @@ class GetAllTransportMapsSlicedServiceTest {
         when(transportMapPort.findSlice(PAGEABLE)).thenReturn(slice);
 
         SliceResponse<TransportMap> result = getAllTransportMapsSlicedUseCase
-                .execute(new GetAllTransportMapsSlicedQuery(PAGEABLE));
+                .execute(new GetAllTransportMapsSlicedQuery(PAGEABLE, Set.of()));
+
+        assertThat(result).isSameAs(slice);
+    }
+
+    @Test
+    void shouldReturnOnlyTheMapsOfTheLinesWhenTheQueryHasLines() {
+        Set<LineId> lines = Set.of(new LineId(1L), new LineId(2L));
+        var slice = new SliceResponse<>(List.of(TransportMap.createTransportMap(METADATA, CREATED_AT)), 1, false);
+        when(transportMapPort.findSliceWithAnyOf(lines, PAGEABLE)).thenReturn(slice);
+
+        SliceResponse<TransportMap> result = getAllTransportMapsSlicedUseCase
+                .execute(new GetAllTransportMapsSlicedQuery(PAGEABLE, lines));
 
         assertThat(result).isSameAs(slice);
     }
@@ -72,7 +86,7 @@ class GetAllTransportMapsSlicedServiceTest {
         when(transportMapPort.findSlice(PAGEABLE)).thenThrow(lookupFailure);
 
         assertThatThrownBy(() -> getAllTransportMapsSlicedUseCase
-                .execute(new GetAllTransportMapsSlicedQuery(PAGEABLE)))
+                .execute(new GetAllTransportMapsSlicedQuery(PAGEABLE, Set.of())))
                 .isSameAs(lookupFailure);
     }
 }

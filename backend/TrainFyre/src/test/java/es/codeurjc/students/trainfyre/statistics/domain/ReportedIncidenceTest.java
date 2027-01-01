@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,7 +13,6 @@ import java.time.ZonedDateTime;
 import java.util.List;
 
 import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.C5_ON_MONDAY;
-import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.MONDAY;
 import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.aTrip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +28,7 @@ class ReportedIncidenceTest {
         ZonedDateTime startsAt = ZonedDateTime.parse("2026-12-28T" + start + ":00Z");
         Duration duration = Duration.between(startsAt, ZonedDateTime.parse("2026-12-28T" + end + ":00Z"));
         return new ReportedIncidence(new IncidenceDetails(
-                new AffectedNetwork("renfe", "10", List.of("C4", "C5")), new Occurrence(startsAt, duration, openEnded),
+                new AffectedNetwork(new DataSource("renfe", "10"), List.of("C4", "C5")), new Occurrence(startsAt, duration, openEnded),
                 new Description("Avería", "Avería en Atocha"), new Classification(severity, Cause.OTHER), "ext"), lastSeenAt);
     }
 
@@ -47,7 +48,7 @@ class ReportedIncidenceTest {
     void shouldOnlyDisturbItsLines(String provider, String map, String line, boolean disturbs) {
         ReportedIncidence incidence = incidence(Severity.HIGH, "07:20", "07:30", false, null);
 
-        assertThat(incidence.disturbs(new LineServiceDayId(provider, map, line, MONDAY))).isEqualTo(disturbs);
+        assertThat(incidence.disturbs(new LineSource(new DataSource(provider, map), line))).isEqualTo(disturbs);
     }
 
     @ParameterizedTest(name = "{0} from {1} to {2}")
@@ -55,7 +56,7 @@ class ReportedIncidenceTest {
     void shouldNotDisturbAnyLineWhenItIsOnlyANoticeOrDoesNotLast(Severity severity, String start, String end) {
         ReportedIncidence incidence = incidence(severity, start, end, false, null);
 
-        assertThat(incidence.disturbs(C5_ON_MONDAY)).isFalse();
+        assertThat(incidence.disturbs(C5_ON_MONDAY.line())).isFalse();
     }
 
     @ParameterizedTest(name = "last seen at {0}: {1}")

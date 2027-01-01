@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.mockito.InOrder;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
@@ -27,10 +28,7 @@ import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -52,7 +50,7 @@ class UpdateIncidenceServiceTest {
     }
 
     static Stream<Arguments> updateCases() {
-        AffectedNetwork network = new AffectedNetwork("renfe", "map-3", List.of("line-1"));
+        AffectedNetwork network = new AffectedNetwork(new DataSource("renfe", "map-3"), List.of("line-1"));
         Occurrence occurrence =
                 new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(50));
         Description description =

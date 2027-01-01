@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpsertIncidenceUseCase;
@@ -44,7 +45,7 @@ public class IncidenceReportedListener {
 
         return new UpsertIncidenceCommand(
                 event.externalId(),
-                new AffectedNetwork(event.provider(), network.mapExternalId(), network.lineExternalIds()),
+                new AffectedNetwork(new DataSource(event.provider(), network.mapExternalId()), network.lineExternalIds()),
                 event.occurrence(),
                 new Description(description.name(), description.summary()),
                 new Classification(

@@ -17,7 +17,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.command.Update
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetAllTransportMapsSlicedQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetTransportMapQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.DuplicateLineException;
 import es.codeurjc.students.trainfyre.network.domain.HexColor;
 import es.codeurjc.students.trainfyre.network.domain.Line;
@@ -272,7 +272,7 @@ class TransportMapControllerIntegrationTest {
                 .andExpect(jsonPath("$.content[0].lines").doesNotExist())
                 .andExpect(jsonPath("$.content[0].version").doesNotExist());
 
-        assertThat(capturedPageable()).isEqualTo(new Pageable(0, 20));
+        assertThat(capturedSliceQuery()).isEqualTo(new GetAllTransportMapsSlicedQuery(new Pageable(0, 20), Set.of()));
     }
 
     @ParameterizedTest(name = "page {0}, size {1}")
@@ -283,7 +283,24 @@ class TransportMapControllerIntegrationTest {
         mockMvc.perform(get(BASE_PATH).param("page", String.valueOf(page)).param("size", String.valueOf(size)))
                 .andExpect(status().isOk());
 
-        assertThat(capturedPageable()).isEqualTo(new Pageable(page, size));
+        assertThat(capturedSliceQuery().pageable()).isEqualTo(new Pageable(page, size));
+    }
+
+    @Test
+    void shouldAskOnlyForTheMapsOfTheRequestedLines() throws Exception {
+        when(getAllTransportMapsSlicedUseCase.execute(any())).thenReturn(new SliceResponse<>(List.of(), 0, false));
+
+        mockMvc.perform(get(BASE_PATH).param("lineId", "1", "2")).andExpect(status().isOk());
+
+        assertThat(capturedSliceQuery().lines()).containsExactlyInAnyOrder(new LineId(1L), new LineId(2L));
+    }
+
+    @ParameterizedTest(name = "lineId {0}")
+    @ValueSource(strings = {"C1", "1,,2"})
+    void shouldAnswerBadRequestWhenTheIdOfALineIsNotANumber(String lineId) throws Exception {
+        mockMvc.perform(get(BASE_PATH).param("lineId", lineId)).andExpect(status().isBadRequest());
+
+        verifyNoUseCaseWasCalled();
     }
 
     @ParameterizedTest(name = "page {0}, size {1}")
@@ -295,11 +312,11 @@ class TransportMapControllerIntegrationTest {
         verifyNoUseCaseWasCalled();
     }
 
-    private Pageable capturedPageable() {
+    private GetAllTransportMapsSlicedQuery capturedSliceQuery() {
         ArgumentCaptor<GetAllTransportMapsSlicedQuery> captor =
                 ArgumentCaptor.forClass(GetAllTransportMapsSlicedQuery.class);
         verify(getAllTransportMapsSlicedUseCase).execute(captor.capture());
-        return captor.getValue().pageable();
+        return captor.getValue();
     }
 
     // ----- update

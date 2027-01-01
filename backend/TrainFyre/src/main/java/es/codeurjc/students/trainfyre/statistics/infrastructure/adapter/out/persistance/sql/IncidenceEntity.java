@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 import jakarta.persistence.*;
@@ -111,8 +112,8 @@ public class IncidenceEntity {
         this(
                 incidence.getId(),
                 incidence.getExternalId(),
-                affectedNetwork.provider(),
-                affectedNetwork.mapExternalId(),
+                affectedNetwork.map().provider(),
+                affectedNetwork.map().externalId(),
                 List.copyOf(affectedNetwork.lineExternalIds()),
                 occurrence.timestamp(),
                 occurrence.timestamp().getZone().getId(),
@@ -142,7 +143,7 @@ public class IncidenceEntity {
                 revision,
                 dismissed,
                 new IncidenceDetails(
-                        new AffectedNetwork(mapProvider, mapExternalId, List.copyOf(lineExternalIds)),
+                        new AffectedNetwork(new DataSource(mapProvider, mapExternalId), List.copyOf(lineExternalIds)),
                         new Occurrence(timestamp.withZoneSameInstant(ZoneId.of(zoneId)), duration, openEnded),
                         new Description(name, summary),
                         new Classification(severity, cause),

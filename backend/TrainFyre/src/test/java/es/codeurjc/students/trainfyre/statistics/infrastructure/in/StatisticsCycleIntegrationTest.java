@@ -4,7 +4,7 @@ import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.network.application.port.in.UpsertTransportMapUseCase;
 import es.codeurjc.students.trainfyre.network.application.port.in.command.UpsertTransportMapCommand;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineName;
 import es.codeurjc.students.trainfyre.network.domain.LineType;
@@ -100,7 +100,7 @@ class StatisticsCycleIntegrationTest {
 
     private void givenAnIncidence(List<String> lines, String start, int minutes, Severity severity, Cause cause) {
         createIncidenceUseCase.execute(new CreateIncidenceCommand(
-                new AffectedNetwork("renfe", "madrid", lines),
+                new AffectedNetwork(new DataSource("renfe", "madrid"), lines),
                 new Occurrence(ZonedDateTime.parse(start), Duration.ofMinutes(minutes)),
                 new Description("Incidence", "An incidence of the test"),
                 new Classification(severity, cause)));
@@ -116,7 +116,7 @@ class StatisticsCycleIntegrationTest {
     }
 
     private TrackedMap tracked() {
-        return trackedMapPort.findActiveBySource("renfe", "madrid").orElseThrow();
+        return trackedMapPort.findActiveBySource(new DataSource("renfe", "madrid")).orElseThrow();
     }
 
     private IncidenceMetrics metricsOf(StatisticTarget target, Granularity granularity, LocalDate day) {

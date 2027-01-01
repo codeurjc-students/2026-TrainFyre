@@ -40,7 +40,7 @@ public class UpsertIncidenceService implements UpsertIncidenceUseCase {
     }
 
     private UpsertResult upsert(IncidenceDetails reported) {
-        return incidencePort.findByExternalId(reported.affectedNetwork().provider(), reported.externalId())
+        return incidencePort.findByExternalId(reported.affectedNetwork().map().provider(), reported.externalId())
                 .map(stored -> update(stored, reported))
                 .orElseGet(() -> create(reported));
     }

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -29,7 +31,7 @@ class LineServiceDayTest {
 
     private static ReportedIncidence incidence(Severity severity, String start, Duration duration) {
         return new ReportedIncidence(new IncidenceDetails(
-                new AffectedNetwork("renfe", "10", List.of("C5")), new Occurrence(ZonedDateTime.parse(start), duration),
+                new AffectedNetwork(new DataSource("renfe", "10"), List.of("C5")), new Occurrence(ZonedDateTime.parse(start), duration),
                 new Description("Avería", "Avería en Atocha"), new Classification(severity, Cause.OTHER), "ext"), null);
     }
 
@@ -164,10 +166,8 @@ class LineServiceDayTest {
                 () -> LineServiceDay.of(null),
                 () -> LineServiceDay.reconstitute(null, 0L, false, List.of(), List.of()),
                 () -> LineServiceDay.reconstitute(C5_ON_MONDAY, null, false, List.of(), List.of()),
-                () -> new LineServiceDayId(null, "10", "C5", MONDAY),
-                () -> new LineServiceDayId("renfe", null, "C5", MONDAY),
-                () -> new LineServiceDayId("renfe", "10", null, MONDAY),
-                () -> new LineServiceDayId("renfe", "10", "C5", null));
+                () -> new LineServiceDayId(null, MONDAY),
+                () -> new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), null));
     }
 
     @ParameterizedTest(name = "null value {index}")

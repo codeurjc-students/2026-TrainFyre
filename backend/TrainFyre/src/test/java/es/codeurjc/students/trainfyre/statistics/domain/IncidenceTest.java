@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -86,7 +87,7 @@ class IncidenceTest {
         Incidence incidence = anIncidence().withExternalId("ext-1").withVersion(7L).withRevision(4L).build();
         UUID id = incidence.getId();
         IncidenceDetails newDetails = anIncidence().withExternalId("ext-1")
-                .withAffectedNetwork(new AffectedNetwork("renfe", "map-9", List.of("line-9")))
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "map-9"), List.of("line-9")))
                 .withOccurrence(STILL_OPEN)
                 .withDescription(new Description("New name", "New summary"))
                 .withClassification(new Classification(Severity.CRITICAL, Cause.STRIKE)).details();

@@ -4,7 +4,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.GetMapStopsUse
 import es.codeurjc.students.trainfyre.network.application.port.in.GetMapStopsUseCase.MapStops;
 import es.codeurjc.students.trainfyre.network.application.port.in.query.GetMapStopsQuery;
 import es.codeurjc.students.trainfyre.network.application.port.in.ref.MapRef;
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.GeoPoint;
 import es.codeurjc.students.trainfyre.network.domain.Line;
 import es.codeurjc.students.trainfyre.network.domain.LineData;

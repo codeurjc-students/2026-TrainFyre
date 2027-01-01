@@ -1,11 +1,11 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request.AffectedNetworkRequest;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.security.TestAccessTokens;
 import es.codeurjc.students.trainfyre.security.domain.AccessTokenIssuer;
-import es.codeurjc.students.trainfyre.statistics.application.port.in.command.CreateIncidenceCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.response.IncidenceCreatedResponse;
@@ -73,27 +73,27 @@ class IncidenceControllerIntegrationTest {
             return null;
         }).when(incidencePort).delete(any(UUID.class));
 
-        CreateIncidenceCommand createCommand = new CreateIncidenceCommand(
-                new AffectedNetwork("renfe", "map-1", List.of("line-2", "line-3")),
-                new Occurrence(
+        Map<String, Object> request = Map.of(
+                "affectedNetwork", new AffectedNetworkRequest("renfe", "map-1", List.of("line-2", "line-3")),
+                "occurrence", new Occurrence(
                         ZonedDateTime.parse("2026-09-30T10:00:00Z"),
                         Duration.ofMinutes(5)
                 ),
-                new Description("Avería", "Interrupción del servicio"),
-                new Classification(Severity.MODERATE, Cause.WEATHER)
+                "description", new Description("Avería", "Interrupción del servicio"),
+                "classification", new Classification(Severity.MODERATE, Cause.WEATHER)
         );
 
         String createResponse = mockMvc.perform(post("/api/v2/incidences")
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(createCommand)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
         UUID id = objectMapper.readValue(createResponse, IncidenceCreatedResponse.class).id();
         assertThat(incidences).containsKey(id);
         assertThat(incidences.get(id).getDescription())
-                .isEqualTo(createCommand.description());
+                .isEqualTo(new Description("Avería", "Interrupción del servicio"));
 
         mockMvc.perform(get("/api/v2/incidences/{id}", id)
                         .header("Authorization", TestAccessTokens.bearerForRandomAdmin(accessTokenIssuer)))

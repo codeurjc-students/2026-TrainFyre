@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain.event;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,7 +27,7 @@ class LineServiceDaySynchronizedTest {
     void shouldCopyTheTrips() {
         List<TripSummary> trips = new ArrayList<>(List.of(TRIP));
 
-        LineServiceDaySynchronized event = new LineServiceDaySynchronized("renfe", "10", "C5", DAY, trips);
+        LineServiceDaySynchronized event = new LineServiceDaySynchronized(new LineSource(new DataSource("renfe", "10"), "C5"), DAY, trips);
         trips.clear();
 
         assertThat(event.trips()).containsExactly(TRIP);
@@ -33,11 +35,9 @@ class LineServiceDaySynchronizedTest {
 
     static Stream<Executable> nullValues() {
         return Stream.of(
-                () -> new LineServiceDaySynchronized(null, "10", "C5", DAY, List.of()),
-                () -> new LineServiceDaySynchronized("renfe", null, "C5", DAY, List.of()),
-                () -> new LineServiceDaySynchronized("renfe", "10", null, DAY, List.of()),
-                () -> new LineServiceDaySynchronized("renfe", "10", "C5", null, List.of()),
-                () -> new LineServiceDaySynchronized("renfe", "10", "C5", DAY, null),
+                () -> new LineServiceDaySynchronized(null, DAY, List.of()),
+                () -> new LineServiceDaySynchronized(new LineSource(new DataSource("renfe", "10"), "C5"), null, List.of()),
+                () -> new LineServiceDaySynchronized(new LineSource(new DataSource("renfe", "10"), "C5"), DAY, null),
                 () -> new TripSummary(null, DEPARTURE, ARRIVAL, false, 0, null),
                 () -> new TripSummary("T1", null, ARRIVAL, false, 0, null),
                 () -> new TripSummary("T1", DEPARTURE, null, false, 0, null));

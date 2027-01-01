@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedLine;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
@@ -52,16 +53,16 @@ class TrackedMapPersistenceIntegrationTest {
     }
 
     static Stream<Arguments> maps() {
-        TrackedMap withLines = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")));
+        TrackedMap withLines = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "Ramal")));
         return Stream.of(
                 Arguments.of("a map with lines", withLines),
-                Arguments.of("a map without lines", TrackedMap.of(MAP_ID, "renfe", "madrid", CANARIAS, List.of())),
+                Arguments.of("a map without lines", TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), CANARIAS, List.of())),
                 Arguments.of("a removed map", withLines.removed()));
     }
 
     @Test
     void shouldUseTheExternalIdAsTheCodeOfALineThatWasStoredWithoutOne() {
-        adapter.save(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "Ramal"))));
+        adapter.save(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "Ramal"))));
         flushAndClear();
         entityManager.createNativeQuery("UPDATE tracked_map SET lines = '[{\"lineId\": 1, \"externalId\": \"C1\"}]'").executeUpdate();
 
@@ -71,9 +72,9 @@ class TrackedMapPersistenceIntegrationTest {
 
     @Test
     void shouldReplaceTheStoredMapWhenSavingOneWithTheSameId() {
-        adapter.save(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1"))));
+        adapter.save(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "C1"))));
         flushAndClear();
-        TrackedMap changed = TrackedMap.of(MAP_ID, "renfe", "madrid", CANARIAS, List.of(new TrackedLine(2L, "C2", "C2")));
+        TrackedMap changed = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), CANARIAS, List.of(new TrackedLine(2L, "C2", "C2")));
 
         adapter.save(changed);
         flushAndClear();
@@ -88,34 +89,34 @@ class TrackedMapPersistenceIntegrationTest {
 
     @Test
     void shouldFindTheActiveMapOfASource() {
-        TrackedMap map = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
+        TrackedMap map = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
         adapter.save(map);
-        adapter.save(TrackedMap.of(OTHER_MAP_ID, "renfe", "barcelona", MADRID, List.of()));
+        adapter.save(TrackedMap.of(OTHER_MAP_ID, new DataSource("renfe", "barcelona"), MADRID, List.of()));
         flushAndClear();
 
-        assertThat(adapter.findActiveBySource("renfe", "madrid")).contains(map);
+        assertThat(adapter.findActiveBySource(new DataSource("renfe", "madrid"))).contains(map);
     }
 
     @Test
     void shouldNotFindARemovedMapBySourceButFindTheNewOneWithTheSameSource() {
-        TrackedMap old = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
-        TrackedMap recreated = TrackedMap.of(OTHER_MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(5L, "C1", "C1")));
+        TrackedMap old = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
+        TrackedMap recreated = TrackedMap.of(OTHER_MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(5L, "C1", "C1")));
         adapter.save(old.removed());
         flushAndClear();
 
-        assertThat(adapter.findActiveBySource("renfe", "madrid")).isEmpty();
+        assertThat(adapter.findActiveBySource(new DataSource("renfe", "madrid"))).isEmpty();
 
         adapter.save(recreated);
         flushAndClear();
 
-        assertThat(adapter.findActiveBySource("renfe", "madrid")).contains(recreated);
+        assertThat(adapter.findActiveBySource(new DataSource("renfe", "madrid"))).contains(recreated);
     }
 
     @Test
     void shouldFindOnlyTheActiveMaps() {
-        TrackedMap active = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
+        TrackedMap active = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of(new TrackedLine(1L, "C1", "C1")));
         adapter.save(active);
-        adapter.save(TrackedMap.of(OTHER_MAP_ID, "metro", "madrid", MADRID, List.of()).removed());
+        adapter.save(TrackedMap.of(OTHER_MAP_ID, new DataSource("metro", "madrid"), MADRID, List.of()).removed());
         flushAndClear();
 
         assertThat(adapter.findAllActive()).containsExactly(active);
@@ -136,8 +137,8 @@ class TrackedMapPersistenceIntegrationTest {
         return Stream.of(
                 Arguments.of("save null", (Consumer<TrackedMapJPARepository>) repository -> repository.save(null)),
                 Arguments.of("findById null", (Consumer<TrackedMapJPARepository>) repository -> repository.findById(null)),
-                Arguments.of("source without provider", (Consumer<TrackedMapJPARepository>) repository -> repository.findActiveBySource(null, "madrid")),
-                Arguments.of("source without external id", (Consumer<TrackedMapJPARepository>) repository -> repository.findActiveBySource("renfe", null)));
+                Arguments.of("source without provider", (Consumer<TrackedMapJPARepository>) repository -> repository.findActiveBySource(new DataSource(null, "madrid"))),
+                Arguments.of("source without external id", (Consumer<TrackedMapJPARepository>) repository -> repository.findActiveBySource(new DataSource("renfe", null))));
     }
 
     private void flushAndClear() {

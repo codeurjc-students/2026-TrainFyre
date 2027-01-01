@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapRemoved;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapSynchronized;
 import es.codeurjc.students.trainfyre.users.application.port.in.RemoveAlertMapUseCase;
@@ -30,7 +31,7 @@ public class NetworkMapListener {
         List<AlertLine> lines = event.lines().stream()
                 .map(line -> new AlertLine(line.lineId(), line.externalId(), line.code()))
                 .toList();
-        synchronizeAlertMapUseCase.execute(new AlertMap(event.mapId(), event.provider(), event.externalId(), event.name(),
+        synchronizeAlertMapUseCase.execute(new AlertMap(event.mapId(), new DataSource(event.provider(), event.externalId()), event.name(),
                 event.timezone(), lines));
     }
 

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
@@ -63,7 +65,7 @@ class AssessServiceDaysServiceTest {
     }
 
     private static LineServiceDayId c5On(LocalDate day) {
-        return new LineServiceDayId("renfe", "10", "C5", day);
+        return new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), day);
     }
 
     private static ServedTrip tripOf(LineServiceDayId id) {
@@ -81,9 +83,9 @@ class AssessServiceDaysServiceTest {
     private void givenAnIncidenceInC5During(LocalDate day) {
         ZonedDateTime start = ZonedDateTime.parse(day + "T00:00:00Z");
         ReportedIncidence incidence = new ReportedIncidence(new IncidenceDetails(
-                new AffectedNetwork("renfe", "10", List.of("C5")), new Occurrence(start, Duration.ofDays(1)),
+                new AffectedNetwork(new DataSource("renfe", "10"), List.of("C5")), new Occurrence(start, Duration.ofDays(1)),
                 new Description("Avería", "Avería en Atocha"), new Classification(Severity.HIGH, Cause.OTHER), "ext"), null);
-        when(incidencePort.findAllByMapStartingBefore(eq("renfe"), eq("10"), any())).thenReturn(List.of(incidence));
+        when(incidencePort.findAllByMapStartingBefore(eq(new DataSource("renfe", "10")), any())).thenReturn(List.of(incidence));
     }
 
     private List<LineServiceDay> saved(int times) {
@@ -108,14 +110,14 @@ class AssessServiceDaysServiceTest {
 
     @Test
     void shouldAskOnceForTheIncidencesOfEachMapThatCanTouchItsDays() {
-        LineServiceDayId inBarcelona = new LineServiceDayId("renfe", "51", "R1", TODAY);
+        LineServiceDayId inBarcelona = new LineServiceDayId(new LineSource(new DataSource("renfe", "51"), "R1"), TODAY);
         givenOpenDays(c5On(TODAY), c5On(TODAY.plusDays(7)), inBarcelona);
 
         service.execute(NOW);
 
         // A trip that leaves on a service day may arrive the day after.
-        verify(incidencePort).findAllByMapStartingBefore("renfe", "10", ZonedDateTime.parse("2027-01-17T00:00:00Z"));
-        verify(incidencePort).findAllByMapStartingBefore("renfe", "51", ZonedDateTime.parse("2027-01-10T00:00:00Z"));
+        verify(incidencePort).findAllByMapStartingBefore(new DataSource("renfe", "10"), ZonedDateTime.parse("2027-01-17T00:00:00Z"));
+        verify(incidencePort).findAllByMapStartingBefore(new DataSource("renfe", "51"), ZonedDateTime.parse("2027-01-10T00:00:00Z"));
     }
 
     @Test
@@ -168,10 +170,10 @@ class AssessServiceDaysServiceTest {
 
     @Test
     void shouldGoOnWithTheOtherMapsWhenTheIncidencesOfOneCannotBeRead() {
-        LineServiceDayId inBarcelona = new LineServiceDayId("renfe", "51", "R1", OVER);
+        LineServiceDayId inBarcelona = new LineServiceDayId(new LineSource(new DataSource("renfe", "51"), "R1"), OVER);
         givenOpenDays(c5On(OVER), inBarcelona);
-        when(incidencePort.findAllByMapStartingBefore(eq("renfe"), eq("10"), any())).thenThrow(new IllegalStateException("the storage is down"));
-        when(incidencePort.findAllByMapStartingBefore(eq("renfe"), eq("51"), any())).thenReturn(List.of());
+        when(incidencePort.findAllByMapStartingBefore(eq(new DataSource("renfe", "10")), any())).thenThrow(new IllegalStateException("the storage is down"));
+        when(incidencePort.findAllByMapStartingBefore(eq(new DataSource("renfe", "51")), any())).thenReturn(List.of());
 
         assertThat(service.execute(NOW)).contains(OVER);
 

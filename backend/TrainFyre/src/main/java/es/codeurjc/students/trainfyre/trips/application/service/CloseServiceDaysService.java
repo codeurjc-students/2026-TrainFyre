@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.CloseServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -38,14 +39,14 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
     private final LineServiceDayPublisherPort publisher;
     private final TripRetention retention;
     /** The last day of each map whose summary has been written in the log. */
-    private final Map<String, LocalDate> summarisedDays = new ConcurrentHashMap<>();
+    private final Map<DataSource, LocalDate> summarisedDays = new ConcurrentHashMap<>();
 
     @CommandHandler
     @Override
     public Integer execute(Instant now) {
         return tripPort.findLineDays().stream()
                 .collect(Collectors.groupingBy(
-                        MapDay::of, () -> new TreeMap<>(Comparator.comparing(MapDay::serviceDate).reversed().thenComparing(MapDay::map)),
+                        MapDay::of, () -> new TreeMap<>(Comparator.comparing(MapDay::serviceDate).reversed().thenComparing(day -> day.map().toString())),
                         Collectors.toList()))
                 .entrySet().stream()
                 .mapToInt(day -> close(day.getKey(), day.getValue(), now))
@@ -71,7 +72,7 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
                 else if (!stored.stream().allMatch(Trip::isDetailKept)) onlyForItsDay.add(line);
             } catch (RuntimeException failure) {
                 over = false;
-                log.error("The trips of the line {}/{} on {} could not be closed", day.map(), line.lineExternalId(), day.serviceDate(), failure);
+                log.error("The trips of the line {} on {} could not be closed", line.line(), line.serviceDate(), failure);
             }
         }
         if (over) {
@@ -87,8 +88,7 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         try {
             return tripPort.deleteAllOf(line);
         } catch (RuntimeException failure) {
-            log.error("The trips of the line {}/{}/{} on {} could not be deleted",
-                    line.provider(), line.mapExternalId(), line.lineExternalId(), line.serviceDate(), failure);
+            log.error("The trips of the line {} on {} could not be deleted", line.line(), line.serviceDate(), failure);
             return 0;
         }
     }
@@ -109,11 +109,10 @@ public class CloseServiceDaysService implements CloseServiceDaysUseCase {
         }
     }
 
-    /** A day of a map, by the ids of its provider. */
-    private record MapDay(String map, LocalDate serviceDate) {
+    private record MapDay(DataSource map, LocalDate serviceDate) {
 
         static MapDay of(LineDay line) {
-            return new MapDay(line.provider() + "/" + line.mapExternalId(), line.serviceDate());
+            return new MapDay(line.line().map(), line.serviceDate());
         }
     }
 }

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.trips.application.port.in.WithdrawLinesUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.in.WithdrawLinesCommand;
@@ -18,6 +19,6 @@ public class MapTimetableReportedListener {
     @EventListener
     public void onMapTimetableReported(MapTimetableReported event) {
         withdrawLinesUseCase.execute(new WithdrawLinesCommand(
-                event.provider(), event.mapExternalId(), event.lineExternalIds(), event.timezone(), event.importedAt(), event.serviceDates()));
+                new DataSource(event.provider(), event.mapExternalId()), event.lineExternalIds(), event.timezone(), event.importedAt(), event.serviceDates()));
     }
 }

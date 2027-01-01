@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.GetRunningTripsUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.in.query.GetRunningTripsQuery;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -51,17 +53,15 @@ class GetRunningTripsServiceTest {
         Trip first = aTripSeen("T1", VehicleStatus.IN_TRANSIT, "35001");
         Trip arrived = aTripSeen("T2", VehicleStatus.STOPPED, "35001");
         Trip last = aTripSeen("T3", VehicleStatus.STOPPED, "35012");
-        when(tripPort.findAllSeenSince("renfe", "10", "C5", FIVE_MINUTES_AGO)).thenReturn(List.of(first, arrived, last));
+        when(tripPort.findAllSeenSince(new LineSource(new DataSource("renfe", "10"), "C5"), FIVE_MINUTES_AGO)).thenReturn(List.of(first, arrived, last));
 
-        assertThat(getRunningTripsUseCase.execute(new GetRunningTripsQuery("renfe", "10", "C5", NOW))).containsExactly(first, last);
+        assertThat(getRunningTripsUseCase.execute(new GetRunningTripsQuery(new LineSource(new DataSource("renfe", "10"), "C5"), NOW))).containsExactly(first, last);
     }
 
     static Stream<Executable> queriesWithoutAValue() {
         return Stream.of(
-                () -> new GetRunningTripsQuery(null, "10", "C5", NOW),
-                () -> new GetRunningTripsQuery("renfe", null, "C5", NOW),
-                () -> new GetRunningTripsQuery("renfe", "10", null, NOW),
-                () -> new GetRunningTripsQuery("renfe", "10", "C5", null));
+                () -> new GetRunningTripsQuery(null, NOW),
+                () -> new GetRunningTripsQuery(new LineSource(new DataSource("renfe", "10"), "C5"), null));
     }
 
     @ParameterizedTest

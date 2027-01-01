@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.network.application.port.in.ref;
 
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 
 import java.util.Objects;
 import java.util.UUID;

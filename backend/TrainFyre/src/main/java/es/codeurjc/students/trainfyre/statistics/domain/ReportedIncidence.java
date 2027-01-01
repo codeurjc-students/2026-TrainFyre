@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Instant;
@@ -22,13 +23,12 @@ public record ReportedIncidence(IncidenceDetails details, Instant lastSeenAt) {
     }
 
     /** Whether it disturbs the service of a line. A notice, or an incidence that does not last, disturbs none. */
-    public boolean disturbs(LineServiceDayId line) {
+    public boolean disturbs(LineSource line) {
         AffectedNetwork network = details.affectedNetwork();
 
         return details.disturbsTheService()
-                && network.provider().equals(line.provider())
-                && network.mapExternalId().equals(line.mapExternalId())
-                && network.lineExternalIds().contains(line.lineExternalId());
+                && network.map().equals(line.map())
+                && network.lineExternalIds().contains(line.externalId());
     }
 
     /** Whether it goes on at some instant of the planned hours of a trip, whatever its line is. */

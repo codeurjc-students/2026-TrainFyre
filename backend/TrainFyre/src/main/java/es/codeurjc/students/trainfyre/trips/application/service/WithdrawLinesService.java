@@ -35,18 +35,16 @@ public class WithdrawLinesService implements WithdrawLinesUseCase {
     }
 
     private static boolean isWithdrawn(LineDay lineDay, WithdrawLinesCommand command) {
-        return lineDay.provider().equals(command.provider())
-                && lineDay.mapExternalId().equals(command.mapExternalId())
+        return lineDay.line().map().equals(command.map())
                 && command.serviceDates().contains(lineDay.serviceDate())
-                && !command.lineExternalIds().contains(lineDay.lineExternalId());
+                && !command.lineExternalIds().contains(lineDay.line().externalId());
     }
 
     private void withdraw(LineDay lineDay, WithdrawLinesCommand command) {
         try {
             synchronizeTripsUseCase.execute(new SynchronizeTripsCommand(lineDay, command.timezone(), command.importedAt(), List.of()));
         } catch (RuntimeException failure) {
-            log.error("The withdrawn line {}/{}/{} could not lose its trips on {}",
-                    lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(), failure);
+            log.error("The withdrawn line {} could not lose its trips on {}", lineDay.line(), lineDay.serviceDate(), failure);
         }
     }
 }

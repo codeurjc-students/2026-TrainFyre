@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.UpdateIncidenceUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpdateIncidenceCommand;
@@ -43,7 +44,7 @@ class UpdateIncidenceServiceIntegrationTest {
     }
 
     static Stream<Arguments> updateCases() {
-        AffectedNetwork network = new AffectedNetwork("renfe", "map-3", List.of("line-1"));
+        AffectedNetwork network = new AffectedNetwork(new DataSource("renfe", "map-3"), List.of("line-1"));
         Occurrence occurrence =
                 new Occurrence(ZonedDateTime.now(), Duration.ofMinutes(50));
         Description description =

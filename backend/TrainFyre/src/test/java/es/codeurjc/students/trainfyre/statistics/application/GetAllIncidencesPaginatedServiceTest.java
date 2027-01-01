@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetAllIncidencesPaginatedUseCase;
@@ -43,7 +44,7 @@ class GetAllIncidencesPaginatedServiceTest {
         Incidence incidence3 = anIncidence().withDescription(new Description("incidence3", "desc3")).build();
 
         Pageable pageable = new Pageable(3, 3);
-        IncidenceFilter filter = new IncidenceFilter("renfe", "map-1", null);
+        IncidenceFilter filter = new IncidenceFilter(new DataSource("renfe", "map-1"), null);
         GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(pageable, filter);
         PagedResponse<Incidence> expected = new PagedResponse<>(List.of(incidence1, incidence2, incidence3), 3, 3, 3);
 

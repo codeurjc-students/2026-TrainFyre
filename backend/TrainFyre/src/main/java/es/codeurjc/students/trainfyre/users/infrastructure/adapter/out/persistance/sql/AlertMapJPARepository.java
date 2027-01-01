@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.users.application.port.out.AlertMapPort;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class AlertMapJPARepository implements AlertMapPort {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AlertMap> findBySource(String provider, String externalId) {
-        return repository.findByProviderAndExternalId(provider, externalId).map(AlertMapEntity::toDomain);
+    public Optional<AlertMap> findBySource(DataSource source) {
+        return repository.findByProviderAndExternalId(source.provider(), source.externalId()).map(AlertMapEntity::toDomain);
     }
 }

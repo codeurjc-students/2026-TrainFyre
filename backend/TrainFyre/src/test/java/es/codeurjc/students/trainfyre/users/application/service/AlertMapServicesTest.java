@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.users.application.port.out.AlertMapPort;
 import es.codeurjc.students.trainfyre.users.domain.AlertLine;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
@@ -21,7 +22,7 @@ class AlertMapServicesTest {
 
     @Test
     void shouldKeepTheCopyOfASynchronizedMap() {
-        AlertMap map = new AlertMap(MAP_ID, "renfe", "madrid", "Cercanías Madrid", ZoneId.of("Europe/Madrid"),
+        AlertMap map = new AlertMap(MAP_ID, new DataSource("renfe", "madrid"), "Cercanías Madrid", ZoneId.of("Europe/Madrid"),
                 List.of(new AlertLine(1L, "C1", "C1")));
 
         assertThat(new SynchronizeAlertMapService(alertMapPort).execute(map)).isNull();

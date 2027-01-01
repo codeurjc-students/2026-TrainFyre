@@ -1,6 +1,6 @@
 package es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.request;
 
-import es.codeurjc.students.trainfyre.network.domain.DataSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.MapMetadata;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

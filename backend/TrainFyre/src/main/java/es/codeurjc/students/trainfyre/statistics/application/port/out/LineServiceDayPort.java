@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.port.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
@@ -18,7 +19,7 @@ public interface LineServiceDayPort {
      * their trips went there are none, because they are many and they say nothing.
      */
     List<LineServiceDay> findAllBetween(
-            String provider, String mapExternalId, Collection<String> lineExternalIds, LocalDate from, LocalDate to);
+            DataSource map, Collection<String> lineExternalIds, LocalDate from, LocalDate to);
 
     /** The days that are not compacted, which are the ones that can still change. */
     List<LineServiceDayId> findAllOpenIds();

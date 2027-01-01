@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,7 +37,7 @@ class AffectedNetworkRequestTest {
     @Test
     void shouldBuildTheNetworkWithTheSameData() {
         assertThat(new AffectedNetworkRequest(PROVIDER, MAP, LINES).toDomain())
-                .isEqualTo(new AffectedNetwork(PROVIDER, MAP, LINES));
+                .isEqualTo(new AffectedNetwork(new DataSource(PROVIDER, MAP), LINES));
     }
 
     @Test

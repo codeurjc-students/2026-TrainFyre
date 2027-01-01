@@ -345,7 +345,7 @@ flowchart LR
 | `ingest` | Reads the GTFS and GTFS-Realtime sources, corrects what is particular to each provider, archives the readings, notes the state of each source, and publishes reports to other modules. |
 | `notifications` | Sends requested email messages through SMTP. |
 | `security` | Stateless JWT authentication, role checks, CORS, JWT signing and verification, and Argon2 password encoding. |
-| `common` | Shared value and pagination types, plus web configuration for client assets and SPA routes. |
+| `common` | Shared value and pagination types, such as `DataSource` and `LineSource`, which identify a map and a line of a provider in every module, the single retry of a write that conflicts with another, plus web configuration for client assets and SPA routes. |
 
 ### Changes of the incidences and their alerts
 
@@ -364,7 +364,7 @@ Two occurrences are the same when they have the same instant, duration and end, 
 
 | Source | Read | EMT Madrid | Metro de Madrid | Renfe |
 | --- | --- | --- | --- | --- |
-| Maps, lines, paths and stops (GTFS) | Every 12 hours | Yes | Yes | Yes |
+| Maps, lines, paths and stops (GTFS) | Every 12 hours | Yes | Yes, but its file has no trips of line 3, so this line has no stops | Yes |
 | Timetables (GTFS) | Every 12 hours | Yes | No: the calendar of its file ended on 2026-05-27 | Yes |
 | Incidences (GTFS-Realtime) | Every minute | Yes | Not published | Yes |
 | Positions and forecasts of the vehicles (GTFS-Realtime) | Every 20 seconds | Not published | Not published | Yes |

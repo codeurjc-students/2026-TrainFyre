@@ -9,35 +9,40 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * How a group of trips arrived. A cancelled one is not on time, and one whose arrival is not known does not count, so there are
- * no figures if less than half of them are known.
+ * How a group of trips arrived and how reliable they were. A cancelled one is not on time, and one whose arrival is not known does
+ * not count, so there are no figures if less than half of them are known.
  *
+ * @param affected how many of the trips that were not cancelled each severity affects; a severity without trips is not there
  * @param delays how many trips had each delay; a delay without trips is not there
  * @param lateness the sum of the delays of the ones that were not on time
  */
 @ValueObject
-public record Punctuality(int trips, int cancelled, Map<DelayBand, Integer> delays, Duration lateness) {
+public record Punctuality(int trips, int cancelled, Map<Severity, Integer> affected, Map<DelayBand, Integer> delays,
+                          Duration lateness) {
 
     private static final int PERCENT = 100;
 
     public Punctuality {
+        affected = Map.copyOf(affected);
         delays = Map.copyOf(delays);
     }
 
     public static Punctuality of(Collection<ServiceHour> hours) {
         int trips = 0;
         int cancelled = 0;
+        Map<Severity, Integer> affected = new EnumMap<>(Severity.class);
         Map<DelayBand, Integer> delays = new EnumMap<>(DelayBand.class);
         Duration lateness = Duration.ZERO;
 
         for (ServiceHour hour : hours) {
             trips += hour.planned();
             cancelled += hour.cancelled();
+            hour.affected().forEach((severity, count) -> affected.merge(severity, count, Integer::sum));
             hour.delays().forEach((band, count) -> delays.merge(band, count, Integer::sum));
             lateness = lateness.plus(hour.lateness());
         }
 
-        return new Punctuality(trips, cancelled, delays, lateness);
+        return new Punctuality(trips, cancelled, affected, delays, lateness);
     }
 
     /** The trips that count: the ones that were cancelled and the ones whose delay is known. */
@@ -61,12 +66,25 @@ public record Punctuality(int trips, int cancelled, Map<DelayBand, Integer> dela
         return isKnown() && late > 0 ? Optional.of(lateness.dividedBy(late)) : Optional.empty();
     }
 
+    /**
+     * How much of the planned service was given, rounded down. A cancelled trip is lost, and so is one that met a critical
+     * incidence; one that met a high one counts as half, because only a part of its line did not run. What the other severities
+     * cause is already in the delays and the cancelled trips.
+     */
     public Optional<Integer> servicePercentage() {
-        return Optional.empty();
+        if (trips == 0) return Optional.empty();
+
+        int lostHalves = 2 * (cancelled + affectedBy(Severity.CRITICAL)) + affectedBy(Severity.HIGH);
+        return Optional.of((2 * trips - lostHalves) * PERCENT / (2 * trips));
     }
 
+    /** The score, from 0 to 100: the mean of the punctuality and the service, rounded down. Without punctuality there is none. */
     public Optional<Integer> reliability() {
-        return Optional.empty();
+        return onTimePercentage().flatMap(onTime -> servicePercentage().map(service -> (onTime + service) / 2));
+    }
+
+    private int affectedBy(Severity severity) {
+        return affected.getOrDefault(severity, 0);
     }
 
     private int arrived() {

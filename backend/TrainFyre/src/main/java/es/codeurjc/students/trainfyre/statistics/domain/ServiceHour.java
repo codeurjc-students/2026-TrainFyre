@@ -13,7 +13,8 @@ import java.util.function.Predicate;
 /**
  * The summary of the trips that should leave in an hour.
  *
- * @param affected how many trips each severity affects; a severity without trips is not there
+ * @param affected how many of the trips that were not cancelled each severity affects, so that none is counted twice; a
+ *                 severity without trips is not there
  * @param delays how many trips had each delay; the ones whose delay is not known are not there
  * @param forecastDelays how many of those delays are the ones that the provider expected, because nobody saw the arrival
  * @param totalDelays the sum of the delays of the trips in each of {@code delays}, where one that was early counts as zero
@@ -36,7 +37,7 @@ public record ServiceHour(Instant start, int planned, int cancelled, int withSki
         Map<DelayBand, Duration> totalDelays = new EnumMap<>(DelayBand.class);
 
         for (ServedTrip trip : trips) {
-            if (trip.affectedBy() != null) affected.merge(trip.affectedBy(), 1, Integer::sum);
+            if (trip.affectedBy() != null && !trip.cancelled()) affected.merge(trip.affectedBy(), 1, Integer::sum);
             if (trip.finalDelay() != null) {
                 DelayBand band = DelayBand.of(trip.finalDelay());
                 delays.merge(band, 1, Integer::sum);

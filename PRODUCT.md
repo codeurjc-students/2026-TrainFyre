@@ -31,9 +31,10 @@ A global standard for network status: a single normalized model (provider, map, 
 
 ## Capabilities and Constraints
 
-- Today: status of the network on a geographic map (or a schematic diagram when a map has no paths), browse and filter incidences, incidence detail, statistics per line and per map, accounts, avatar, alert subscriptions, and administration of incidences, maps and lines. The statistics are **public for everyone, including anonymous and unsubscribed visitors**. In the user administration page an admin can only create accounts: just the owner can read or change one.
+- Today: status of the network on a geographic map (or a schematic diagram when a map has no paths), browse and filter incidences, incidence detail, statistics per line and per map, stops, running trains and next departures of a line, punctuality and reliability score of a line or a map, impact of an incidence, accounts, how the followed lines were last week, avatar, alert subscriptions, administration of incidences, maps and lines, and state of the data sources for administrators. The statistics are **public for everyone, including anonymous and unsubscribed visitors**. In the user administration page an admin can only create accounts: just the owner can read or change one.
 - Alerts: delivered by email. An account confirms its address with a link (24 h, or the account is deleted); from then on, when an incidence is published or really changes and it overlaps one of its alerts (line, weekday and time window in the alert's zone, before the alert expires, and not yet over), the rider gets one email per change. Unconfirmed accounts get no alerts. There are no push or in-app notifications.
-- Planned: impact of the incidences, reliability score, punctuality of Renfe Cercanías Madrid and probability of an incidence (`docs/FUNCTIONALITIES.md`).
+- Limits of the data: only Renfe publishes where its trains are, so EMT Madrid and Metro de Madrid have no punctuality and no score. What cannot be known is not shown.
+- Left out of version 1.0: alerts by impact, probability of an incidence and configuration of the score (`docs/FUNCTIONALITIES.md`).
 - UI language is Spanish today; the product must become translatable, so copy should not be hard-wired into layout decisions.
 - Stack of the interface: React Router, CSS Modules with CSS variable tokens, MapLibre for the geographic map and hand-built SVG for the schematic diagram.
 

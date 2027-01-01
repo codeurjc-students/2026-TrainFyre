@@ -25,7 +25,7 @@ The classes run in parallel in several processes, in proportion to the processor
 - No fixed ports. The application uses a random one, and the fake mail server the one of its process (`TestMailServer`).
 - A test that needs PostgreSQL imports `PostgresTestConfiguration`, which gives it an empty database in the server that the process shares. It does not start its own container.
 
-On 2026-12-30, with the timetables and the trains, the complete quality workflow ran the 4,184 server tests (3,573 without containers, 586 of integration and 25 of the REST API): 0 failures, 0 errors and 3 skipped. In version 0.2.2 they were 3,482:
+On 2027-01-01, with the advanced functionality, the complete quality workflow ran the 4,354 server tests, 3,714 of them without containers: 0 failures, 0 errors and 3 skipped. In version 0.2.2 they were 3,482:
 
 ![Complete quality workflow of pull request #135, the last change of code of version 0.2.2](images/20-tests-backend.png)
 
@@ -38,7 +38,7 @@ On 2026-12-30, with the timetables and the trains, the complete quality workflow
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
-The client has 1,504 unit, component and integration tests (77 files) and 56 end-to-end scenarios. All of them passed on 2026-12-30, in the same workflow.
+The client has 1,831 unit, component and integration tests (93 files) and 63 end-to-end scenarios. All of them passed on 2027-01-01, in the same workflow.
 
 > **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
 
@@ -56,7 +56,20 @@ The functionalities added in version 0.2:
 
 The import has no interface of its own, so it has no client tests: what it brings is seen through the maps and the incidences.
 
-What the import of the timetables and the trains adds, for version 1.0. It has no pages yet, so it has no client tests:
+The advanced functionality, for version 1.0:
+
+| Functionality | Server: unit | Server: modules or API | Client: unit and components | Client: UI (E2E) |
+| --- | --- | --- | --- | --- |
+| Punctuality and reliability score | `PunctualityTest`, `PunctualityReportTest`, `GetPunctualityServiceTest` | `PunctualityControllerIntegrationTest`, `TripsAffectedByIncidencesIntegrationTest` | `punctuality.test.ts`, `statistics.test.tsx` | `statistics.spec.ts` |
+| Stops and running trains of a line | `TripTest`, `GetRunningTripsServiceTest` | `RunningTripControllerIntegrationTest` | `lineStops.test.ts`, `runningTrains.test.ts`, `lineView.test.tsx`, `runningTrips.test.tsx` | `lineView.spec.ts` |
+| Next departures | `TripDepartureTest`, `DeparturesTest`, `GetDeparturesServiceTest` | `DepartureControllerIntegrationTest` | `departures.test.ts` | `lineView.spec.ts` |
+| Impact of an incidence | - | - | `impact.test.ts`, `incidenceZones.test.tsx` | - |
+| Reliability of the followed lines | - | - | `followedLines.test.ts`, `yourWeek.test.tsx` | `alerts.spec.ts` |
+| State of the data sources | `SourceStatusTest` | `SourceStatusControllerIntegrationTest` | `sources.test.ts`, `sourcesAdmin.test.tsx` | `sources.spec.ts` |
+
+The impact and the followed lines are calculated in the client, so they have no server tests.
+
+What the import of the timetables and the trains adds, for version 1.0. It has no interface of its own:
 
 | Change | Server: unit | Server: database, modules or API |
 | --- | --- | --- |
@@ -142,28 +155,28 @@ npm run test:e2e           # Playwright (builds and serves the client)
 
 The coverage of both parts is sent to SonarQube Cloud in a single analysis (see below).
 
-Result of the client coverage run (`npm run test:coverage`) on 2026-12-30:
+Result of the client coverage run in the same workflow, on 2027-01-01:
 
 | Statements | Branches | Functions | Lines |
 | --- | --- | --- | --- |
-| 99.23 % | 98.52 % | 99.43 % | 99.57 % |
+| 99.39 % | 98.94 % | 99.55 % | 99.67 % |
 
-Result of the server on 2026-12-30, measured with JaCoCo in the complete quality workflow:
+Result of the server on 2027-01-01, measured with JaCoCo in the complete quality workflow:
 
 | Methods | Lines | Branches |
 | --- | --- | --- |
-| 99.1 % (1828/1845) | 98.9 % (5965/6032) | 96.1 % (2206/2296) |
+| 99.1 % (1938/1955) | 98.9 % (6210/6277) | 96.3 % (2379/2470) |
 
 | Module | Methods | Lines | Branches |
 | --- | --- | --- | --- |
 | `common` | 100.0 % | 98.3 % | 100.0 % |
-| `images` | 97.6 % | 93.6 % | 65.2 % |
-| `ingest` | 99.4 % | 99.0 % | 96.4 % |
-| `network` | 99.7 % | 99.5 % | 97.1 % |
+| `images` | 97.5 % | 93.5 % | 65.2 % |
+| `ingest` | 99.4 % | 98.9 % | 96.3 % |
+| `network` | 99.6 % | 99.5 % | 97.0 % |
 | `notifications` | 100.0 % | 100.0 % | 100.0 % |
-| `security` | 91.9 % | 91.0 % | 83.9 % |
-| `statistics` | 99.8 % | 99.8 % | 98.4 % |
-| `trips` | 99.4 % | 99.2 % | 96.4 % |
+| `security` | 91.8 % | 91.0 % | 83.9 % |
+| `statistics` | 99.7 % | 99.8 % | 98.4 % |
+| `trips` | 99.5 % | 99.3 % | 97.3 % |
 | `users` | 98.7 % | 99.2 % | 96.2 % |
 
 ![JaCoCo report of the server, of version 0.2.2](images/21-jacoco.png)
@@ -240,20 +253,20 @@ The project is analysed with SonarQube Cloud (organization `codeurjc-students`, 
 
 The client can also be linted with `oxlint` (`npm run lint`, run manually) and is type-checked with TypeScript (`npm run typecheck`, which is also part of `npm run build` and therefore of both workflows).
 
-The analysis of `main` on 2026-12-27 passed the quality gate, with 98.5 % of coverage, 0.4 % of duplicated lines, no open bugs, vulnerabilities or code smells, and an A in every rating. This was the analysis of the pull request that prepared version 0.2.0:
+The analysis of `main` on 2027-01-01 passed the quality gate, with 98.8 % of coverage, 0.3 % of duplicated lines, no open bugs, vulnerabilities or code smells, and an A in every rating. This was the analysis of the pull request that prepared version 0.2.0:
 
 ![SonarQube Cloud analysis of the pull request of version 0.2.0](images/22-sonar.png)
 
 ### Size of the code
 
-SonarQube Cloud counts 489 classes, 2,290 functions and 31,999 lines of code, without comments, blank lines or tests, in `main` on 2026-12-27.
+SonarQube Cloud counts 710 classes, 3,158 functions and 40,629 lines of code, without comments, blank lines or tests, in `main` on 2027-01-01.
 
 Physical lines, including comments and blank lines, on the same day:
 
 | Part | Language | Files | Lines |
 | --- | --- | --- | --- |
-| Server (`src/main/java`) | Java | 490 | 18,637 |
-| Server tests (`src/test/java`) | Java | 341 | 37,874 |
-| Client (`src`) | TypeScript / TSX | 154 | 14,385 |
-| Client styles (`src`) | CSS | 50 | 2,925 |
-| Client tests (`tests`, `e2e`) | TypeScript / TSX | 95 | 18,032 |
+| Server (`src/main/java`) | Java | 701 | 27,031 |
+| Server tests (`src/test/java`) | Java | 431 | 47,679 |
+| Client (`src`) | TypeScript / TSX | 183 | 17,394 |
+| Client styles (`src`) | CSS | 59 | 3,340 |
+| Client tests (`tests`, `e2e`) | TypeScript / TSX | 113 | 21,024 |

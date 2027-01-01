@@ -23,7 +23,7 @@ Anyone can consult the status of the network, its incidences and its statistics.
 | Registered | Create and maintain alert subscriptions for lines of interest | Achieved | Subscriptions by line, time window, days of the week and expiration date |
 | Registered | Receive notifications related to the relevant alerts | Achieved | An email for each new incidence, or real change of one, that affects a subscription |
 | Administrator | Manage main application entities such as maps, lines, and incidents | Achieved | Creation, edition and deletion of maps, lines and incidences |
-| Administrator | Access system-level audit and monitoring information | Partial | The statistics of maps and lines are public. There is no administration page with the state of the system, which is [planned for version 1.0](FUNCTIONALITIES.md#advanced-functionality) |
+| Administrator | Access system-level audit and monitoring information | Partial | The statistics of maps and lines are public. Since version 1.0.0 the administrators can see the state of the data sources. There are no figures of the use of the application |
 | Administrator | Maintain the data needed for the service operation and quality control | Achieved | Maps, lines and incidences can be corrected by hand, besides the ones imported from the transport operators |
 
 ## Technical objectives
@@ -55,4 +55,4 @@ They were not in the definition of Phase 1, and version 0.2 includes them:
 
 ## Next objectives
 
-Version 1.0 has to measure how reliable each line is, and not only to show what is happening now. The [timetables, the stops and the running trains](ARCHITECTURE.md#from-the-sources-to-the-days-of-service) that it needs are already imported in `main`. The rest, which is not implemented yet, is in [Advanced functionality](FUNCTIONALITIES.md#advanced-functionality).
+The objective of version 1.0 is to say how reliable each line is, and not only what is happening now. It is achieved in `main`, with at least one [advanced functionality](FUNCTIONALITIES.md#advanced-functionality) for each type of user, and what was [left out](FUNCTIONALITIES.md#left-out-of-version-10) is explained there. What remains is to check the figures with several weeks of real data, and to publish the version.

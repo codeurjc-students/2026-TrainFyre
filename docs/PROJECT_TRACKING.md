@@ -24,7 +24,7 @@ Each functionality or fix is tracked as a separate issue and linked to the relev
 
 ## Follow-up status
 
-The current phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. Its work is the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality) (#13). What has been done so far is the import of the data that it needs, between 2026-12-27 and 2026-12-31:
+The current phase is Phase 5 (version 1.0 - advanced functionality), whose release `1.0.0` is planned for 2027-01-22. Its work is the [advanced functionality](FUNCTIONALITIES.md#advanced-functionality) (#13). The import of the data that it needs was done between 2026-12-27 and 2026-12-31:
 
 - archive of the original readings, and incidences that do not come back when they are deleted (#136 and #137),
 - timetables of Renfe, trips of each day and how the incidences affect them (#138, #139 and #140),
@@ -32,6 +32,17 @@ The current phase is Phase 5 (version 1.0 - advanced functionality), whose relea
 - stops of the lines (#144),
 - state of the sources and timetables of EMT Madrid (#146 and #147),
 - faults found on the way (#151, #156, #157, #163, #165, #170, #172, #174 and #176) and faster unit tests (#167).
+
+The functionality itself was done between 2026-12-31 and 2027-01-01:
+
+- stops, running trains and next departures in the view of a line (pull requests #184, #193, #194, #202 and #204),
+- punctuality of the trains (pull requests #210, #212 and #214),
+- state of the data sources (#215),
+- reliability score of the lines and the maps (#217),
+- impact of an incidence (#218),
+- how the followed lines were last week (#219).
+
+What remains before publishing `1.0.0` is the review of the server and the checks that need days of real data (#148).
 
 Phase 4 (version 0.2 - intermediate functionality and deployment) has three releases: `0.2.0`, published on 2026-12-22, `0.2.1`, on 2026-12-24, which fixes what was found when running it on a server, and `0.2.2`, on 2026-12-27, which fixes what was found by reviewing the published application. The work of this phase includes:
 

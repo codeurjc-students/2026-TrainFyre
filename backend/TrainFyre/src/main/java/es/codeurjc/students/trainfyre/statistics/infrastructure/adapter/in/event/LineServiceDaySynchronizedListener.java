@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.even
 import es.codeurjc.students.trainfyre.statistics.application.port.in.SynchronizeLineServiceDayUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.SynchronizeLineServiceDayCommand;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDayId;
+import es.codeurjc.students.trainfyre.statistics.domain.FinalDelay;
 import es.codeurjc.students.trainfyre.statistics.domain.ServedTrip;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
@@ -30,8 +31,10 @@ public class LineServiceDaySynchronizedListener {
     }
 
     private static ServedTrip toServedTrip(TripSummary trip) {
+        FinalDelay finalDelay = trip.finalDelay() == null
+                ? null : new FinalDelay(trip.finalDelay().delay(), trip.finalDelay().isForecast());
+
         return ServedTrip.of(
-                trip.tripExternalId(), trip.departure(), trip.arrival(), trip.cancelled(), trip.skippedCalls(),
-                trip.finalDelay(), trip.forecastDelay());
+                trip.tripExternalId(), trip.departure(), trip.arrival(), trip.cancelled(), trip.skippedCalls(), finalDelay);
     }
 }

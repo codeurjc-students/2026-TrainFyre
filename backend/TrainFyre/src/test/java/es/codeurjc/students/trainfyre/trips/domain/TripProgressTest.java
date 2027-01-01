@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.trips.domain.event.DelaySource;
+import es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -688,7 +690,7 @@ class TripProgressTest {
         see("07:55:20", STOPPED, "F");
 
         assertThat(trip.summary()).isEqualTo(new TripSummary(
-                "T1", at("07:00:00"), at("07:50:00"), false, 1, Duration.ofSeconds(320), false));
+                "T1", at("07:00:00"), at("07:50:00"), false, 1, measured(320)));
     }
 
     @Test
@@ -697,7 +699,7 @@ class TripProgressTest {
         expect(arrival("F", "07:54:00"));
 
         assertThat(trip.summary()).isEqualTo(new TripSummary(
-                "T1", at("07:00:00"), at("07:50:00"), false, 0, Duration.ofMinutes(4), true));
+                "T1", at("07:00:00"), at("07:50:00"), false, 0, new FinalDelay(Duration.ofMinutes(4), DelaySource.FORECAST)));
     }
 
     @Test

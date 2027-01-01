@@ -1,4 +1,4 @@
-package es.codeurjc.students.trainfyre.trips.domain;
+package es.codeurjc.students.trainfyre.trips.domain.event;
 
 import org.jmolecules.ddd.annotation.ValueObject;
 
@@ -23,11 +23,11 @@ public record FinalDelay(Duration delay, DelaySource source) {
         return source == DelaySource.FORECAST;
     }
 
-    static FinalDelay measured(Duration delay) {
+    public static FinalDelay measured(Duration delay) {
         return new FinalDelay(delay, DelaySource.MEASURED);
     }
 
-    static FinalDelay forecast(Duration delay) {
+    public static FinalDelay forecast(Duration delay) {
         return new FinalDelay(delay, DelaySource.FORECAST);
     }
 }

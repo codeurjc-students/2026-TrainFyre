@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.trips.domain.event.DelaySource;
+import es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import lombok.Getter;
 import org.jmolecules.ddd.annotation.AggregateRoot;
@@ -233,10 +235,8 @@ public class Trip {
     public TripSummary summary() {
         int skippedCalls = (int) calls.stream().filter(Call::skipped).count();
 
-        Optional<FinalDelay> finalDelay = finalDelay();
-
-        return new TripSummary(id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls,
-                finalDelay.map(FinalDelay::delay).orElse(null), finalDelay.map(FinalDelay::isForecast).orElse(false));
+        return new TripSummary(
+                id.tripExternalId(), departure(), arrival(), progress.cancelled(), skippedCalls, finalDelay().orElse(null));
     }
 
     private boolean isStoppedAtTheEnd() {

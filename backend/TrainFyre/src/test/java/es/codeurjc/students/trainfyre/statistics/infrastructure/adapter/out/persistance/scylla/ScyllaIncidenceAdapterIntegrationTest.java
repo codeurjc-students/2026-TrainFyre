@@ -35,6 +35,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
+import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.describe;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -110,7 +111,7 @@ class ScyllaIncidenceAdapterIntegrationTest {
     void shouldKeepTheZoneTheRevisionAndThatTheEndIsNotKnown() {
         Occurrence openEnded = new Occurrence(START, TWO_HOURS, true);
         Incidence incidence = reported("ext-1");
-        incidence.changeOccurrence(openEnded);
+        incidence.changeDetails(incidence.getIncidenceDetails().withOccurrence(openEnded));
 
         adapter.save(incidence);
         Incidence found = adapter.findById(incidence.getId(), Incidence.class);
@@ -163,8 +164,8 @@ class ScyllaIncidenceAdapterIntegrationTest {
         adapter.save(incidence);
         Incidence first = adapter.findById(incidence.getId(), Incidence.class);
         Incidence second = adapter.findById(incidence.getId(), Incidence.class);
-        first.changeDescription(new Description("First", "First summary"));
-        second.changeDescription(new Description("Second", "Second summary"));
+        describe(first, new Description("First", "First summary"));
+        describe(second, new Description("Second", "Second summary"));
 
         adapter.save(first);
 
@@ -360,7 +361,7 @@ class ScyllaIncidenceAdapterIntegrationTest {
             adapter.noteReported(withAnEnd.getId(), report);
         }
         Incidence edited = adapter.findById(openEnded.getId(), Incidence.class);
-        edited.changeDescription(new Description("Edited", "By an administrator"));
+        describe(edited, new Description("Edited", "By an administrator"));
         adapter.save(edited);
 
         assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);

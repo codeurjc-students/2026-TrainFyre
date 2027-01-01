@@ -26,7 +26,7 @@ public class LineServiceDayTestBuilder {
     /** A trip of 50 minutes about which only its plan is known. */
     public static ServedTrip aTrip(String externalId, String departure) {
         Instant start = Instant.parse(departure);
-        return ServedTrip.of(externalId, start, start.plus(LENGTH), false, 0, null, false);
+        return ServedTrip.of(externalId, start, start.plus(LENGTH), false, 0, null);
     }
 
     public LineServiceDayTestBuilder on(LineServiceDayId id) {

@@ -25,7 +25,7 @@ public record PunctualityFiguresResponse(int trips, int known, int onTime, int c
 
     public static PunctualityFiguresResponse from(Punctuality punctuality) {
         Map<DelayBand, Integer> delays = new EnumMap<>(DelayBand.class);
-        for (DelayBand band : DelayBand.values()) delays.put(band, punctuality.delays().getOrDefault(band, 0));
+        for (DelayBand band : DelayBand.values()) delays.put(band, punctuality.tripsWith(band));
         Map<Severity, Integer> affected = new EnumMap<>(Severity.class);
         for (Severity severity : Severity.values()) affected.put(severity, punctuality.affected().getOrDefault(severity, 0));
 

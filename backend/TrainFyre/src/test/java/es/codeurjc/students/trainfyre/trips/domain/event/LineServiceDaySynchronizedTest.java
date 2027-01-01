@@ -19,7 +19,7 @@ class LineServiceDaySynchronizedTest {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 28);
     private static final Instant DEPARTURE = Instant.parse("2026-12-28T07:10:00Z");
     private static final Instant ARRIVAL = DEPARTURE.plusSeconds(3000);
-    private static final TripSummary TRIP = new TripSummary("T1", DEPARTURE, ARRIVAL, false, 0, null, false);
+    private static final TripSummary TRIP = new TripSummary("T1", DEPARTURE, ARRIVAL, false, 0, null);
 
     @Test
     void shouldCopyTheTrips() {
@@ -38,9 +38,9 @@ class LineServiceDaySynchronizedTest {
                 () -> new LineServiceDaySynchronized("renfe", "10", null, DAY, List.of()),
                 () -> new LineServiceDaySynchronized("renfe", "10", "C5", null, List.of()),
                 () -> new LineServiceDaySynchronized("renfe", "10", "C5", DAY, null),
-                () -> new TripSummary(null, DEPARTURE, ARRIVAL, false, 0, null, false),
-                () -> new TripSummary("T1", null, ARRIVAL, false, 0, null, false),
-                () -> new TripSummary("T1", DEPARTURE, null, false, 0, null, false));
+                () -> new TripSummary(null, DEPARTURE, ARRIVAL, false, 0, null),
+                () -> new TripSummary("T1", null, ARRIVAL, false, 0, null),
+                () -> new TripSummary("T1", DEPARTURE, null, false, 0, null));
     }
 
     @ParameterizedTest(name = "null value {index}")
@@ -51,6 +51,6 @@ class LineServiceDaySynchronizedTest {
 
     @Test
     void shouldRejectANegativeNumberOfSkippedStops() {
-        assertThatThrownBy(() -> new TripSummary("T1", DEPARTURE, ARRIVAL, false, -1, null, false)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TripSummary("T1", DEPARTURE, ARRIVAL, false, -1, null)).isInstanceOf(IllegalArgumentException.class);
     }
 }

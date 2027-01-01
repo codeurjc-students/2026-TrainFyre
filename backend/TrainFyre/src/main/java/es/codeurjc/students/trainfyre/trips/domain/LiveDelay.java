@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.trips.domain.event.DelaySource;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Duration;

@@ -15,48 +15,35 @@ import java.util.function.Predicate;
  *
  * @param affected how many of the trips that were not cancelled each severity affects, so that none is counted twice; a
  *                 severity without trips is not there
- * @param delays how many trips had each delay; the ones whose delay is not known are not there
+ * @param delays the trips that had each delay; the ones whose delay is not known are not there
  * @param forecastDelays how many of those delays are the ones that the provider expected, because nobody saw the arrival
- * @param totalDelays the sum of the delays of the trips in each of {@code delays}, where one that was early counts as zero
  */
 @ValueObject
 public record ServiceHour(Instant start, int planned, int cancelled, int withSkippedCalls,
-                          Map<Severity, Integer> affected, Map<DelayBand, Integer> delays, int forecastDelays,
-                          Map<DelayBand, Duration> totalDelays) {
+                          Map<Severity, Integer> affected, Map<DelayBand, DelayTotal> delays, int forecastDelays) {
 
     public ServiceHour {
         Objects.requireNonNull(start, "start should not be null");
         affected = Map.copyOf(affected);
         delays = Map.copyOf(delays);
-        totalDelays = Map.copyOf(totalDelays);
     }
 
     public static ServiceHour of(Instant start, Collection<ServedTrip> trips) {
         Map<Severity, Integer> affected = new EnumMap<>(Severity.class);
-        Map<DelayBand, Integer> delays = new EnumMap<>(DelayBand.class);
-        Map<DelayBand, Duration> totalDelays = new EnumMap<>(DelayBand.class);
+        Map<DelayBand, DelayTotal> delays = new EnumMap<>(DelayBand.class);
 
         for (ServedTrip trip : trips) {
             if (trip.affectedBy() != null && !trip.cancelled()) affected.merge(trip.affectedBy(), 1, Integer::sum);
             if (trip.finalDelay() != null) {
-                DelayBand band = DelayBand.of(trip.finalDelay());
-                delays.merge(band, 1, Integer::sum);
-                totalDelays.merge(band, trip.finalDelay().isPositive() ? trip.finalDelay() : Duration.ZERO, Duration::plus);
+                Duration delay = trip.finalDelay().delay();
+                delays.merge(DelayBand.of(delay), DelayTotal.of(delay), DelayTotal::plus);
             }
         }
 
         return new ServiceHour(start, trips.size(),
                 count(trips, ServedTrip::cancelled),
                 count(trips, trip -> trip.skippedCalls() > 0),
-                affected, delays, count(trips, ServedTrip::forecastDelay), totalDelays);
-    }
-
-    /** The sum of the delays of the trips that were not on time. */
-    Duration lateness() {
-        return totalDelays.entrySet().stream()
-                .filter(total -> !total.getKey().isOnTime())
-                .map(Map.Entry::getValue)
-                .reduce(Duration.ZERO, Duration::plus);
+                affected, delays, count(trips, trip -> trip.finalDelay() != null && trip.finalDelay().forecast()));
     }
 
     private static int count(Collection<ServedTrip> trips, Predicate<ServedTrip> condition) {

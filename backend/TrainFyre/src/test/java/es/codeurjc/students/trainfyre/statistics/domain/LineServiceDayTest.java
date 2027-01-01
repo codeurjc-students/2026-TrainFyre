@@ -45,7 +45,7 @@ class LineServiceDayTest {
     void shouldReplaceItsTripsAndKeepTheSeverityOfTheOnesThatStay() {
         LineServiceDay day = aLineServiceDay().withTrips(EARLY).build();
         day.assess(List.of(allDay(Severity.HIGH)), NOW);
-        ServedTrip delayed = ServedTrip.of("T1", EARLY.departure(), EARLY.arrival(), false, 0, Duration.ofMinutes(4), false);
+        ServedTrip delayed = ServedTrip.of("T1", EARLY.departure(), EARLY.arrival(), false, 0, new FinalDelay(Duration.ofMinutes(4), false));
 
         assertThat(day.synchronizeWith(List.of(delayed, LATE))).isTrue();
 
@@ -88,11 +88,11 @@ class LineServiceDayTest {
         Instant seven = Instant.parse("2026-12-28T07:00:00Z");
         Instant nine = Instant.parse("2026-12-28T09:00:00Z");
         LineServiceDay day = aLineServiceDay().withTrips(
-                ServedTrip.of("T1", nine, nine.plus(length), false, 0, null, false),
-                ServedTrip.of("T2", seven, seven.plus(length), false, 2, Duration.ofMinutes(4), false),
-                ServedTrip.of("T3", seven.plusSeconds(1200), seven.plus(length), true, 0, null, false),
-                ServedTrip.of("T4", seven.plusSeconds(3599), nine, false, 0, Duration.ofMinutes(-2), true),
-                ServedTrip.of("T5", nine.plusSeconds(60), nine.plus(length), true, 0, null, false)).build();
+                ServedTrip.of("T1", nine, nine.plus(length), false, 0, null),
+                ServedTrip.of("T2", seven, seven.plus(length), false, 2, new FinalDelay(Duration.ofMinutes(4), false)),
+                ServedTrip.of("T3", seven.plusSeconds(1200), seven.plus(length), true, 0, null),
+                ServedTrip.of("T4", seven.plusSeconds(3599), nine, false, 0, new FinalDelay(Duration.ofMinutes(-2), true)),
+                ServedTrip.of("T5", nine.plusSeconds(60), nine.plus(length), true, 0, null)).build();
         day.assess(List.of(incidence(Severity.HIGH, "2026-12-28T07:00:00Z", Duration.ofMinutes(25))), NOW);
 
         day.compact();
@@ -101,9 +101,8 @@ class LineServiceDayTest {
         assertThat(day.getTrips()).isEmpty();
         assertThat(day.getHours()).containsExactly(
                 new ServiceHour(seven, 3, 1, 1, Map.of(Severity.HIGH, 1),
-                        Map.of(DelayBand.UP_TO_3, 1, DelayBand.UP_TO_5, 1), 1,
-                        Map.of(DelayBand.UP_TO_3, Duration.ZERO, DelayBand.UP_TO_5, Duration.ofMinutes(4))),
-                new ServiceHour(nine, 2, 1, 0, Map.of(), Map.of(), 0, Map.of()));
+                        Map.of(DelayBand.UP_TO_3, new DelayTotal(1, Duration.ZERO), DelayBand.UP_TO_5, new DelayTotal(1, Duration.ofMinutes(4))), 1),
+                new ServiceHour(nine, 2, 1, 0, Map.of(), Map.of(), 0));
     }
 
     static Stream<Arguments> tripsOfADay() {
@@ -111,8 +110,8 @@ class LineServiceDayTest {
         return Stream.of(
                 Arguments.of("none", List.of(), false),
                 Arguments.of("some that nobody saw", List.of(EARLY, LATE), false),
-                Arguments.of("one whose delay is known", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), false, 0, Duration.ZERO, false)), true),
-                Arguments.of("a cancelled one", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), true, 0, null, false)), true));
+                Arguments.of("one whose delay is known", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), false, 0, new FinalDelay(Duration.ZERO, false))), true),
+                Arguments.of("a cancelled one", List.of(EARLY, ServedTrip.of("T3", departure, LATE.departure(), true, 0, null)), true));
     }
 
     @ParameterizedTest(name = "{0}: {2}")
@@ -179,7 +178,7 @@ class LineServiceDayTest {
 
     @Test
     void shouldKeepOnlyTheTripsThatHaveLeftOrAreCancelledWhenItsLineIsWithdrawn() {
-        ServedTrip cancelled = ServedTrip.of("T3", LATE.departure(), LATE.arrival(), true, 0, null, false);
+        ServedTrip cancelled = ServedTrip.of("T3", LATE.departure(), LATE.arrival(), true, 0, null);
         LineServiceDay day = aLineServiceDay().withTrips(EARLY, LATE, cancelled).build();
 
         assertThat(day.withdraw(Instant.parse("2026-12-28T09:00:00Z"))).isTrue();

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.trips.domain.event.FinalDelay;
 import es.codeurjc.students.trainfyre.trips.domain.event.TripSummary;
 import org.jmolecules.ddd.annotation.ValueObject;
 
@@ -20,8 +21,9 @@ import java.util.Objects;
 public record ServiceDaySummary(int trips, int measured, int forecast, int cancelled, Duration medianDelay, Duration maxDelay) {
 
     public static ServiceDaySummary of(Collection<TripSummary> trips) {
-        List<Duration> delays = trips.stream().map(TripSummary::finalDelay).filter(Objects::nonNull).sorted().toList();
-        int forecast = (int) trips.stream().filter(TripSummary::forecastDelay).count();
+        List<FinalDelay> known = trips.stream().map(TripSummary::finalDelay).filter(Objects::nonNull).toList();
+        List<Duration> delays = known.stream().map(FinalDelay::delay).sorted().toList();
+        int forecast = (int) known.stream().filter(FinalDelay::isForecast).count();
         int cancelled = (int) trips.stream().filter(TripSummary::cancelled).count();
 
         return new ServiceDaySummary(trips.size(), delays.size() - forecast, forecast, cancelled,

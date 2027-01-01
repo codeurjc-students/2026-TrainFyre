@@ -78,7 +78,7 @@ class IncidencePostgresIntegrationTest {
     void shouldKeepTheRevisionAndThatTheEndIsNotKnown() {
         Occurrence openEnded = new Occurrence(ZonedDateTime.parse("2026-03-27T12:37:00+01:00[Europe/Madrid]"), Duration.ofHours(2), true);
         Incidence incidence = anIncidence().build();
-        incidence.changeOccurrence(openEnded);
+        incidence.changeDetails(incidence.getIncidenceDetails().withOccurrence(openEnded));
         adapter.save(incidence);
 
         Incidence stored = reload(incidence);

@@ -399,12 +399,12 @@ describe('the next departures of a stop', () => {
         await choose(/Parada b/)
 
         expect(await screen.findByRole('list', { name: 'Próximas salidas' })).toBeInTheDocument()
-        expect(items()).toEqual(['11:01 1 min 3 min de retraso', '11:05  Cancelado', '13:30  Según horario a Parada z'])
+        expect(items()).toEqual(['11:01 en 1 min 3 min de retraso', '11:05  Cancelado', '13:30  Según horario a Parada z'])
         expect(loadDepartures).toHaveBeenCalledWith(metro, metro.lines[0], 'b', expect.any(AbortSignal))
 
         await user().click(screen.getByRole('button', { name: 'Cambiar sentido' }))
 
-        expect(items()).toEqual(['11:06 6 min'])
+        expect(items()).toEqual(['11:06 en 6 min'])
     })
 
     it('say once that they come from the timetable, if all of them do, and the day of the ones of tomorrow', async () => {
@@ -413,12 +413,12 @@ describe('the next departures of a stop', () => {
         await choose(/Parada b/)
 
         expect(await screen.findByRole('list', { name: 'Próximas salidas, según el horario' })).toBeInTheDocument()
-        expect(items()).toEqual(['11:01 1 min', 'Mañana 06:05 '])
+        expect(items()).toEqual(['11:01 en 1 min', 'Mañana 06:05 '])
     })
 
     it.each([
-        ['if the device has another one', 'America/New_York', 'hora de New York', '05:01 1 min'],
-        ['if nobody knows the one of the place', 'Marte/Olimpo', 'hora de tu dispositivo', '11:01 1 min'],
+        ['if the device has another one', 'America/New_York', 'hora de New York', '05:01 en 1 min'],
+        ['if nobody knows the one of the place', 'Marte/Olimpo', 'hora de tu dispositivo', '11:01 en 1 min'],
     ])('say whose hour it is %s', async (_name, timezone, whose, expected) => {
         vi.mocked(loadMapBySource).mockResolvedValue({ ...metro, timezone })
         vi.mocked(loadMap).mockResolvedValue({ ...metro, timezone })

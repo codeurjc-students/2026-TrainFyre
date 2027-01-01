@@ -636,6 +636,72 @@ describe('the stops of the line that is open', () => {
             expect(lib.Marker).toHaveBeenCalledTimes(created)
         })
 
+        describe('when new ones arrive', () => {
+            const animate = vi.fn()
+            const glides = (still: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: still, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+
+            beforeEach(() => { Element.prototype.animate = animate })
+            afterEach(() => { Reflect.deleteProperty(Element.prototype, 'animate') })
+
+            async function renew(before: Train[], after: Train[]) {
+                const { rerender, onOpen } = renderMap({ openLine: openLine({ trains: before }), selectedIds: [2] })
+
+                await load()
+                const created = vehicles()
+
+                lib.marker.setLngLat.mockClear()
+                lib.marker.remove.mockClear()
+                await act(async () => rerender(<NetworkMap name="Metro" geometry={geometry} statuses={statuses} mine={new Set([1])} neutral={false} selectedIds={[2]} onOpen={onOpen} sharesScroll={false} openLine={openLine({ trains: after })} />))
+
+                return created
+            }
+
+            it('the one that moves glides to its new place, without being created again', async () => {
+                glides(false)
+                const created = await renew([train({ place: [-2.5, 40.5] })], [train({ place: [-2, 40.25] })])
+
+                expect(vehicles()).toEqual(created)
+                expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2, 40.25])
+                expect(animate).toHaveBeenCalledExactlyOnceWith([{ translate: '-50px 250px' }, { translate: '0px 0px' }], expect.objectContaining({ duration: 600 }))
+                expect(animate.mock.contexts[0]).toBe(created[0].element)
+            })
+
+            it('the one that moves is there at once under reduced motion', async () => {
+                glides(true)
+                await renew([train({ place: [-2.5, 40.5] })], [train({ place: [-2, 40.25] })])
+
+                expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2, 40.25])
+                expect(animate).not.toHaveBeenCalled()
+            })
+
+            it('the one that is still is not touched', async () => {
+                glides(false)
+                await renew([train()], [train({ seenAt: '2026-12-31T10:00:20Z' })])
+
+                expect(lib.marker.setLngLat).not.toHaveBeenCalledWith([-2.5, 40.45])
+                expect(animate).not.toHaveBeenCalled()
+            })
+
+            it('the one that is new appears in its place, and the one that is gone leaves', async () => {
+                glides(false)
+                const created = await renew([train()], [train({ id: 'u', place: [-2, 40.25] })])
+
+                expect(vehicles()).toHaveLength(1)
+                expect(vehicles()[0].element).not.toBe(created[0].element)
+                expect(lib.marker.setLngLat).toHaveBeenCalledWith([-2, 40.25])
+                expect(animate).not.toHaveBeenCalled()
+            })
+
+            it('the one that goes to another stop leads to that one', async () => {
+                glides(false)
+                const [{ element }] = await renew([train()], [train({ stop: route.stops[2] })])
+
+                element.click()
+
+                expect(onStop).toHaveBeenCalledExactlyOnceWith('c')
+            })
+        })
+
         it('are only a sign if nobody knows where they look', async () => {
             renderMap({ openLine: openLine({ line: networkLine(3), trains: [train({ towards: undefined })] }), selectedIds: [3] })
             await load()

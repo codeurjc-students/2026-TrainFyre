@@ -46,8 +46,8 @@ describe('what is said of a departure', () => {
     it.each([
         ['2026-12-31T09:59:50Z', '10:59', 'Ahora'],
         ['2026-12-31T10:00:59Z', '11:00', 'Ahora'],
-        ['2026-12-31T10:01:00Z', '11:01', '1 min'],
-        ['2026-12-31T10:59:59Z', '11:59', '59 min'],
+        ['2026-12-31T10:01:00Z', '11:01', 'en 1 min'],
+        ['2026-12-31T10:59:59Z', '11:59', 'en 59 min'],
         ['2026-12-31T11:00:00Z', '12:00', ''],
     ])('is its hour in the place and, in the next hour, how long is left: %s', (at, time, wait) => {
         expect(texts(at)).toMatchObject({ day: '', time, wait })
@@ -59,7 +59,7 @@ describe('what is said of a departure', () => {
 
     it('is not its day if it leaves in the next hour', () => {
         expect(departureTexts({ id: '1', plannedAt: '', expectedAt: '2026-12-31T23:10:00Z', status: 'SCHEDULED' }, Date.parse('2026-12-31T22:50:00Z'), 'Europe/Madrid'))
-            .toMatchObject({ day: '', time: '00:10', wait: '20 min' })
+            .toMatchObject({ day: '', time: '00:10', wait: 'en 20 min' })
     })
 
     it.each([

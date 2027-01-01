@@ -5,6 +5,7 @@ import com.google.transit.realtime.GtfsRealtime.EntitySelector;
 import com.google.transit.realtime.GtfsRealtime.TimeRange;
 import com.google.transit.realtime.GtfsRealtime.TranslatedString;
 import com.google.transit.realtime.GtfsRealtime.TranslatedString.Translation;
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.domain.Cause;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
 import es.codeurjc.students.trainfyre.ingest.domain.Severity;
@@ -29,6 +30,8 @@ import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.ingest.infrastructure.adapter.in.gtfs.gtfsrt.GtfsFeedFixtures.translated;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class EmtMadridAlertMappingTest {
 
@@ -39,6 +42,7 @@ class EmtMadridAlertMappingTest {
     private static final String DESCRIPTION =
             "Desde las 11:00 horas del 12 de noviembre, las líneas 6 y 26 tendrán retenciones por obras.";
     private static final String FEED_URL = "https://emt.test/servicealerts.pb";
+    private static final String NOTICE = "157C9C60-1431-44C7-985A-E1781B45CFD1";
 
     private final EmtMadridAlertMapping mapping = new EmtMadridAlertMapping(Clock.fixed(NOW, ZoneOffset.UTC), FEED_URL);
 
@@ -336,8 +340,27 @@ class EmtMadridAlertMappingTest {
         assertThat(single(alert("006").setCause(cause)).classification().cause()).isEqualTo(expected);
     }
 
+    @Test
+    void shouldStartWhenTheNoticeIsFirstReadIfItsPeriodEndsBeforeItStarts() {
+        Instant start = Instant.parse("2027-01-03T20:00:00Z");
+        Instant end = Instant.parse("2026-12-06T01:00:00Z");
+        Alert alert = alert("006").clearActivePeriod().addActivePeriod(period(start, end)).build();
+        Clock clock = mock(Clock.class);
+        EmtMadridAlertMapping readings = new EmtMadridAlertMapping(clock, FEED_URL);
+
+        when(clock.instant()).thenReturn(NOW);
+        Occurrence first = readings.toReports(NOTICE + "-6", alert).getFirst().occurrence();
+        when(clock.instant()).thenReturn(NOW.plusSeconds(60));
+        Occurrence next = readings.toReports(NOTICE + "-26", alert).getFirst().occurrence();
+
+        assertThat(first).isEqualTo(new Occurrence(NOW.atZone(ZoneId.of("Europe/Madrid")), Duration.between(NOW, end)));
+        assertThat(next).isEqualTo(first);
+    }
+
     static Stream<Arguments> alertsToSkip() {
         return Stream.of(
+                Arguments.of("that ends before it starts and is already over", alert("006").clearActivePeriod()
+                        .addActivePeriod(period(STARTS, STARTS.minusSeconds(60)))),
                 Arguments.of("without informed routes", alert()),
                 Arguments.of("that informs only about a stop", alert().addInformedEntity(EntitySelector.newBuilder().setStopId("1234"))),
                 Arguments.of("without header or description", alert("006").clearHeaderText().clearDescriptionText()),

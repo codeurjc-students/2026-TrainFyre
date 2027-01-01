@@ -89,7 +89,7 @@ class RenfeWindowsStatisticsIntegrationTest {
     }
 
     private IncidenceMetrics metricsOf(int day) {
-        UUID mapId = trackedMapPort.findActiveBySource(RenfeAlertMapping.PROVIDER_ID, NUCLEUS).orElseThrow().mapId();
+        UUID mapId = trackedMapPort.findActiveBySource(new DataSource(RenfeAlertMapping.PROVIDER_ID, NUCLEUS)).orElseThrow().mapId();
 
         return getStatisticUseCase.execute(new GetStatisticQuery(
                 new StatisticKey(new MapTarget(mapId), Granularity.DAY, LocalDate.of(2026, 3, day)))).metrics();

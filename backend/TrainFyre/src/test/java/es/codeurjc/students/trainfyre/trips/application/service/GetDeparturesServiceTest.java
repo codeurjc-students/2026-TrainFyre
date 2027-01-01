@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.application.port.in.GetDeparturesUseCase;
 import es.codeurjc.students.trainfyre.trips.application.port.in.query.GetDeparturesQuery;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -29,7 +31,7 @@ class GetDeparturesServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T07:00:00Z");
     private static final Instant A_DAY_AGO = Instant.parse("2026-12-27T07:00:00Z");
-    private static final LineDay TOMORROW = new LineDay("renfe", "10", "C5", MONDAY.plusDays(1));
+    private static final LineDay TOMORROW = new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.plusDays(1));
 
     @Mock
     private TripPort tripPort;
@@ -44,35 +46,33 @@ class GetDeparturesServiceTest {
     }
 
     private List<String> departures() {
-        return getDeparturesUseCase.execute(new GetDeparturesQuery("renfe", "10", "C5", "35012", NOW)).stream()
+        return getDeparturesUseCase.execute(new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), "35012", NOW)).stream()
                 .map(departure -> departure.trip().tripExternalId())
                 .toList();
     }
 
     @Test
     void shouldReturnTheNextDeparturesOfTheTripsThatMayBeOnTheirWayAndTheLaterOnes() {
-        when(tripPort.findAllDepartingSince("renfe", "10", "C5", A_DAY_AGO)).thenReturn(List.of(today, tomorrow));
-        when(tripPort.hasServiceBegun("renfe", "10", MONDAY, NOW)).thenReturn(true);
-        when(tripPort.hasServiceBegun("renfe", "10", MONDAY.plusDays(1), NOW)).thenReturn(true);
+        when(tripPort.findAllDepartingSince(new LineSource(new DataSource("renfe", "10"), "C5"), A_DAY_AGO)).thenReturn(List.of(today, tomorrow));
+        when(tripPort.hasServiceBegun(new DataSource("renfe", "10"), MONDAY, NOW)).thenReturn(true);
+        when(tripPort.hasServiceBegun(new DataSource("renfe", "10"), MONDAY.plusDays(1), NOW)).thenReturn(true);
 
         assertThat(departures()).containsExactly("today", "tomorrow");
     }
 
     @Test
     void shouldNotReturnTheOnesOfADayWhenTheTimetableOfNowIsNotKnown() {
-        when(tripPort.findAllDepartingSince("renfe", "10", "C5", A_DAY_AGO)).thenReturn(List.of(tomorrow));
-        when(tripPort.hasServiceBegun("renfe", "10", MONDAY.plusDays(1), NOW)).thenReturn(false);
+        when(tripPort.findAllDepartingSince(new LineSource(new DataSource("renfe", "10"), "C5"), A_DAY_AGO)).thenReturn(List.of(tomorrow));
+        when(tripPort.hasServiceBegun(new DataSource("renfe", "10"), MONDAY.plusDays(1), NOW)).thenReturn(false);
 
         assertThat(departures()).isEmpty();
     }
 
     static Stream<Executable> queriesWithoutAValue() {
         return Stream.of(
-                () -> new GetDeparturesQuery(null, "10", "C5", "35012", NOW),
-                () -> new GetDeparturesQuery("renfe", null, "C5", "35012", NOW),
-                () -> new GetDeparturesQuery("renfe", "10", null, "35012", NOW),
-                () -> new GetDeparturesQuery("renfe", "10", "C5", null, NOW),
-                () -> new GetDeparturesQuery("renfe", "10", "C5", "35012", null));
+                () -> new GetDeparturesQuery(null, "35012", NOW),
+                () -> new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), null, NOW),
+                () -> new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), "35012", null));
     }
 
     @ParameterizedTest

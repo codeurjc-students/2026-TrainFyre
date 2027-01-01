@@ -37,7 +37,7 @@ public class GetPunctualityService implements GetPunctualityUseCase {
                 .orElseThrow(() -> new NoSuchElementException("No active tracked map with id " + mapIdOf(key)));
         LocalDate lastDay = key.lastDayOver(LocalDate.ofInstant(input.now(), map.timezone()));
         List<LineServiceDay> days = lineServiceDayPort.findAllBetween(
-                map.provider(), map.externalId(), linesOf(key, map), key.periodStart(), lastDay);
+                map.source(), linesOf(key, map), key.periodStart(), lastDay);
 
         return PunctualityReport.of(key, days, map.timezone());
     }

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.PlannedCall;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
@@ -13,7 +15,7 @@ import java.util.List;
 public class TripTestBuilder {
 
     public static final LocalDate MONDAY = LocalDate.of(2026, 12, 28);
-    public static final LineDay C5_ON_MONDAY = new LineDay("renfe", "10", "C5", MONDAY);
+    public static final LineDay C5_ON_MONDAY = new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY);
     private static final Duration LENGTH = Duration.ofMinutes(50);
 
     private String externalId = "T1";

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.GenerateDayStatisticsCommand;
@@ -53,7 +54,7 @@ class GenerateDayStatisticsServiceTest {
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final LocalDate DAY = LocalDate.of(2026, 3, 18);
     private static final ZonedDateTime END_OF_DAY = ZonedDateTime.of(2026, 3, 19, 0, 0, 0, 0, MADRID);
-    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID,
+    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID,
             List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "C2")));
     private static final StatisticKey MAP_KEY = new StatisticKey(new MapTarget(MAP_ID), Granularity.DAY, DAY);
     private static final StatisticKey FIRST_LINE_KEY = new StatisticKey(new LineTarget(MAP_ID, 1L), Granularity.DAY, DAY);
@@ -74,14 +75,14 @@ class GenerateDayStatisticsServiceTest {
 
     private static Incidence incidence(String externalId, String start, int minutes, String... lines) {
         return anIncidence().withExternalId(externalId)
-                .withAffectedNetwork(new AffectedNetwork("renfe", "madrid", List.of(lines)))
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "madrid"), List.of(lines)))
                 .withOccurrence(new Occurrence(ZonedDateTime.parse(start), Duration.ofMinutes(minutes)))
                 .build();
     }
 
     private void givenIncidences(Incidence... incidences) {
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
-        when(incidencePort.findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY)).thenReturn(
+        when(incidencePort.findAllByMapStartingBefore(new DataSource("renfe", "madrid"), END_OF_DAY)).thenReturn(
                 Arrays.stream(incidences).map(incidence -> new ReportedIncidence(incidence.getIncidenceDetails(), null)).toList());
     }
 
@@ -107,7 +108,7 @@ class GenerateDayStatisticsServiceTest {
 
         generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(MAP_ID, DAY));
 
-        verify(incidencePort).findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY);
+        verify(incidencePort).findAllByMapStartingBefore(new DataSource("renfe", "madrid"), END_OF_DAY);
     }
 
     @Test
@@ -189,9 +190,9 @@ class GenerateDayStatisticsServiceTest {
 
     @Test
     void shouldStoreOnlyTheMapStatisticWhenTheMapHasNoLines() {
-        TrackedMap withoutLines = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of());
+        TrackedMap withoutLines = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of());
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(withoutLines));
-        when(incidencePort.findAllByMapStartingBefore("renfe", "madrid", END_OF_DAY)).thenReturn(List.of());
+        when(incidencePort.findAllByMapStartingBefore(new DataSource("renfe", "madrid"), END_OF_DAY)).thenReturn(List.of());
 
         Integer stored = generateDayStatisticsUseCase.execute(new GenerateDayStatisticsCommand(MAP_ID, DAY));
 

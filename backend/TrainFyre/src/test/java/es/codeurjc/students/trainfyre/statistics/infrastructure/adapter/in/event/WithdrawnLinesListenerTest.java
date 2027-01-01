@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.MapTimetableReported;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.WithdrawServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
@@ -24,6 +25,6 @@ class WithdrawnLinesListenerTest {
         new WithdrawnLinesListener(useCase).onMapTimetableReported(
                 new MapTimetableReported("renfe", "10", Set.of("C5"), ZoneOffset.UTC, importedAt, days));
 
-        verify(useCase).execute(new WithdrawServiceDaysCommand("renfe", "10", Set.of("C5"), importedAt, days));
+        verify(useCase).execute(new WithdrawServiceDaysCommand(new DataSource("renfe", "10"), Set.of("C5"), importedAt, days));
     }
 }

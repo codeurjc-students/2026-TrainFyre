@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.jmolecules.ddd.annotation.AggregateRoot;
 import org.jmolecules.ddd.annotation.Identity;
 
@@ -21,18 +22,14 @@ import java.util.stream.Stream;
  * A map that was removed is inactive and has no lines. The lines are copied and cannot be modified.
  *
  * @throws NullPointerException if any value, or any line, is {@code null}
- * @throws IllegalArgumentException if the provider or the external id is blank, two lines share a line id or an
- *         external id, or an inactive map has lines
+ * @throws IllegalArgumentException if two lines share a line id or an external id, or an inactive map has lines
  */
 @AggregateRoot
-public record TrackedMap(@Identity UUID mapId, String provider, String externalId, ZoneId timezone, List<TrackedLine> lines, boolean active) {
+public record TrackedMap(@Identity UUID mapId, DataSource source, ZoneId timezone, List<TrackedLine> lines, boolean active) {
 
     public TrackedMap {
         Objects.requireNonNull(mapId, "map id should not be null");
-        Objects.requireNonNull(provider, "provider should not be null");
-        if (provider.isBlank()) throw new IllegalArgumentException("provider should not be blank");
-        Objects.requireNonNull(externalId, "external id should not be null");
-        if (externalId.isBlank()) throw new IllegalArgumentException("external id should not be blank");
+        Objects.requireNonNull(source, "source should not be null");
         Objects.requireNonNull(timezone, "timezone should not be null");
         Objects.requireNonNull(lines, "lines should not be null");
         lines = List.copyOf(lines);
@@ -41,8 +38,8 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
     }
 
     /** An active map with the given lines. */
-    public static TrackedMap of(UUID mapId, String provider, String externalId, ZoneId timezone, List<TrackedLine> lines) {
-        return new TrackedMap(mapId, provider, externalId, timezone, lines, true);
+    public static TrackedMap of(UUID mapId, DataSource source, ZoneId timezone, List<TrackedLine> lines) {
+        return new TrackedMap(mapId, source, timezone, lines, true);
     }
 
     /** What has statistics of its own: the whole map and each of its lines. */
@@ -81,7 +78,7 @@ public record TrackedMap(@Identity UUID mapId, String provider, String externalI
 
     /** The same map, inactive and without lines. */
     public TrackedMap removed() {
-        return new TrackedMap(mapId, provider, externalId, timezone, List.of(), false);
+        return new TrackedMap(mapId, source, timezone, List.of(), false);
     }
 
     private Optional<TrackedLine> lineOf(String lineExternalId) {

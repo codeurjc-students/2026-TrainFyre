@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.CreateIncidenceUseCase;
@@ -67,9 +68,18 @@ public class IncidenceController {
             @RequestParam(required = false) String mapExternalId,
             @RequestParam(defaultValue = "false") boolean current
     ) {
-        IncidenceFilter filter = new IncidenceFilter(provider, mapExternalId, current ? clock.instant() : null);
+        IncidenceFilter filter = new IncidenceFilter(mapOf(provider, mapExternalId), current ? clock.instant() : null);
         GetAllIncidencesPaginatedQuery query = new GetAllIncidencesPaginatedQuery(new Pageable(page, size), filter);
         return IncidenceResponse.fromPage(getAllIncidencesPaginatedUseCase.execute(query));
+    }
+
+    /** Two providers can use the same external id, so a map is only known by both. */
+    private static DataSource mapOf(String provider, String externalId) {
+        if (provider == null && externalId == null) return null;
+        if (provider == null || externalId == null || provider.isBlank() || externalId.isBlank()) {
+            throw new IllegalArgumentException("provider and map external id should be given together and not be blank");
+        }
+        return new DataSource(provider, externalId);
     }
 
     @GetMapping("/{id}")

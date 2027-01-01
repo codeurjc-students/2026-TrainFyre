@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.statistics.domain.ConcurrentLineServiceDayUpdateException;
 import es.codeurjc.students.trainfyre.statistics.domain.LineServiceDay;
@@ -111,7 +113,7 @@ class LineServiceDayPersistenceIntegrationTest {
 
     @Test
     void shouldTellTheDaysThatAreNotCompacted() {
-        LineServiceDayId onSunday = new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(1));
+        LineServiceDayId onSunday = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.minusDays(1));
         LineServiceDay compacted = aLineServiceDay().on(onSunday).build();
         compacted.compact();
         save(compacted);
@@ -122,15 +124,15 @@ class LineServiceDayPersistenceIntegrationTest {
 
     @Test
     void shouldFindTheDaysOfSomeLinesOfAMapBetweenTwoDatesBothIncluded() {
-        LineServiceDayId onSunday = new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(1));
-        LineServiceDayId ofC3 = new LineServiceDayId("renfe", "10", "C3", MONDAY);
-        Stream.of(C5_ON_MONDAY, onSunday, ofC3, new LineServiceDayId("renfe", "10", "C5", MONDAY.minusDays(2)),
-                        new LineServiceDayId("renfe", "10", "C5", MONDAY.plusDays(1)), new LineServiceDayId("renfe", "10", "C1", MONDAY),
-                        new LineServiceDayId("renfe", "20", "C5", MONDAY), new LineServiceDayId("emt", "10", "C5", MONDAY))
+        LineServiceDayId onSunday = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.minusDays(1));
+        LineServiceDayId ofC3 = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C3"), MONDAY);
+        Stream.of(C5_ON_MONDAY, onSunday, ofC3, new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.minusDays(2)),
+                        new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.plusDays(1)), new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C1"), MONDAY),
+                        new LineServiceDayId(new LineSource(new DataSource("renfe", "20"), "C5"), MONDAY), new LineServiceDayId(new LineSource(new DataSource("emt", "10"), "C5"), MONDAY))
                 .forEach(id -> save(aLineServiceDay().on(id).build()));
         save(LineServiceDay.reconstitute(ofC3, 0L, false, List.of(ServedTrip.of("T1", DEPARTURE, ARRIVAL, false, 0, new FinalDelay(Duration.ZERO, false))), List.of()));
 
-        assertThat(adapter.findAllBetween("renfe", "10", List.of("C5", "C3"), MONDAY.minusDays(1), MONDAY))
+        assertThat(adapter.findAllBetween(new DataSource("renfe", "10"), List.of("C5", "C3"), MONDAY.minusDays(1), MONDAY))
                 .extracting(LineServiceDay::getId).containsExactlyInAnyOrder(C5_ON_MONDAY, onSunday, ofC3);
     }
 
@@ -138,7 +140,7 @@ class LineServiceDayPersistenceIntegrationTest {
     void shouldNotReadTheDaysWhenItIsNotKnownHowAnyOfTheirTripsWent() {
         save(aLineServiceDay().withTrips(aTrip("T1", "2026-12-28T10:00:00Z")).build());
 
-        assertThat(adapter.findAllBetween("renfe", "10", List.of("C5"), MONDAY, MONDAY)).isEmpty();
+        assertThat(adapter.findAllBetween(new DataSource("renfe", "10"), List.of("C5"), MONDAY, MONDAY)).isEmpty();
     }
 
     @Test

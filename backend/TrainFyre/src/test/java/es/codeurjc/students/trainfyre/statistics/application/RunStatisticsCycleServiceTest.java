@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.AssessServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.CompactStatisticUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GenerateDayStatisticsUseCase;
@@ -60,7 +61,7 @@ class RunStatisticsCycleServiceTest {
     private static final UUID OTHER_MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final ZoneId CANARY = ZoneId.of("Atlantic/Canary");
-    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID,
+    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID,
             List.of(new TrackedLine(1L, "C1", "C1"), new TrackedLine(2L, "C2", "C2")));
     private static final StatisticTarget MAP_TARGET = new MapTarget(MAP_ID);
     private static final StatisticTarget FIRST_LINE = new LineTarget(MAP_ID, 1L);
@@ -130,7 +131,7 @@ class RunStatisticsCycleServiceTest {
 
     @Test
     void shouldDecideWhichDaysAreOverInTheZoneOfEachMap() {
-        TrackedMap canary = TrackedMap.of(OTHER_MAP_ID, "renfe", "canarias", CANARY, List.of());
+        TrackedMap canary = TrackedMap.of(OTHER_MAP_ID, new DataSource("renfe", "canarias"), CANARY, List.of());
         givenMaps(MAP, canary);
         Instant instant = Instant.parse("2026-03-22T23:30:00Z");
 
@@ -173,7 +174,7 @@ class RunStatisticsCycleServiceTest {
     @ParameterizedTest(name = "on {0} the last {1} that is over starts on {2}")
     @MethodSource("lastPeriodsThatAreOver")
     void shouldCompactOnlyThePeriodsThatAreAlreadyOver(String today, Granularity granularity, String start) {
-        givenMaps(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of()));
+        givenMaps(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of()));
         when(statisticPort.findTargetsBetween(any(), any(), any(), any()))
                 .thenAnswer(call -> call.getArgument(2).equals(call.getArgument(3)) ? Set.of() : Set.of(MAP_TARGET));
 
@@ -216,7 +217,7 @@ class RunStatisticsCycleServiceTest {
 
     @Test
     void shouldGoOnWithTheOtherMapsWhenOneFails() {
-        TrackedMap other = TrackedMap.of(OTHER_MAP_ID, "metro", "madrid", MADRID, List.of());
+        TrackedMap other = TrackedMap.of(OTHER_MAP_ID, new DataSource("metro", "madrid"), MADRID, List.of());
         givenMaps(MAP, other);
         when(generateDayStatisticsUseCase.execute(any(GenerateDayStatisticsCommand.class))).thenAnswer(call ->
                 ((GenerateDayStatisticsCommand) call.getArgument(0)).mapId().equals(MAP_ID)
@@ -230,7 +231,7 @@ class RunStatisticsCycleServiceTest {
 
     @Test
     void shouldGenerateTheOlderDaysThatAreMissingSinceTheFirstStoredOneAfterALongStop() {
-        givenMaps(TrackedMap.of(MAP_ID, "renfe", "madrid", MADRID, List.of()));
+        givenMaps(TrackedMap.of(MAP_ID, new DataSource("renfe", "madrid"), MADRID, List.of()));
         when(statisticPort.findAllByTargetAndGranularityBetween(any(), any(), any(), any())).thenReturn(List.of());
         when(statisticPort.findAllByTargetAndGranularityBetween(
                 MAP_TARGET, Granularity.DAY, LocalDate.of(2026, 2, 20), LocalDate.of(2026, 3, 15)))

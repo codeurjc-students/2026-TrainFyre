@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.port.in.command;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.users.domain.IncidenceSummary;
 import org.jmolecules.architecture.cqrs.Command;
 
@@ -30,11 +31,10 @@ public record NotifyIncidenceCommand(UUID incidenceId, long version, IncidenceLi
     }
 
     /** The lines of a map, by the ids of its data provider. The list is copied. */
-    public record IncidenceLines(String provider, String mapExternalId, List<String> lineExternalIds) {
+    public record IncidenceLines(DataSource map, List<String> lineExternalIds) {
 
         public IncidenceLines {
-            Objects.requireNonNull(provider, "provider should not be null");
-            Objects.requireNonNull(mapExternalId, "map external id should not be null");
+            Objects.requireNonNull(map, "map should not be null");
             lineExternalIds = List.copyOf(Objects.requireNonNull(lineExternalIds, "line external ids should not be null"));
         }
     }

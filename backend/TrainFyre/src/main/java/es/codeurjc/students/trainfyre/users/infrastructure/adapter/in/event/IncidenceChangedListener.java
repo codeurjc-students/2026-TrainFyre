@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.users.application.port.in.NotifyIncidenceUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.NotifyIncidenceCommand;
@@ -26,7 +27,7 @@ public class IncidenceChangedListener {
         IncidenceChanged.Lines lines = event.lines();
         IncidenceChanged.Details details = event.details();
         notifyIncidenceUseCase.execute(new NotifyIncidenceCommand(event.incidenceId(), event.revision(),
-                new IncidenceLines(lines.provider(), lines.mapExternalId(), lines.lineExternalIds()),
+                new IncidenceLines(new DataSource(lines.provider(), lines.mapExternalId()), lines.lineExternalIds()),
                 event.start(), event.end(), event.openEnded(),
                 new IncidenceSummary(details.name(), details.summary(), details.severity(), details.cause())));
     }

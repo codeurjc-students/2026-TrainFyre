@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
@@ -52,12 +54,12 @@ class DepartureControllerIntegrationTest {
     }
 
     private void givenDepartures(Departure... departures) {
-        when(getDeparturesUseCase.execute(new GetDeparturesQuery("renfe", "10", "C5", "35012", NOW))).thenReturn(List.of(departures));
+        when(getDeparturesUseCase.execute(new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), "35012", NOW))).thenReturn(List.of(departures));
     }
 
     @Test
     void shouldAnswerToAnyoneWhenEachTripLeavesTheStop() throws Exception {
-        givenDepartures(new Departure(new TripId("renfe", "10", "T1", MONDAY), List.of("35001", "35012", "35002"), 1,
+        givenDepartures(new Departure(new TripId(new DataSource("renfe", "10"), "T1", MONDAY), List.of("35001", "35012", "35002"), 1,
                 Instant.parse("2026-12-28T07:40:00Z"), Instant.parse("2026-12-28T07:43:10Z"), DepartureStatus.EXPECTED));
 
         mockMvc.perform(get(OF_THE_C5)).andExpect(status().isOk()).andExpect(content().json("""
@@ -77,7 +79,9 @@ class DepartureControllerIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "mapExternalId=10&lineExternalId=C5&stopExternalId=35012", "provider=renfe&lineExternalId=C5&stopExternalId=35012",
-            "provider=renfe&mapExternalId=10&stopExternalId=35012", "provider=renfe&mapExternalId=10&lineExternalId=C5"})
+            "provider=renfe&mapExternalId=10&stopExternalId=35012", "provider=renfe&mapExternalId=10&lineExternalId=C5",
+            "provider=&mapExternalId=10&lineExternalId=C5&stopExternalId=35012", "provider=renfe&mapExternalId=&lineExternalId=C5&stopExternalId=35012",
+            "provider=renfe&mapExternalId=10&lineExternalId=&stopExternalId=35012"})
     void shouldRejectARequestWithoutTheLineOrTheStop(String parameters) throws Exception {
         mockMvc.perform(get("/api/v2/trips/departures?" + parameters)).andExpect(status().isBadRequest());
 

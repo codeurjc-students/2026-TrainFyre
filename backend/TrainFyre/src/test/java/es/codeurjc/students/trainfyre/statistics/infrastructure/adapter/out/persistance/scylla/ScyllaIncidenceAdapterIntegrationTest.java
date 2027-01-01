@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import com.datastax.oss.driver.api.core.CqlSession;
 import com.datastax.oss.driver.api.core.config.DefaultDriverOption;
 import com.datastax.oss.driver.api.core.config.DriverConfigLoader;
@@ -214,14 +215,14 @@ class ScyllaIncidenceAdapterIntegrationTest {
         Occurrence ended = new Occurrence(START.minusDays(1), TWO_HOURS);
         List<Incidence> current = IntStream.range(0, 3).mapToObj(number -> reported("ext-" + number)).toList();
         Incidence old = reported("ext-old", ended);
-        String map = old.getAffectedNetwork().mapExternalId();
+        DataSource map = old.getAffectedNetwork().map();
         current.forEach(adapter::save);
         adapter.save(old);
 
-        assertThat(idsOfPages(new IncidenceFilter(PROVIDER, map, null), 4)).hasSize(4).contains(old.getId());
-        assertThat(idsOfPages(new IncidenceFilter(null, null, NOW), 3))
+        assertThat(idsOfPages(new IncidenceFilter(map, null), 4)).hasSize(4).contains(old.getId());
+        assertThat(idsOfPages(new IncidenceFilter(null, NOW), 3))
                 .containsExactlyInAnyOrderElementsOf(current.stream().map(Incidence::getId).toList());
-        assertThat(idsOfPages(new IncidenceFilter("emt-madrid", map, NOW), 0)).isEmpty();
+        assertThat(idsOfPages(new IncidenceFilter(new DataSource("emt-madrid", map.externalId()), NOW), 0)).isEmpty();
         assertThat(idsOfPages(IncidenceFilter.NONE, 4)).hasSize(4);
     }
 
@@ -240,10 +241,10 @@ class ScyllaIncidenceAdapterIntegrationTest {
         adapter.save(before);
         adapter.save(reported("at-the-instant"));
         adapter.save(anIncidence().withExternalId("other-map").withOccurrence(new Occurrence(START.minusDays(1), TWO_HOURS))
-                .withAffectedNetwork(new AffectedNetwork(PROVIDER, "another", List.of("line-1"))).build());
-        String map = before.getAffectedNetwork().mapExternalId();
+                .withAffectedNetwork(new AffectedNetwork(new DataSource(PROVIDER, "another"), List.of("line-1"))).build());
+        DataSource map = before.getAffectedNetwork().map();
 
-        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START)).extracting(reported -> reported.details().externalId()).containsExactly("before");
+        assertThat(adapter.findAllByMapStartingBefore(map, START)).extracting(reported -> reported.details().externalId()).containsExactly("before");
     }
 
     @Test
@@ -313,14 +314,14 @@ class ScyllaIncidenceAdapterIntegrationTest {
         Incidence seen = reported("seen");
         adapter.save(seen);
         UUID id = savedAndDismissed(reported("dismissed")).getId();
-        String map = seen.getAffectedNetwork().mapExternalId();
+        DataSource map = seen.getAffectedNetwork().map();
 
         assertThat(adapter.findByExternalId(PROVIDER, "dismissed")).get().matches(Incidence::isDismissed);
         assertThatThrownBy(() -> adapter.findById(id, Incidence.class)).isInstanceOf(NoSuchElementException.class);
-        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, map, START.plusDays(1)))
+        assertThat(adapter.findAllByMapStartingBefore(map, START.plusDays(1)))
                 .extracting(reported -> reported.details().externalId()).containsExactly("seen");
         assertThat(idsOfPages(IncidenceFilter.NONE, 1)).containsExactly(seen.getId());
-        assertThat(idsOfPages(new IncidenceFilter(PROVIDER, map, null), 1)).containsExactly(seen.getId());
+        assertThat(idsOfPages(new IncidenceFilter(map, null), 1)).containsExactly(seen.getId());
     }
 
     @Test
@@ -366,7 +367,7 @@ class ScyllaIncidenceAdapterIntegrationTest {
 
         assertThat(lastSeenAt(openEnded)).isEqualTo(aMinuteLater);
         assertThat(lastSeenAt(withAnEnd)).isNull();
-        assertThat(adapter.findAllByMapStartingBefore(PROVIDER, openEnded.getAffectedNetwork().mapExternalId(), START.plusDays(1)))
+        assertThat(adapter.findAllByMapStartingBefore(openEnded.getAffectedNetwork().map(), START.plusDays(1)))
                 .extracting(reported -> reported.details().externalId(), ReportedIncidence::lastSeenAt)
                 .contains(tuple("open", aMinuteLater), tuple("closed", null));
     }

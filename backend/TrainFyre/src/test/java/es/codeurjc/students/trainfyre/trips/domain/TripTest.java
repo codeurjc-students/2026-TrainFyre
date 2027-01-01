@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.domain;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,7 @@ class TripTest {
     void shouldBeIdentifiedInsideItsMapByItsExternalIdAndServiceDay() {
         Trip trip = Trip.plan(C5_ON_MONDAY, "T1", "Humanes", CALLS, true);
 
-        assertThat(trip.getId()).isEqualTo(new TripId("renfe", "10", "T1", MONDAY));
+        assertThat(trip.getId()).isEqualTo(new TripId(new DataSource("renfe", "10"), "T1", MONDAY));
         assertThat(trip.getLineExternalId()).isEqualTo("C5");
         assertThat(trip.getHeadsign()).isEqualTo("Humanes");
         assertThat(trip.plannedCalls()).isEqualTo(CALLS);
@@ -91,8 +92,8 @@ class TripTest {
                 () -> Trip.plan(null, "T1", null, CALLS, true),
                 () -> Trip.plan(C5_ON_MONDAY, null, null, CALLS, true),
                 () -> Trip.plan(C5_ON_MONDAY, "T1", null, null, true),
-                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), null, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true),
-                () -> Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), null, true));
+                () -> Trip.reconstitute(new TripId(new DataSource("renfe", "10"), "T1", MONDAY), null, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true),
+                () -> Trip.reconstitute(new TripId(new DataSource("renfe", "10"), "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), null, true));
     }
 
     @ParameterizedTest(name = "null value {index}")
@@ -103,7 +104,7 @@ class TripTest {
 
     @Test
     void shouldKeepItsVersionWhenItIsRebuiltFromItsStoredState() {
-        Trip trip = Trip.reconstitute(new TripId("renfe", "10", "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true);
+        Trip trip = Trip.reconstitute(new TripId(new DataSource("renfe", "10"), "T1", MONDAY), 3L, "C5", null, CALLS.stream().map(Call::of).toList(), Progress.NONE, true);
 
         assertThat(trip.getVersion()).isEqualTo(3L);
         assertThat(trip.getLineExternalId()).isEqualTo("C5");

@@ -53,7 +53,7 @@ public class GenerateDayStatisticsService implements GenerateDayStatisticsUseCas
         if (missing.isEmpty()) return 0;
 
         List<IncidenceDetails> incidences = incidencePort
-                .findAllByMapStartingBefore(map.provider(), map.externalId(), day.plusDays(1).atStartOfDay(map.timezone()))
+                .findAllByMapStartingBefore(map.source(), day.plusDays(1).atStartOfDay(map.timezone()))
                 .stream()
                 .map(ReportedIncidence::details)
                 .toList();
@@ -92,7 +92,7 @@ public class GenerateDayStatisticsService implements GenerateDayStatisticsUseCas
                 .collect(Collectors.toSet());
 
         if (!untracked.isEmpty()) {
-            log.warn("The incidences of the map {}/{} mention lines that are not tracked: {}", map.provider(), map.externalId(), untracked);
+            log.warn("The incidences of the map {} mention lines that are not tracked: {}", map.source(), untracked);
         }
     }
 }

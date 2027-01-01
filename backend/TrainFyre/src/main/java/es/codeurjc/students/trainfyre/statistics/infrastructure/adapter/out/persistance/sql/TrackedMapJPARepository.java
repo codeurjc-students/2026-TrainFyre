@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
 import es.codeurjc.students.trainfyre.statistics.domain.TrackedMap;
 import lombok.AllArgsConstructor;
@@ -36,11 +37,10 @@ public class TrackedMapJPARepository implements TrackedMapPort {
     }
 
     @Override
-    public Optional<TrackedMap> findActiveBySource(String provider, String externalId) {
-        Objects.requireNonNull(provider, "provider should not be null");
-        Objects.requireNonNull(externalId, "external id should not be null");
+    public Optional<TrackedMap> findActiveBySource(DataSource source) {
+        Objects.requireNonNull(source, "source should not be null");
 
-        return repository.findByProviderAndExternalIdAndActiveTrue(provider, externalId).map(TrackedMapEntity::toDomain);
+        return repository.findByProviderAndExternalIdAndActiveTrue(source.provider(), source.externalId()).map(TrackedMapEntity::toDomain);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledCall;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
@@ -52,7 +53,7 @@ class TimetableReportedListenerTest {
         assertThat(command.timezone()).isEqualTo(report.timezone());
         assertThat(command.importedAt()).isEqualTo(report.importedAt());
         assertThat(command.trips()).singleElement().satisfies(trip -> {
-            assertThat(trip.getId()).isEqualTo(new TripId("renfe", "10", "T1", MONDAY));
+            assertThat(trip.getId()).isEqualTo(new TripId(new DataSource("renfe", "10"), "T1", MONDAY));
             assertThat(trip.getLineExternalId()).isEqualTo("C5");
             assertThat(trip.getHeadsign()).isEqualTo("Humanes");
             assertThat(trip.plannedCalls()).containsExactly(new PlannedCall("35012", ARRIVAL, DEPARTURE), new PlannedCall("35001", END, END));

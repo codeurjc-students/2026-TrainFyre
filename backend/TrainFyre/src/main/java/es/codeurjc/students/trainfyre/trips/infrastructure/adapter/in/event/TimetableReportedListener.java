@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.ScheduledTrip;
 import es.codeurjc.students.trainfyre.ingest.domain.TimetableReported;
 import es.codeurjc.students.trainfyre.trips.application.port.in.SynchronizeTripsCommand;
@@ -25,7 +27,7 @@ public class TimetableReportedListener {
 
     @EventListener
     public void onTimetableReported(TimetableReported event) {
-        LineDay lineDay = new LineDay(event.provider(), event.mapExternalId(), event.lineExternalId(), event.serviceDate());
+        LineDay lineDay = new LineDay(new LineSource(new DataSource(event.provider(), event.mapExternalId()), event.lineExternalId()), event.serviceDate());
 
         synchronizeTripsUseCase.execute(new SynchronizeTripsCommand(
                 lineDay, event.timezone(), event.importedAt(),

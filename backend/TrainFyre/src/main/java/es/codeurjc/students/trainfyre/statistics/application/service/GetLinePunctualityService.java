@@ -37,9 +37,9 @@ public class GetLinePunctualityService implements GetLinePunctualityUseCase {
                 .orElseThrow(() -> new NoSuchElementException("No active tracked map with id " + input.mapId()));
         StatisticKey period = new StatisticKey(new MapTarget(map.mapId()), input.granularity(), input.date());
         List<String> lines = map.lines().stream().map(TrackedLine::externalId).toList();
-        Map<String, List<LineServiceDay>> daysByLine = lineServiceDayPort.findAllBetween(map.provider(), map.externalId(), lines,
+        Map<String, List<LineServiceDay>> daysByLine = lineServiceDayPort.findAllBetween(map.source(), lines,
                         period.periodStart(), period.lastDayOver(LocalDate.ofInstant(input.now(), map.timezone())))
-                .stream().collect(Collectors.groupingBy(day -> day.getId().lineExternalId()));
+                .stream().collect(Collectors.groupingBy(day -> day.getId().line().externalId()));
 
         return map.lines().stream()
                 .map(line -> PunctualityReport.of(

@@ -61,9 +61,9 @@ public class Trip {
      */
     public static Trip plan(LineDay lineDay, String externalId, String headsign, List<PlannedCall> calls, boolean detailKept) {
         Objects.requireNonNull(lineDay, "line day should not be null");
-        TripId id = new TripId(lineDay.provider(), lineDay.mapExternalId(), externalId, lineDay.serviceDate());
+        TripId id = new TripId(lineDay.line().map(), externalId, lineDay.serviceDate());
 
-        return new Trip(id, null, lineDay.lineExternalId(), headsign, Calls.planned(calls), Progress.NONE, detailKept);
+        return new Trip(id, null, lineDay.line().externalId(), headsign, Calls.planned(calls), Progress.NONE, detailKept);
     }
 
     /**

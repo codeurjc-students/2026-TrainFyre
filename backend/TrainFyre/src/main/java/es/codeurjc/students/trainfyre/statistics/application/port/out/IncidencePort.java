@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.port.out;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.DeletePort;
 import es.codeurjc.students.trainfyre.common.EntityPort;
 import es.codeurjc.students.trainfyre.common.Pageable;
@@ -46,7 +47,7 @@ public interface IncidencePort extends EntityPort<Incidence, UUID>, DeletePort<U
      * @return the incidences found, in no particular order, or an empty list if there are none
      * @throws NullPointerException if an argument is {@code null}
      */
-    List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before);
+    List<ReportedIncidence> findAllByMapStartingBefore(DataSource map, ZonedDateTime before);
 
     /**
      * Notes that the provider has just reported an incidence, so it is not deleted although it has ended or is dismissed.

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.StopForecast;
 import es.codeurjc.students.trainfyre.ingest.domain.TripCancelled;
 import es.codeurjc.students.trainfyre.ingest.domain.TripForecast;
@@ -59,7 +60,7 @@ class TripsReportedListenerTest {
     void shouldTranslateWhatTheProviderSaysOfEachTrip(TripReport report, TripUpdate update) {
         listener.onTripsReported(new TripsReported("renfe", "10", NOW, List.of(report)));
 
-        verify(useCase).execute(new TrackTripsCommand("renfe", "10", NOW, List.of(new ReportedTrip("T1", update))));
+        verify(useCase).execute(new TrackTripsCommand(new DataSource("renfe", "10"), NOW, List.of(new ReportedTrip("T1", update))));
     }
 
     @Test

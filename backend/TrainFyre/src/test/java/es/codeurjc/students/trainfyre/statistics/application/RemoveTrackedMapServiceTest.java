@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.RemoveTrackedMapUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.RemoveTrackedMapCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
@@ -28,7 +29,7 @@ class RemoveTrackedMapServiceTest {
 
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final TrackedMap MAP = TrackedMap.of(
-            MAP_ID, "renfe", "madrid", ZoneId.of("Europe/Madrid"), List.of(new TrackedLine(1L, "C1", "C1")));
+            MAP_ID, new DataSource("renfe", "madrid"), ZoneId.of("Europe/Madrid"), List.of(new TrackedLine(1L, "C1", "C1")));
 
     @Mock
     private TrackedMapPort trackedMapPort;

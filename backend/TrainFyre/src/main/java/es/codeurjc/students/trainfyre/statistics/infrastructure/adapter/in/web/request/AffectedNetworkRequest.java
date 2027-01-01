@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web.request;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -27,6 +28,6 @@ public record AffectedNetworkRequest(
      * @throws IllegalArgumentException if the domain rejects the data, e.g. duplicated lines
      */
     public AffectedNetwork toDomain() {
-        return new AffectedNetwork(provider, mapExternalId, lineExternalIds);
+        return new AffectedNetwork(new DataSource(provider, mapExternalId), lineExternalIds);
     }
 }

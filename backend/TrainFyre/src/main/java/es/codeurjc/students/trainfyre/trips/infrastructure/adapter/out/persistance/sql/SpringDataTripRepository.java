@@ -1,6 +1,5 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
-import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -68,10 +67,10 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
                              @Param("days") Collection<LocalDate> serviceDates, @Param("now") Instant now);
 
     @Query("""
-        SELECT DISTINCT new es.codeurjc.students.trainfyre.trips.domain.LineDay(t.id.provider, t.id.mapExternalId, t.lineExternalId, t.id.serviceDate)
+        SELECT DISTINCT new es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql.LineDayRow(t.id.provider, t.id.mapExternalId, t.lineExternalId, t.id.serviceDate)
         FROM TripEntity t
     """)
-    List<LineDay> findLineDays();
+    List<LineDayRow> findLineDays();
 
     @Modifying
     @Query("""

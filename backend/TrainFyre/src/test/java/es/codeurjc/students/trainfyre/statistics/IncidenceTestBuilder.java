@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.*;
 
@@ -9,7 +10,7 @@ import java.util.List;
 
 public class IncidenceTestBuilder {
 
-    private AffectedNetwork affectedNetwork = new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2", "line-3"));
+    private AffectedNetwork affectedNetwork = new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1", "line-2", "line-3"));
 
     private Occurrence occurrence =
             new Occurrence(
@@ -108,7 +109,7 @@ public class IncidenceTestBuilder {
     }
 
     public static AffectedNetwork generateDefaultAffectedNetwork() {
-        return new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2", "line-3"));
+        return new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1", "line-2", "line-3"));
     }
     public static Occurrence generateDefaultOccurrence() {
         return new Occurrence(

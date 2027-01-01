@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.WithdrawServiceDaysCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
 import es.codeurjc.students.trainfyre.statistics.application.service.WithdrawServiceDaysService;
@@ -36,7 +38,7 @@ class WithdrawServiceDaysServiceTest {
     private static final Instant IMPORTED_AT = Instant.parse("2026-12-28T09:45:00Z");
     private static final ServedTrip GONE = aTrip("T1", "2026-12-28T07:10:00Z");
     private static final ServedTrip TO_LEAVE = aTrip("T2", "2026-12-28T10:00:00Z");
-    private static final LineServiceDayId WITHDRAWN = new LineServiceDayId("renfe", "10", "C9", MONDAY);
+    private static final LineServiceDayId WITHDRAWN = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C9"), MONDAY);
 
     @Mock
     private LineServiceDayPort port;
@@ -44,7 +46,7 @@ class WithdrawServiceDaysServiceTest {
     private WithdrawServiceDaysService service;
 
     private void withdraw() {
-        service.execute(new WithdrawServiceDaysCommand("renfe", "10", Set.of("C5"), IMPORTED_AT, Set.of(MONDAY, MONDAY.plusDays(1))));
+        service.execute(new WithdrawServiceDaysCommand(new DataSource("renfe", "10"), Set.of("C5"), IMPORTED_AT, Set.of(MONDAY, MONDAY.plusDays(1))));
     }
 
     private void givenStored(ServedTrip... trips) {
@@ -56,10 +58,10 @@ class WithdrawServiceDaysServiceTest {
     void shouldRemoveTheTripsToComeOnlyFromTheDaysOfTheTimetableOfTheLinesOfTheMapThatItDoesNotHave() {
         when(port.findAllOpenIds()).thenReturn(List.of(
                 WITHDRAWN,
-                new LineServiceDayId("renfe", "10", "C5", MONDAY),
-                new LineServiceDayId("renfe", "10", "C9", MONDAY.minusDays(1)),
-                new LineServiceDayId("renfe", "20", "C9", MONDAY),
-                new LineServiceDayId("metro", "10", "C9", MONDAY)));
+                new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY),
+                new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C9"), MONDAY.minusDays(1)),
+                new LineServiceDayId(new LineSource(new DataSource("renfe", "20"), "C9"), MONDAY),
+                new LineServiceDayId(new LineSource(new DataSource("metro", "10"), "C9"), MONDAY)));
         givenStored(GONE, TO_LEAVE);
 
         withdraw();
@@ -95,7 +97,7 @@ class WithdrawServiceDaysServiceTest {
 
     @Test
     void shouldGoOnWithTheOtherDaysWhenOneFails() {
-        LineServiceDayId failing = new LineServiceDayId("renfe", "10", "C9", MONDAY.plusDays(1));
+        LineServiceDayId failing = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C9"), MONDAY.plusDays(1));
         when(port.findAllOpenIds()).thenReturn(List.of(failing, WITHDRAWN));
         when(port.findById(failing)).thenThrow(new IllegalStateException("the database is down"));
         givenStored(TO_LEAVE);

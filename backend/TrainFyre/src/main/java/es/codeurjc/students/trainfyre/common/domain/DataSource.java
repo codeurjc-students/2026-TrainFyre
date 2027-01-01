@@ -20,7 +20,12 @@ public record DataSource(String provider, String externalId) {
         externalId = requireText(externalId, "external id");
     }
 
-    private static String requireText(String value, String fieldName) {
+    @Override
+    public String toString() {
+        return provider + "/" + externalId;
+    }
+
+    static String requireText(String value, String fieldName) {
         Objects.requireNonNull(value, fieldName + " should not be null");
 
         String stripped = value.strip();

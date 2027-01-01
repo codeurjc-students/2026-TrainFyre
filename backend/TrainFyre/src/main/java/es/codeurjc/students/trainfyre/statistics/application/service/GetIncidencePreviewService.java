@@ -33,7 +33,7 @@ public class GetIncidencePreviewService implements GetIncidencePreviewUseCase {
     }
 
     private List<String> codesOf(AffectedNetwork network) {
-        return trackedMapPort.findActiveBySource(network.provider(), network.mapExternalId())
+        return trackedMapPort.findActiveBySource(network.map())
                 .map(map -> map.codesOf(network.lineExternalIds()))
                 .orElse(network.lineExternalIds());
     }

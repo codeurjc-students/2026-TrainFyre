@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapRemoved;
 import es.codeurjc.students.trainfyre.network.domain.event.TransportMapSynchronized;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.RemoveTrackedMapUseCase;
@@ -28,9 +29,7 @@ public class TransportMapChangeListener {
     @EventListener
     public void onTransportMapSynchronized(TransportMapSynchronized event) {
         TrackedMap map = TrackedMap.of(
-                event.mapId(),
-                event.provider(),
-                event.externalId(),
+                event.mapId(), new DataSource(event.provider(), event.externalId()),
                 event.timezone(),
                 event.lines().stream().map(line -> new TrackedLine(line.lineId(), line.externalId(), line.code())).toList());
 

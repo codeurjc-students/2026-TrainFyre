@@ -26,11 +26,11 @@ public class GetDeparturesService implements GetDeparturesUseCase {
     @Override
     public List<Departure> execute(GetDeparturesQuery input) {
         List<Departure> departures = Departures.next(tripPort.findAllDepartingSince(
-                input.provider(), input.mapExternalId(), input.lineExternalId(), input.now().minus(LONGEST_TRIP)), input.stopExternalId(), input.now());
+                input.line(), input.now().minus(LONGEST_TRIP)), input.stopExternalId(), input.now());
         Set<LocalDate> knownDays = departures.stream()
                 .map(departure -> departure.trip().serviceDate())
                 .distinct()
-                .filter(day -> tripPort.hasServiceBegun(input.provider(), input.mapExternalId(), day, input.now()))
+                .filter(day -> tripPort.hasServiceBegun(input.line().map(), day, input.now()))
                 .collect(Collectors.toSet());
 
         return departures.stream().filter(departure -> knownDays.contains(departure.trip().serviceDate())).toList();

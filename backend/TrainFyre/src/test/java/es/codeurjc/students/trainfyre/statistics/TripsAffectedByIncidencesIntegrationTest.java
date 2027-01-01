@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.ingest.application.port.in.ReportMapTimetableUseCase;
@@ -74,7 +76,7 @@ class TripsAffectedByIncidencesIntegrationTest {
     void shouldKeepHowManyTripsOfEachHourWereAffectedOnceTheirDetailIsNotKept() {
         reportTimetableUseCase.execute(aTimetableReported().withTrips(List.of(trip("T1", SEVEN), trip("T2", TEN))).build());
         incidencePort.save(anIncidence()
-                .withAffectedNetwork(new AffectedNetwork("renfe", "10", List.of("C5")))
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "10"), List.of("C5")))
                 .withOccurrence(new Occurrence(ZonedDateTime.parse("2026-12-28T07:30:00Z"), Duration.ofMinutes(30)))
                 .withClassification(new Classification(Severity.HIGH, Cause.OTHER)).build());
 
@@ -93,7 +95,7 @@ class TripsAffectedByIncidencesIntegrationTest {
 
     @Test
     void shouldLoseOnlyTheTripsToComeWhenTheLineIsNotInTheNextTimetable() {
-        LineServiceDayId c9 = new LineServiceDayId("renfe", "10", "C9", MONDAY);
+        LineServiceDayId c9 = new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C9"), MONDAY);
         reportTimetableUseCase.execute(aTimetableReported().withLineExternalId("C9").withTrips(List.of(trip("T3", SEVEN), trip("T4", TEN))).build());
 
         reportMapTimetableUseCase.execute(new MapTimetableReported(

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.users.domain.AlertLine;
 import es.codeurjc.students.trainfyre.users.domain.AlertMap;
@@ -37,8 +38,8 @@ class AlertMapJPARepositoryIntegrationTest {
         adapter.save(map);
         flushAndClear();
 
-        assertThat(adapter.findBySource("renfe", map.externalId())).contains(map);
-        assertThat(adapter.findBySource("adif", map.externalId())).isEmpty();
+        assertThat(adapter.findBySource(map.source())).contains(map);
+        assertThat(adapter.findBySource(new DataSource("adif", map.source().externalId()))).isEmpty();
     }
 
     @Test
@@ -51,7 +52,7 @@ class AlertMapJPARepositoryIntegrationTest {
         adapter.save(changed);
         flushAndClear();
 
-        assertThat(adapter.findBySource("renfe", changed.externalId())).contains(changed);
+        assertThat(adapter.findBySource(changed.source())).contains(changed);
     }
 
     @Test
@@ -64,11 +65,11 @@ class AlertMapJPARepositoryIntegrationTest {
         adapter.deleteById(UUID.randomUUID());
         flushAndClear();
 
-        assertThat(adapter.findBySource("renfe", map.externalId())).isEmpty();
+        assertThat(adapter.findBySource(map.source())).isEmpty();
     }
 
     private static AlertMap map(UUID mapId, String name, List<AlertLine> lines) {
-        return new AlertMap(mapId, "renfe", "madrid-" + mapId, name, MADRID, lines);
+        return new AlertMap(mapId, new DataSource("renfe", "madrid-" + mapId), name, MADRID, lines);
     }
 
     private void flushAndClear() {

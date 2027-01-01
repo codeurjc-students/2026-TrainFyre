@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.ingest.domain.TripCancelled;
 import es.codeurjc.students.trainfyre.ingest.domain.TripForecast;
 import es.codeurjc.students.trainfyre.ingest.domain.TripPosition;
@@ -36,7 +37,7 @@ public class TripsReportedListener {
     @EventListener
     public void onTripsReported(TripsReported event) {
         trackTripsUseCase.execute(new TrackTripsCommand(
-                event.provider(), event.mapExternalId(), event.observedAt(), event.reports().stream()
+                new DataSource(event.provider(), event.mapExternalId()), event.observedAt(), event.reports().stream()
                 .map(report -> new ReportedTrip(report.tripExternalId(), toUpdate(report, event.observedAt())))
                 .toList()));
     }

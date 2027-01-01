@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.trips.application.port.in.ReportedTrip;
 import es.codeurjc.students.trainfyre.trips.application.port.in.TrackTripsCommand;
@@ -35,7 +36,7 @@ public class TrackTripsService implements TrackTripsUseCase {
 
     private final TripPort tripPort;
     /** How many trains of each map were not in its timetable in the last reading. */
-    private final Map<String, Long> unknownTrains = new ConcurrentHashMap<>();
+    private final Map<DataSource, Long> unknownTrains = new ConcurrentHashMap<>();
 
     @CommandHandler
     @Override
@@ -65,7 +66,7 @@ public class TrackTripsService implements TrackTripsUseCase {
         LocalDate day = LocalDate.ofInstant(command.observedAt(), ZoneOffset.UTC);
         Set<String> externalIds = command.trips().stream().map(ReportedTrip::externalId).collect(Collectors.toSet());
 
-        return tripPort.findAllBetween(command.provider(), command.mapExternalId(), externalIds, day.minusDays(1), day.plusDays(1))
+        return tripPort.findAllBetween(command.map(), externalIds, day.minusDays(1), day.plusDays(1))
                 .stream()
                 .collect(Collectors.groupingBy(trip -> trip.getId().tripExternalId()));
     }
@@ -78,9 +79,9 @@ public class TrackTripsService implements TrackTripsUseCase {
                 .toList();
         if (seen.isEmpty()) return;
 
-        String map = command.provider() + "/" + command.mapExternalId();
+
         long unknown = seen.stream().filter(id -> !storedIds.contains(id)).count();
-        Long before = unknownTrains.put(map, unknown);
-        if (unknown != (before == null ? 0 : before)) log.info("{} trains of the map {} are not in its timetable", unknown, map);
+        Long before = unknownTrains.put(command.map(), unknown);
+        if (unknown != (before == null ? 0 : before)) log.info("{} trains of the map {} are not in its timetable", unknown, command.map());
     }
 }

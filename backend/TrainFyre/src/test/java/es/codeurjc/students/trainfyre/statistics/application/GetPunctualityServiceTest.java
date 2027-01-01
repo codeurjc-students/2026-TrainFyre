@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLinePunctualityQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetPunctualityQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.LineServiceDayPort;
@@ -41,13 +43,13 @@ import static org.mockito.Mockito.when;
 class GetPunctualityServiceTest {
 
     private static final UUID MAP_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, "renfe", "10", ZoneId.of("Europe/Madrid"),
+    private static final TrackedMap MAP = TrackedMap.of(MAP_ID, new DataSource("renfe", "10"), ZoneId.of("Europe/Madrid"),
             List.of(new TrackedLine(3L, "C3", "C-3"), new TrackedLine(5L, "C5", "C-5")));
     /** It is already Wednesday in Madrid, so Tuesday is the last day that is over. */
     private static final Instant NOW = Instant.parse("2026-12-29T23:30:00Z");
     private static final LocalDate TUESDAY = MONDAY.plusDays(1);
     private static final LineServiceDay C5 = aLineServiceDay().withTrips(aTrip("T1", "2026-12-28T07:10:00Z"), aTrip("T2", "2026-12-28T08:10:00Z")).build();
-    private static final LineServiceDay C3 = aLineServiceDay().on(new LineServiceDayId("renfe", "10", "C3", MONDAY))
+    private static final LineServiceDay C3 = aLineServiceDay().on(new LineServiceDayId(new LineSource(new DataSource("renfe", "10"), "C3"), MONDAY))
             .withTrips(aTrip("T3", "2026-12-28T07:10:00Z")).build();
 
     @Mock
@@ -65,7 +67,7 @@ class GetPunctualityServiceTest {
 
     private void givenDays(List<String> lines, LineServiceDay... days) {
         when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
-        when(lineServiceDayPort.findAllBetween("renfe", "10", lines, MONDAY, TUESDAY)).thenReturn(List.of(days));
+        when(lineServiceDayPort.findAllBetween(new DataSource("renfe", "10"), lines, MONDAY, TUESDAY)).thenReturn(List.of(days));
     }
 
     private static StatisticKey weekOf(Long lineId) {

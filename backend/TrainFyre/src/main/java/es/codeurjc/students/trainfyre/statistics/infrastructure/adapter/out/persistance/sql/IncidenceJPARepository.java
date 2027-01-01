@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
@@ -73,7 +74,7 @@ public class IncidenceJPARepository implements IncidencePort {
                 throw e;
             }
             throw new IncidenceAlreadyExistsException("an incidence with external id " + incidence.getExternalId()
-                    + " already exists for provider " + incidence.getAffectedNetwork().provider());
+                    + " already exists for provider " + incidence.getAffectedNetwork().map().provider());
         }
         countCache.invalidate();
     }
@@ -109,12 +110,11 @@ public class IncidenceJPARepository implements IncidencePort {
      * filter them by the period it needs.
      */
     @Override
-    public List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
-        Objects.requireNonNull(provider, "provider should not be null");
-        Objects.requireNonNull(mapExternalId, "map external id should not be null");
+    public List<ReportedIncidence> findAllByMapStartingBefore(DataSource map, ZonedDateTime before) {
+        Objects.requireNonNull(map, "map should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
-        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBeforeAndDismissedFalse(provider, mapExternalId, before)
+        return repository.findAllByMapProviderAndMapExternalIdAndTimestampBeforeAndDismissedFalse(map.provider(), map.externalId(), before)
                 .stream()
                 .map(IncidenceEntity::toReported)
                 .toList();
@@ -173,9 +173,9 @@ public class IncidenceJPARepository implements IncidencePort {
         return (incidence, query, builder) -> {
             List<Predicate> conditions = new ArrayList<>();
             conditions.add(builder.isFalse(incidence.get("dismissed")));
-            if (filter.provider() != null) {
-                conditions.add(builder.equal(incidence.get("mapProvider"), filter.provider()));
-                conditions.add(builder.equal(incidence.get("mapExternalId"), filter.mapExternalId()));
+            if (filter.map() != null) {
+                conditions.add(builder.equal(incidence.get("mapProvider"), filter.map().provider()));
+                conditions.add(builder.equal(incidence.get("mapExternalId"), filter.map().externalId()));
             }
             if (filter.currentAt() != null) {
                 ZonedDateTime now = filter.currentAt().atZone(ZoneOffset.UTC);

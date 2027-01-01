@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.TripTestBuilder;
 import es.codeurjc.students.trainfyre.trips.application.port.out.LineServiceDayPublisherPort;
 import es.codeurjc.students.trainfyre.trips.application.port.out.TripPort;
@@ -41,7 +43,7 @@ import static org.mockito.Mockito.when;
 class CloseServiceDaysServiceTest {
 
     private static final Instant ON_MONDAY_NIGHT = Instant.parse("2026-12-28T23:00:00Z");
-    private static final LineDay C4_ON_MONDAY = new LineDay("renfe", "10", "C4", MONDAY);
+    private static final LineDay C4_ON_MONDAY = new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY);
 
     private final TripPort tripPort = mock(TripPort.class);
     private final LineServiceDayPublisherPort publisher = mock(LineServiceDayPublisherPort.class);
@@ -55,7 +57,7 @@ class CloseServiceDaysServiceTest {
     }
 
     private static LineDay c5On(LocalDate day) {
-        return new LineDay("renfe", "10", "C5", day);
+        return new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), day);
     }
 
     /** One trip that leaves at 07:10 and arrives at 08:00. */

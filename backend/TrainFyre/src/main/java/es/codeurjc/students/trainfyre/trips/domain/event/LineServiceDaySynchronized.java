@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.trips.domain.event;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.Trip;
 import org.jmolecules.event.annotation.DomainEvent;
@@ -15,13 +16,10 @@ import java.util.Objects;
  * @throws NullPointerException if any value is {@code null}
  */
 @DomainEvent
-public record LineServiceDaySynchronized(String provider, String mapExternalId, String lineExternalId, LocalDate serviceDate,
-                                         List<TripSummary> trips) {
+public record LineServiceDaySynchronized(LineSource line, LocalDate serviceDate, List<TripSummary> trips) {
 
     public LineServiceDaySynchronized {
-        Objects.requireNonNull(provider, "provider should not be null");
-        Objects.requireNonNull(mapExternalId, "map external id should not be null");
-        Objects.requireNonNull(lineExternalId, "line external id should not be null");
+        Objects.requireNonNull(line, "line should not be null");
         Objects.requireNonNull(serviceDate, "service date should not be null");
         Objects.requireNonNull(trips, "trips should not be null");
         trips = List.copyOf(trips);
@@ -30,7 +28,7 @@ public record LineServiceDaySynchronized(String provider, String mapExternalId, 
     /** What is known until now of the trips of a line on a day. */
     public static LineServiceDaySynchronized of(LineDay lineDay, List<Trip> trips) {
         return new LineServiceDaySynchronized(
-                lineDay.provider(), lineDay.mapExternalId(), lineDay.lineExternalId(), lineDay.serviceDate(),
+                lineDay.line(), lineDay.serviceDate(),
                 trips.stream().map(Trip::summary).toList());
     }
 }

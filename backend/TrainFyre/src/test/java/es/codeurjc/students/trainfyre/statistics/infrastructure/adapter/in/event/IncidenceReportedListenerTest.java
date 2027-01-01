@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.ingest.domain.IncidenceReported;
@@ -59,7 +60,7 @@ class IncidenceReportedListenerTest {
                 Arguments.of("default report",
                         anIncidenceReported().build(),
                         new UpsertIncidenceCommand("ext-1",
-                                new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2")),
+                                new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1", "line-2")),
                                 new Occurrence(START, Duration.ofMinutes(30)),
                                 new Description("Train failure", "The train's engine has broken down and won't start."),
                                 new Classification(Severity.MODERATE, Cause.MEDICAL_EMERGENCY))),
@@ -71,7 +72,7 @@ class IncidenceReportedListenerTest {
                                         es.codeurjc.students.trainfyre.ingest.domain.Cause.STRIKE))
                                 .build(),
                         new UpsertIncidenceCommand("m-7",
-                                new AffectedNetwork("metro", "map-9", List.of("L3")),
+                                new AffectedNetwork(new DataSource("metro", "map-9"), List.of("L3")),
                                 new Occurrence(START, Duration.ofMinutes(30)),
                                 new Description("Train failure", "The train's engine has broken down and won't start."),
                                 new Classification(Severity.CRITICAL, Cause.STRIKE))),
@@ -80,7 +81,7 @@ class IncidenceReportedListenerTest {
                                 .withOccurrence(new Occurrence(START, Duration.ofHours(2), true))
                                 .build(),
                         new UpsertIncidenceCommand("ext-1",
-                                new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2")),
+                                new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1", "line-2")),
                                 new Occurrence(START, Duration.ofHours(2), true),
                                 new Description("Train failure", "The train's engine has broken down and won't start."),
                                 new Classification(Severity.MODERATE, Cause.MEDICAL_EMERGENCY))),
@@ -92,7 +93,7 @@ class IncidenceReportedListenerTest {
                                         es.codeurjc.students.trainfyre.ingest.domain.Cause.HOLIDAY))
                                 .build(),
                         new UpsertIncidenceCommand("ext-1",
-                                new AffectedNetwork("renfe", "map-1", List.of("line-1", "line-2")),
+                                new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("line-1", "line-2")),
                                 new Occurrence(START, Duration.ZERO),
                                 new Description("Train failure", "The train's engine has broken down and won't start."),
                                 new Classification(Severity.INFORMATIONAL, Cause.HOLIDAY)))

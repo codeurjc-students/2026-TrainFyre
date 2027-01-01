@@ -26,7 +26,7 @@ public class LineServiceDaySynchronizedListener {
     @EventListener
     public void onLineServiceDaySynchronized(LineServiceDaySynchronized event) {
         synchronizeLineServiceDayUseCase.execute(new SynchronizeLineServiceDayCommand(
-                new LineServiceDayId(event.provider(), event.mapExternalId(), event.lineExternalId(), event.serviceDate()),
+                new LineServiceDayId(event.line(), event.serviceDate()),
                 event.trips().stream().map(LineServiceDaySynchronizedListener::toServedTrip).toList()));
     }
 

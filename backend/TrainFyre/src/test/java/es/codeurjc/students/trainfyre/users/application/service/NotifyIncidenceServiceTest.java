@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.users.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.EmailAddress;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.NotifyIncidenceCommand;
@@ -50,14 +51,14 @@ class NotifyIncidenceServiceTest {
 
     private static final UUID INCIDENCE = UUID.fromString("00000000-0000-4000-8000-000000000009");
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
-    private static final AlertMap MAP = new AlertMap(UUID.randomUUID(), "renfe", "madrid", "Cercanías Madrid", MADRID,
+    private static final AlertMap MAP = new AlertMap(UUID.randomUUID(), new DataSource("renfe", "madrid"), "Cercanías Madrid", MADRID,
             List.of(new AlertLine(1L, "C1", "C1"), new AlertLine(2L, "C2", "Ramal")));
     private static final IncidenceSummary SUMMARY = new IncidenceSummary("Avería", "Tren averiado", "LOW", "OTHER");
     // Monday 28 December 2026, 08:30 to 09:00 in Madrid: inside the default alert window, after NOW.
     private static final Instant START = Instant.parse("2026-12-28T07:30:00Z");
     private static final Instant END = Instant.parse("2026-12-28T08:00:00Z");
     private static final NotifyIncidenceCommand COMMAND = new NotifyIncidenceCommand(INCIDENCE, 3L,
-            new IncidenceLines("renfe", "madrid", List.of("C2", "C1")), START, END, true, SUMMARY);
+            new IncidenceLines(new DataSource("renfe", "madrid"), List.of("C2", "C1")), START, END, true, SUMMARY);
     private static final IncidenceAlert ALERT = new IncidenceAlert(INCIDENCE, 3L,
             new AlertedLines("Cercanías Madrid", MADRID, List.of("Ramal", "C1")), START, END, true, SUMMARY);
 
@@ -70,7 +71,7 @@ class NotifyIncidenceServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(alertMapPort.findBySource("renfe", "madrid")).thenReturn(Optional.of(MAP));
+        when(alertMapPort.findBySource(new DataSource("renfe", "madrid"))).thenReturn(Optional.of(MAP));
         when(alertLogPort.note(any(), anyLong(), anyCollection()))
                 .thenAnswer(noted -> Set.copyOf(noted.<Collection<UUID>>getArgument(2)));
     }
@@ -116,12 +117,12 @@ class NotifyIncidenceServiceTest {
 
     @Test
     void shouldEmailNobodyWhenTheMapOrItsLinesAreUnknown() {
-        when(alertMapPort.findBySource("renfe", "madrid")).thenReturn(Optional.empty());
+        when(alertMapPort.findBySource(new DataSource("renfe", "madrid"))).thenReturn(Optional.empty());
         assertThat(service.execute(COMMAND)).isZero();
 
-        when(alertMapPort.findBySource("renfe", "madrid")).thenReturn(Optional.of(MAP));
+        when(alertMapPort.findBySource(new DataSource("renfe", "madrid"))).thenReturn(Optional.of(MAP));
         NotifyIncidenceCommand unknownLines = new NotifyIncidenceCommand(INCIDENCE, 3L,
-                new IncidenceLines("renfe", "madrid", List.of("C9")), START, END, true, SUMMARY);
+                new IncidenceLines(new DataSource("renfe", "madrid"), List.of("C9")), START, END, true, SUMMARY);
         assertThat(service.execute(unknownLines)).isZero();
 
         verifyNoInteractions(userPort, alertMailPort);

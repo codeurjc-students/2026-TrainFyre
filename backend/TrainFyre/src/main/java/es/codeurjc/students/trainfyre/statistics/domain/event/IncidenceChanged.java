@@ -73,7 +73,7 @@ public record IncidenceChanged(UUID incidenceId, long revision, Lines lines, Ins
         return new IncidenceChanged(
                 incidence.getId(),
                 incidence.getRevision(),
-                new Lines(network.provider(), network.mapExternalId(), network.lineExternalIds()),
+                new Lines(network.map().provider(), network.map().externalId(), network.lineExternalIds()),
                 occurrence.timestamp().toInstant(),
                 occurrence.endsAt().toInstant(),
                 occurrence.openEnded(),

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.scylla;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import com.datastax.oss.driver.api.core.CqlSession;
 import com.datastax.oss.driver.api.core.cql.BoundStatement;
 import com.datastax.oss.driver.api.core.cql.PreparedStatement;
@@ -163,12 +164,11 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
 
     /** Reads every incidence of the map: they are few and only the statistics cycle asks for them. */
     @Override
-    public List<ReportedIncidence> findAllByMapStartingBefore(String provider, String mapExternalId, ZonedDateTime before) {
-        Objects.requireNonNull(provider, "provider should not be null");
-        Objects.requireNonNull(mapExternalId, "map external id should not be null");
+    public List<ReportedIncidence> findAllByMapStartingBefore(DataSource map, ZonedDateTime before) {
+        Objects.requireNonNull(map, "map should not be null");
         Objects.requireNonNull(before, "before should not be null");
 
-        return notDismissed(selectByMap.bind(provider, mapExternalId))
+        return notDismissed(selectByMap.bind(map.provider(), map.externalId()))
                 .filter(row -> IncidenceRow.startOf(row).isBefore(before))
                 .map(IncidenceRow::toReported)
                 .toList();
@@ -180,9 +180,9 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         Objects.requireNonNull(filter, "filter should not be null");
         if (filter.equals(IncidenceFilter.NONE)) return findAll(pageable);
 
-        BoundStatement candidates = filter.provider() == null
+        BoundStatement candidates = filter.map() == null
                 ? selectAll.bind()
-                : selectByMap.bind(filter.provider(), filter.mapExternalId());
+                : selectByMap.bind(filter.map().provider(), filter.map().externalId());
         List<Incidence> matching = notDismissed(candidates)
                 .map(IncidenceRow::toDomain)
                 .filter(filter::matches)
@@ -319,7 +319,7 @@ public class ScyllaIncidenceAdapter implements IncidencePort {
         String externalId = incidence.getExternalId();
         if (externalId == null) return;
 
-        String provider = incidence.getAffectedNetwork().provider();
+        String provider = incidence.getAffectedNetwork().map().provider();
         UUID owner = findClaim(provider, externalId).orElse(null);
         boolean free = owner == null || owner.equals(incidence.getId()) || find(owner).isEmpty();
         if (!free || !session.execute(

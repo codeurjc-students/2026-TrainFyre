@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.event;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.domain.event.LineServiceDaySynchronized;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -19,7 +21,7 @@ class SpringLineServiceDayPublisherTest {
 
     @Test
     void shouldPublishTheDayItselfAsTheEvent() {
-        LineServiceDaySynchronized day = new LineServiceDaySynchronized("renfe", "10", "C5", MONDAY, List.of());
+        LineServiceDaySynchronized day = new LineServiceDaySynchronized(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY, List.of());
 
         publisher.publish(day);
 

@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.SynchronizeTrackedMapUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.command.SynchronizeTrackedMapCommand;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.TrackedMapPort;
@@ -26,7 +27,7 @@ import static org.mockito.Mockito.verify;
 class SynchronizeTrackedMapServiceTest {
 
     private static final TrackedMap MAP = TrackedMap.of(
-            UUID.fromString("00000000-0000-0000-0000-000000000001"), "renfe", "madrid", ZoneId.of("Europe/Madrid"),
+            UUID.fromString("00000000-0000-0000-0000-000000000001"), new DataSource("renfe", "madrid"), ZoneId.of("Europe/Madrid"),
             List.of(new TrackedLine(1L, "C1", "C1")));
 
     @Mock

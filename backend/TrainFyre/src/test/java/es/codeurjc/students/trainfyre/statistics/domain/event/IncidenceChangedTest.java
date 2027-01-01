@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain.event;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.statistics.domain.AffectedNetwork;
 import es.codeurjc.students.trainfyre.statistics.domain.Cause;
@@ -37,7 +38,7 @@ class IncidenceChangedTest {
     @Test
     void shouldDescribeAnIncidenceWithItsRevision() {
         Incidence incidence = anIncidence()
-                .withAffectedNetwork(new AffectedNetwork("renfe", "map-1", List.of("C1", "C2")))
+                .withAffectedNetwork(new AffectedNetwork(new DataSource("renfe", "map-1"), List.of("C1", "C2")))
                 .withOccurrence(new Occurrence(ZonedDateTime.parse("2026-12-21T08:00:00+01:00[Europe/Madrid]"),
                         Duration.ofMinutes(30)))
                 .withDescription(new Description("Avería", "Tren averiado en Atocha"))

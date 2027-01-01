@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.application.port.out;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.trips.domain.ConcurrentTripUpdateException;
 import es.codeurjc.students.trainfyre.trips.domain.LineDay;
 import es.codeurjc.students.trainfyre.trips.domain.TimetableChanges;
@@ -24,16 +26,16 @@ public interface TripPort {
     Set<TripId> findIdsInOtherLines(LineDay lineDay, Collection<TripId> ids);
 
     /** The trips of a map with any of these external ids, on the service days from the first to the last one, both included. */
-    List<Trip> findAllBetween(String provider, String mapExternalId, Collection<String> externalIds, LocalDate first, LocalDate last);
+    List<Trip> findAllBetween(DataSource map, Collection<String> externalIds, LocalDate first, LocalDate last);
 
     /** The trips of a line, of any day, whose vehicles have been seen at an instant or after it, ordered by their planned departure. */
-    List<Trip> findAllSeenSince(String provider, String mapExternalId, String lineExternalId, Instant since);
+    List<Trip> findAllSeenSince(LineSource line, Instant since);
 
     /** The trips of a line, of any day, planned to depart at an instant or after it, ordered by their planned departure. */
-    List<Trip> findAllDepartingSince(String provider, String mapExternalId, String lineExternalId, Instant since);
+    List<Trip> findAllDepartingSince(LineSource line, Instant since);
 
     /** Whether any trip of a map, of a service day or of the one before, was planned to have departed by now. */
-    boolean hasServiceBegun(String provider, String mapExternalId, LocalDate serviceDate, Instant now);
+    boolean hasServiceBegun(DataSource map, LocalDate serviceDate, Instant now);
 
     /**
      * Saves trips that already exist, all of them or none.

@@ -1,5 +1,7 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.LineSource;
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
 import es.codeurjc.students.trainfyre.trips.TripTestBuilder;
 import es.codeurjc.students.trainfyre.trips.domain.Call;
@@ -91,10 +93,10 @@ class TripPersistenceIntegrationTest {
     void shouldFindOnlyTheTripsOfTheLineOnTheDayByTheirDeparture() {
         save(aTrip("T2").departingAt("2026-12-28T09:00:00Z").build(),
                 aTrip("T1").departingAt("2026-12-28T10:00:00Z").build(),
-                aTrip("other line").on(new LineDay("renfe", "10", "C4", MONDAY)).build(),
-                aTrip("other map").on(new LineDay("renfe", "20", "C5", MONDAY)).build(),
-                aTrip("other provider").on(new LineDay("metro", "10", "C5", MONDAY)).build(),
-                aTrip("T1").on(new LineDay("renfe", "10", "C5", MONDAY.plusDays(1))).build());
+                aTrip("other line").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY)).build(),
+                aTrip("other map").on(new LineDay(new LineSource(new DataSource("renfe", "20"), "C5"), MONDAY)).build(),
+                aTrip("other provider").on(new LineDay(new LineSource(new DataSource("metro", "10"), "C5"), MONDAY)).build(),
+                aTrip("T1").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), MONDAY.plusDays(1))).build());
 
         assertThat(storedIds(C5_ON_MONDAY)).containsExactly("T2", "T1");
     }
@@ -117,10 +119,10 @@ class TripPersistenceIntegrationTest {
 
     @Test
     void shouldTellWhichTripsOfADayAreStoredInAnotherLine() {
-        Trip inOtherLine = aTrip("T1").on(new LineDay("renfe", "10", "C4", MONDAY)).build();
+        Trip inOtherLine = aTrip("T1").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY)).build();
         Trip inTheLine = aTrip("T2").build();
-        Trip onOtherDay = aTrip("T3").on(new LineDay("renfe", "10", "C4", MONDAY.plusDays(1))).build();
-        Trip inOtherMap = aTrip("T4").on(new LineDay("renfe", "20", "C4", MONDAY)).build();
+        Trip onOtherDay = aTrip("T3").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY.plusDays(1))).build();
+        Trip inOtherMap = aTrip("T4").on(new LineDay(new LineSource(new DataSource("renfe", "20"), "C4"), MONDAY)).build();
         save(inOtherLine, inTheLine, onOtherDay, inOtherMap);
 
         assertThat(adapter.findIdsInOtherLines(C5_ON_MONDAY, Stream.of("T1", "T2", "T3", "T4", "T5").map(id -> aTrip(id).build().getId()).toList()))
@@ -142,7 +144,7 @@ class TripPersistenceIntegrationTest {
     @Test
     void shouldTellWhichLinesAndDaysHaveTripsAndDeleteOnlyTheTripsOfOne() {
         LineDay c5OnSunday = on(MONDAY.minusDays(1));
-        LineDay c4OnSunday = new LineDay("renfe", "10", "C4", MONDAY.minusDays(1));
+        LineDay c4OnSunday = new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY.minusDays(1));
         save(aTrip("T1").on(c5OnSunday).build(), aTrip("T2").on(c5OnSunday).build(), aTrip("T3").on(c4OnSunday).build(), aTrip("T1").build());
         assertThat(adapter.findLineDays()).containsExactlyInAnyOrder(c5OnSunday, c4OnSunday, C5_ON_MONDAY);
 
@@ -154,7 +156,7 @@ class TripPersistenceIntegrationTest {
     private static final Instant SEEN_AT = Instant.parse("2026-12-28T07:10:00Z");
 
     private Trip stored(String externalId) {
-        return adapter.findAllBetween("renfe", "10", List.of(externalId), MONDAY, MONDAY).getFirst();
+        return adapter.findAllBetween(new DataSource("renfe", "10"), List.of(externalId), MONDAY, MONDAY).getFirst();
     }
 
     private void saveAll(Trip... trips) {
@@ -232,9 +234,9 @@ class TripPersistenceIntegrationTest {
     void shouldFindTheTripsOfAMapByTheirIdsAroundADay() {
         save(aTrip("T1").on(on(MONDAY.minusDays(2))).build(), aTrip("T1").on(on(MONDAY.minusDays(1))).build(), aTrip("T1").build(),
                 aTrip("T1").on(on(MONDAY.plusDays(1))).build(), aTrip("T1").on(on(MONDAY.plusDays(2))).build(),
-                aTrip("T2").build(), aTrip("T1").on(new LineDay("renfe", "20", "C5", MONDAY)).build());
+                aTrip("T2").build(), aTrip("T1").on(new LineDay(new LineSource(new DataSource("renfe", "20"), "C5"), MONDAY)).build());
 
-        assertThat(adapter.findAllBetween("renfe", "10", List.of("T1", "T3"), MONDAY.minusDays(1), MONDAY.plusDays(1)))
+        assertThat(adapter.findAllBetween(new DataSource("renfe", "10"), List.of("T1", "T3"), MONDAY.minusDays(1), MONDAY.plusDays(1)))
                 .extracting(trip -> trip.getId().serviceDate())
                 .containsExactlyInAnyOrder(MONDAY.minusDays(1), MONDAY, MONDAY.plusDays(1));
     }
@@ -251,11 +253,11 @@ class TripPersistenceIntegrationTest {
                 seenAt(SEEN_AT.plusSeconds(60), aTrip("the day before").on(on(MONDAY.minusDays(1))).departingAt("2026-12-27T23:50:00Z")),
                 seenAt(SEEN_AT.minusSeconds(1), aTrip("seen before")),
                 aTrip("never seen").build(),
-                seenAt(SEEN_AT, aTrip("other line").on(new LineDay("renfe", "10", "C4", MONDAY))),
-                seenAt(SEEN_AT, aTrip("other map").on(new LineDay("renfe", "20", "C5", MONDAY))),
-                seenAt(SEEN_AT, aTrip("other provider").on(new LineDay("metro", "10", "C5", MONDAY))));
+                seenAt(SEEN_AT, aTrip("other line").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY))),
+                seenAt(SEEN_AT, aTrip("other map").on(new LineDay(new LineSource(new DataSource("renfe", "20"), "C5"), MONDAY))),
+                seenAt(SEEN_AT, aTrip("other provider").on(new LineDay(new LineSource(new DataSource("metro", "10"), "C5"), MONDAY))));
 
-        assertThat(adapter.findAllSeenSince("renfe", "10", "C5", SEEN_AT))
+        assertThat(adapter.findAllSeenSince(new LineSource(new DataSource("renfe", "10"), "C5"), SEEN_AT))
                 .extracting(trip -> trip.getId().tripExternalId())
                 .containsExactly("the day before", "later");
     }
@@ -265,11 +267,11 @@ class TripPersistenceIntegrationTest {
         save(aTrip("tomorrow").on(on(MONDAY.plusDays(1))).departingAt("2026-12-29T07:00:00Z").build(),
                 aTrip("exact").departingAt("2026-12-28T07:00:00Z").build(),
                 aTrip("before").departingAt("2026-12-28T06:59:59Z").build(),
-                aTrip("other line").on(new LineDay("renfe", "10", "C4", MONDAY)).build(),
-                aTrip("other map").on(new LineDay("renfe", "20", "C5", MONDAY)).build(),
-                aTrip("other provider").on(new LineDay("metro", "10", "C5", MONDAY)).build());
+                aTrip("other line").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY)).build(),
+                aTrip("other map").on(new LineDay(new LineSource(new DataSource("renfe", "20"), "C5"), MONDAY)).build(),
+                aTrip("other provider").on(new LineDay(new LineSource(new DataSource("metro", "10"), "C5"), MONDAY)).build());
 
-        assertThat(adapter.findAllDepartingSince("renfe", "10", "C5", Instant.parse("2026-12-28T07:00:00Z")))
+        assertThat(adapter.findAllDepartingSince(new LineSource(new DataSource("renfe", "10"), "C5"), Instant.parse("2026-12-28T07:00:00Z")))
                 .extracting(trip -> trip.getId().tripExternalId())
                 .containsExactly("exact", "tomorrow");
     }
@@ -284,13 +286,13 @@ class TripPersistenceIntegrationTest {
             "renfe, 20, 2026-12-28, 2026-12-28T07:10:00Z, false",
             "metro, 10, 2026-12-28, 2026-12-28T07:10:00Z, false"})
     void shouldTellWhetherTheServiceOfAMapHasBegunThatDayOrTheOneBefore(String provider, String map, LocalDate day, Instant now, boolean begun) {
-        save(aTrip("T1").on(new LineDay("renfe", "10", "C4", MONDAY)).build());
+        save(aTrip("T1").on(new LineDay(new LineSource(new DataSource("renfe", "10"), "C4"), MONDAY)).build());
 
-        assertThat(adapter.hasServiceBegun(provider, map, day, now)).isEqualTo(begun);
+        assertThat(adapter.hasServiceBegun(new DataSource(provider, map), day, now)).isEqualTo(begun);
     }
 
     private static LineDay on(LocalDate serviceDate) {
-        return new LineDay("renfe", "10", "C5", serviceDate);
+        return new LineDay(new LineSource(new DataSource("renfe", "10"), "C5"), serviceDate);
     }
 
     @Test

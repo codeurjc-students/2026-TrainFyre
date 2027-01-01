@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.application.service;
 
+import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.RetryOnce;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.AssessServiceDaysUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.out.IncidencePort;
@@ -43,8 +44,8 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
     @CommandHandler
     @Override
     public Optional<LocalDate> execute(Instant now) {
-        Map<SourceMap, List<LineServiceDayId>> openDays = lineServiceDayPort.findAllOpenIds().stream()
-                .collect(Collectors.groupingBy(id -> new SourceMap(id.provider(), id.mapExternalId())));
+        Map<DataSource, List<LineServiceDayId>> openDays = lineServiceDayPort.findAllOpenIds().stream()
+                .collect(Collectors.groupingBy(id -> id.line().map()));
         Set<LocalDate> stillOpen = new HashSet<>();
         openDays.forEach((map, ids) -> stillOpen.addAll(assess(map, ids, now)));
 
@@ -52,7 +53,7 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
     }
 
     /** Returns the days that can still change. */
-    private Set<LocalDate> assess(SourceMap map, List<LineServiceDayId> ids, Instant now) {
+    private Set<LocalDate> assess(DataSource map, List<LineServiceDayId> ids, Instant now) {
         try {
             List<ReportedIncidence> incidences = incidencesOf(map, ids);
 
@@ -61,17 +62,17 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
                     .map(LineServiceDayId::serviceDate)
                     .collect(Collectors.toSet());
         } catch (RuntimeException failure) {
-            log.error("The incidences of the map {}/{} could not be read to assess its trips", map.provider(), map.externalId(), failure);
+            log.error("The incidences of the map {} could not be read to assess its trips", map, failure);
             return ids.stream().map(LineServiceDayId::serviceDate).collect(Collectors.toSet());
         }
     }
 
     /** The incidences that can touch the days. The last trips of a service day arrive the day after. */
-    private List<ReportedIncidence> incidencesOf(SourceMap map, List<LineServiceDayId> ids) {
+    private List<ReportedIncidence> incidencesOf(DataSource map, List<LineServiceDayId> ids) {
         LocalDate lastDay = ids.stream().map(LineServiceDayId::serviceDate).max(Comparator.naturalOrder()).orElseThrow();
 
         return incidencePort.findAllByMapStartingBefore(
-                map.provider(), map.externalId(), lastDay.plusDays(2).atStartOfDay(ZoneOffset.UTC));
+                map, lastDay.plusDays(2).atStartOfDay(ZoneOffset.UTC));
     }
 
     /** Returns whether the day is closed, so it does not need its incidences any more. */
@@ -81,8 +82,7 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
             RetryOnce.on(() -> assess(id, incidences, now), ConcurrentLineServiceDayUpdateException.class);
             return retention.isOver(id.serviceDate(), now);
         } catch (RuntimeException failure) {
-            log.error("The trips of the line {}/{}/{} on {} could not be assessed",
-                    id.provider(), id.mapExternalId(), id.lineExternalId(), id.serviceDate(), failure);
+            log.error("The trips of the line {} on {} could not be assessed", id.line(), id.serviceDate(), failure);
             return false;
         }
     }
@@ -96,9 +96,5 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
         boolean over = retention.isOver(id.serviceDate(), now);
         if (over) day.compact();
         if (changed || over) lineServiceDayPort.save(day);
-    }
-
-    /** A map, by the ids of its provider. */
-    private record SourceMap(String provider, String externalId) {
     }
 }

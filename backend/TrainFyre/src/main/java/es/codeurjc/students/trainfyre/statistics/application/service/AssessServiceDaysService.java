@@ -87,7 +87,6 @@ public class AssessServiceDaysService implements AssessServiceDaysUseCase {
         }
     }
 
-
     private void assess(LineServiceDayId id, Collection<ReportedIncidence> incidences, Instant now) {
         Optional<LineServiceDay> stored = lineServiceDayPort.findById(id);
         if (stored.isEmpty()) return;

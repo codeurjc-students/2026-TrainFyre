@@ -44,7 +44,6 @@ public class SynchronizeTripsService implements SynchronizeTripsUseCase {
         return null;
     }
 
-
     private List<Trip> synchronize(SynchronizeTripsCommand command) {
         Set<TripId> inOtherLines = tripPort.findIdsInOtherLines(command.lineDay(), command.trips().stream().map(Trip::getId).toList());
         List<Trip> planned = command.trips().stream().filter(trip -> !inOtherLines.contains(trip.getId())).toList();

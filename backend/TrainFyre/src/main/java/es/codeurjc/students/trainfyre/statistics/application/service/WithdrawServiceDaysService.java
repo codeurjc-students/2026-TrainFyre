@@ -47,7 +47,6 @@ public class WithdrawServiceDaysService implements WithdrawServiceDaysUseCase {
         }
     }
 
-
     private void withdraw(LineServiceDayId id, Instant withdrawnAt) {
         lineServiceDayPort.findById(id)
                 .filter(day -> day.withdraw(withdrawnAt))

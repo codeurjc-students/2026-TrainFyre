@@ -16,7 +16,6 @@ import {
     isActive,
     describeNetwork,
     linesLabel,
-    displayName,
     withoutFinalStop,
     layoutLanes,
     routeName,
@@ -290,22 +289,6 @@ describe('order of the incidences', () => {
     })
 })
 
-describe('displayName', () => {
-    it.each([
-        ['Obras: Marianistas. Afectadas 3 líneas de EMT.', 'Obras: Marianistas'],
-        ['Obras: Calle Ciclón. Afectada línea 105 de EMT.', 'Obras: Calle Ciclón'],
-        ['Gran Vía. Afectadas 12 líneas de EMT', 'Gran Vía'],
-        ['Huelga. Afectadas todas las líneas de EMT.', 'Huelga'],
-    ])('removes the count that the provider adds at the end of %s', (name, expected) => {
-        expect(displayName(name)).toBe(expected)
-    })
-
-    it('leaves the title as it is if it has no count or if it was only the count', () => {
-        expect(displayName('Manifestación en Sol')).toBe('Manifestación en Sol')
-        expect(displayName('Afectadas 3 líneas de EMT.')).toBe('Afectadas 3 líneas de EMT.')
-    })
-})
-
 describe('withoutFinalStop', () => {
     it('removes the periods and spaces at the end and leaves the rest', () => {
         expect(withoutFinalStop('Obras en Sol. . ')).toBe('Obras en Sol')
@@ -342,10 +325,10 @@ describe('incidenceGroups', () => {
         expect(groups).toHaveLength(2)
     })
 
-    it('joins the notices even if the count of their title differs and puts first the one that touches more lines', () => {
+    it('joins the notices that say the same and puts first the one that touches more lines', () => {
         const statuses = lineStatuses(map, [
-            at({ id: idOf(1), lines: ['101'], name: 'Obras. Afectadas 3 líneas de EMT.' }),
-            at({ id: idOf(2), lines: ['102'], name: 'Obras. Afectadas 2 líneas de EMT.' }),
+            at({ id: idOf(1), lines: ['101'], name: 'Obras' }),
+            at({ id: idOf(2), lines: ['102'], name: 'Obras' }),
             at({ id: idOf(3), lines: ['103'], name: 'Corte' }),
         ], NOW)
 

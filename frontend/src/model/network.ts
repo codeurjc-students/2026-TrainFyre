@@ -59,7 +59,7 @@ function affects(incidence: Incidence, map: TransportMap, line: NetworkLine): bo
 function noticeKey(incidence: Incidence): string {
     const { description: { name, summary }, classification: { severity } } = incidence
 
-    return [severity, incidenceEnd(incidence).getTime(), displayName(name), summary].join('|')
+    return [severity, incidenceEnd(incidence).getTime(), name, summary].join('|')
 }
 
 /** The incidences without the repeated notices: the first one of each stays. */
@@ -179,21 +179,6 @@ export function terminals(longName: string): [string, string] | undefined {
 
     return parts.length === 2 && parts.every(Boolean) ? [parts[0], parts[1]] : undefined
 }
-
-/**
- * The title of an incidence without the count that the provider adds at the end ("Afectadas 3 líneas de EMT.",
- * "Afectada línea 105 de EMT."): what it says about the lines is told by the plates, which are what there really is.
- */
-export function displayName(name: string): string {
-    const at = name.toLowerCase().lastIndexOf('afectad')
-
-    if (at < 0 || !COUNT_TAIL.test(name.slice(at).trim())) return name
-
-    return withoutFinalStop(name.slice(0, at)) || name
-}
-
-/** What the provider adds: «Afectadas 3 líneas de EMT.» or «Afectada línea 105 de EMT.», in a single sentence. */
-const COUNT_TAIL = /^afectad[ao]s? (?:todas las líneas|\d+ líneas?|líneas? \S+) de [^.]+\.?$/i
 
 /** The text without spaces or periods at the end. */
 export function withoutFinalStop(text: string): string {

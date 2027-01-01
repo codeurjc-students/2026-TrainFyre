@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { displayName, lineAddress, routeName, severityLabels, timingLabel } from '../../model'
+import { lineAddress, routeName, severityLabels, timingLabel } from '../../model'
 import { IncidenceLink } from '../IncidenceLink'
 import { MoreIncidences } from './MoreIncidences'
 import { SeverityMark } from './SeverityMark'
@@ -27,7 +27,7 @@ function Verdict({ status, hidden }: { readonly status: LineStatus, readonly hid
     return (
         <h3 className={classNames(styles.verdict, hidden && 'sr-only')}>
             {severity && <><span className={styles.severity}>{severityLabels[severity]}.</span>{' '}</>}
-            {incidence ? displayName(incidence.description.name) : 'Sin incidencias'}
+            {incidence ? incidence.description.name : 'Sin incidencias'}
         </h3>
     )
 }

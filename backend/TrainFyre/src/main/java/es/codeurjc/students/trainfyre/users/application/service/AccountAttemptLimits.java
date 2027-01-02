@@ -44,6 +44,12 @@ public class AccountAttemptLimits {
         limiter.count(SIGN_IN_TO_ACCOUNT, from(client, account));
     }
 
+    void countSignIn(EmailAddress account, ClientAddress client) {
+    }
+
+    void countAccountEmail() {
+    }
+
     void assertCanCheckPassword(UUID account) {
         limiter.assertAllowed(CURRENT_PASSWORD, account.toString());
     }

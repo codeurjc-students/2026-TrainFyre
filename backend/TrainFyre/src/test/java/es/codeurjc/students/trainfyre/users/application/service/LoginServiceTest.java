@@ -12,6 +12,8 @@ import es.codeurjc.students.trainfyre.users.domain.InvalidCredentialsException;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,6 +24,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLIENT;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.CLOCK;
@@ -77,17 +81,23 @@ class LoginServiceTest {
 
         assertThat(service.execute(new LoginCommand(ALICE, "correct-password", CLIENT))).isEqualTo(token);
         verify(limits, never()).countFailedSignIn(any(), any());
+        verify(limits).countSignIn(ALICE, CLIENT);
     }
 
-    @Test
-    void rejectsWithoutCheckingThePasswordWhenThereAreTooManyFailures() {
+    @ParameterizedTest
+    @MethodSource("exceededLimits")
+    void rejectsWithoutCheckingThePasswordWhenThereAreTooManyAttempts(Consumer<AccountAttemptLimits> exceeded) {
         TooManyAttemptsException tooMany = new TooManyAttemptsException(Duration.ofMinutes(5));
-        doThrow(tooMany).when(limits).assertCanSignIn(ALICE, CLIENT);
+        exceeded.accept(doThrow(tooMany).when(limits));
 
         assertThatThrownBy(() -> service.execute(new LoginCommand(ALICE, "correct-password", CLIENT))).isSameAs(tooMany);
 
         verify(passwordEncoder, never()).matches(any(), any());
         verifyNoInteractions(userPort, accessTokenIssuer);
+    }
+
+    private static Stream<Consumer<AccountAttemptLimits>> exceededLimits() {
+        return Stream.of(limits -> limits.assertCanSignIn(ALICE, CLIENT), limits -> limits.countSignIn(ALICE, CLIENT));
     }
 
     @Test

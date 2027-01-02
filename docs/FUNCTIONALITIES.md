@@ -79,6 +79,20 @@ Its goal is to say how reliable each line is, and not only what is happening now
 | --- | --- | --- |
 | State of the data sources | Implemented | The administration says whether each source of each provider still arrives, when it was read and what is wrong with it. |
 
+### What depends on the provider
+
+Some functionalities need a datum that not every operator publishes. Each one appears only where its datum exists, as something more, and the page does not offer it, empty or disabled, anywhere else. So a map without trains on it, or without a score, is complete: it shows everything that its operator publishes. If an operator starts to publish a datum, its functionality appears with no change in the page.
+
+| What is shown | Renfe *Cercanías* | EMT Madrid | Metro de Madrid |
+| --- | --- | --- | --- |
+| Lines, stops and statistics of the incidences | Yes | Yes | Yes |
+| Incidences imported from the operator | Yes | Yes | No |
+| Next departures | Yes, with the delay of each train | Yes, the ones of the timetable | No |
+| Where the vehicles are and how late | Yes | No | No |
+| Punctuality and reliability score | Yes | No | No |
+
+The only place that says that a score is missing is the week of an account, because its lines are compared with each other there.
+
 ### How the score is calculated
 
 The score is `(punctuality + service) / 2`, rounded down. The service is the part of the planned trips that was not lost:

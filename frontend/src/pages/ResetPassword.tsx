@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { api, ApiError, logout, notifySuccess } from '../api'
 import { Form } from '../components/Form'
 import { PasswordField } from '../components/PasswordField'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { validateNewPassword } from '../model'
+import { linkToken, validateNewPassword } from '../model'
 import shared from '../styles/shared.module.css'
 
 const HTTP_BAD_REQUEST = 400
@@ -18,16 +18,16 @@ const HTTP_BAD_REQUEST = 400
  */
 export function ResetPassword() {
     const navigate = useNavigate()
-    const { state } = useLocation()
-    const [params, setParams] = useSearchParams()
-    const inAddress = params.get('token')
-    const [token, setToken] = useState(() => inAddress ?? (state as { token?: string } | null)?.token)
+    const location = useLocation()
+    const inAddress = linkToken(location)
+    const token = inAddress ?? (location.state as { token?: string } | null)?.token
+    const [rejected, setRejected] = useState<string>()
 
     useEffect(() => {
-        if (inAddress) setParams({}, { replace: true, state: { token: inAddress } })
-    }, [inAddress, setParams])
+        if (inAddress) navigate({ search: '', hash: '' }, { replace: true, state: { token: inAddress } })
+    }, [inAddress, navigate])
 
-    if (!token) {
+    if (!token || token === rejected) {
         return (
             <Card as="section" narrow>
                 <h1>Este enlace ya no sirve</h1>
@@ -49,7 +49,7 @@ export function ResetPassword() {
         } catch (error) {
             // The password has already been checked here, so what is not valid is the link.
             if (error instanceof ApiError && error.status === HTTP_BAD_REQUEST) {
-                setToken(undefined)
+                setRejected(validToken)
                 return
             }
 

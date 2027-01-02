@@ -126,6 +126,7 @@ export {
     subscriptionPatch,
 } from './subscription'
 export { readIdentity, tokenDeadline } from './identity'
+export { linkToken } from './linkToken'
 export {
     EMPTY_STREAM,
     appendIncidencePage,

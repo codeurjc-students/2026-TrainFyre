@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -66,6 +66,20 @@ describe('email confirmation page', () => {
 
         expect(await screen.findByRole('heading', { name: 'Correo confirmado' })).toBeInTheDocument()
         expect(confirm.mock.calls).toEqual([['old'], ['new']])
+    })
+
+    it('does not mix the answer of the first link with the one of the second', async () => {
+        let rejectFirst: (reason: Error) => void = () => {}
+        vi.spyOn(api, 'confirmEmail')
+            .mockReturnValueOnce(new Promise((_, reject) => { rejectFirst = reject }))
+            .mockResolvedValue(undefined)
+        render(<><ConfirmEmail /><Link to="/confirmar-correo#token=new">another link</Link></>, { route: '/confirmar-correo#token=old' })
+        await userEvent.click(screen.getByRole('link', { name: 'another link' }))
+        await screen.findByRole('heading', { name: 'Correo confirmado' })
+
+        await act(async () => rejectFirst(new ApiError(400, 'Revisa los datos.')))
+
+        expect(screen.getByRole('heading', { name: 'Correo confirmado' })).toBeInTheDocument()
     })
 
     it('while it checks the link it says so and is busy', () => {

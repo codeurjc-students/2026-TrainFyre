@@ -1031,6 +1031,13 @@
             "method": "GET",
             "url": "{{baseUrl}}/api/v2/statistics/range?mapId={{mapId}}"
           }
+        },
+        {
+          "name": "getDailyStatistics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/statistics/days?mapId={{mapId}}&granularity=MONTH&date=2026-12-22"
+          }
         }
       ]
     },

@@ -2,7 +2,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api, ApiError, getAuthState, logout } from '../../src/api'
@@ -10,14 +10,14 @@ import { publishSession } from '../../src/api/session'
 import { AppRoutes } from '../../src/Routes'
 import { render } from './render'
 
-const LINK = '/nueva-contrasena?token=abc_DEF-123'
+const LINK = '/nueva-contrasena#token=abc_DEF-123'
 const PASSWORD = 'trenes-puntuales-2026'
 
-/** Shows the current address with its query, to check that the token disappears. */
+/** Shows the current address with its query and fragment, to check that the token disappears. */
 function Where() {
     const location = useLocation()
 
-    return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
+    return <output data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</output>
 }
 
 /** Mounts the pages again in the same entry of the history, as the browser does on reloading. */
@@ -54,6 +54,19 @@ describe('forgotten password', () => {
         await user.click(screen.getByRole('link', { name: '¿Has olvidado tu contraseña?' }))
 
         expect(screen.getByRole('heading', { level: 1, name: 'Recupera tu contraseña' })).toBeInTheDocument()
+    })
+
+    it('opens another link in the same tab, where the browser does not load the page again', async () => {
+        const reset = vi.spyOn(api, 'resetPassword').mockRejectedValueOnce(new ApiError(400, 'Revisa los datos.')).mockResolvedValue(undefined)
+        render(<><AppRoutes /><Link to="/nueva-contrasena#token=new">another link</Link></>, { route: '/nueva-contrasena?token=old' })
+        const user = userEvent.setup()
+        await choose(user)
+        await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })
+
+        await user.click(screen.getByRole('link', { name: 'another link' }))
+        await choose(user)
+
+        await waitFor(() => expect(reset.mock.calls).toEqual([['old', PASSWORD], ['new', PASSWORD]]))
     })
 
     it('sends the link without telling whether the account exists, and lets one correct the address', async () => {

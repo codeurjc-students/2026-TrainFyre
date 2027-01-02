@@ -51,7 +51,7 @@ class IntermediateFeaturesE2ETest {
 
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final long MAIL_TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
-    private static final Pattern TOKEN = Pattern.compile("/(?:confirmar-correo|nueva-contrasena)\\?token=([\\w-]+)");
+    private static final Pattern TOKEN = Pattern.compile("/(?:confirmar-correo|nueva-contrasena)#token=([\\w-]+)");
 
     @RegisterExtension
     static final GreenMailExtension smtp = new GreenMailExtension(TestMailServer.SMTP);

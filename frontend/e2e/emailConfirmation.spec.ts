@@ -35,7 +35,7 @@ async function answerConfirmation(page: Page, status: number) {
 test('the link of the email confirms the account and does not leave the token in the address', async ({ page }) => {
     const tokens = await answerConfirmation(page, 204)
 
-    await page.goto('/confirmar-correo?token=abc_DEF-123')
+    await page.goto('/confirmar-correo#token=abc_DEF-123')
 
     await expect(page.getByRole('heading', { name: 'Correo confirmado' })).toBeVisible()
     await expect(page).toHaveURL(/\/confirmar-correo$/)
@@ -48,7 +48,7 @@ test('the link of the email confirms the account and does not leave the token in
 test('an expired link explains it and offers to request another one', async ({ page }) => {
     await answerConfirmation(page, 400)
 
-    await page.goto('/confirmar-correo?token=caducado')
+    await page.goto('/confirmar-correo#token=caducado')
 
     await expect(page.getByRole('heading', { name: 'Este enlace ya no sirve' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Iniciar sesión para pedir otro' })).toBeVisible()

@@ -1,34 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 
 import { api } from '../api'
 import { ButtonLink } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { useAuth } from '../hooks/useAuth'
+import { linkToken } from '../model'
 import shared from '../styles/shared.module.css'
 
 type Outcome = 'checking' | 'confirmed' | 'failed'
 
 /**
  * The page that the link of the confirmation email leads to. It sends the token only once and removes it from the
- * address bar, so that it does not stay in the history or travel to other pages.
+ * address bar, so that it does not stay in the history or travel to other pages. Another link opened in the same tab
+ * does not load the page again, so the address is always looked at.
  */
 export function ConfirmEmail() {
     const { session } = useAuth()
-    const [params, setParams] = useSearchParams()
-    const [token] = useState(() => params.get('token'))
+    const navigate = useNavigate()
+    const token = linkToken(useLocation())
     const [outcome, setOutcome] = useState<Outcome>(token ? 'checking' : 'failed')
-    const sent = useRef(false)
+    const sent = useRef<string>(undefined)
 
     useEffect(() => {
-        if (!token || sent.current) return
-        sent.current = true
-        setParams({}, { replace: true })
+        if (!token || sent.current === token) return
+        sent.current = token
+        setOutcome('checking')
 
+        const finish = (result: Outcome) => {
+            if (sent.current === token) setOutcome(result)
+        }
         api.confirmEmail(token)
-            .then(() => setOutcome('confirmed'))
-            .catch(() => setOutcome('failed'))
-    }, [token, setParams])
+            .then(() => finish('confirmed'))
+            .catch(() => finish('failed'))
+        navigate({ search: '', hash: '' }, { replace: true })
+    }, [token, navigate])
 
     if (outcome === 'checking') {
         return (

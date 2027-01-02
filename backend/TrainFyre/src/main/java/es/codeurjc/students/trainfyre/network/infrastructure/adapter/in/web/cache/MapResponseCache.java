@@ -48,7 +48,7 @@ public class MapResponseCache {
      * The response kept for the address, or the one of {@code reader}, which is kept unless a map changed while it was
      * being read. Simultaneous readers of the same address wait for the first one instead of repeating its work.
      *
-     * @param address the decoded path with its query string
+     * @param address the decoded path, with the parameters that change its answer
      * @param reader builds the response, or gives {@code null} if it must not be kept
      */
     Optional<CachedResponse> get(String address, Supplier<CachedResponse> reader) {

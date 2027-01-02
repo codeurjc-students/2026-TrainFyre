@@ -46,6 +46,7 @@ import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityCon
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -229,6 +230,19 @@ class TransportMapControllerIntegrationTest {
         ArgumentCaptor<GetTransportMapQuery> captor = ArgumentCaptor.forClass(GetTransportMapQuery.class);
         verify(getTransportMapUseCase).execute(captor.capture());
         assertThat(captor.getValue().map()).isEqualTo(ref);
+    }
+
+    @ParameterizedTest(name = "{0} in {1}")
+    @CsvSource({
+            BASE_PATH + ", application/yaml",
+            BASE_PATH + ", application/hal+json",
+            ID_PATH + ", application/yaml",
+            ID_PATH + ", application/hal+json"
+    })
+    void shouldAnswerTheMapsOnlyInJson(String path, String format) throws Exception {
+        mockMvc.perform(get(path).header(HttpHeaders.ACCEPT, format)).andExpect(status().isNotAcceptable());
+
+        verifyNoInteractions(getAllTransportMapsSlicedUseCase, getTransportMapUseCase);
     }
 
     @Test

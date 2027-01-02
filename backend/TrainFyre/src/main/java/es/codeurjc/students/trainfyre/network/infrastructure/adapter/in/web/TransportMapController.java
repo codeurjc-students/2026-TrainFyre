@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -89,7 +90,7 @@ public class TransportMapController {
     /**
      * @param lineId if there is any, only the maps that have one of these lines
      */
-    @GetMapping
+    @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public SliceResponse<TransportMapSummaryResponse> getMaps(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) @Min(1) @Max(MAX_PAGE_SIZE) int size,
@@ -100,7 +101,7 @@ public class TransportMapController {
         return TransportMapSummaryResponse.fromSlice(getAllTransportMapsSlicedUseCase.execute(query));
     }
 
-    @GetMapping({BY_ID, BY_SOURCE})
+    @GetMapping(value = {BY_ID, BY_SOURCE}, produces = MediaType.APPLICATION_JSON_VALUE)
     public TransportMapResponse getMap(
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,

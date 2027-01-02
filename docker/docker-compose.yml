@@ -181,15 +181,15 @@ services:
       - -ceffective_cache_size=${DB_EFFECTIVE_CACHE_SIZE:-256MB}
     environment:
       POSTGRES_DB: trainfyre
-      POSTGRES_USER: trainfyre
+      # The password of the user "trainfyre", which db-init creates; the superuser "postgres" ends without one
       POSTGRES_PASSWORD: ${DB_PASSWORD:-trainfyre}
     volumes:
       - db-data:/var/lib/postgresql
       # To restore a copy from this container (docs/EXECUTION.md)
       - ${TRAINFYRE_BACKUP_DIR:-db-backups}:/backups:ro
     configs:
-      - source: db-restore
-        target: /docker-entrypoint-initdb.d/restore.sh
+      - source: db-init
+        target: /docker-entrypoint-initdb.d/init.sh
     depends_on:
       db-upgrade:
         condition: service_completed_successfully
@@ -277,13 +277,20 @@ services:
     logging: *logging
 
 configs:
-  # PostgreSQL runs it once, when it creates its data, and nobody can connect until it ends
-  db-restore:
+  # PostgreSQL runs it once, when it creates its data, and nobody can connect until it ends. The application has a user that
+  # only owns its database. The superuser has no password, so it only enters from inside this container.
+  db-init:
     content: |
+      psql -v ON_ERROR_STOP=1 -U postgres -d postgres -q <<'SQL'
+      \getenv password POSTGRES_PASSWORD
+      create role trainfyre login password :'password';
+      alter database trainfyre owner to trainfyre;
+      alter role postgres password null;
+      SQL
       dump=/var/lib/postgresql/from-18.dump
       if [ -e "$$dump" ]; then
         pg_restore -U trainfyre -d trainfyre --exit-on-error "$$dump"
-        psql -U trainfyre -d trainfyre -qc analyze
+        psql -U postgres -d trainfyre -qc analyze
         rm "$$dump"
         echo "The data of PostgreSQL 18 is restored"
       fi

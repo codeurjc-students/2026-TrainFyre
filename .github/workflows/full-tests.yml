@@ -253,6 +253,9 @@ jobs:
       - name: Build the image with the prod profile
         run: docker build -f docker/Dockerfile --build-arg AOT_PROFILES=prod -t escipion48/trainfyre:ci .
 
+      - name: Check that a changed file of the map is refused
+        run: bash .github/scripts/basemap-test.sh
+
       - name: Install it with the script that is used on a server
         # Without the streets of the map: they are 250 MB and the application starts without them
         run: scripts/deploy.sh localhost "$TRAINFYRE_ADMIN_EMAIL" --scale basemap=0

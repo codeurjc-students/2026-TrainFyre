@@ -1,4 +1,4 @@
-ARG BUILD_IMAGE_FRONTEND=node:26.12.1-alpine
+ARG BUILD_IMAGE_FRONTEND=node:26.15.1-alpine
 ARG BUILD_IMAGE_BACKEND=maven:3.10-eclipse-temurin-27
 ARG RUNTIME_IMAGE=eclipse-temurin:27-jre-alpine
 

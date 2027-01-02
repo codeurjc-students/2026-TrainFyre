@@ -45,7 +45,7 @@ class IncidenceMariaDbE2ETest {
         @Bean
         @ServiceConnection
         MariaDBContainer mariaDb() {
-            return new MariaDBContainer("mariadb:11.4");
+            return new MariaDBContainer("mariadb:12.3");
         }
     }
 

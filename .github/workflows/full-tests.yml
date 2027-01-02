@@ -199,6 +199,9 @@ jobs:
       - name: Client-server integration tests
         run: npm run test:integration
 
+      - name: Client tests against the real server
+        run: npm run test:server
+
       - name: Install Playwright browser
         run: npx --no-install playwright install --with-deps chromium
 

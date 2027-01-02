@@ -12,6 +12,7 @@
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage --config vitest.coverage.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:server": "vitest run --config vitest.server.config.ts",
     "test:e2e": "playwright test",
     "typecheck": "tsc -b",
     "audit:prod": "npm audit --omit=dev --audit-level=moderate",

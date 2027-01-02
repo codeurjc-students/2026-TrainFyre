@@ -6,6 +6,9 @@ import io.gatling.javaapi.core.ScenarioBuilder;
 import io.gatling.javaapi.core.Session;
 import io.gatling.javaapi.core.Simulation;
 import io.gatling.javaapi.http.HttpProtocolBuilder;
+import io.gatling.javaapi.http.HttpRequestActionBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -32,6 +35,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.*;
@@ -67,6 +71,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
             "\"id\":\"([^\"]+)\",\"provider\":\"([^\"]+)\",\"externalId\":\"([^\"]+)\""
     );
     private static final String LOAD_PROVIDER = "loadtest";
+    private static final String PROVIDER_WITH_TRAINS = "renfe";
+    private static final int WEEKS_OF_THE_CHART = 6;
     private static final String[] LINE_TYPES = {"TRAM", "METRO", "RAIL", "BUS"};
 
     private final Config config = Config.fromSystemProperties();
@@ -74,6 +80,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private volatile List<String> incidenceIds = List.of();
     private volatile List<SeedMap> seedMaps = List.of();
     private volatile List<PublishedMap> publishedMaps = List.of();
+    private volatile List<FollowedStop> followedStops = List.of();
     private final List<String> createdSeedIncidenceIds = new CopyOnWriteArrayList<>();
     private final List<String> createdSeedMapIds = new CopyOnWriteArrayList<>();
     private String avatarFilePath = "";
@@ -377,6 +384,39 @@ public final class TrainFyreLoadSimulation extends Simulation {
                         .pause(1, 3)
                 );
 
+        // The web asks again for what changes while the page is open, every 20 seconds.
+        ScenarioBuilder followLineScenario = scenario("14 - Rider follows a line and one of its stops")
+                .doIf(session -> !followedStops.isEmpty()).then(
+                        exec(this::withRandomFollowedStop)
+                        .exec(http("GET /api/v2/maps/{id}/stops")
+                                .get("/api/v2/maps/#{mapId}/stops")
+                                .check(status().is(200)))
+                        .repeat(3).on(
+                                exec(http("GET /api/v2/trips/running")
+                                        .get("/api/v2/trips/running?provider=#{mapProvider}&mapExternalId=#{mapExternalId}"
+                                                + "&lineExternalId=#{lineExternalId}")
+                                        .check(status().is(200)))
+                                .exec(http("GET /api/v2/trips/departures")
+                                        .get("/api/v2/trips/departures?provider=#{mapProvider}&mapExternalId=#{mapExternalId}"
+                                                + "&lineExternalId=#{lineExternalId}&stopExternalId=#{stopExternalId}")
+                                        .check(status().is(200)))
+                                .pause(20))
+                );
+
+        // The chart of the statistics page asks for every period at once.
+        ScenarioBuilder reliabilityScenario = scenario("15 - Rider reads the reliability of a map")
+                .doIf(session -> !followedStops.isEmpty()).then(
+                        exec(this::withRandomFollowedStop)
+                        .exec(punctualityOfTheWeek(1).resources(IntStream.rangeClosed(2, WEEKS_OF_THE_CHART)
+                                .mapToObj(TrainFyreLoadSimulation::punctualityOfTheWeek)
+                                .toArray(HttpRequestActionBuilder[]::new)))
+                        .pause(1, 3)
+                        .exec(http("GET /api/v2/statistics/punctuality/lines")
+                                .get("/api/v2/statistics/punctuality/lines?mapId=#{mapId}&granularity=WEEK&date=" + weeksAgo(1))
+                                .check(status().is(200)))
+                        .pause(1, 3)
+                );
+
         List<PopulationBuilder> populations = new ArrayList<>();
         addPopulation(populations, browseScenario, config.browseRate());
         addPopulation(populations, loginScenario, config.loginRate());
@@ -390,16 +430,18 @@ public final class TrainFyreLoadSimulation extends Simulation {
         addPopulation(populations, mapCrudScenario, config.mapCrudRate());
         addPopulation(populations, lineCrudScenario, config.lineCrudRate());
         addPopulation(populations, networkViewScenario, config.networkViewRate());
+        addPopulation(populations, followLineScenario, config.followLineRate());
+        addPopulation(populations, reliabilityScenario, config.reliabilityRate());
         if (config.includeAvatarTests()) {
             addPopulation(populations, avatarScenario, config.avatarRate());
         }
 
         setUp(populations.toArray(PopulationBuilder[]::new))
                 .protocols(httpProtocol)
-                .assertions(
-                        global().failedRequests().percent().lt(config.maxFailedPercent()),
-                        global().responseTime().percentile(95.0).lt(config.maxP95Millis()),
-                        global().responseTime().percentile(99.0).lt(config.maxP99Millis())
+                .slos(
+                        slo.requests().errorRatio().lt(config.maxFailedPercent()),
+                        slo.requests().responseTime().percentile(95).lt(config.maxP95Millis()),
+                        slo.requests().responseTime().percentile(99).lt(config.maxP99Millis())
                 );
     }
 
@@ -438,6 +480,16 @@ public final class TrainFyreLoadSimulation extends Simulation {
         };
     }
 
+    private static HttpRequestActionBuilder punctualityOfTheWeek(int weeksAgo) {
+        return http("GET /api/v2/statistics/punctuality")
+                .get("/api/v2/statistics/punctuality?mapId=#{mapId}&granularity=WEEK&date=" + weeksAgo(weeksAgo))
+                .check(status().is(200));
+    }
+
+    private static LocalDate weeksAgo(int weeks) {
+        return LocalDate.now().minusWeeks(weeks);
+    }
+
     private ChainBuilder adminLogin() {
         return exec(http("POST /api/v2/auth/login")
                 .post("/api/v2/auth/login")
@@ -464,6 +516,7 @@ public final class TrainFyreLoadSimulation extends Simulation {
             verifyAdminAccess(client, token, ids.getFirst());
             incidenceIds = List.copyOf(ids);
             publishedMaps = readPublishedMaps(client);
+            followedStops = readFollowedStops(client);
             seedMaps = createSeedMaps(client, token);
 
             if (config.includeAvatarTests()) {
@@ -584,6 +637,40 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 .map(match -> new PublishedMap(match.group(1), match.group(2), match.group(3)))
                 .filter(map -> !LOAD_PROVIDER.equals(map.provider()))
                 .toList();
+    }
+
+    private Session withRandomFollowedStop(Session session) {
+        FollowedStop stop = followedStops.get(ThreadLocalRandom.current().nextInt(followedStops.size()));
+        return session
+                .set("mapId", stop.map().id())
+                .set("mapProvider", stop.map().provider())
+                .set("mapExternalId", stop.map().externalId())
+                .set("lineExternalId", stop.lineExternalId())
+                .set("stopExternalId", stop.stopExternalId());
+    }
+
+    /** A stop in the middle of each line of the only provider that says where its trains are. */
+    private List<FollowedStop> readFollowedStops(HttpClient client) throws IOException, InterruptedException {
+        List<FollowedStop> stops = new ArrayList<>();
+        for (PublishedMap map : publishedMaps) {
+            if (!PROVIDER_WITH_TRAINS.equals(map.provider())) continue;
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(config.baseUrl() + "/api/v2/maps/" + map.id() + "/stops"))
+                    .header("Accept", CONTENT_TYPE_JSON)
+                    .GET()
+                    .build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new IllegalStateException("GET stops of map " + map.id() + " failed: HTTP " + response.statusCode());
+            }
+            for (JsonNode line : JsonMapper.shared().readTree(response.body()).path("lines")) {
+                JsonNode ofTheLine = line.path("stopExternalIds");
+                if (ofTheLine.isEmpty()) continue;
+                stops.add(new FollowedStop(map, line.path("externalId").asString(), ofTheLine.get(ofTheLine.size() / 2).asString()));
+            }
+        }
+        return List.copyOf(stops);
     }
 
     private Session withRandomLine(Session session) {
@@ -859,6 +946,9 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private record PublishedMap(String id, String provider, String externalId) {
     }
 
+    private record FollowedStop(PublishedMap map, String lineExternalId, String stopExternalId) {
+    }
+
     private record SeedMap(
             String id,
             String provider,
@@ -894,6 +984,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
             double mapCrudRate,
             double lineCrudRate,
             double networkViewRate,
+            double followLineRate,
+            double reliabilityRate,
             int seedMapCount,
             int seedLinesPerMap,
             int crudMapLines,
@@ -929,6 +1021,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                     doubleProperty("mapCrudRate", 0.10) * loadFactor,
                     doubleProperty("lineCrudRate", 0.15) * loadFactor,
                     doubleProperty("networkViewRate", 5.0) * loadFactor,
+                    doubleProperty("followLineRate", 1.0) * loadFactor,
+                    doubleProperty("reliabilityRate", 0.5) * loadFactor,
                     intProperty("seedMapCount", 30),
                     intProperty("seedLinesPerMap", 40),
                     intProperty("crudMapLines", 5),

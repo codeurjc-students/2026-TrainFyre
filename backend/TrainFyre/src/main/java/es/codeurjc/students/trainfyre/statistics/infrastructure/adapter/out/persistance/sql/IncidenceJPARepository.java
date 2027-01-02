@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
@@ -180,7 +181,11 @@ public class IncidenceJPARepository implements IncidencePort {
             if (filter.currentAt() != null) {
                 ZonedDateTime now = filter.currentAt().atZone(ZoneOffset.UTC);
                 conditions.add(builder.lessThanOrEqualTo(incidence.get("timestamp"), now));
-                conditions.add(builder.greaterThan(incidence.get("endsAt"), now));
+                conditions.add(builder.or(
+                        builder.greaterThan(incidence.get("endsAt"), now),
+                        builder.and(
+                                builder.equal(incidence.get("endsAt"), incidence.get("timestamp")),
+                                builder.greaterThan(incidence.get("timestamp"), now.minus(Occurrence.INSTANT_WINDOW)))));
             }
 
             return builder.and(conditions.toArray(Predicate[]::new));

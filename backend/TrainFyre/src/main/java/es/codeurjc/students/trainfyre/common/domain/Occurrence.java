@@ -20,6 +20,9 @@ import java.util.Objects;
 @ValueObject
 public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean openEnded) {
 
+    /** How long an instantaneous incidence is current. The web client has the same value. */
+    public static final Duration INSTANT_WINDOW = Duration.ofHours(6);
+
     public Occurrence{
         if(timestamp == null) throw new IllegalArgumentException("timestamp should not be null");
         if(duration == null) duration = Duration.ZERO;
@@ -40,6 +43,17 @@ public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean ope
 
     public ZonedDateTime endsAt() {
         return timestamp.plus(duration);
+    }
+
+    /**
+     * Whether a rider should know about it at {@code now}: from its start, included, to its end, not included. An instantaneous one
+     * would be over before anyone could read it, so it is shown during {@link #INSTANT_WINDOW}.
+     */
+    public boolean isCurrentAt(Instant now) {
+        Instant start = timestamp.toInstant();
+        Instant end = start.plus(isInstantaneous() ? INSTANT_WINDOW : duration);
+
+        return !start.isAfter(now) && end.isAfter(now);
     }
 
     /** The same start with a known end. */

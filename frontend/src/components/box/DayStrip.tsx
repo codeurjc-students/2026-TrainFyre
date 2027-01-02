@@ -18,6 +18,7 @@ function inWords(marks: readonly DayMark[]): string {
 export function DayStrip({ days: { marks } }: { readonly days: PeriodDays }) {
     const week = marks.length === DAYS_OF_A_WEEK
     const states = (Object.keys(LEGEND) as DayMark['state'][]).filter(state => state !== 'unknown' || marks.some(mark => mark.state === state))
+    const last = marks.at(-1)
 
     return (
         <div>
@@ -29,10 +30,10 @@ export function DayStrip({ days: { marks } }: { readonly days: PeriodDays }) {
                     </span>
                 ))}
             </div>
-            {!week && (
+            {!week && last && (
                 <p className={styles.ends} aria-hidden="true">
                     <span>{shortPeriodLabel('DAY', marks[0].date)}</span>
-                    <span>{shortPeriodLabel('DAY', marks[marks.length - 1].date)}</span>
+                    <span>{shortPeriodLabel('DAY', last.date)}</span>
                 </p>
             )}
             <ul className={styles.legend} aria-hidden="true">

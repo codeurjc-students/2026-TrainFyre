@@ -46,7 +46,7 @@ function missingText(dates: readonly string[], known: readonly string[]): string
 
     const count = dates.length - known.length
 
-    return `Faltan los datos de ${count === 1 ? '1 día' : `${count} días`}.`
+    return count === 1 ? 'Faltan los datos de 1 día.' : `Faltan los datos de ${count} días.`
 }
 
 function addCauses(statistics: readonly Statistic[]): Record<Cause, number> {

@@ -23,8 +23,9 @@ import java.util.Set;
 @Component
 public class NotificationAccountMailAdapter implements AccountMailPort {
 
-    private static final String CONFIRMATION_PAGE = "/confirmar-correo?token=";
-    private static final String RECOVERY_PAGE = "/nueva-contrasena?token=";
+    // After the #, which the browser keeps and does not send when it asks for the page, so the token is in no log.
+    private static final String CONFIRMATION_PAGE = "/confirmar-correo#token=";
+    private static final String RECOVERY_PAGE = "/nueva-contrasena#token=";
 
     private static final String NEW_ACCOUNT_BODY = """
             Hola:

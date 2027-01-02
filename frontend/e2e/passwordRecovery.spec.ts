@@ -39,7 +39,7 @@ test('whoever forgot the password asks for a link from the sign-in page', async 
 test('the link chooses another password, also after a reload, and leads to sign in', async ({ page }) => {
     const changes = await answer(page, 'password-reset', 204)
 
-    await page.goto('/nueva-contrasena?token=abc_DEF-123')
+    await page.goto('/nueva-contrasena#token=abc_DEF-123')
     await expect(page).toHaveURL(/\/nueva-contrasena$/)
     await page.reload()
     await page.getByLabel('Nueva contraseña', { exact: true }).fill(PASSWORD)
@@ -54,7 +54,7 @@ test('the link chooses another password, also after a reload, and leads to sign 
 test.describe('on the narrowest phones', () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true })
 
-    for (const route of ['/acceso', '/recuperar-contrasena', '/nueva-contrasena?token=abc', '/nueva-contrasena']) {
+    for (const route of ['/acceso', '/recuperar-contrasena', '/nueva-contrasena#token=abc', '/nueva-contrasena']) {
         test(`${route} does not overflow`, async ({ page }) => {
             await page.goto(route)
             await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

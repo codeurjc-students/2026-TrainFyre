@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -38,6 +39,15 @@ class FeedArchivePurgeSchedulerTest {
         when(purge.execute(NOW)).thenThrow(new IllegalStateException("the storage is down"));
 
         assertThatCode(scheduler::purge).doesNotThrowAnyException();
+    }
+
+    /** The first one does not wait for a day: a server that is restarted every day would never purge. */
+    @Test
+    void shouldPurgeAnHourAfterTheStartAndThenOnceADay() throws NoSuchMethodException {
+        Scheduled schedule = FeedArchivePurgeScheduler.class.getMethod("purge").getAnnotation(Scheduled.class);
+
+        assertThat(schedule.initialDelayString()).isEqualTo("${trainfyre.feed-archive.purge-initial-delay:PT1H}");
+        assertThat(schedule.fixedDelayString()).isEqualTo("${trainfyre.feed-archive.purge-interval:P1D}");
     }
 
     @Test

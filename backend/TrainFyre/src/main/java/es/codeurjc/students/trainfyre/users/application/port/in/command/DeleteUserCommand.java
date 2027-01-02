@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Command
-public record DeleteUserCommand(AuthenticatedUser requester, UUID id) {
+public record DeleteUserCommand(AuthenticatedUser requester, UUID id, String currentPassword) {
 
     public DeleteUserCommand {
         Objects.requireNonNull(requester, "requester should not be null");

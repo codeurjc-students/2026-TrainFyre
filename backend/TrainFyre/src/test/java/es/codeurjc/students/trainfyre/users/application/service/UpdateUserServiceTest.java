@@ -69,7 +69,7 @@ class UpdateUserServiceTest {
     private final AccountAttemptLimits limits = mock(AccountAttemptLimits.class);
 
     private final UpdateUserService service =
-            new UpdateUserService(userPort, passwordEncoder, tokenPort, mailPort, limits, CLOCK);
+            new UpdateUserService(userPort, passwordEncoder, new CurrentPasswordCheck(passwordEncoder, limits), tokenPort, mailPort, limits, CLOCK);
 
     @BeforeEach
     void setUp() {

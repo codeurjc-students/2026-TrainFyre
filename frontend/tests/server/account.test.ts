@@ -18,7 +18,7 @@ describe('an account in the real server', () => {
 
     afterAll(async () => {
         if (!getAuthState().session) await login(email, PASSWORD)
-        await api.deleteUser(id)
+        await api.deleteUser(id, PASSWORD)
         logout()
     })
 
@@ -40,6 +40,12 @@ describe('an account in the real server', () => {
 
     it('has to write its password to change it', async () => {
         await expect(api.updateUser('me', { password: 'another-long-password', currentPassword: 'wrong-password' })).rejects.toMatchObject({
+            status: 403, message: 'La contraseña actual no es correcta.',
+        })
+    })
+
+    it('has to write its password to delete the account', async () => {
+        await expect(api.deleteUser(id, 'wrong-password')).rejects.toMatchObject({
             status: 403, message: 'La contraseña actual no es correcta.',
         })
     })

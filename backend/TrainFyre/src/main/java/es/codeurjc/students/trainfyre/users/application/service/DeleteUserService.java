@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeleteUserService implements DeleteUserUseCase {
 
     private final UserPort userPort;
+    private final CurrentPasswordCheck currentPasswordCheck;
     private final UserDeletionPublisherPort deletionPublisher;
 
     /** In one transaction, so an account is never deleted without the event that deletes what other modules keep of it. */

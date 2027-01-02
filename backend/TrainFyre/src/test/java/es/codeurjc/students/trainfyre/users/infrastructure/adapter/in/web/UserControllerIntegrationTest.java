@@ -24,6 +24,7 @@ import es.codeurjc.students.trainfyre.users.application.service.ResendEmailConfi
 import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.application.service.GetUserByIdService;
 import es.codeurjc.students.trainfyre.users.application.service.UpdateUserService;
+import es.codeurjc.students.trainfyre.users.application.service.CurrentPasswordCheck;
 import es.codeurjc.students.trainfyre.users.application.service.DeleteUserService;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import es.codeurjc.students.trainfyre.users.domain.User;
@@ -69,6 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         GetUserByIdService.class,
         UpdateUserService.class,
         DeleteUserService.class,
+        CurrentPasswordCheck.class,
         UserExceptionHandler.class,
         SecurityConfiguration.class,
         JwtConfiguration.class,
@@ -374,12 +376,52 @@ class UserControllerIntegrationTest {
                 "123e4567-e89b-12d3-a456-426614174000"
         );
 
+        givenAnAccountWithTheCurrentPassword(id);
+
         mockMvc.perform(delete("/api/v2/users/{id}", id)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(id)))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "current-password"}"""))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
         verify(userPort).delete(id);
+    }
+
+    @Test
+    void deleteWithAnotherPasswordIsForbiddenAndKeepsTheAccount() throws Exception {
+        UUID id = UUID.randomUUID();
+        givenAnAccountWithTheCurrentPassword(id);
+
+        mockMvc.perform(delete("/api/v2/users/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "another-password"}"""))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("The current password is not correct"));
+
+        verify(userPort, never()).delete(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{}", "{\"currentPassword\": \" \"}"})
+    void deleteWithoutThePasswordIsABadRequest(String body) throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(delete("/api/v2/users/{id}", id)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(id))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userPort);
+    }
+
+    private void givenAnAccountWithTheCurrentPassword(UUID id) {
+        when(userPort.findById(id, User.class)).thenReturn(User.reconstitute(id, 3L, ORIGINAL_EMAIL,
+                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)), Set.of(Role.USER), List.of(), CONFIRMED));
     }
 
     @Test
@@ -441,7 +483,10 @@ class UserControllerIntegrationTest {
         UUID attacker = UUID.randomUUID();
 
         mockMvc.perform(delete("/api/v2/users/{id}", owner)
-                        .header(HttpHeaders.AUTHORIZATION, bearer(attacker)))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(attacker))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword": "current-password"}"""))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(userPort);
@@ -534,8 +579,7 @@ class UserControllerIntegrationTest {
     @Test
     void updateMeWithAnotherCurrentPasswordIsForbiddenAndChangesNothing() throws Exception {
         UUID id = UUID.randomUUID();
-        when(userPort.findById(id, User.class)).thenReturn(User.reconstitute(id, 3L, ORIGINAL_EMAIL,
-                passwordOf(passwordEncoder.encode(CURRENT_PASSWORD)), Set.of(Role.USER), List.of(), CONFIRMED));
+        givenAnAccountWithTheCurrentPassword(id);
 
         mockMvc.perform(put("/api/v2/users/me")
                         .header(HttpHeaders.AUTHORIZATION, bearer(id))

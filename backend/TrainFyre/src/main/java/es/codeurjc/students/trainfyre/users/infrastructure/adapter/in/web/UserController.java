@@ -113,6 +113,6 @@ public class UserController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public Void deleteUser(@PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser requester) {
-        return deleteUserUseCase.execute(new DeleteUserCommand(requester, id));
+        return deleteUserUseCase.execute(new DeleteUserCommand(requester, id, null));
     }
 }

@@ -120,8 +120,56 @@ services:
     restart: "no"
     logging: *logging
 
+  # PostgreSQL 19 cannot read the data of 18, which is in another folder of the same volume. This copies it to a file and ends,
+  # and "db" builds its data from that file. It does nothing in a new installation, nor when 18 has not been used since the last
+  # copy. The data of 18 stays as it was, and Compose has already stopped its server when this starts.
+  db-upgrade:
+    image: postgres:18-alpine
+    user: postgres
+    entrypoint: ["/bin/sh", "-euc"]
+    command:
+      - |
+        cd /var/lib/postgresql
+        old=18/docker
+        last_use() { pg_controldata "$$old" | grep "Latest checkpoint location"; }
+        if [ ! -s "$$old/PG_VERSION" ]; then
+          echo "There is no data of PostgreSQL 18"
+          exit 0
+        fi
+        if [ ! -e from-18.dump ] && [ -s copied-from-18 ] && [ "$$(cat copied-from-18)" = "$$(last_use)" ]; then
+          echo "The data of PostgreSQL 18 was already copied"
+          exit 0
+        fi
+        pg_ctl -D "$$old" -o "-c listen_addresses=''" -w -t 300 start
+        pg_dump -U trainfyre --format=custom --file=unfinished trainfyre
+        pg_ctl -D "$$old" -w -t 300 stop
+        # If the version with 18 was used again after an update, what 19 had is kept aside. With a file, 19 was not complete
+        if [ -d 19 ] && [ ! -e from-18.dump ]; then mv 19 "19-until-$$(date -u +%Y%m%d-%H%M%S)"; fi
+        mv unfinished from-18.dump
+        last_use > copied-from-18
+        echo "The data of PostgreSQL 18 is ready for 19"
+    volumes:
+      - db-data:/var/lib/postgresql
+    network_mode: none
+    mem_limit: ${DB_MEMORY:-384m}
+    restart: "no"
+    logging: *logging
+
   db:
-    image: &db-image postgres:18-alpine
+    image: &db-image postgres:19-alpine
+    # While the file of db-upgrade exists, the data of 19 is not complete: if the restoration is interrupted, it begins again.
+    # The image refuses to create a database next to the one of another version, unless its folder is not the usual one. The
+    # final slash makes it different only when the copy is ready, so it is still the protection of the rest of the cases.
+    entrypoint:
+      - /bin/sh
+      - -euc
+      - |
+        if [ -e /var/lib/postgresql/from-18.dump ]; then
+          rm -rf /var/lib/postgresql/19
+          export PGDATA=/var/lib/postgresql/19/docker/
+        fi
+        exec docker-entrypoint.sh "$$@"
+      - db
     command:
       - postgres
       - -cmax_connections=30
@@ -136,12 +184,19 @@ services:
       - db-data:/var/lib/postgresql
       # To restore a copy from this container (docs/EXECUTION.md)
       - ${TRAINFYRE_BACKUP_DIR:-db-backups}:/backups:ro
+    configs:
+      - source: db-restore
+        target: /docker-entrypoint-initdb.d/restore.sh
+    depends_on:
+      db-upgrade:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U trainfyre -d trainfyre"]
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 20s
+      # Enough to restore the data of PostgreSQL 18; it is healthy as soon as it answers
+      start_period: 10m
     mem_limit: ${DB_MEMORY:-384m}
     restart: unless-stopped
     logging: *logging
@@ -218,6 +273,16 @@ services:
     logging: *logging
 
 configs:
+  # PostgreSQL runs it once, when it creates its data, and nobody can connect until it ends
+  db-restore:
+    content: |
+      dump=/var/lib/postgresql/from-18.dump
+      if [ -e "$$dump" ]; then
+        pg_restore -U trainfyre -d trainfyre --exit-on-error "$$dump"
+        psql -U trainfyre -d trainfyre -qc analyze
+        rm "$$dump"
+        echo "The data of PostgreSQL 18 is restored"
+      fi
   garage:
     content: |
       metadata_dir = "/var/lib/garage/meta"

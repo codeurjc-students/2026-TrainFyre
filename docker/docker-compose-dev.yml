@@ -10,11 +10,14 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_DB: trainfyre
       POSTGRES_USER: trainfyre
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      # Not the usual folder, where the image refuses to start next to the data of an older PostgreSQL. Here it is not needed,
+      # because the application creates it again on every start
+      PGDATA: /var/lib/postgresql/19/dev
     volumes:
       - trainfyre-db-data:/var/lib/postgresql
     healthcheck:

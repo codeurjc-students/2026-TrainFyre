@@ -40,6 +40,14 @@ class ImageExceptionHandlerTest {
     }
 
     @Test
+    void shouldAnswerNotFoundWithoutTheIdWhenTheAccountOfTheAvatarDoesNotExist() {
+        ProblemDetail problem = handler.handleOwnerNotFound();
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
+        assertThat(problem.getDetail()).isEqualTo("Account not found");
+    }
+
+    @Test
     void shouldAnswerBadRequestWithTheMessageWhenTheFileIsNotValid() {
         ProblemDetail problem = handler.handleInvalidFile(new IllegalArgumentException("image file cannot be empty"));
 

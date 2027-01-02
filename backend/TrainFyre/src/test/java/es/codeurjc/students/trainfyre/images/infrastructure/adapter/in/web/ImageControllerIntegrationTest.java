@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.images.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.images.application.port.out.AccountPort;
 import es.codeurjc.students.trainfyre.images.application.port.out.ImagePort;
 import es.codeurjc.students.trainfyre.images.application.service.DeleteUserAvatarService;
 import es.codeurjc.students.trainfyre.images.application.service.FindUserAvatarService;
@@ -12,16 +13,21 @@ import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.Aut
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.out.jwt.NimbusAccessTokenIssuer;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.JwtConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityConfiguration;
+import jakarta.servlet.MultipartConfigElement;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.servlet.autoconfigure.MultipartAutoConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.util.unit.DataSize;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -41,6 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 
 @WebMvcTest(ImageController.class)
+@ImportAutoConfiguration(MultipartAutoConfiguration.class)
 @Import({
         DeleteUserAvatarService.class,
         FindUserAvatarService.class,
@@ -56,10 +63,21 @@ class ImageControllerIntegrationTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private MultipartConfigElement multipart;
+
+    @Autowired
     private AccessTokenIssuer accessTokenIssuer;
 
     @MockitoBean
     private ImagePort imagePort;
+
+    @MockitoBean
+    private AccountPort accountPort;
+
+    @BeforeEach
+    void givenThatTheAccountsExist() {
+        when(accountPort.exists(any())).thenReturn(true);
+    }
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final byte[] IMAGE_CONTENT = "image content".getBytes();
@@ -114,6 +132,13 @@ class ImageControllerIntegrationTest {
         assertThat(savedImage.uuid()).isEqualTo(USER_ID);
         assertThat(savedImage.contentType()).isEqualTo(IMAGE_CONTENT_TYPE);
         assertThat(savedImage.contentLength()).isEqualTo(IMAGE_CONTENT.length);
+    }
+
+    /** The size that the web client announces; the whole request has some bytes more. */
+    @Test
+    void shouldAcceptFilesOfTwoMegabytes() {
+        assertThat(DataSize.ofBytes(multipart.getMaxFileSize())).isEqualTo(DataSize.ofMegabytes(2));
+        assertThat(multipart.getMaxRequestSize()).isGreaterThan(multipart.getMaxFileSize());
     }
 
     @Test

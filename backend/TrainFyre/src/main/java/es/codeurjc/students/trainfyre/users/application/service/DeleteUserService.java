@@ -9,6 +9,7 @@ import es.codeurjc.students.trainfyre.users.domain.event.UserDeleted;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 
 @Service
@@ -18,8 +19,10 @@ public class DeleteUserService implements DeleteUserUseCase {
     private final UserPort userPort;
     private final UserDeletionPublisherPort deletionPublisher;
 
+    /** In one transaction, so an account is never deleted without the event that deletes what other modules keep of it. */
     @CommandHandler
     @Override
+    @Transactional
     public Void execute(DeleteUserCommand input) {
 
         UserAccessPolicy.assertCanManage(input.requester(), input.id());

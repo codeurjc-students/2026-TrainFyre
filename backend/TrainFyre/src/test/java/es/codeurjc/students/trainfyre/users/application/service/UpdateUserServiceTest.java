@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.users.AlertSubscriptionTestBuilder.anAlertSubscription;
@@ -41,6 +42,7 @@ import static es.codeurjc.students.trainfyre.users.UserFixtures.NOW;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.TOKEN_HASH;
 import static es.codeurjc.students.trainfyre.users.UserFixtures.passwordOf;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -199,6 +201,20 @@ class UpdateUserServiceTest {
                 ORIGINAL_PASSWORD_HASH,
                 List.of(remainingSubscription)
         );
+    }
+
+    @Test
+    void shouldReplaceAnAlertOfAnAccountThatHasTheMaximum() {
+        AlertSubscription[] existing = LongStream.rangeClosed(1, User.MAX_ALERT_SUBSCRIPTIONS)
+                .mapToObj(UpdateUserServiceTest::subscription).toArray(AlertSubscription[]::new);
+        AlertSubscription replacement = subscription(User.MAX_ALERT_SUBSCRIPTIONS + 1L);
+        User user = existingUser(existing);
+        when(userPort.findById(USER_ID, User.class)).thenReturn(user);
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, null, null, null, List.of(replacement), List.of(existing[0]), CLIENT));
+
+        verify(userPort).save(user);
+        assertThat(user.getAlertSubscriptions()).hasSameSizeAs(existing).contains(replacement).doesNotContain(existing[0]);
     }
 
     @Test

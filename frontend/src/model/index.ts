@@ -119,6 +119,7 @@ export {
     isKnownZone,
 } from './datetime'
 export {
+    MAX_ALERTS,
     makeSubscription,
     sameSubscription,
     subscriptionKey,

@@ -5,12 +5,14 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.Role;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import es.codeurjc.students.trainfyre.users.domain.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.DayOfWeek;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -93,6 +95,14 @@ class UpdateUserRequestTest {
         assertThat(violatedPaths(new UpdateUserRequest(null, null, null, List.of(invalid), List.of(invalid))))
                 .containsExactlyInAnyOrder("alertSubscriptionListToAdd[0].lines",
                         "alertSubscriptionListToDelete[0].lines");
+    }
+
+    @Test
+    void shouldRejectMoreAlertsAtOnceThanAnAccountCanHave() {
+        List<AlertSubscriptionRequest> tooMany = Collections.nCopies(User.MAX_ALERT_SUBSCRIPTIONS + 1, SUBSCRIPTION);
+
+        assertThat(violatedPaths(new UpdateUserRequest(null, null, null, tooMany, tooMany)))
+                .containsExactlyInAnyOrder("alertSubscriptionListToAdd", "alertSubscriptionListToDelete");
     }
 
     @Test

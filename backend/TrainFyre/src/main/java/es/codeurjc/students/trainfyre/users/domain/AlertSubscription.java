@@ -27,6 +27,8 @@ import java.util.Set;
 public record AlertSubscription(Set<Long> lines, LocalTime startTime, LocalTime endTime, ZoneId zone,
                                 EnumSet<DayOfWeek> daysOfTheWeek, Instant expiration) {
 
+    public static final int MAX_LINES = 400;
+
     public AlertSubscription {
         Objects.requireNonNull(lines, "lines should not be null");
         Objects.requireNonNull(startTime, "startTime should not be null");

@@ -3,6 +3,7 @@ package es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.reque
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -17,6 +18,7 @@ import java.util.Set;
  */
 public record AlertSubscriptionRequest(
         @NotEmpty
+        @Size(max = AlertSubscription.MAX_LINES)
         Set<@NotNull Long> lines,
 
         @NotNull

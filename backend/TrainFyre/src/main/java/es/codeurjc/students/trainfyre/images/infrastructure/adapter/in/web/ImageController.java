@@ -7,6 +7,8 @@ import es.codeurjc.students.trainfyre.images.application.port.in.command.Delete;
 import es.codeurjc.students.trainfyre.images.application.port.in.command.Upload;
 import es.codeurjc.students.trainfyre.images.application.port.in.query.Find;
 import es.codeurjc.students.trainfyre.images.domain.Image;
+import es.codeurjc.students.trainfyre.images.domain.PictureFormat;
+import es.codeurjc.students.trainfyre.images.domain.UnsupportedPictureException;
 import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import lombok.AllArgsConstructor;
 import lombok.NonNull;
@@ -79,6 +81,7 @@ public class ImageController {
 
     /**
      * @throws IllegalArgumentException if the file is empty
+     * @throws UnsupportedPictureException if it is not a picture
      */
     private Void upload(AuthenticatedUser authenticatedUser, UUID id, MultipartFile file) {
         if (file.isEmpty()) {
@@ -86,10 +89,16 @@ public class ImageController {
         }
 
         try (InputStream inputStream = file.getInputStream()) {
-            Image image = new Image(id, inputStream, file.getSize(), file.getContentType());
+            Image image = new Image(id, inputStream, file.getSize(), formatOf(file).contentType());
             return uploadUserAvatarUseCase.execute(new Upload(authenticatedUser, image));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static PictureFormat formatOf(MultipartFile file) throws IOException {
+        try (InputStream start = file.getInputStream()) {
+            return PictureFormat.of(start.readNBytes(PictureFormat.SIGNATURE_LENGTH));
         }
     }
 

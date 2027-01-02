@@ -212,6 +212,19 @@ describe('Statistics page', () => {
         expect(screen.getByText(expected, { selector: 'output' })).toBeInTheDocument()
     })
 
+    it.each([
+        ['the month of a line', `mapa=${MAP_ID}&linea=2&periodo=mes`, '&linea=102&periodo=mes'],
+        ['the week of a map', `mapa=${MAP_ID}&periodo=semana`, '&periodo=semana'],
+        ['the month if a box cannot have the period', `mapa=${MAP_ID}&periodo=anio`, '&periodo=mes'],
+    ])('offers to put in another web %s', (_name, query, expected) => {
+        provide()
+
+        render(<Statistics />, { route: `/estadisticas?${query}` })
+
+        expect(screen.getByRole('link', { name: 'Insertar en tu web' }))
+            .toHaveAttribute('href', `/insertar?recuadro=incidencias&proveedor=${MAP.provider}&mapa=${MAP.externalId}${expected}`)
+    })
+
     it('tells of a line how long it was affected and the longest incidence', () => {
         provide()
 

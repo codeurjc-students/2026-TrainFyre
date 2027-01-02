@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../api'
+import { getDailyStatistics, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../api'
 import { periodStartOf, periodsUntil } from '../model'
 import { useResource } from './useResource'
 
@@ -104,4 +104,12 @@ export function useLineStatistics(query: LineStatisticsQuery | undefined) {
         : 'line-statistics:none'
 
     return useResource<Statistic[]>(key, signal => (query ? getLineStatistics(query, signal) : Promise.resolve([])))
+}
+
+/** The statistic of each day of a period, requested all together; empty if no day has one. */
+export function useDailyStatistics(query: StatisticQuery | undefined) {
+    return useResource<Statistic[] | undefined>(
+        query ? `daily-statistics:${keyOf(query)}` : 'daily-statistics:none',
+        signal => (query ? getDailyStatistics(query, signal) : Promise.resolve(undefined)),
+    )
 }

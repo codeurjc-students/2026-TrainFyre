@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { openHome } from './homeApi'
+import { stubStatistics } from './statisticsApi'
 
 import type { Page } from '@playwright/test'
 
@@ -67,4 +68,22 @@ test('the guide is in the footer and its box is the real one', async ({ page }) 
 
     await expect(page.getByRole('heading', { level: 1, name: 'Pon TrainFyre en tu web' })).toBeVisible()
     await expect(page.frameLocator('iframe').getByText('Retrasos en la línea 6')).toBeVisible()
+})
+
+test('from the statistics of a line one gets the code of the box with its incidences', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'))
+    await stubStatistics(page)
+    await page.goto('/estadisticas?linea=6&periodo=semana')
+    await page.getByRole('link', { name: 'Insertar en tu web' }).click()
+
+    const box = page.frameLocator('iframe')
+
+    await expect(page.getByLabel('Código para tu web')).toHaveValue(/insertar\/incidencias\?proveedor=seed&amp;mapa=1&amp;linea=106&amp;periodo=semana/)
+    await expect(box.getByRole('heading', { name: '2 de 7 días con incidencias' })).toBeVisible()
+
+    await page.getByText('Último mes').click()
+
+    await expect(box.getByText('Del 1 al 30 de noviembre de 2026')).toBeVisible()
+    await expect(box.getByRole('heading', { name: '6 de 30 días con incidencias' })).toBeVisible()
+    expect(await box.locator('html').evaluate(html => html.scrollHeight - html.clientHeight)).toBe(0)
 })

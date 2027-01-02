@@ -65,6 +65,26 @@ describe('the guide of the boxes', () => {
         expect(screen.getByTitle('Estado de la línea C3, Cercanías')).toHaveAttribute('src', '/insertar/estado?proveedor=seed&mapa=1&linea=C3&tema=oscuro')
     })
 
+    it('lets choose the type of box and its period, which is only asked if it has one', async () => {
+        render(<BoxGuide />, { route: '/insertar' })
+        await code()
+        expect(screen.queryByRole('radio', { name: 'Última semana' })).not.toBeInTheDocument()
+
+        await userEvent.click(screen.getByRole('radio', { name: 'Incidencias' }))
+
+        expect(screen.getByRole('radio', { name: 'Último mes' })).toBeChecked()
+        await userEvent.click(screen.getByRole('radio', { name: 'Última semana' }))
+
+        expect((await code()).value).toContain('/insertar/incidencias?proveedor=seed&amp;mapa=1&amp;periodo=semana"')
+        expect(screen.getByTitle('Incidencias de Cercanías')).toBeInTheDocument()
+    })
+
+    it('starts with the box of whoever comes from the statistics', async () => {
+        render(<BoxGuide />, { route: '/insertar?recuadro=incidencias&proveedor=seed&mapa=1&linea=C3&periodo=semana' })
+
+        expect(await screen.findByTitle('Incidencias de la línea C3, Cercanías')).toHaveAttribute('src', '/insertar/incidencias?proveedor=seed&mapa=1&linea=C3&periodo=semana')
+    })
+
     it('copies the code and says so', async () => {
         const user = userEvent.setup()
 

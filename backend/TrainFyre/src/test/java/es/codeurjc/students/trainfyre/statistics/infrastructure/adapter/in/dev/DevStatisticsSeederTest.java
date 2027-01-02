@@ -38,7 +38,10 @@ class DevStatisticsSeederTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), ZoneOffset.UTC);
     private static final TransportMapSynchronized EVENT = new TransportMapSynchronized(
             MAP_ID, "emt-madrid", "madrid", "Madrid", ZoneId.of("Europe/Madrid"), List.of(new SynchronizedLine(1L, "027", "027"), new SynchronizedLine(2L, "044", "044")));
-    private static final StatisticKey NEWEST_MAP_MONTH = new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2026, 11, 1));
+    private static final StatisticKey FIRST_MAP_DAY = new StatisticKey(new MapTarget(MAP_ID), Granularity.DAY, LocalDate.of(2026, 11, 1));
+    /** From the first day of November to the last one that the cycle does not review, 8 December. */
+    private static final int DAYS = 38;
+    private static final int PERIODS = 3 * (DAYS + DevStatisticsSeeder.MONTHS + DevStatisticsSeeder.WEEKS + DevStatisticsSeeder.YEARS);
 
     @Mock
     private CreateStatisticUseCase createStatisticUseCase;
@@ -58,17 +61,20 @@ class DevStatisticsSeederTest {
     }
 
     @Test
-    void shouldCreateTheLastMonthsWeeksAndYearOfTheMapAndEachLine() {
+    void shouldCreateTheLastDaysMonthsWeeksAndYearOfTheMapAndEachLine() {
         seeder.onTransportMapSynchronized(EVENT);
 
-        List<StatisticKey> keys = createdKeys(3 * (DevStatisticsSeeder.MONTHS + DevStatisticsSeeder.WEEKS + DevStatisticsSeeder.YEARS));
+        List<StatisticKey> keys = createdKeys(PERIODS);
         assertThat(keys).contains(
-                NEWEST_MAP_MONTH,
+                FIRST_MAP_DAY,
+                new StatisticKey(new LineTarget(MAP_ID, 1L), Granularity.DAY, LocalDate.of(2026, 12, 8)),
+                new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2026, 11, 1)),
                 new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2025, 12, 1)),
                 new StatisticKey(new LineTarget(MAP_ID, 2L), Granularity.WEEK, LocalDate.of(2026, 12, 7)),
                 new StatisticKey(new LineTarget(MAP_ID, 1L), Granularity.YEAR, LocalDate.of(2025, 1, 1)));
         assertThat(keys).doesNotHaveDuplicates();
-        assertThat(keys).noneMatch(key -> key.granularity() == Granularity.DAY);
+        assertThat(keys).as("the days that the cycle computes from the real incidences")
+                .noneMatch(key -> key.granularity() == Granularity.DAY && key.periodStart().isAfter(LocalDate.of(2026, 12, 8)));
     }
 
     @Test
@@ -76,13 +82,13 @@ class DevStatisticsSeederTest {
         seeder.onTransportMapSynchronized(EVENT);
 
         ArgumentCaptor<CreateStatisticCommand> captor = ArgumentCaptor.forClass(CreateStatisticCommand.class);
-        verify(createStatisticUseCase, times(63)).execute(captor.capture());
+        verify(createStatisticUseCase, times(PERIODS)).execute(captor.capture());
         assertThat(captor.getAllValues()).allSatisfy(command -> assertThat(command.metrics()).isEqualTo(DemoMetrics.of(command.key())));
     }
 
     @Test
-    void shouldCreateNothingWhenTheMapAlreadyHasItsNewestMonth() {
-        when(statisticPort.existsByKey(NEWEST_MAP_MONTH)).thenReturn(true);
+    void shouldCreateNothingWhenTheMapAlreadyHasTheFirstOfTheDays() {
+        when(statisticPort.existsByKey(FIRST_MAP_DAY)).thenReturn(true);
 
         seeder.onTransportMapSynchronized(EVENT);
 
@@ -96,7 +102,7 @@ class DevStatisticsSeederTest {
 
         seeder.onTransportMapSynchronized(EVENT);
 
-        assertThat(createdKeys(62)).doesNotContain(stored);
+        assertThat(createdKeys(PERIODS - 1)).doesNotContain(stored);
     }
 
     @Test
@@ -106,6 +112,6 @@ class DevStatisticsSeederTest {
 
         atNight.onTransportMapSynchronized(EVENT);
 
-        assertThat(createdKeys(63)).contains(new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2026, 11, 1)));
+        assertThat(createdKeys(3 * (23 + DevStatisticsSeeder.MONTHS + DevStatisticsSeeder.WEEKS + DevStatisticsSeeder.YEARS))).contains(new StatisticKey(new MapTarget(MAP_ID), Granularity.MONTH, LocalDate.of(2026, 11, 1)));
     }
 }

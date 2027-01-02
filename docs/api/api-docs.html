@@ -2293,6 +2293,72 @@
     }
    }
   },
+  "/api/v2/statistics/days": {
+   "get": {
+    "tags": [
+     "statistic-controller"
+    ],
+    "operationId": "getDailyStatistics",
+    "parameters": [
+     {
+      "name": "mapId",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "lineId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "format": "int64"
+      }
+     },
+     {
+      "name": "granularity",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "DAY",
+        "WEEK",
+        "MONTH",
+        "YEAR"
+       ]
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/StatisticResponse"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v2/statistics/lines": {
    "get": {
     "tags": [

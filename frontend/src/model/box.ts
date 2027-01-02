@@ -1,42 +1,99 @@
 import { addressParams } from './lineAddress'
+import { PERIOD_PARAMS } from './statistics'
 
 import type { NetworkLine, TransportMap } from './types'
 
-/** What other webs can show of TrainFyre. Each one is also a route of the SpaController, which lets them be shown apart. */
+interface BoxType {
+    readonly title: string
+    /** What the guide says that it is for. */
+    readonly hint: string
+    /** What it needs to be seen whole, of a line and of a map: a web cannot know how tall the page of another one is. */
+    readonly heights: readonly [number, number]
+    /** It is of a period, which the web chooses. */
+    readonly ofPeriod?: boolean
+}
+
+/**
+ * What other webs can show of TrainFyre. Each one is also in the SpaController and in the SecurityConfiguration of the
+ * server, which lets them, and only them, be shown inside another web.
+ */
 const BOXES = {
-    estado: { title: 'Estado', lineHeight: 370, mapHeight: 480 },
-} as const
+    estado: { title: 'Estado', hint: 'Cómo va ahora mismo, con su incidencia más grave.', heights: [370, 480] },
+    incidencias: { title: 'Incidencias', hint: 'Qué días hubo incidencias y por qué.', heights: [500, 480], ofPeriod: true },
+} as const satisfies Record<string, BoxType>
 
 export type BoxKind = keyof typeof BOXES
+
+const DEFAULT_KIND: BoxKind = 'estado'
+
+export const boxKinds = Object.keys(BOXES) as readonly BoxKind[]
+
+export function boxTypeOf(kind: BoxKind): BoxType {
+    return BOXES[kind]
+}
 
 const THEMES = { claro: 'light', oscuro: 'dark' } as const
 
 /** The theme that a web fixes for its box; without it, the box has the one of each reader. */
 export type BoxTheme = (typeof THEMES)[keyof typeof THEMES]
 
-/** Which box it is, of what and with which theme. */
-export interface BoxChoice {
+/** A box is never of a fixed date, but of the last of these periods that is over. */
+export type BoxPeriod = 'WEEK' | 'MONTH'
+
+const PERIODS: readonly BoxPeriod[] = ['WEEK', 'MONTH']
+const DEFAULT_PERIOD: BoxPeriod = 'MONTH'
+
+interface BoxOptions {
     readonly kind: BoxKind
+    readonly theme?: BoxTheme
+    /** Only for the boxes that are of a period. */
+    readonly period?: BoxPeriod
+}
+
+/** Which box it is, of what and with which theme. */
+export interface BoxChoice extends BoxOptions {
     readonly map: Pick<TransportMap, 'provider' | 'externalId' | 'name'>
     readonly line?: Pick<NetworkLine, 'externalId' | 'shortName'>
-    readonly theme?: BoxTheme
 }
+
+/** What is enough to know the address of a box. */
+type BoxPlace = BoxOptions & { readonly map: Pick<TransportMap, 'provider' | 'externalId'>, readonly line?: Pick<NetworkLine, 'externalId'> }
 
 /** The box of a route, if the route is the one of a box. */
 export function boxKindOf(path: string): BoxKind | undefined {
-    return (Object.keys(BOXES) as BoxKind[]).find(kind => path === `/insertar/${kind}`)
+    return boxKinds.find(kind => path === `/insertar/${kind}`)
 }
 
-export function themeOf(params: URLSearchParams): BoxTheme | undefined {
-    return Object.entries(THEMES).find(([name]) => name === params.get('tema'))?.[1]
+/** What an address chooses, with sensible default values for what it does not say. */
+export function readBoxOptions(params: URLSearchParams): BoxOptions & { readonly period: BoxPeriod } {
+    return {
+        kind: boxKinds.find(kind => kind === params.get('recuadro')) ?? DEFAULT_KIND,
+        theme: Object.entries(THEMES).find(([name]) => name === params.get('tema'))?.[1],
+        period: PERIODS.find(period => PERIOD_PARAMS[period] === params.get('periodo')) ?? DEFAULT_PERIOD,
+    }
 }
 
-export function boxAddress({ kind, map, line, theme }: Omit<BoxChoice, 'map'> & { readonly map: Pick<TransportMap, 'provider' | 'externalId'> }): string {
+function paramsOf({ kind, map, line, theme, period = DEFAULT_PERIOD }: BoxPlace): URLSearchParams {
     const params = addressParams(map, line)
 
     for (const [name, value] of Object.entries(THEMES)) if (value === theme) params.set('tema', name)
+    if (boxTypeOf(kind).ofPeriod) params.set('periodo', PERIOD_PARAMS[period])
 
-    return `/insertar/${kind}?${params}`
+    return params
+}
+
+export function boxAddress(place: BoxPlace): string {
+    return `/insertar/${place.kind}?${paramsOf(place)}`
+}
+
+/** What the address of the guide says of a box that is chosen in it. */
+export function guideParams(place: BoxPlace): URLSearchParams {
+    return new URLSearchParams([['recuadro', place.kind], ...paramsOf(place)])
+}
+
+/** The address of the guide with a box already chosen. */
+export function guideAddress(place: BoxPlace): string {
+    return `/insertar?${guideParams(place)}`
 }
 
 /** What the box shows, for whoever does not see it. */
@@ -46,9 +103,10 @@ export function boxTitle({ kind, map, line }: BoxChoice): string {
     return line ? `${title} de la línea ${line.shortName}, ${map.name}` : `${title} de ${map.name}`
 }
 
-/** What the box needs to be seen whole: a web cannot know how tall the page of another one is. */
 export function boxHeight({ kind, line }: Pick<BoxChoice, 'kind' | 'line'>): number {
-    return line ? BOXES[kind].lineHeight : BOXES[kind].mapHeight
+    const [ofLine, ofMap] = BOXES[kind].heights
+
+    return line ? ofLine : ofMap
 }
 
 const ENTITIES: Readonly<Record<string, string>> = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }

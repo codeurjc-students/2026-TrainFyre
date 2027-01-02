@@ -17,7 +17,12 @@ export {
     isoToday,
     latestPeriod,
     periodEndOf,
+    PERIOD_PARAMS,
     periodLabel,
+    periodRangeLabel,
+    WEEKDAY_AXIS,
+    weekdayShortLabel,
+    statisticsAddress,
     ofPeriod,
     periodPhrase,
     periodReference,
@@ -167,8 +172,10 @@ export { LABEL, namedStops, placeLabels, stopPoints } from './mapStops'
 export type { Side, StopLabel, StopPoints } from './mapStops'
 export { bearingOf, delayLabel, trainLabel, trainsOf, updatedLabel, vehicleCount, vehicleWord } from './runningTrains'
 export type { Train } from './runningTrains'
-export { boxAddress, boxCode, boxHeight, boxKindOf, boxTitle, themeOf } from './box'
-export type { BoxChoice, BoxKind, BoxTheme } from './box'
+export { boxAddress, boxCode, boxHeight, boxKindOf, boxKinds, boxTitle, boxTypeOf, guideAddress, guideParams, readBoxOptions } from './box'
+export type { BoxChoice, BoxKind, BoxPeriod, BoxTheme } from './box'
+export { periodDays, periodDaysLabel } from './periodDays'
+export type { DayMark, PeriodDays } from './periodDays'
 export { addressParams, lineAddress, mapAddress, readLineAddress } from './lineAddress'
 export type { LineAddress } from './lineAddress'
 export { contrastRatio, plateColors } from './color'

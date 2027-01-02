@@ -19,3 +19,6 @@
 /* The next period is on its way: what is on screen dims, unless it arrives at once. */
 .answer { transition: opacity 150ms ease-out; }
 .answer[aria-busy="true"] { opacity: 0.6; transition-delay: 200ms; }
+
+.insert { margin: var(--space-6) 0 0; }
+.insert a { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; }

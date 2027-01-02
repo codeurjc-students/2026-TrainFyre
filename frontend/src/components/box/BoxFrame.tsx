@@ -1,5 +1,6 @@
 import { routeName } from '../../model'
 import { LinePlate } from '../LineChoice'
+import { Bar, Loading } from '../ui/Skeleton'
 import { OutLink } from './OutLink'
 import styles from './BoxFrame.module.css'
 
@@ -35,5 +36,14 @@ export function BoxFrame({ map, line, note, to = '/', children }: BoxFrameProps)
                 <OutLink to={to}>Ver en TrainFyre</OutLink>
             </footer>
         </main>
+    )
+}
+
+/** A box whose data is on its way. */
+export function BoxLoading({ map, line }: Pick<BoxFrameProps, 'map' | 'line'>) {
+    return (
+        <BoxFrame map={map} line={line}>
+            <Loading label="Cargando el recuadro…"><Bar height="8rem" radius="var(--radius-control)" /></Loading>
+        </BoxFrame>
     )
 }

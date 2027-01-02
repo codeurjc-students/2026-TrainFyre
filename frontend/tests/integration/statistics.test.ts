@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, clearStatisticsCache, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../../src/api'
+import { ApiError, clearStatisticsCache, getDailyStatistics, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../../src/api'
 
 import type { PunctualityResponse, StatisticResponse } from '../../src/model'
 
@@ -44,6 +44,21 @@ beforeEach(() => {
 afterEach(() => {
     fetchMock.mockReset()
     vi.unstubAllGlobals()
+})
+
+describe('getDailyStatistics', () => {
+    it('requests the days of the period of a line in one request, without sending credentials', async () => {
+        const days = ['2026-03-01', '2026-03-02'].map(date => ({ ...body(3, date), granularity: 'DAY', periodEnd: date }))
+
+        fetchMock.mockResolvedValueOnce(json(days))
+
+        const statistics = await getDailyStatistics({ mapId: MAP_ID, lineId: 3, granularity: 'MONTH', date: '2026-03-01' })
+
+        const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+        expect(url).toContain(`/statistics/days?mapId=${MAP_ID}&lineId=3&granularity=MONTH&date=2026-03-01`)
+        expect(new Headers(init.headers).has('Authorization')).toBe(false)
+        expect(statistics.map(({ periodStart, metrics }) => [periodStart, metrics.affectedSeconds])).toEqual([['2026-03-01', 9000], ['2026-03-02', 9000]])
+    })
 })
 
 describe('getStatistic', () => {

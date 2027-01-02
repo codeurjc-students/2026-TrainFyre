@@ -1,4 +1,4 @@
-import { causeLabels, dayLabels, formatSeconds, hourLabel, peakDaypart, severityOrder, whenSummary } from '../../model'
+import { causeLabels, dayLabels, formatSeconds, hourLabel, peakDaypart, severityOrder, WEEKDAY_AXIS, whenSummary } from '../../model'
 import { SeverityBadge } from '../ui/Badge'
 import { Breakdown } from './Breakdown'
 import { ColumnChart } from './ColumnChart'
@@ -8,7 +8,6 @@ import styles from './DetailSections.module.css'
 import type { Cause, Statistic, StatisticMetrics } from '../../model'
 
 const HOUR_AXIS_EVERY = 3
-const WEEKDAY_AXIS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const
 
 function DaypartNote({ metrics }: { readonly metrics: StatisticMetrics }) {
     const counts = metrics.countByStartHour

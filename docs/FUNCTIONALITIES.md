@@ -66,7 +66,7 @@ Its goal is to say how reliable each line is, and not only what is happening now
 | Punctuality of the trains of Renfe | Implemented | How many trains arrived on time, which is 5 minutes late or less, how late the others were, and at which hours. It covers the *Cercanías* networks of Renfe in all Spain. If less than half of the trains are known, no figure is given. |
 | Impact of an incidence | Implemented | The detail of an incidence says which part of its map it affects, in lines, and which part of the day it lasts. An informational incidence has no impact, and one without an announced end does not say the part of the day. |
 | Stops, running trains and next departures of a line | Implemented | The view of a line has its stops in order, where its trains are and how late, and the next departures of each stop. EMT Madrid does not publish the positions of its buses, so its departures are the ones of the timetable. |
-| Boxes for other webs | Partial | Any web can show the state of a line or of a map in a box, which renews itself and can be light or dark. The page `/insertar` explains it and gives the code to paste. The boxes with the statistics are pending. |
+| Boxes for other webs | Partial | Any web can show a line or a map in a box: its state now, or its incidences of the last week or month that is over. It renews itself and can be light or dark. The page `/insertar` explains it and gives the code to paste. The boxes with the summary, the punctuality and the comparison of the lines are pending. |
 
 ### For registered users
 

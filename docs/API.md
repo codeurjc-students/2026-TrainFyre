@@ -91,6 +91,7 @@ A map has two addresses: `/api/v2/maps/{mapId}`, with the identifier of TrainFyr
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
 | GET | `/api/v2/statistics` | Public | 200 | The statistic of a map, or of one line with `lineId` |
+| GET | `/api/v2/statistics/days` | Public | 200 | The statistic of each day of a period, in order, of a map or of one line with `lineId`. The days without a statistic are left out |
 | GET | `/api/v2/statistics/lines` | Public | 200 | The statistics of every line of a map |
 | GET | `/api/v2/statistics/range` | Public | 200 | The first and the last day with statistics of a map; 404 while it has none |
 | GET | `/api/v2/statistics/punctuality` | Public | 200 | How the trips of a map, or of one line with `lineId`, arrived in a period, and its reliability score |

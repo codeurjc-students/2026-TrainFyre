@@ -15,6 +15,9 @@ export const granularityLabels: Record<Granularity, string> = {
     YEAR: 'Año',
 }
 
+/** How each period size is named in the address of the pages. */
+export const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK: 'semana', MONTH: 'mes', YEAR: 'anio' }
+
 export const HOURS_PER_DAY = 24
 export const DAYS_PER_WEEK = 7
 
@@ -35,6 +38,9 @@ const MONTH_NAMES = [
 ] as const
 
 const SHORT_MONTH_NAMES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] as const
+
+/** From Monday to Sunday, for the axis of a chart. */
+export const WEEKDAY_AXIS = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'] as const
 
 /** What the API tells of a period, with the durations already in seconds. */
 export interface StatisticMetrics {
@@ -67,6 +73,16 @@ export interface StatisticQuery {
     readonly lineId?: number
     readonly granularity: Granularity
     readonly date: string
+}
+
+/** The address of the page with the statistics of a map or a line in a period. */
+export function statisticsAddress({ mapId, lineId, granularity, date }: StatisticQuery): string {
+    return `/estadisticas?${new URLSearchParams({
+        mapa: mapId,
+        ...(lineId !== undefined && { linea: String(lineId) }),
+        periodo: PERIOD_PARAMS[granularity],
+        fecha: date,
+    })}`
 }
 
 /** The days that a map has statistics of, both included, as `YYYY-MM-DD`. */
@@ -205,11 +221,32 @@ export function isClosed(granularity: Granularity, start: string, lastDay: strin
     return periodEndOf(granularity, start) <= lastDay
 }
 
-function dayInWords(date: string, withYear = true): string {
+export function dayInWords(date: string, withYear = true): string {
     const day = parseDate(date)
     const text = `${day.getUTCDate()} de ${MONTH_NAMES[day.getUTCMonth()]}`
 
     return withYear ? `${text} de ${day.getUTCFullYear()}` : text
+}
+
+/** The first and the last day of a period: «del 21 al 27 de diciembre de 2026», «del 28 de diciembre de 2026 al 3 de enero de 2027». */
+function daysInWords(granularity: Granularity, start: string): string {
+    const end = periodEndOf(granularity, start)
+    const [first, last] = [parseDate(start), parseDate(end)]
+    const from = first.getUTCMonth() === last.getUTCMonth()
+        ? first.getUTCDate()
+        : dayInWords(start, first.getUTCFullYear() !== last.getUTCFullYear())
+
+    return `del ${from} al ${dayInWords(end)}`
+}
+
+/** The weekday of a day in three letters: «lun». */
+export function weekdayShortLabel(date: string): string {
+    return WEEKDAY_AXIS[(parseDate(date).getUTCDay() + DAYS_PER_WEEK - 1) % DAYS_PER_WEEK]
+}
+
+/** The days of a period as a text of its own: «Del 1 al 31 de diciembre de 2026». */
+export function periodRangeLabel(granularity: Granularity, start: string): string {
+    return daysInWords(granularity, start).replace('del', 'Del')
 }
 
 /** Today in the clocks of the device, as `2026-03-18`. */
@@ -226,14 +263,8 @@ export function periodLabel(granularity: Granularity, start: string): string {
     switch (granularity) {
         case 'DAY':
             return dayInWords(start)
-        case 'WEEK': {
-            const end = periodEndOf('WEEK', start)
-            const sameMonth = first.getUTCMonth() === parseDate(end).getUTCMonth()
-
-            return sameMonth
-                ? `semana del ${first.getUTCDate()} al ${dayInWords(end)}`
-                : `semana del ${dayInWords(start, first.getUTCFullYear() !== parseDate(end).getUTCFullYear())} al ${dayInWords(end)}`
-        }
+        case 'WEEK':
+            return `semana ${daysInWords(granularity, start)}`
         case 'MONTH':
             return `${MONTH_NAMES[first.getUTCMonth()]} de ${first.getUTCFullYear()}`
         case 'YEAR':

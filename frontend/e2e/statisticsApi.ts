@@ -78,6 +78,20 @@ function statistic(granularity: string, date: string, lineId: number | null) {
     }
 }
 
+/** Every day of a period, with incidences in one of every five. */
+function daysAnswer(url: URL) {
+    const granularity = url.searchParams.get('granularity') ?? 'MONTH'
+    const lineId = url.searchParams.get('lineId')
+    const start = startOf(granularity, url.searchParams.get('date') ?? '')
+    const days = Array.from({ length: 31 }, (_, index) => new Date(Date.parse(start) + index * 86_400_000).toISOString().slice(0, 10))
+
+    return days.filter(day => day <= periodEnd(granularity, start)).map((day, index) => {
+        const found = statistic('DAY', day, lineId ? Number(lineId) : null)
+
+        return index % 5 === 0 ? found : { ...found, metrics: metrics(0, 2) }
+    })
+}
+
 /** How 20 trains arrived, that many of them on time; of another 2 nothing is known. Or that many groups of 20. */
 function arrivals(onTime: number, groups: number) {
     const late = 20 - onTime
@@ -119,6 +133,8 @@ export async function stubStatistics(page: Page): Promise<void> {
 
         if (url.pathname.startsWith('/api/v2/statistics/punctuality')) return respond(200, punctualityAnswer(url))
 
+        if (url.pathname === '/api/v2/statistics/days') return respond(200, daysAnswer(url))
+
         if (url.pathname === '/api/v2/statistics/lines') {
             const granularity = url.searchParams.get('granularity') ?? 'MONTH'
             const date = url.searchParams.get('date') ?? ''
@@ -136,7 +152,7 @@ export async function stubStatistics(page: Page): Promise<void> {
                 : respond(404, { detail: 'No statistic' })
         }
 
-        if (url.pathname === `/api/v2/maps/${MAP_ID}`) return respond(200, MAP)
+        if (url.pathname === `/api/v2/maps/${MAP_ID}` || url.pathname === '/api/v2/maps/sources/seed/1') return respond(200, MAP)
         if (url.pathname === '/api/v2/maps') return respond(200, { content: [{ ...MAP, lines: undefined }], page: 0, hasNext: false })
 
         return respond(404, {})

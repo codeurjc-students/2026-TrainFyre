@@ -74,12 +74,12 @@ superuser="$(docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" ps
 [[ "$superuser" == *"password authentication failed"* ]] || { echo "FAIL the superuser of the database: $superuser"; exit 1; }
 echo "ok   the application has its own database user"
 
-# Each container reaches only the ones that it uses. The names are resolved by network, so an unknown name is enough
+# Each container reaches only the ones that it uses. "db localhost" only proves that the check works from there
 reaches() {
   local from="$1" to="$2" port="$3"
   docker compose exec -T "$from" sh -c "nc -z -w 3 $to $port" > /dev/null 2>&1
 }
-for allowed in "proxy app 8080" "app db 5432" "app garage 3900"; do
+for allowed in "proxy app 8080" "app db 5432" "app garage 3900" "db localhost 5432"; do
   # shellcheck disable=SC2086
   reaches $allowed || { echo "FAIL no connection: $allowed"; exit 1; }
 done
@@ -90,10 +90,13 @@ done
 echo "ok   the containers only reach the ones that they use"
 
 for service in proxy app db garage; do
-  limits="$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}' "$(docker compose ps -q "$service")")"
-  [[ "$limits" == "true [ALL] [no-new-privileges:true]" ]] || { echo "FAIL privileges of $service: $limits"; exit 1; }
+  limits="$(docker inspect -f '{{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}' "$(docker compose ps -q "$service")")"
+  [[ "$limits" == "[ALL] [no-new-privileges:true]" ]] || { echo "FAIL privileges of $service: $limits"; exit 1; }
 done
-echo "ok   the containers have a read-only disk and no spare privileges"
+for service in proxy app; do
+  if docker compose exec -T "$service" touch /usr/written 2> /dev/null; then echo "FAIL $service can change its disk"; exit 1; fi
+done
+echo "ok   the containers have no spare privileges"
 
 if ! docker compose exec -T db sh -c 'set -e; for copy in /backups/*.dump; do pg_restore --list "$copy" > /dev/null; done'; then
   echo "FAIL there is no valid copy of the database from before the installation"

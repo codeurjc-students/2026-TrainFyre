@@ -518,6 +518,29 @@ class UserTest {
         assertEquals(EmailVerification.confirmedSince(NOW), user.getVerification());
     }
 
+    /** It may have been asked by whoever knew the earlier password. */
+    @Test
+    void shouldForgetTheChangeOfAddressThatWaitedWhenThePasswordChanges() {
+        var user = User.reconstitute(UUID.randomUUID(), 0L, PABLO, passwordOf("password-hash"), Set.of(Role.USER), List.of(), CONFIRMED);
+        user.requestEmailChange(NEW_EMAIL, NEW_TOKEN_HASH, NOW);
+
+        user.changePassword("new-hash", LATER);
+
+        assertEquals(PABLO, user.getEmail());
+        assertEquals(CONFIRMED, user.getVerification());
+    }
+
+    /** It waits for its own address, and without it the account could never be confirmed. */
+    @Test
+    void shouldGoOnWaitingForTheAddressOfANewAccountWhenThePasswordChanges() {
+        var user = User.register(PABLO, "password-hash", TOKEN_HASH, NOW);
+        var waiting = user.getVerification();
+
+        user.changePassword("new-hash", LATER);
+
+        assertEquals(waiting, user.getVerification());
+    }
+
     /** It may have been asked by whoever took the account over. */
     @Test
     void shouldForgetTheChangeOfAddressThatWaitedWhenThePasswordIsRecovered() {

@@ -12,6 +12,9 @@ import { parseIds, text } from './validation'
 
 import type { Day, Subscription, UpdateUser } from './types'
 
+/** How many alerts an account can have, as the server requires. */
+export const MAX_ALERTS = 20
+
 /** The time as it arrived if it has not changed (`07:00` and `07:00:00` are the same time), or the new one. */
 function keepTime(time: string, original?: string): string {
     return original && clock(original) === time ? original : time

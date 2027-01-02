@@ -89,6 +89,8 @@ They are public (`/privacidad` and `/aviso-legal`) and linked from the footer of
 
 Any web can show TrainFyre inside one of its pages. The page `/insertar`, linked from the footer, from the view of each line and from the statistics, is a guide in three steps: choose the map or the line, the box and the colours, copy the code and paste it. The box is seen beside the steps as it will be in the other web.
 
+![Guide to put a box in another web](images/31-insertar.png)
+
 The box with the **state** (`/insertar/estado`) says how a line or a map is running now, with its most serious incidences and how many more there are. It renews itself, follows the light or dark theme of the reader unless the web fixes one, and its links open TrainFyre in another tab.
 
 The one with the **incidences** (`/insertar/incidencias`) says what happened in the last week or month that is over, which the web chooses: which days had incidences, the most repeated cause and how long the line was affected or, in a map, how many lines. If there is no data of some days, it says so.
@@ -98,6 +100,8 @@ Three more are of the same periods:
 - The **summary** (`/insertar/resumen`): the reliability score, how many arrived on time or were cancelled, and the incidences. Without a score, the incidences and the days that had them.
 - The **punctuality** (`/insertar/puntualidad`): how many arrived on time and how late the others were. The guide offers it only if that is known.
 - The **comparison** (`/insertar/comparativa`): the five lines of a map that did worst, by their score or, if none has one, by their incidences.
+
+![The five boxes with sample figures, and the summary of a map without a score in dark](images/32-recuadros.png)
 
 ### Shared links and search engines
 

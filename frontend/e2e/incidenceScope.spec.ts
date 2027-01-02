@@ -51,19 +51,19 @@ async function serve(page: Page) {
     return asked
 }
 
-test('the home page asks only for the incidences of the map on screen', async ({ page }) => {
+test('the home page asks only for the current incidences of the map on screen', async ({ page }) => {
     const asked = await serve(page)
 
     await page.goto('/')
     await expect(page.getByRole('article', { name: /Aviso de Metro de Madrid/ })).toBeVisible()
-    expect(new Set(asked)).toEqual(new Set(['metro-madrid/madrid/']))
+    expect(new Set(asked)).toEqual(new Set(['metro-madrid/madrid/true']))
 
     await page.getByRole('combobox', { name: 'Mapa' }).fill('EMT')
     await page.getByRole('option', { name: /EMT Madrid/ }).click()
 
     await expect(page.getByRole('article', { name: /Aviso de EMT Madrid/ })).toBeVisible()
     await expect(page.getByRole('article', { name: /Aviso de Metro de Madrid/ })).toHaveCount(0)
-    expect(asked.at(-1)).toBe('emt-madrid/madrid/')
+    expect(asked.at(-1)).toBe('emt-madrid/madrid/true')
 })
 
 test('filtering by a map does not mix the ones that share its identifier, and an incidence is read on its own', async ({ page }) => {

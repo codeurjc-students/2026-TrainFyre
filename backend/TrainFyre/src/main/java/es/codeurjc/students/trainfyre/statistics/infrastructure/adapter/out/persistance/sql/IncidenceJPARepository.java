@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql;
 
+import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import es.codeurjc.students.trainfyre.common.domain.DataSource;
 import es.codeurjc.students.trainfyre.common.Pageable;
 import es.codeurjc.students.trainfyre.common.PagedResponse;
@@ -9,6 +10,7 @@ import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceAlreadyExistsException;
 import es.codeurjc.students.trainfyre.statistics.domain.IncidenceFilter;
 import es.codeurjc.students.trainfyre.statistics.domain.ReportedIncidence;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -179,8 +181,12 @@ public class IncidenceJPARepository implements IncidencePort {
             }
             if (filter.currentAt() != null) {
                 ZonedDateTime now = filter.currentAt().atZone(ZoneOffset.UTC);
-                conditions.add(builder.lessThanOrEqualTo(incidence.get("timestamp"), now));
-                conditions.add(builder.greaterThan(incidence.get("endsAt"), now));
+                Path<ZonedDateTime> start = incidence.get("timestamp");
+                Path<ZonedDateTime> end = incidence.get("endsAt");
+                conditions.add(builder.lessThanOrEqualTo(start, now));
+                conditions.add(builder.or(
+                        builder.greaterThan(end, now),
+                        builder.and(builder.equal(end, start), builder.greaterThan(start, now.minus(Occurrence.INSTANT_WINDOW)))));
             }
 
             return builder.and(conditions.toArray(Predicate[]::new));

@@ -1,7 +1,6 @@
 package es.codeurjc.students.trainfyre.statistics.domain;
 
 import es.codeurjc.students.trainfyre.common.domain.DataSource;
-import es.codeurjc.students.trainfyre.common.domain.Occurrence;
 import org.jmolecules.ddd.annotation.ValueObject;
 
 import java.time.Instant;
@@ -17,17 +16,13 @@ public record IncidenceFilter(DataSource map, Instant currentAt) {
     public static final IncidenceFilter NONE = new IncidenceFilter(null, null);
 
 
-    /** Whether the incidence is one of the wanted ones. It is current from its start, included, to its end, not included. */
+    /** Whether the incidence is one of the wanted ones. */
     public boolean matches(Incidence incidence) {
-        return isOfTheMap(incidence.getAffectedNetwork()) && isCurrent(incidence.getOccurrence());
+        return isOfTheMap(incidence.getAffectedNetwork()) && (currentAt == null || incidence.getOccurrence().isCurrentAt(currentAt));
     }
 
     private boolean isOfTheMap(AffectedNetwork network) {
         return map == null || map.equals(network.map());
     }
 
-    private boolean isCurrent(Occurrence occurrence) {
-        return currentAt == null
-                || !occurrence.timestamp().toInstant().isAfter(currentAt) && occurrence.endsAt().toInstant().isAfter(currentAt);
-    }
 }

@@ -7,12 +7,15 @@ import type { Page } from '@playwright/test'
 const OTHER_WEB = 'http://periodico.example/'
 const BOX = 'http://localhost:4173/insertar/estado?proveedor=seed&mapa=1&linea=106'
 
+// The browser does not let a page of the internet show one of this computer, where the tests run; on the server both are of the internet.
+test.use({ launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] } })
+
 /** A page of another site that shows `address` in a column of this width. */
 async function openOtherWeb(page: Page, address: string, width: number) {
     await openHome(page, { lines: 3 })
     await page.route(OTHER_WEB, route => route.fulfill({
         contentType: 'text/html',
-        body: `<!doctype html><body style="margin:0;width:${width}px"><iframe src="${address}" title="caja" width="100%" height="330" style="border:0"></iframe>`,
+        body: `<!doctype html><body style="margin:0;width:${width}px"><iframe src="${address}" title="caja" width="100%" height="370" style="border:0"></iframe>`,
     }))
     await page.goto(OTHER_WEB)
 }

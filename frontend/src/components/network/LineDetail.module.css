@@ -1,6 +1,8 @@
 /* A line, in the place of the list of the network: which one it is, how it runs and where it stops. */
 .head { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 
+.ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-4); }
+
 .back {
     display: inline-flex;
     align-items: center;

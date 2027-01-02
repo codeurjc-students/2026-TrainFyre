@@ -147,6 +147,13 @@ describe('opening a line', () => {
         expect(screen.getByRole('heading', { name: 'Sin incidencias' })).toBeInTheDocument()
     })
 
+    it('offers to put it in another web, with the line already chosen', async () => {
+        show(L1)
+        await title('Línea L1: Norte - Sur 1')
+
+        expect(screen.getByRole('link', { name: 'Insertar en tu web' })).toHaveAttribute('href', '/insertar?proveedor=seed&mapa=Metro&linea=x1')
+    })
+
     it.each([
         ['the way back of the panel', () => user().click(screen.getByRole('link', { name: 'Estado de la red' }))],
         ['the button of the browser', () => back()],

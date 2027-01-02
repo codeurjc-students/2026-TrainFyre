@@ -442,6 +442,8 @@ Liquibase creates and updates the schema from `src/main/resources/db/changelog` 
 
 `SpaController` answers the addresses of the client. `ClientPages` writes in `index.html` the title, the description, the preview and the official address of each page, because search engines and the applications where a link is shared do not run JavaScript. `IncidencePageController` does it with the data of the incidence. An address that the client does not have answers `404`, and `robots.txt` and `sitemap.xml` are made from the address of the installation.
 
+Other webs can show only the boxes (`/insertar/{box}`): every other answer has `X-Frame-Options: DENY`, so that nobody can put the pages that have a session inside theirs. A box is a page of its own, `Box.tsx` instead of `App.tsx`: it has no session and does not download the rest of the client.
+
 ## Client architecture
 
 The frontend is a React application written in TypeScript. `BrowserRouter` and `Routes.tsx` resolve URL paths. The API layer uses `fetch` and sends the JWT in the `Authorization` header.

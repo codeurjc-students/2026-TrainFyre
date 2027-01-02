@@ -160,7 +160,7 @@ describe('presentation components and public routes', () => {
             'Fallo',
         ])
         expect(screen.getByRole('button', { name: 'Volver a cargar' })).toBeInTheDocument()
-        expect(screen.getByText(/TrainFyre/)).toBeInTheDocument()
+        expect(screen.getByText(/Información para moverte mejor/)).toBeInTheDocument()
     })
 
     it('renders the header for a visitor', () => {

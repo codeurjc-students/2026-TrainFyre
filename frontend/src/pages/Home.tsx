@@ -361,6 +361,7 @@ function Rail({ detail, incidences, statuses, mineIds, signedIn, selectedIds, on
             {map && openLine && (
                 <>
                     <LineHead
+                        map={map}
                         view={openLine}
                         status={incidences.data && statuses.find(status => status.line.id === openLine.line.id)}
                         error={incidences.error}

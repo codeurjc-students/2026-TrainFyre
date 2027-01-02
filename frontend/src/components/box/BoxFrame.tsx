@@ -1,0 +1,39 @@
+import { routeName } from '../../model'
+import { LinePlate } from '../LineChoice'
+import { OutLink } from './OutLink'
+import styles from './BoxFrame.module.css'
+
+import type { ReactNode } from 'react'
+import type { NetworkLine, TransportMap } from '../../model'
+
+interface BoxFrameProps {
+    /** What the box is about, once it is known. */
+    readonly map?: TransportMap
+    readonly line?: NetworkLine
+    /** Where the data comes from or how old it is. */
+    readonly note?: ReactNode
+    /** Where the same is in TrainFyre. */
+    readonly to?: string
+    readonly children: ReactNode
+}
+
+/** The edge of every box: what it is about at the top and the way to TrainFyre at the bottom. */
+export function BoxFrame({ map, line, note, to = '/', children }: BoxFrameProps) {
+    return (
+        <main className={styles.box}>
+            {map && (
+                <header className={styles.head}>
+                    {line && <LinePlate line={line} />}
+                    <h1 className={line ? styles.route : styles.network}>
+                        {line ? <><span className="sr-only">Línea {line.shortName}:</span>{' '}{routeName(line.longName)}</> : map.name}
+                    </h1>
+                </header>
+            )}
+            <div className={styles.body}>{children}</div>
+            <footer className={styles.foot}>
+                <span>{note}</span>
+                <OutLink to={to}>Ver en TrainFyre</OutLink>
+            </footer>
+        </main>
+    )
+}

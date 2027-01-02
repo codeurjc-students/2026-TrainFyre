@@ -39,6 +39,7 @@ export function SiteFooter() {
                     <ul className={styles.links}>
                         <li><a href={REPOSITORY}>Código en GitHub</a></li>
                         <li><a href={`${REPOSITORY}/blob/main/LICENSE`}>Licencia Apache 2.0</a></li>
+                        <li><Link to="/insertar">Pon TrainFyre en tu web</Link></li>
                         <li><Link to="/privacidad">Privacidad</Link></li>
                         <li><Link to="/aviso-legal">Aviso legal</Link></li>
                         <li><span>Versión {version} (de prueba)</span></li>

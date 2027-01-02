@@ -120,7 +120,7 @@ describe('the box with the state of a map', () => {
 
         const list = await screen.findByRole('list', { name: 'Incidencias' })
 
-        expect(within(list).getAllByRole('link').map(link => link.textContent)).toEqual(['Avería en Parla', 'Obras'])
+        expect(within(list).getAllByRole('link').map(link => link.firstChild?.textContent)).toEqual(['Avería en Parla', 'Obras'])
         expect(within(list).getAllByText(/^C\d$/).map(plate => plate.textContent)).toEqual(['C4', 'C3'])
         expect(screen.getByRole('heading', { name: 'Cercanías' })).toBeInTheDocument()
         expect(screen.getByText('1 línea sin incidencias')).toBeInTheDocument()

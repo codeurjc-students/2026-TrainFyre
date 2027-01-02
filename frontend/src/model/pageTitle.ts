@@ -14,6 +14,7 @@ const TITLES: readonly (readonly [RegExp, string])[] = [
     [new RegExp(`^/incidencias/${ID}/editar$`), 'Editar incidencia'],
     [new RegExp(`^/incidencias/${ID}$`), 'Incidencia'],
     [/^\/estadisticas$/, 'Estadísticas de incidencias del transporte público'],
+    [/^\/insertar$/, 'Pon TrainFyre en tu web'],
     [/^\/privacidad$/, 'Privacidad'],
     [/^\/aviso-legal$/, 'Aviso legal'],
     [/^\/cuenta$/, 'Mi cuenta'],

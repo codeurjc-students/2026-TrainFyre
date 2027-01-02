@@ -67,6 +67,13 @@ location="$(request -D - -o /dev/null -X POST "$BASE_URL/api/v2/maps" -H "Author
 [[ "$location" == "$BASE_URL/api/v2/maps/"* ]] || { echo "FAIL wrong Location of a new map: '$location'"; exit 1; }
 echo "ok   Location keeps the public address"
 
+# The application owns its database and nothing else, and the superuser only enters from inside the container
+[[ "$(docker compose exec -T db psql -U trainfyre -d trainfyre -Atc 'select rolsuper from pg_roles where rolname = current_user')" == f ]] \
+  || { echo "FAIL the application is a superuser of the database"; exit 1; }
+superuser="$(docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h db -U postgres -d trainfyre -c "select 1"' 2>&1 || true)"
+[[ "$superuser" == *"password authentication failed"* ]] || { echo "FAIL the superuser of the database: $superuser"; exit 1; }
+echo "ok   the application has its own database user"
+
 if ! docker compose exec -T db sh -c 'set -e; for copy in /backups/*.dump; do pg_restore --list "$copy" > /dev/null; done'; then
   echo "FAIL there is no valid copy of the database from before the installation"
   exit 1

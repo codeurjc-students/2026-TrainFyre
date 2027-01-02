@@ -17,7 +17,7 @@ import jakarta.servlet.MultipartConfigElement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.servlet.autoconfigure.MultipartAutoConfiguration;
@@ -34,6 +34,8 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -41,6 +43,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -80,7 +83,7 @@ class ImageControllerIntegrationTest {
     }
 
     private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final byte[] IMAGE_CONTENT = "image content".getBytes();
+    private static final byte[] IMAGE_CONTENT = HexFormat.of().parseHex("89504E470D0A1A0A0000000D49484452");
     private static final String IMAGE_CONTENT_TYPE = "image/png";
 
     private String bearer(UUID userId) {
@@ -132,6 +135,28 @@ class ImageControllerIntegrationTest {
         assertThat(savedImage.uuid()).isEqualTo(USER_ID);
         assertThat(savedImage.contentType()).isEqualTo(IMAGE_CONTENT_TYPE);
         assertThat(savedImage.contentLength()).isEqualTo(IMAGE_CONTENT.length);
+    }
+
+    @Test
+    void shouldKeepTheTypeThatTheContentHasAndNotTheOneOfTheRequest() throws Exception {
+        mockMvc.perform(multipartPut(USER_ID, new MockMultipartFile("file", "avatar.html", "text/html", IMAGE_CONTENT))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isNoContent());
+
+        ArgumentCaptor<Image> captor = ArgumentCaptor.forClass(Image.class);
+        verify(imagePort).save(captor.capture());
+        assertThat(captor.getValue().contentType()).isEqualTo("image/png");
+        assertThat(captor.getValue().content().readAllBytes()).isEqualTo(IMAGE_CONTENT);
+    }
+
+    @Test
+    void shouldRejectAFileThatIsNotAPictureAlthoughItSaysThatItIs() throws Exception {
+        mockMvc.perform(multipartPut(USER_ID, new MockMultipartFile("file", "avatar.png", "image/png", "<html></html>".getBytes()))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(USER_ID)))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+
+        verifyNoInteractions(imagePort);
     }
 
     /** The size that the web client announces; the whole request has some bytes more. */
@@ -338,13 +363,13 @@ class ImageControllerIntegrationTest {
     }
 
     @ParameterizedTest(name = "[{index}] contentType={0}")
-    @ValueSource(strings = {"image/jpeg", "image/gif", "image/webp"})
-    void shouldUploadAvatarWithDifferentImageFormats(String contentType) throws Exception {
+    @CsvSource({"image/jpeg, FFD8FFE000104A4649460001", "image/webp, 524946462400000057454250"})
+    void shouldUploadAvatarWithDifferentImageFormats(String contentType, String firstBytes) throws Exception {
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "avatar." + contentType.split("/")[1],
                 contentType,
-                IMAGE_CONTENT
+                HexFormat.of().parseHex(firstBytes)
         );
 
         mockMvc.perform(multipartPut(USER_ID, file)
@@ -394,7 +419,7 @@ class ImageControllerIntegrationTest {
 
     @Test
     void shouldUploadLargeFile() throws Exception {
-        byte[] largeContent = new byte[1024 * 1024]; // 1 MB
+        byte[] largeContent = Arrays.copyOf(IMAGE_CONTENT, 1024 * 1024); // 1 MB
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "large_avatar.png",

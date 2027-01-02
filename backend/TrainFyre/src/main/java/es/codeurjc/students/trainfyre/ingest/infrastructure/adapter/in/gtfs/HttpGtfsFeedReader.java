@@ -18,6 +18,8 @@ import java.time.Duration;
 public class HttpGtfsFeedReader implements GtfsFeedReader {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(20);
+    /** The file is kept in memory. The largest one, the timetable of Renfe, has 16 MB. */
+    private static final long MAX_BYTES = 64L * 1024 * 1024;
 
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
 
@@ -26,7 +28,8 @@ public class HttpGtfsFeedReader implements GtfsFeedReader {
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(timeout).GET().build();
 
         try {
-            HttpResponse<byte[]> response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> response = client.send(
+                    request, HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofByteArray(), MAX_BYTES));
             if (response.statusCode() != 200) {
                 throw new IOException("the feed " + uri + " answered with status " + response.statusCode());
             }

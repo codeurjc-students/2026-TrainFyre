@@ -1,0 +1,26 @@
+.period { color: var(--muted); font-size: var(--text-sm); }
+.verdict { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); }
+.missing { padding: var(--space-2) var(--space-3); background: var(--notice-bg); border-radius: var(--radius-control); font-size: var(--text-sm); }
+
+.rows { display: grid; margin: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.row dt { color: var(--muted); }
+.row dd { display: grid; justify-items: end; margin: 0 0 0 auto; text-align: right; }
+.row dd span { color: var(--muted); font-size: var(--text-sm); }
+
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; font-family: var(--font-text); font-size: var(--text-base); font-weight: 400; letter-spacing: 0; }
+.figure strong { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 800; line-height: var(--leading-none); }
+
+.track { display: block; height: 0.5rem; overflow: hidden; background: var(--line); border-radius: 999px; }
+.bar { display: block; height: 100%; background: var(--signal); }
+
+.ranking { display: grid; margin: 0; padding: 0; list-style: none; }
+.line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.line .track { grid-column: 1 / -1; }
+.route { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { color: var(--muted); font-size: var(--text-sm); }
+
+/* The rows share the columns, so every bar starts and ends at the same place. */
+.arrivals { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.arrival { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: var(--text-sm); }
+.arrival strong { font-variant-numeric: tabular-nums; text-align: right; }

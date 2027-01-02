@@ -91,7 +91,10 @@ public class SpaController {
             "/admin", "/admin/usuarios", "/admin/usuarios/" + ID, "/admin/mapas", "/admin/mapas/nuevo", "/admin/mapas/" + ID,
             "/admin/fuentes",
             BOXES_PATH + "/estado",
-            BOXES_PATH + "/incidencias"
+            BOXES_PATH + "/resumen",
+            BOXES_PATH + "/incidencias",
+            BOXES_PATH + "/puntualidad",
+            BOXES_PATH + "/comparativa"
     }, produces = MediaType.TEXT_HTML_VALUE)
     public String privatePage() {
         return pages.render(HOME_PATH, PRIVATE);

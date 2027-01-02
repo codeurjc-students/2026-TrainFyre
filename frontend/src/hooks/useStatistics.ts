@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 
 import { getDailyStatistics, getLinePunctuality, getLineStatistics, getPunctuality, getStatistic, getStatisticRange } from '../api'
-import { periodStartOf, periodsUntil } from '../model'
+import { isoToday, latestPeriod, periodStartOf, periodsUntil } from '../model'
 import { useResource } from './useResource'
 
 import type { LineStatisticsQuery } from '../api'
-import type { PeriodResult, Punctuality, Statistic, StatisticQuery, StatisticRange } from '../model'
+import type { Granularity, PeriodResult, Punctuality, Statistic, StatisticQuery, StatisticRange } from '../model'
 
 /** What tells a request from the others: what it is about and its period. */
 function keyOf({ mapId, lineId, granularity, date }: StatisticQuery): string {
@@ -59,9 +59,12 @@ export function usePunctualitySeries(query: StatisticQuery | undefined, count: n
     return useSeries('punctuality-series', query, count, getPunctuality)
 }
 
-/** How the trips of the period that contains `query.date` arrived. */
-export function usePunctuality(query: StatisticQuery) {
-    return useResource<Punctuality>(`punctuality:${keyOf(query)}`, signal => getPunctuality(query, signal))
+/** How the trips of the period that contains `query.date` arrived; `undefined` while there is nothing to request. */
+export function usePunctuality(query: StatisticQuery | undefined) {
+    return useResource<Punctuality | undefined>(
+        query ? `punctuality:${keyOf(query)}` : 'punctuality:none',
+        signal => (query ? getPunctuality(query, signal) : Promise.resolve(undefined)),
+    )
 }
 
 /** How the trips of every line of a map arrived in a period. */
@@ -112,4 +115,13 @@ export function useDailyStatistics(query: StatisticQuery | undefined) {
         query ? `daily-statistics:${keyOf(query)}` : 'daily-statistics:none',
         signal => (query ? getDailyStatistics(query, signal) : Promise.resolve(undefined)),
     )
+}
+
+/** What is asked of the last week or month of a map or a line that is over; `missing` if the map has no statistics yet. */
+export function useLatestPeriod(mapId: string | undefined, lineId: number | undefined, granularity: Granularity) {
+    const { data, missing, error, reload } = useStatisticRange(mapId)
+    const date = data && latestPeriod(granularity, data, isoToday())
+    const query: StatisticQuery | undefined = mapId && date ? { mapId, lineId, granularity, date } : undefined
+
+    return { query, missing, error, reload }
 }

@@ -93,6 +93,12 @@ The box with the **state** (`/insertar/estado`) says how a line or a map is runn
 
 The one with the **incidences** (`/insertar/incidencias`) says what happened in the last week or month that is over, which the web chooses: which days had incidences, the most repeated cause and how long the line was affected or, in a map, how many lines. If there is no data of some days, it says so.
 
+Three more are of the same periods:
+
+- The **summary** (`/insertar/resumen`): the reliability score, how many arrived on time or were cancelled, and the incidences. Without a score, the incidences and the days that had them.
+- The **punctuality** (`/insertar/puntualidad`): how many arrived on time and how late the others were. The guide offers it only if that is known.
+- The **comparison** (`/insertar/comparativa`): the five lines of a map that did worst, by their score or, if none has one, by their incidences.
+
 ### Shared links and search engines
 
 Each public page has its own title, description and preview when it is shared, and each incidence has the ones of its notice. The private pages and the incidences, which are deleted after a few days, ask the search engines to leave them out.

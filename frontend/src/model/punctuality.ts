@@ -3,7 +3,7 @@ import { vehicleCount } from './runningTrains'
 import { DAYPARTS } from './statistics'
 
 import type { Granularity } from './statistics'
-import type { LineType, NetworkLine, Severity } from './types'
+import type { LineType, NetworkLine, Severity, TransportMap } from './types'
 
 /** How late one arrives: each band includes its limit, and the first one also has the ones that were early. */
 export type DelayBand = 'UP_TO_3' | 'UP_TO_5' | 'UP_TO_10' | 'UP_TO_15' | 'OVER_15'
@@ -109,6 +109,11 @@ export function commonType(lines: readonly NetworkLine[]): LineType {
     const isCommon = ({ type }: NetworkLine) => lines.filter(line => line.type === type).length * 2 > lines.length
 
     return lines.find(line => isCommon(line))?.type ?? 'OTHER'
+}
+
+/** What runs on a line or, without one, on its map. */
+export function vehicleTypeOf({ lines }: Pick<TransportMap, 'lines'>, line?: NetworkLine): LineType {
+    return line?.type ?? commonType(lines)
 }
 
 /** How late the ones that were not on time arrived: zero if all of the ones that arrived were, `null` if it is not known. */

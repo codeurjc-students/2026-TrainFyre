@@ -11,14 +11,13 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { lineOf, useChosenMap } from '../hooks/useChosenMap'
 import { useMap } from '../hooks/useMapCatalog'
+import { useLatestPeriod, usePunctuality } from '../hooks/useStatistics'
 import { rememberedMap } from '../lib/browser'
-import { boxAddress, boxCode, boxHeight, boxKinds, boxTitle, boxTypeOf, guideParams, readBoxOptions, readLineAddress } from '../model'
+import { boxAddress, boxCode, boxHeight, boxTitle, boxTypeOf, guideParams, offeredKinds, readBoxOptions, readLineAddress } from '../model'
 import styles from './BoxGuide.module.css'
 
 import type { ReactNode } from 'react'
-import type { BoxChoice } from '../model'
-
-const KINDS = boxKinds.map(kind => ({ value: kind, label: boxTypeOf(kind).title }))
+import type { BoxChoice, BoxKind, NetworkLine, TransportMap } from '../model'
 
 const PERIODS = [
     { value: 'WEEK', label: 'Última semana' },
@@ -66,13 +65,14 @@ function Choice<T extends string>({ label, options, value, hint, onChange }: Cho
 
 interface OptionsProps {
     readonly choice: BoxChoice
+    readonly kinds: readonly BoxKind[]
     readonly onChange: (changes: Partial<BoxChoice>) => void
 }
 
-function Options({ choice: { kind, period = 'MONTH', theme }, onChange }: OptionsProps) {
+function Options({ choice: { kind, period = 'MONTH', theme }, kinds, onChange }: OptionsProps) {
     return (
         <>
-            <Choice label="Recuadro" options={KINDS} value={kind} hint={boxTypeOf(kind).hint} onChange={chosen => onChange({ kind: chosen })} />
+            <Choice label="Recuadro" options={kinds.map(offered => ({ value: offered, label: boxTypeOf(offered).title }))} value={kind} hint={boxTypeOf(kind).hint} onChange={chosen => onChange({ kind: chosen })} />
             {boxTypeOf(kind).ofPeriod && (
                 <Choice label="Periodo" options={PERIODS} value={period} hint="Siempre los últimos que han terminado: al empezar otro, cambia solo." onChange={chosen => onChange({ period: chosen })} />
             )}
@@ -144,6 +144,18 @@ function Help() {
     )
 }
 
+/** What is shown instead of a box that the chosen line or map does not have. */
+const SUBSTITUTE: BoxKind = 'resumen'
+
+/** The boxes that can be chosen. Until it is known how they arrive, the one that is already chosen stays. */
+function useOfferedKinds(map: TransportMap | undefined, line: NetworkLine | undefined, chosen: BoxKind): BoxKind[] {
+    const { query } = useLatestPeriod(map?.id, line?.id, 'MONTH')
+    const { data } = usePunctuality(query)
+    const arrivals = data ? data.whole.onTimePercentage !== null : boxTypeOf(chosen).needsArrivals === true
+
+    return offeredKinds({ ofLine: line !== undefined, arrivals })
+}
+
 /**
  * How to show TrainFyre in another web, in three steps: choose, copy and paste. What is chosen is in the address, so
  * that the page of a line and the statistics can bring here with their box already chosen.
@@ -157,7 +169,9 @@ export function BoxGuide() {
     const map = detail.data
     const line = lineOf(map, address)
     const options = readBoxOptions(params)
-    const choice: BoxChoice | undefined = map && { ...options, map, line }
+    const kinds = useOfferedKinds(map, line, options.kind)
+    const kind = kinds.includes(options.kind) ? options.kind : SUBSTITUTE
+    const choice: BoxChoice | undefined = map && { ...options, kind, map, line }
 
     function choose(changes: Pick<BoxChoice, 'map'> & Partial<BoxChoice>) {
         setParams(guideParams({ ...options, ...changes }), { replace: true })
@@ -191,7 +205,7 @@ export function BoxGuide() {
                                 onLine={id => choose({ map, line: map.lines.find(candidate => candidate.id === id) })}
                             />
                         )}
-                        {choice && <Options choice={choice} onChange={changes => choose({ ...choice, ...changes })} />}
+                        {choice && <Options choice={choice} kinds={kinds} onChange={changes => choose({ ...choice, ...changes })} />}
                     </Step>
 
                 </Card></div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { boxAddress, boxCode, boxKindOf, boxTitle, guideAddress, readBoxOptions } from '../../src/model'
+import { boxAddress, boxCode, boxKindOf, boxTitle, guideAddress, offeredKinds, readBoxOptions } from '../../src/model'
 
 import type { NetworkLine, TransportMap } from '../../src/model'
 
@@ -9,7 +9,9 @@ const line = { externalId: 'C3', shortName: 'C3' } as NetworkLine
 
 describe('the boxes for other webs', () => {
     it('are only the ones that exist', () => {
-        expect(['/insertar/estado', '/insertar/incidencias'].map(path => boxKindOf(path))).toEqual(['estado', 'incidencias'])
+        const kinds = ['estado', 'resumen', 'incidencias', 'puntualidad', 'comparativa']
+
+        expect(kinds.map(kind => boxKindOf(`/insertar/${kind}`))).toEqual(kinds)
         expect(['/insertar', '/insertar/otro', '/insertar/estado/otro', '/insertar/toString', '/'].map(path => boxKindOf(path))).toEqual(Array.from({ length: 5 }))
     })
 
@@ -32,6 +34,12 @@ describe('the boxes for other webs', () => {
         expect(['recuadro=incidencias', 'recuadro=otro', ''].map(query => read(query).kind)).toEqual(['incidencias', 'estado', 'estado'])
     })
 
+    it('are offered only if there is something to show in them', () => {
+        expect(offeredKinds({ ofLine: false, arrivals: true })).toEqual(['estado', 'resumen', 'incidencias', 'puntualidad', 'comparativa'])
+        expect(offeredKinds({ ofLine: true, arrivals: true })).not.toContain('comparativa')
+        expect(offeredKinds({ ofLine: false, arrivals: false })).not.toContain('puntualidad')
+    })
+
     it('have a guide that opens with what is already chosen', () => {
         expect(guideAddress({ kind: 'incidencias', map, line, period: 'WEEK', theme: 'light' })).toBe('/insertar?recuadro=incidencias&proveedor=renfe&mapa=10&linea=C3&tema=claro&periodo=semana')
     })
@@ -46,6 +54,7 @@ describe('the code to put a box in another web', () => {
         expect(code).toContain('title="Estado de la línea C3, Renfe Cercanías Madrid"')
         expect(boxTitle({ kind: 'estado', map })).toBe('Estado de Renfe Cercanías Madrid')
         expect(boxTitle({ kind: 'incidencias', map, line })).toBe('Incidencias de la línea C3, Renfe Cercanías Madrid')
+        expect(boxTitle({ kind: 'comparativa', map })).toBe('Comparativa de las líneas de Renfe Cercanías Madrid')
     })
 
     it('stays one element whatever the name of the map is', () => {

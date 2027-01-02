@@ -82,5 +82,6 @@ describe('the address of some statistics', () => {
     it('opens the same map, line and period that are being looked at', () => {
         expect(statisticsAddress({ mapId: 'm', lineId: 3, granularity: 'MONTH', date: '2026-12-01' })).toBe('/estadisticas?mapa=m&linea=3&periodo=mes&fecha=2026-12-01')
         expect(statisticsAddress({ mapId: 'm', granularity: 'WEEK', date: '2026-12-21' })).toBe('/estadisticas?mapa=m&periodo=semana&fecha=2026-12-21')
+        expect(statisticsAddress({ mapId: 'm', granularity: 'WEEK', date: '2026-12-21' }, 'lineas')).toBe('/estadisticas?mapa=m&periodo=semana&fecha=2026-12-21&vista=lineas')
     })
 })

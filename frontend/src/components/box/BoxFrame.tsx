@@ -15,11 +15,13 @@ interface BoxFrameProps {
     readonly note?: ReactNode
     /** Where the same is in TrainFyre. */
     readonly to?: string
+    /** What the link to it says. */
+    readonly link?: string
     readonly children: ReactNode
 }
 
 /** The edge of every box: what it is about at the top and the way to TrainFyre at the bottom. */
-export function BoxFrame({ map, line, note, to = '/', children }: BoxFrameProps) {
+export function BoxFrame({ map, line, note, to = '/', link = 'Ver en TrainFyre', children }: BoxFrameProps) {
     return (
         <main className={styles.box}>
             {map && (
@@ -33,7 +35,7 @@ export function BoxFrame({ map, line, note, to = '/', children }: BoxFrameProps)
             <div className={styles.body}>{children}</div>
             <footer className={styles.foot}>
                 <span>{note}</span>
-                <OutLink to={to}>Ver en TrainFyre</OutLink>
+                <OutLink to={to}>{link}</OutLink>
             </footer>
         </main>
     )

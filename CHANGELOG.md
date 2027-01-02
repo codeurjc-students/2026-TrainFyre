@@ -14,7 +14,7 @@ How reliable each line is, and not only what is happening now.
 - View of a line, with its stops, its running trains and the next departures of each stop. `GET /api/v2/trips/running` and `/trips/departures`.
 - Impact of an incidence: which part of its map it affects and which part of the day it lasts.
 - *Tu semana* in the account: how the lines of the user's alerts were last week.
-- Boxes for other webs, light or dark, with a guide that gives the code to paste (`/insertar`): the state of a line or a map, and its incidences of the last week or month.
+- Boxes for other webs, light or dark, with a guide that gives the code to paste (`/insertar`): the state of a line or a map and, of the last week or month, its summary, its incidences, its punctuality and the lines that did worst.
 - The statistic of each day of a period, in one request: `GET /api/v2/statistics/days`.
 - Page with the state of the data sources for the administrators (`/admin/fuentes`).
 - The timetables of EMT Madrid and Renfe, and the running trains of Renfe: their real hours, their delay and their cancellations.

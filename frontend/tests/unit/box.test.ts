@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { boxAddress, boxCode, boxKindOf, themeOf } from '../../src/model'
+import { boxAddress, boxCode, boxKindOf, boxTitle, guideAddress, readBoxOptions } from '../../src/model'
 
 import type { NetworkLine, TransportMap } from '../../src/model'
 
@@ -9,7 +9,7 @@ const line = { externalId: 'C3', shortName: 'C3' } as NetworkLine
 
 describe('the boxes for other webs', () => {
     it('are only the ones that exist', () => {
-        expect(boxKindOf('/insertar/estado')).toBe('estado')
+        expect(['/insertar/estado', '/insertar/incidencias'].map(path => boxKindOf(path))).toEqual(['estado', 'incidencias'])
         expect(['/insertar', '/insertar/otro', '/insertar/estado/otro', '/insertar/toString', '/'].map(path => boxKindOf(path))).toEqual(Array.from({ length: 5 }))
     })
 
@@ -18,8 +18,22 @@ describe('the boxes for other webs', () => {
         expect(boxAddress({ kind: 'estado', map, line, theme: 'dark' })).toBe('/insertar/estado?proveedor=renfe&mapa=10&linea=C3&tema=oscuro')
     })
 
-    it('follow the theme of the reader unless the address fixes one that exists', () => {
-        expect(['tema=oscuro', 'tema=claro', 'tema=rosa', ''].map(query => themeOf(new URLSearchParams(query)))).toEqual(['dark', 'light', undefined, undefined])
+    it('say which period they are of only if they are of one, and never a date', () => {
+        expect(boxAddress({ kind: 'incidencias', map, period: 'WEEK' })).toBe('/insertar/incidencias?proveedor=renfe&mapa=10&periodo=semana')
+        expect(boxAddress({ kind: 'incidencias', map })).toBe('/insertar/incidencias?proveedor=renfe&mapa=10&periodo=mes')
+        expect(boxAddress({ kind: 'estado', map, period: 'WEEK' })).toBe('/insertar/estado?proveedor=renfe&mapa=10')
+    })
+
+    it('read their theme and their period: the ones of the reader and of the last month unless the address says another that exists', () => {
+        const read = (query: string) => readBoxOptions(new URLSearchParams(query))
+
+        expect(['tema=oscuro', 'tema=claro', 'tema=rosa', ''].map(query => read(query).theme)).toEqual(['dark', 'light', undefined, undefined])
+        expect(['periodo=semana', 'periodo=mes', 'periodo=anio', ''].map(query => read(query).period)).toEqual(['WEEK', 'MONTH', 'MONTH', 'MONTH'])
+        expect(['recuadro=incidencias', 'recuadro=otro', ''].map(query => read(query).kind)).toEqual(['incidencias', 'estado', 'estado'])
+    })
+
+    it('have a guide that opens with what is already chosen', () => {
+        expect(guideAddress({ kind: 'incidencias', map, line, period: 'WEEK', theme: 'light' })).toBe('/insertar?recuadro=incidencias&proveedor=renfe&mapa=10&linea=C3&tema=claro&periodo=semana')
     })
 })
 
@@ -30,7 +44,8 @@ describe('the code to put a box in another web', () => {
         expect(code).toMatch(/^<iframe .*><\/iframe>$/)
         expect(code).toContain('src="https://trainfyre.live/insertar/estado?proveedor=renfe&amp;mapa=10&amp;linea=C3"')
         expect(code).toContain('title="Estado de la línea C3, Renfe Cercanías Madrid"')
-        expect(boxCode({ kind: 'estado', map }, 'https://otra.example')).toContain('title="Estado de Renfe Cercanías Madrid"')
+        expect(boxTitle({ kind: 'estado', map })).toBe('Estado de Renfe Cercanías Madrid')
+        expect(boxTitle({ kind: 'incidencias', map, line })).toBe('Incidencias de la línea C3, Renfe Cercanías Madrid')
     })
 
     it('stays one element whatever the name of the map is', () => {

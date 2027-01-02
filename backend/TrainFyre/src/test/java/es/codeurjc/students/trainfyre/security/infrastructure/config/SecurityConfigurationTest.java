@@ -51,9 +51,10 @@ class SecurityConfigurationTest {
     }
 
     /** They have no session and nothing to press that changes something, so nobody can be deceived with them. */
-    @Test
-    void shouldLetOtherWebsShowTheBoxes() throws Exception {
-        mvc.perform(get("/insertar/estado"))
+    @ParameterizedTest
+    @ValueSource(strings = {"/insertar/estado", "/insertar/incidencias"})
+    void shouldLetOtherWebsShowTheBoxes(String path) throws Exception {
+        mvc.perform(get(path))
                 .andExpect(header().doesNotExist(X_FRAME_OPTIONS));
     }
 

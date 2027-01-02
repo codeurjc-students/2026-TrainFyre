@@ -29,6 +29,8 @@ const USERS_PATH = '/users'
 const AUTH_PATH = '/auth'
 const AVATARS_PATH = '/avatars'
 const MAPS_PATH = '/maps'
+/** The maps are public, heavy and change rarely, so whoever already has one only asks whether it is still the same. */
+const MAP_READ = { public: true, revalidate: true } as const
 const SOURCES_PATH = '/sources'
 const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
@@ -223,7 +225,7 @@ export async function loadMapSummaryPage(page: number, signal: AbortSignal, line
     const lines = lineIds.map(id => `&lineId=${id}`).join('')
     const slice = await request<Slice<TransportMapSummary>>(
         `${MAPS_PATH}?page=${page}&size=${PAGE_SIZE}${lines}`,
-        { signal, public: true },
+        { ...MAP_READ, signal },
     )
 
     if (!slice || !Array.isArray(slice.content)) {
@@ -243,14 +245,14 @@ function validMap(map: TransportMap | undefined): TransportMap {
 
 /** A map with its lines. Public read. */
 export async function loadMap(id: string, signal: AbortSignal): Promise<TransportMap> {
-    return validMap(await request<TransportMap>(`${MAPS_PATH}/${encode(id)}`, { signal, public: true }))
+    return validMap(await request<TransportMap>(`${MAPS_PATH}/${encode(id)}`, { ...MAP_READ, signal }))
 }
 
 /** A map with its lines from its source (provider and external id). Public read. */
 export async function loadMapBySource(provider: string, externalId: string, signal: AbortSignal): Promise<TransportMap> {
     return validMap(await request<TransportMap>(
         `${MAPS_PATH}/sources/${encode(provider)}/${encode(externalId)}`,
-        { signal, public: true },
+        { ...MAP_READ, signal },
     ))
 }
 
@@ -273,7 +275,7 @@ const GEO_JSON = 'application/geo+json'
 export async function loadGeometry(id: string, signal: AbortSignal): Promise<LineFeatureCollection> {
     const collection = await request<LineFeatureCollection>(
         `${MAPS_PATH}/${encode(id)}/geometry`,
-        { signal, public: true, accept: GEO_JSON },
+        { ...MAP_READ, signal, accept: GEO_JSON },
     )
 
     if (collection?.type !== 'FeatureCollection' || !Array.isArray(collection.features)) {
@@ -310,7 +312,7 @@ export function loadDepartures(map: MapSource, line: LineSource, stopId: string,
 
 /** The stops of a map and of each of its lines, in order. Public read. */
 export async function loadMapStops(id: string, signal: AbortSignal): Promise<MapStops> {
-    const network = await request<MapStops>(`${MAPS_PATH}/${encode(id)}/stops`, { signal, public: true })
+    const network = await request<MapStops>(`${MAPS_PATH}/${encode(id)}/stops`, { ...MAP_READ, signal })
 
     if (!Array.isArray(network?.stops) || !Array.isArray(network.lines)) {
         throw new TypeError('La API devolvió unas paradas no válidas.')

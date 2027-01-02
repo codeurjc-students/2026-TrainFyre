@@ -148,7 +148,7 @@ The accounts come from `backend/TrainFyre/src/main/resources/seed/users-postgres
 | `alice@trainfyre.test` | `TrainFyre-dev-Alice-2026!` | `USER` |
 | `bob@trainfyre.test` | `TrainFyre-dev-Bob-2026!` | `USER` |
 
-In the development version, the first time each map is imported, made-up statistics of the previous 12 months, 8 weeks and last year are created so the statistics page has something to show. The lines of Renfe also get made-up trips of the last 62 days, for their punctuality and their score, and the account of Alice follows lines of Renfe, EMT and Metro, for its week and its alerts. None of it exists outside the `dev` profile. The repository also has 300 fictitious incidences and 3 fictitious maps, which are not loaded: `db/changelog/db.changelog-dev.yaml` explains how to turn them on.
+In the development version, the first time each map is imported, made-up statistics of the previous 12 months, 8 weeks and last year, and of each day since the last month that is over, are created so the statistics page has something to show. The lines of Renfe also get made-up trips of the last 62 days, for their punctuality and their score, and the account of Alice follows lines of Renfe, EMT and Metro, for its week and its alerts. None of it exists outside the `dev` profile. The repository also has 300 fictitious incidences and 3 fictitious maps, which are not loaded: `db/changelog/db.changelog-dev.yaml` explains how to turn them on.
 
 ### Stop it
 

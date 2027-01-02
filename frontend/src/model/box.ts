@@ -19,7 +19,7 @@ interface BoxType {
  */
 const BOXES = {
     estado: { title: 'Estado', hint: 'Cómo va ahora mismo, con su incidencia más grave.', heights: [370, 480] },
-    incidencias: { title: 'Incidencias', hint: 'Qué días hubo incidencias y por qué.', heights: [480, 480], ofPeriod: true },
+    incidencias: { title: 'Incidencias', hint: 'Qué días hubo incidencias y por qué.', heights: [500, 480], ofPeriod: true },
 } as const satisfies Record<string, BoxType>
 
 export type BoxKind = keyof typeof BOXES

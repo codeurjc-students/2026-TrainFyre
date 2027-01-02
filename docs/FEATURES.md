@@ -87,9 +87,11 @@ They are public (`/privacidad` and `/aviso-legal`) and linked from the footer of
 
 ### Boxes for other webs
 
-Any web can show TrainFyre inside one of its pages. The page `/insertar`, linked from the footer and from the view of each line, is a guide in three steps: choose the map or the line and the colours, copy the code and paste it. The box is seen beside the steps as it will be in the other web.
+Any web can show TrainFyre inside one of its pages. The page `/insertar`, linked from the footer, from the view of each line and from the statistics, is a guide in three steps: choose the map or the line, the box and the colours, copy the code and paste it. The box is seen beside the steps as it will be in the other web.
 
 The box with the **state** (`/insertar/estado`) says how a line or a map is running now, with its most serious incidences and how many more there are. It renews itself, follows the light or dark theme of the reader unless the web fixes one, and its links open TrainFyre in another tab.
+
+The one with the **incidences** (`/insertar/incidencias`) says what happened in the last week or month that is over, which the web chooses: which days had incidences, the most repeated cause and how long the line was affected or, in a map, how many lines. If there is no data of some days, it says so.
 
 ### Shared links and search engines
 

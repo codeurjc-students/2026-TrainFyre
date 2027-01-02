@@ -8,7 +8,7 @@ const DEFAULT_API_BASE_URL = 'https://localhost:443/api/v2'
 // Security headers in development too (they do not block IDE previews).
 const DEV_SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    'Referrer-Policy': 'same-origin',
 }
 
 // Additional headers only for the compiled version.

@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearMapCache } from '../../src/api'
+import { clearMapCache, getPunctuality, getStatisticRange } from '../../src/api'
 import { loadMap, loadMapBySource, loadMapSummaryPage } from '../../src/api/client'
 import { BoxGuide } from '../../src/pages/BoxGuide'
 import { render } from './render'
 
-import type { NetworkLine, TransportMap } from '../../src/model'
+import type { NetworkLine, Punctuality, TransportMap } from '../../src/model'
 
 vi.mock('../../src/api/client', async importOriginal => ({
     ...await importOriginal<typeof import('../../src/api/client')>(),
     loadMap: vi.fn(),
     loadMapBySource: vi.fn(),
     loadMapSummaryPage: vi.fn(),
+}))
+vi.mock('../../src/api/statistics', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api/statistics')>(),
+    getPunctuality: vi.fn(),
+    getStatisticRange: vi.fn(),
 }))
 
 const line = { id: 3, externalId: 'C3', shortName: 'C3', longName: 'Chamartín - Aranjuez', type: 'RAIL', color: '952585', textColor: 'FFFFFF' } as NetworkLine
@@ -23,7 +28,11 @@ const map: TransportMap = {
     lastUpdatedAt: '2026-10-02T00:00:00Z', bounds: null, lines: [line],
 }
 
+const arrivals = (onTimePercentage: number | null) => ({ whole: { onTimePercentage } }) as Punctuality
+
 beforeEach(() => {
+    vi.mocked(getStatisticRange).mockResolvedValue({ firstDay: '2026-11-01', lastDay: '2027-01-01' })
+    vi.mocked(getPunctuality).mockResolvedValue(arrivals(80))
     clearMapCache()
     vi.mocked(loadMap).mockResolvedValue(map)
     vi.mocked(loadMapBySource).mockResolvedValue(map)
@@ -77,6 +86,22 @@ describe('the guide of the boxes', () => {
 
         expect((await code()).value).toContain('/insertar/incidencias?proveedor=seed&amp;mapa=1&amp;periodo=semana"')
         expect(screen.getByTitle('Incidencias de Cercanías')).toBeInTheDocument()
+    })
+
+    it('offers the punctuality only if it is known, and to compare the lines only of a whole map', async () => {
+        render(<BoxGuide />, { route: '/insertar?recuadro=comparativa' })
+
+        expect(await screen.findByRole('radio', { name: 'Puntualidad' })).toBeInTheDocument()
+        expect(screen.getByTitle('Comparativa de las líneas de Cercanías')).toBeInTheDocument()
+
+        await userEvent.click(await screen.findByRole('combobox', { name: 'Línea' }))
+        vi.mocked(getPunctuality).mockResolvedValue(arrivals(null))
+        await userEvent.click(await screen.findByRole('option', { name: /C3/ }))
+
+        // What cannot be shown of a line gives way to its summary.
+        expect(await screen.findByTitle('Resumen de la línea C3, Cercanías')).toBeInTheDocument()
+        expect(screen.queryByRole('radio', { name: 'Comparativa' })).not.toBeInTheDocument()
+        await waitFor(() => expect(screen.queryByRole('radio', { name: 'Puntualidad' })).not.toBeInTheDocument())
     })
 
     it('starts with the box of whoever comes from the statistics', async () => {

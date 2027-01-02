@@ -57,7 +57,8 @@ class SpaControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/acceso", "/registro", "/confirmar-correo", "/cuenta", "/admin/usuarios", "/incidencias/nueva", "/insertar/estado", "/insertar/incidencias"})
+    @ValueSource(strings = {"/acceso", "/registro", "/confirmar-correo", "/cuenta", "/admin/usuarios", "/incidencias/nueva", "/insertar/estado", "/insertar/resumen",
+            "/insertar/incidencias", "/insertar/puntualidad", "/insertar/comparativa"})
     void shouldKeepThePrivatePagesAndTheOnesOfTheAccessOutOfSearchEngines(String path) throws Exception {
         mvc.perform(get(path))
                 .andExpect(status().isOk())

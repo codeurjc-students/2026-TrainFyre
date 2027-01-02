@@ -117,13 +117,13 @@ export function useIncidences(scope: IncidenceScope) {
 }
 
 /**
- * The incidences of a map; without a map there is nothing to ask yet and it goes on loading. The previous ones are
+ * The current incidences of a map; without a map there is nothing to ask yet and it goes on loading. The previous ones are
  * still seen while they are refreshed.
  */
 export function useMapIncidences(map: TransportMapSummary | undefined) {
     const resource = useResource(
         `incidences:${map?.id ?? 'none'}`,
-        signal => (map ? loadIncidences(signal, { provider: map.provider, mapExternalId: map.externalId }) : Promise.resolve(undefined)),
+        signal => (map ? loadIncidences(signal, { provider: map.provider, mapExternalId: map.externalId, current: true }) : Promise.resolve(undefined)),
         { keepPrevious: true },
     )
 

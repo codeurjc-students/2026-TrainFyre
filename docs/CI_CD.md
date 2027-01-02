@@ -55,12 +55,22 @@ The image is built with `docker/Dockerfile`:
 
 On a release, the workflow verifies before publishing that the version of the tag, the `version` in `backend/TrainFyre/pom.xml` and the `version` in `frontend/package.json` are the same, and fails otherwise. After publishing, it checks that Docker Compose accepts the Compose artifact.
 
+### Images of other projects
+
+The tag of an image is only a name, and its owner can put it on another content. In `docker/docker-compose.yml`, the images of an exact version (the proxy, OpenSSL, Garage and ScyllaDB) have also their digest, the SHA-256 of their content, so a server only accepts the one that was tested. To change the version of one, look for its digest and write both:
+
+```bash
+docker buildx imagetools inspect dxflrs/garage:v2.6.0 --format '{{.Manifest.Digest}}'
+```
+
+PostgreSQL and the images of Java, Maven and Node do not have it: the tags of the first two move to bring security fixes, which a digest would stop. The development version does not have any, to be easier to read and to change.
+
 ## Base map (`basemap.yml`)
 
 The streets of the map come from OpenStreetMap, through the daily build of [Protomaps](https://docs.protomaps.com/). Building them takes several minutes and tools that the application does not need, so a workflow does it once and publishes the two files as a GitHub release (`basemap-1`), which the servers download. It is run by hand, when Renfe adds a network or the streets are too old:
 
 1. In **Actions**, run *Base map* with the next name, for example `basemap-2`.
-2. Write that name in `RELEASE`, in `scripts/basemap.sh`. Each server downloads the new files when it is updated to that version.
+2. Copy the three values of the notes of that release, its name and the SHA-256 of its files, to `scripts/basemap.sh`, which refuses a file with another content. Each server downloads the new files when it is updated to that version.
 
 `scripts/basemap-build` decides what the files hold, so they weigh about 250 MB instead of 885:
 

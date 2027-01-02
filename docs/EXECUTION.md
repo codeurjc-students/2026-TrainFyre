@@ -245,13 +245,30 @@ docker exec trainfyre-db-1 pg_restore -U postgres -d postgres --clean --if-exist
 
 Then start the version that the copy belongs to, or `docker start trainfyre-app-1` to continue with the same one.
 
+### Keys of the storage
+
+Garage keeps the avatars, and only the application can reach it. `scripts/deploy.sh` writes random keys; anywhere else, generate them:
+
+```bash
+echo "GARAGE_DEFAULT_ACCESS_KEY=GK$(openssl rand -hex 12)"
+echo "GARAGE_DEFAULT_SECRET_KEY=$(openssl rand -hex 32)"
+echo "GARAGE_RPC_SECRET=$(openssl rand -hex 32)"
+```
+
+They can be changed later, and the avatars stay. Change the three values and update the stack, which adds the new key. The old one works until it is deleted:
+
+```bash
+docker exec trainfyre-garage-1 /garage key list
+docker exec trainfyre-garage-1 /garage key delete --yes <old access key>
+```
+
 ### Deployment with Portainer
 
 With [Portainer](https://docs.portainer.io/) on the server, the application updates by itself with each release. It was tested with Portainer CE 2.45.3; since 2.44, the polling is configured in the source and not in the stack.
 
 1. In **App Delivery > Sources**, add the Git repository `https://github.com/codeurjc-students/2026-TrainFyre`, without authentication. Turn on **Enable polling** with an interval of `5m`. Without it, nothing is updated.
 2. In **Stacks > Add stack**, choose the name `trainfyre` and the build method **Repository**, with that source, the reference `refs/tags/production` and the Compose path `docker/docker-compose.yml`.
-3. Add the [variables](#configuration) of the server, at least `DOMAIN`, `DB_PASSWORD`, `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD`, `MAIL_USERNAME` and `MAIL_PASSWORD`. **Do not add `IMAGE_TAG`**: it would fix the version, and the tag would no longer update it.
+3. Add the [variables](#configuration) of the server, at least `DOMAIN`, `DB_PASSWORD`, `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and the [keys of the storage](#keys-of-the-storage): `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY` and `GARAGE_RPC_SECRET`. Without them it uses the ones of this repository, which are public. **Do not add `IMAGE_TAG`**: it would fix the version, and the tag would no longer update it.
 4. Deploy it, and check it as in [Check it](#4-check-it).
 
 #### Convert a stack that already exists

@@ -24,6 +24,7 @@ public class SpaController {
     private static final String HOME_PATH = "/";
     private static final String INCIDENCES_PATH = "/incidencias";
     private static final String STATISTICS_PATH = "/estadisticas";
+    private static final String BOXES_PATH = "/insertar";
     private static final String PRIVACY_PATH = "/privacidad";
     private static final String LEGAL_NOTICE_PATH = "/aviso-legal";
 
@@ -40,6 +41,10 @@ public class SpaController {
             "Estadísticas de incidencias del transporte público",
             "Qué líneas del transporte público tienen más incidencias, a qué horas empiezan y por qué causas, por "
                     + "día, semana, mes y año.");
+    private static final PageMetadata BOXES = PageMetadata.indexed(
+            "Pon TrainFyre en tu web",
+            "Enseña en tu web el estado de una línea o de toda una red de transporte. Es gratis, se actualiza solo y "
+                    + "basta con copiar y pegar.");
     private static final PageMetadata PRIVACY = PageMetadata.indexed(
             "Privacidad",
             "Qué datos tuyos usa TrainFyre, para qué y cómo borrarlos.");
@@ -65,6 +70,11 @@ public class SpaController {
         return pages.render(STATISTICS_PATH, STATISTICS);
     }
 
+    @GetMapping(path = BOXES_PATH, produces = MediaType.TEXT_HTML_VALUE)
+    public String boxes() {
+        return pages.render(BOXES_PATH, BOXES);
+    }
+
     @GetMapping(path = PRIVACY_PATH, produces = MediaType.TEXT_HTML_VALUE)
     public String privacy() {
         return pages.render(PRIVACY_PATH, PRIVACY);
@@ -79,7 +89,8 @@ public class SpaController {
             "/acceso", "/registro", "/confirmar-correo", "/recuperar-contrasena", "/nueva-contrasena", "/cuenta",
             INCIDENCES_PATH + "/nueva", INCIDENCES_PATH + "/" + ID + "/editar",
             "/admin", "/admin/usuarios", "/admin/usuarios/" + ID, "/admin/mapas", "/admin/mapas/nuevo", "/admin/mapas/" + ID,
-            "/admin/fuentes"
+            "/admin/fuentes",
+            BOXES_PATH + "/estado"
     }, produces = MediaType.TEXT_HTML_VALUE)
     public String privatePage() {
         return pages.render(HOME_PATH, PRIVATE);
@@ -93,7 +104,7 @@ public class SpaController {
 
     @GetMapping(path = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public String sitemap() {
-        return Stream.of(HOME_PATH, INCIDENCES_PATH, STATISTICS_PATH, PRIVACY_PATH, LEGAL_NOTICE_PATH)
+        return Stream.of(HOME_PATH, INCIDENCES_PATH, STATISTICS_PATH, BOXES_PATH, PRIVACY_PATH, LEGAL_NOTICE_PATH)
                 .map(path -> "<url><loc>" + pages.addressOf(path) + "</loc></url>")
                 .collect(Collectors.joining("", "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">", "</urlset>"));
     }

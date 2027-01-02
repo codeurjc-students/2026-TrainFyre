@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2027-01-01T04:36:02.621Z",
+  "generatedAt": "2027-01-02T05:58:30.770Z",
   "title": "Design System: TrainFyre",
   "extensions": {
     "colorMeta": {
@@ -870,7 +870,7 @@
       },
       {
         "name": "The Dark Theme Rule",
-        "body": "The theme follows the device (prefers-color-scheme: dark; there is no manual switch yet) and is made only by redefining the colour tokens in tokens.css, never with per-component dark rules: ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #1c2f40, surface-raised #1c3346, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, error-text #ff9aab, danger #ff9aab (it follows --error-text, see The Danger Rule), on-signal #0c1620 (on-warning stays #12263a), with color-scheme: dark. Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
+        "body": "The theme follows the device (there is no manual switch) and is made only in tokens.css, where each colour token has its two values together, light-dark(light, dark), never with per-component dark rules: the browser takes one or the other from color-scheme, which is \"light dark\". Only a box inside another web can fix it, with data-theme=\"light\" or \"dark\" on the root, which changes color-scheme and nothing else. In dark, ink becomes #e8eef4, signal #6db0ee, signal-deep #9ccaf6, paper #0c1620, surface #122230, surface-quiet #1c2f40, surface-raised #1c3346, line #2a4256, line-strong #56728a, control-border #7f98ae, muted #a8b9c9, notice-bg #15304a, error-bg #3a1822, error-text #ff9aab, danger #ff9aab (it follows --error-text, see The Danger Rule), on-signal #0c1620 (on-warning stays #12263a). Rules written in light-theme words (\"ink block with white text\", \"white surface\") mean the tokens: selected states fill with ink and carry surface text, so they invert by themselves. Severity does not change in dark: its colours, fixed marks and words are the same and they carry their own text; flame and warning do not change. The base map takes a dark palette when it is created (land #0f1c27, water #0a2a40, green #122820, building #16293a, road #21394e, road casing #0a141d, boundary #3b566e) and the line outline switches from ink #12263a to #e8eef4; the map controls' icons are inverted. The map reads the theme when it loads, so a change of theme with the page open shows on reload. Every pair keeps the contrast it had in light (4.5:1 text, 3:1 control borders).",
         "section": "colors"
       },
       {
@@ -1030,7 +1030,7 @@
       },
       {
         "name": "The Footer Rule",
-        "body": "The footer says what the menu does not and never repeats the sections (they are already in the header, and in the bottom bar on a phone): who makes TrainFyre, where its code is and where its data comes from. It is a --surface band under a 1px --line top rule with --text-sm --muted text, in three sections named by their h2: \"TrainFyre\" (the name at --text-lg 800 in the display face, \"Información para moverte mejor.\" and \"Trabajo Fin de Grado de Pablo Sainz López en la ETSII, Universidad Rey Juan Carlos. Tutora: Natalia Madrueño Sierro.\", his name linked to his GitHub), \"Proyecto\" (\"Código en GitHub\", \"Licencia Apache 2.0\", \"Privacidad\", \"Aviso legal\", and \"Versión <version> (de prueba)\" as plain text, the version read from package.json) and \"Datos\" (Renfe Cercanías, EMT Madrid, Consorcio Regional de Transportes de Madrid, © OpenStreetMap and Protomaps, each linked to its source). Section titles are --text-sm 800 ink in the display face and paragraphs stop at 46ch. \"© year Pablo Sainz López\" closes it across every column, above a 1px --line rule. Links are ink text links at 600 with a 1px control-border underline that turns currentColor and 2px on fine-pointer hover, and each list link sits in a row at least 44px high. Three columns (2fr, 1fr, 1.5fr; 24px row and 48px column gaps) on wide screens; at 720px and below the first section takes the whole row and the two lists share the next one, in one column if the text is too large for two. \"Administración\" is not a page of its own: /admin leads to /admin/usuarios, replacing the entry.",
+        "body": "The footer says what the menu does not and never repeats the sections (they are already in the header, and in the bottom bar on a phone): who makes TrainFyre, where its code is and where its data comes from. It is a --surface band under a 1px --line top rule with --text-sm --muted text, in three sections named by their h2: \"TrainFyre\" (the name at --text-lg 800 in the display face, \"Información para moverte mejor.\" and \"Trabajo Fin de Grado de Pablo Sainz López en la ETSII, Universidad Rey Juan Carlos. Tutora: Natalia Madrueño Sierro.\", his name linked to his GitHub), \"Proyecto\" (\"Código en GitHub\", \"Licencia Apache 2.0\", \"Pon TrainFyre en tu web\", \"Privacidad\", \"Aviso legal\", and \"Versión <version> (de prueba)\" as plain text, the version read from package.json) and \"Datos\" (Renfe Cercanías, EMT Madrid, Consorcio Regional de Transportes de Madrid, © OpenStreetMap and Protomaps, each linked to its source). Section titles are --text-sm 800 ink in the display face and paragraphs stop at 46ch. \"© year Pablo Sainz López\" closes it across every column, above a 1px --line rule. Links are ink text links at 600 with a 1px control-border underline that turns currentColor and 2px on fine-pointer hover, and each list link sits in a row at least 44px high. Three columns (2fr, 1fr, 1.5fr; 24px row and 48px column gaps) on wide screens; at 720px and below the first section takes the whole row and the two lists share the next one, in one column if the text is too large for two. \"Administración\" is not a page of its own: /admin leads to /admin/usuarios, replacing the entry.",
         "section": "components"
       },
       {
@@ -1117,6 +1117,31 @@
         "name": "The Your Week Rule",
         "section": "components",
         "body": "\"Tu semana\" opens \"Mi cuenta\" when the account has alerts, before any form, and never appears in the account of someone else. It is a list of the followed lines in the last whole week, from the least to the most reliable and the ones without a score last: the plate, the route in bold, its map muted, one line that says why (\"54 % a tiempo · 10 min de retraso medio · 2 cancelados · 3 incidencias\"), the score in Overpass 800 over \"de 100\" and a compact \"Ver\" that leads to the reliability of that line that week, with the same signal bar over 100 as the line ranking. Without a score there is neither a number nor a bar but the reason (\"Sin nota: no se sabe cómo llegan sus autobuses\"). The stamp is not used here. On a phone the plate, the score and the button share the first line. Ten lines show at first."
+      },
+      {
+        "name": "The Box Is A Page Rule",
+        "section": "components",
+        "body": "A box for another web is a page of its own that fills the frame it is given: --surface under a 2px --line-strong border with 14px corners, 16px of padding and 12px between its parts, with no header, menu or footer of TrainFyre. It always has the same three parts: at the top what it is about (the plate of the line and its route in bold, or the name of the map at --text-lg), in the middle one answer, and at the bottom, under a 1px --line rule, who the data is from (\"Medido por TrainFyre\", \"Datos de TrainFyre\" or when it was updated) and a link that is at least 44px high (\"Ver en TrainFyre\", \"Ver las 9 líneas\"). The bottom stays at the end of the frame, whatever the content takes. Every link opens the site that serves the box in another tab. A box shows what there is, and only says that something is not known when it has nothing else to show."
+      },
+      {
+        "name": "The Box Answers One Question Rule",
+        "section": "components",
+        "body": "There are five boxes. \"Estado\": how it runs now, with up to two incidences of a map and three plates in each. \"Resumen\": the score over \"de 100 en fiabilidad\" with its bar, the ones on time, the cancelled ones and the incidences; without a score, the number of incidences and the days that had them. \"Incidencias\": \"6 de 31 días con incidencias\", the strip of days, the most repeated cause and the time affected, or the lines affected in a map. \"Puntualidad\": the percentage on time, how late the others were and one row for each delay. \"Comparativa\": the five lines of a map that did worst, by score or, if none has one, by incidences. The main figure is Overpass 800 at --text-2xl with its words beside it, and the others are rows with the name muted on the left and the figure in bold on the right, parted by 1px --line rules. The bars of a box are 8px pills of signal blue over --line, always with their number written. The ones of a period say its dates (\"Del 1 al 31 de diciembre de 2026\") and, if some days are missing, say so in a notice wash (\"Solo hay datos hasta el 25 de diciembre.\")."
+      },
+      {
+        "name": "The Day Strip Rule",
+        "section": "components",
+        "body": "The days of a period are one bar each, 2px apart: a tall ink bar if the day had incidences, a low --line-strong one if it had none, and a low dashed outline if there is no data of it, so height and outline tell them apart and not only colour. A week writes the name of each day under it and a month only its first and last day. A legend names the marks that are seen, and the whole strip is one image for screen readers that says which days had incidences."
+      },
+      {
+        "name": "The Fixed Height Rule",
+        "section": "components",
+        "body": "A web cannot know how tall the page of another one is, so each box has a fixed height, measured with every map at 328 and 440px, its greatest width. In a box the name of a route in the comparison is cut with an ellipsis instead of wrapping, so that five lines always fit; the plate is never cut."
+      },
+      {
+        "name": "The Box Guide Rule",
+        "section": "components",
+        "body": "\"Pon TrainFyre en tu web\" (/insertar) is a guide of three steps, \"Elige qué enseñar\", \"Copia el código\" and \"Pégalo en tu web\", with the real box beside them, sticky under \"Así se verá\"; at 60rem and below it goes between the choice and its code. The box, its period and its colours are choice chips with one muted line that explains them, and only what has something to show is offered: the punctuality if it is known, the comparison if no line is chosen. It is reached from the footer, from each line and from the statistics, already filled in."
       }
     ],
     "dos": [
@@ -1139,7 +1164,7 @@
       "Do keep the period and what is being read in the sticky Context Bar on a phone, with 44px previous and next buttons.",
       "Do answer first on a phone: the headline and two key figures, the rest behind \"Más datos\".",
       "Do draw chevrons as one SVG (2.5px stroke, round caps), decorative, in the same stroke across the page.",
-      "Do build any new colour as a token with a dark value beside its light one, so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.",
+      "Do build any new colour as a token with both values, light-dark(light, dark), so the dark theme needs no component rules; text on signal blue uses --on-signal and text on warning yellow uses --on-warning.",
       "Do limit motion to The Functional Motion Rule, with the duration and easing tokens, and check it under prefers-reduced-motion.",
       "Do say in the error what to fix and the number needed (\"Escribe al menos 12 caracteres (llevas 5)\"), pair the message with the 2px --error-text border and aria-invalid, and let the first invalid field take focus.",
       "Do say when live data is from, and keep the old data on screen with its age when a refresh fails.",
@@ -1215,6 +1240,7 @@
       "Don't use the × glyph or any font character as a close icon.",
       "Don't push a history entry for every filter change, or let Back undo a filter.",
       "Don't give a line, a stop or a train a page that repeats what the network page already shows.",
+      "Don't put a box for another web inside a page of TrainFyre other than its guide, give it a menu, a session or a date that does not move, or offer one that would be empty.",
       "Don't join with the band stops that do not follow one another, or name every stop on the map.",
       "Don't colour a delay as a severity, or say that there are no vehicles when they are only not known.",
       "Don't show a departure whose hour nobody knows, or a later day as if it were the next service."
@@ -1223,6 +1249,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "34844f75b2271f704335c99d52279a5ee5f02ebfdf66ac17a0cfe5c74d6a0f48"
+    "digest": "4480e64519d8164664b452eb42f610b442a649407bfec73a9741ae3348b835ae"
   }
 }

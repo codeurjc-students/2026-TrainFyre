@@ -67,6 +67,19 @@ class StatisticControllerIntegrationTest {
     }
 
     @Test
+    void shouldReadEachDayOfAPeriodWithoutLoggingIn() throws Exception {
+        StatisticKey key = new StatisticKey(new MapTarget(MAP_ID), Granularity.DAY, LocalDate.of(2026, 3, 18));
+        when(statisticPort.findAllByTargetAndGranularityBetween(
+                new MapTarget(MAP_ID), Granularity.DAY, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31)))
+                .thenReturn(List.of(new Statistic(key, anIncidenceMetrics().build())));
+
+        mockMvc.perform(get(URL + "/days").param("mapId", MAP_ID.toString()).param("granularity", "MONTH").param("date", "2026-03-18"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].periodStart").value("2026-03-18"))
+                .andExpect(jsonPath("$[0].metrics.incidenceCount").value(5));
+    }
+
+    @Test
     void shouldReadTheDaysWithStatisticsOfAMapWithoutLoggingIn() throws Exception {
         when(statisticPort.findDaysOfMap(MAP_ID))
                 .thenReturn(Optional.of(new StatisticRange(LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 25))));

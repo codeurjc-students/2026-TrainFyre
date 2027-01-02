@@ -1,8 +1,10 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.in;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetDailyStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticRangeUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetDailyStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticRangeQuery;
@@ -56,13 +58,16 @@ class StatisticControllerTest {
     private GetLineStatisticsUseCase getLineStatisticsUseCase;
     @Mock
     private GetStatisticRangeUseCase getStatisticRangeUseCase;
+    @Mock
+    private GetDailyStatisticsUseCase getDailyStatisticsUseCase;
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new StatisticController(getStatisticUseCase, getLineStatisticsUseCase, getStatisticRangeUseCase))
+                .standaloneSetup(new StatisticController(
+                        getStatisticUseCase, getLineStatisticsUseCase, getStatisticRangeUseCase, getDailyStatisticsUseCase))
                 .setControllerAdvice(new StatisticExceptionHandler())
                 .build();
     }
@@ -196,6 +201,24 @@ class StatisticControllerTest {
                 Arguments.of("a map id that is not a UUID", "map-1", "MONTH", "2026-03-18"),
                 Arguments.of("an unknown granularity", MAP_ID, "DECADE", "2026-03-18"),
                 Arguments.of("a date that is not ISO", MAP_ID, "MONTH", "18/03/2026"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("requestedKeys")
+    void shouldReturnTheStatisticOfEachDayOfThePeriodContainingTheDate(String name, String granularity, String lineId, StatisticTarget target) throws Exception {
+        StatisticKey period = new StatisticKey(target, Granularity.valueOf(granularity), LocalDate.of(2026, 3, 20));
+        when(getDailyStatisticsUseCase.execute(new GetDailyStatisticsQuery(period))).thenReturn(List.of(
+                new Statistic(new StatisticKey(target, Granularity.DAY, DAY), anIncidenceMetrics().build()),
+                new Statistic(new StatisticKey(target, Granularity.DAY, DAY.plusDays(1)), anIncidenceMetrics().build())));
+
+        var request = get(URL + "/days").param("mapId", MAP_ID).param("granularity", granularity).param("date", "2026-03-20");
+        mockMvc.perform(lineId == null ? request : request.param("lineId", lineId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].granularity").value("DAY"))
+                .andExpect(jsonPath("$[0].periodStart").value("2026-03-18"))
+                .andExpect(jsonPath("$[1].periodStart").value("2026-03-19"))
+                .andExpect(jsonPath("$[0].metrics.incidenceCount").value(5));
     }
 
     @Test

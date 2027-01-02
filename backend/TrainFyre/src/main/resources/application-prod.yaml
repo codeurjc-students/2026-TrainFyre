@@ -3,7 +3,10 @@
 server:
   port: 8080
   # The proxy tells the original scheme and host, used for example in the Location header of what is created.
-  forward-headers-strategy: native
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 # The client is served from the same origin, so no other one needs access unless it is configured.
 trainfyre:

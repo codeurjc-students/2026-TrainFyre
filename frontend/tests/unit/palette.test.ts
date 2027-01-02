@@ -22,15 +22,26 @@ function oklch(hex: string): { chroma: number, hue: number } {
 /** The brand and interface colors; the severity, the flame and the errors have their own color on purpose. */
 const OWN_HUE = /--(sev-(low|moderate|high|critical)|flame|warning|error)/
 
-const interfaceColors = [...tokens.matchAll(/(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)]
-    .filter(([, name]) => !OWN_HUE.test(name))
-    .map(([, name, hex]) => ({ name, hex, ...oklch(hex) }))
+/** Each token with its colors: one, or the light one and the dark one. */
+const colors = [...tokens.matchAll(/(--[a-z0-9-]+):([^;]*);/g)]
+    .flatMap(([, name, value]) => [...value.matchAll(/#[0-9a-fA-F]{6}\b/g)].map(([hex]) => ({ name, hex })))
+
+const interfaceColors = colors
+    .filter(({ name }) => !OWN_HUE.test(name))
+    .map(({ name, hex }) => ({ name, hex, ...oklch(hex) }))
     // Almost pure grays have no noticeable hue.
     .filter(color => color.chroma >= 0.012)
 
 describe('palette', () => {
     it('there are blues to check', () => {
         expect(interfaceColors.length).toBeGreaterThan(10)
+    })
+
+    it('follows the theme of the reader, and a box of another web can fix it', () => {
+        expect(tokens).toMatch(/:root \{[^}]*color-scheme: light dark;/)
+        expect(tokens).toMatch(/:root\[data-theme="light"\] \{ color-scheme: light; \}/)
+        expect(tokens).toMatch(/:root\[data-theme="dark"\] \{ color-scheme: dark; \}/)
+        expect(tokens).toContain('--surface: light-dark(#ffffff, #122230);')
     })
 
     it.each(interfaceColors)('$name ($hex) is of the same family of blue as the rest (OKLCH hue 240–256°)', ({ hue }) => {

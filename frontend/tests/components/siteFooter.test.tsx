@@ -29,6 +29,7 @@ describe('page footer', () => {
         expect(linksOf('Proyecto')).toEqual([
             ['Código en GitHub', 'https://github.com/codeurjc-students/2026-TrainFyre'],
             ['Licencia Apache 2.0', 'https://github.com/codeurjc-students/2026-TrainFyre/blob/main/LICENSE'],
+            ['Pon TrainFyre en tu web', '/insertar'],
             ['Privacidad', '/privacidad'],
             ['Aviso legal', '/aviso-legal'],
         ])

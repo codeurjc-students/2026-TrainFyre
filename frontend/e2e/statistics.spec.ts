@@ -76,6 +76,34 @@ test('a visitor checks how reliable the trains are and why, how they did before 
     await expect(page.getByRole('list', { name: 'Líneas ordenadas por fiabilidad' }).getByRole('listitem').first()).toContainText('L1')
 })
 
+for (const width of [1280, 500, 320]) {
+    test(`the figures of hundreds of thousands of trains fit in their column at ${width} px, in one line and with the bars aligned`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto('/estadisticas?periodo=anio')
+        await (width > 1000 ? page.getByRole('tab', { name: 'Fiabilidad' }) : page.getByRole('button', { name: /^¿Es fiable\?/ })).click()
+
+        for (const name of [/^Cómo llegan/, /por franja del día$/]) {
+            const list = page.getByRole('list', { name })
+            await expect(list).toBeVisible()
+
+            const rows = await list.getByRole('listitem').evaluateAll(items => items.map(item => {
+                const figure = item.lastElementChild!
+                const text = document.createRange()
+                text.selectNodeContents(figure)
+                const lines = [...figure.querySelectorAll('span')].map(line => line.getClientRects().length + (line.scrollHeight > 30 ? 1 : 0))
+
+                return { over: text.getBoundingClientRect().right - item.getBoundingClientRect().right, barEnd: item.children[1].getBoundingClientRect().right, lines }
+            }))
+
+            for (const row of rows) {
+                expect(row.over).toBeLessThanOrEqual(0.5)
+                expect(row.lines.every(count => count === 1)).toBe(true)
+                expect(row.barEnd).toBeCloseTo(rows[0].barEnd, 0)
+            }
+        }
+    })
+}
+
 test('a period without statistics says so and offers the last day', async ({ page }) => {
     await page.goto('/estadisticas?periodo=mes&fecha=2024-01-01')
 

@@ -1,13 +1,21 @@
 .detail { display: block; color: var(--muted); font-family: var(--font-text); font-size: var(--text-sm); font-weight: 400; }
 .unknown { margin: 0; }
 
-.rows { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* The rows share the columns, so the longest figure makes room for itself in all of them. */
+.rows {
+    display: grid;
+    grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr) minmax(5.5rem, max-content);
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
 .row {
     display: grid;
-    grid-template-columns: minmax(6rem, 8rem) 1fr 5.5rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-3);
     min-height: 2.25rem;
 }
 
@@ -15,11 +23,12 @@
 .track { display: block; height: 1rem; border-bottom: 2px solid var(--ink); }
 .bar { display: block; height: 100%; background: var(--signal); border-radius: 0 2px 2px 0; }
 
-.figure { font-variant-numeric: tabular-nums; text-align: right; }
-.figure b { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; white-space: nowrap; }
+.figure { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.figure b { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; }
 .missing { color: var(--muted); font-size: var(--text-sm); text-align: right; }
 
 @media (max-width: 30rem) {
-    .row { grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); }
+    .rows { grid-template-columns: minmax(0, 1fr) auto; }
+    .row { row-gap: var(--space-1); }
     .track { grid-column: 1 / -1; grid-row: 2; }
 }

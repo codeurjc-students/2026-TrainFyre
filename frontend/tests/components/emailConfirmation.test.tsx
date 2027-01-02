@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api, getAuthState, logout } from '../../src/api'
@@ -17,11 +17,11 @@ import type { UserDetails } from '../../src/model'
 const id = '00000000-0000-4000-8000-000000000001'
 const confirmed: UserDetails = { email: 'pablo@trainfyre.test', roles: ['USER'], alertSubscriptions: [], emailConfirmed: true, pendingEmail: null }
 
-/** Shows the current address with its query, to check that the token disappears. */
+/** Shows the current address with its query and fragment, to check that the token disappears. */
 function Where() {
     const location = useLocation()
 
-    return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
+    return <output data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</output>
 }
 
 function renderConfirmation(route: string) {
@@ -38,7 +38,7 @@ describe('email confirmation page', () => {
     it('confirms the email with the token of the link only once and removes it from the address', async () => {
         const confirm = vi.spyOn(api, 'confirmEmail').mockResolvedValue(undefined)
 
-        renderConfirmation('/confirmar-correo?token=abc_DEF-123')
+        renderConfirmation('/confirmar-correo#token=abc_DEF-123')
 
         expect(await screen.findByRole('heading', { name: 'Correo confirmado' })).toBeInTheDocument()
         expect(confirm).toHaveBeenCalledTimes(1)
@@ -47,10 +47,31 @@ describe('email confirmation page', () => {
         expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/acceso')
     })
 
+    it('still opens the links of the emails of earlier versions, which have the token in the query', async () => {
+        const confirm = vi.spyOn(api, 'confirmEmail').mockResolvedValue(undefined)
+
+        renderConfirmation('/confirmar-correo?token=abc_DEF-123')
+
+        expect(await screen.findByRole('heading', { name: 'Correo confirmado' })).toBeInTheDocument()
+        expect(confirm).toHaveBeenCalledWith('abc_DEF-123')
+        expect(screen.getByTestId('where')).toHaveTextContent(/^\/confirmar-correo$/)
+    })
+
+    it('opens another link in the same tab, where the browser does not load the page again', async () => {
+        const confirm = vi.spyOn(api, 'confirmEmail').mockRejectedValueOnce(new ApiError(400, 'Revisa los datos.')).mockResolvedValue(undefined)
+        render(<><ConfirmEmail /><Link to="/confirmar-correo#token=new">another link</Link></>, { route: '/confirmar-correo#token=old' })
+        await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })
+
+        await userEvent.click(screen.getByRole('link', { name: 'another link' }))
+
+        expect(await screen.findByRole('heading', { name: 'Correo confirmado' })).toBeInTheDocument()
+        expect(confirm.mock.calls).toEqual([['old'], ['new']])
+    })
+
     it('while it checks the link it says so and is busy', () => {
         vi.spyOn(api, 'confirmEmail').mockReturnValue(new Promise(() => {}))
 
-        renderConfirmation('/confirmar-correo?token=abc')
+        renderConfirmation('/confirmar-correo#token=abc')
 
         expect(screen.getByRole('heading', { name: 'Confirmando tu correo…' }).closest('section'))
             .toHaveAttribute('aria-busy', 'true')
@@ -60,7 +81,7 @@ describe('email confirmation page', () => {
         publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user: confirmed })
         vi.spyOn(api, 'confirmEmail').mockResolvedValue(undefined)
 
-        renderConfirmation('/confirmar-correo?token=abc')
+        renderConfirmation('/confirmar-correo#token=abc')
 
         expect(await screen.findByRole('link', { name: 'Ir a mi cuenta' })).toHaveAttribute('href', '/cuenta')
     })
@@ -72,7 +93,7 @@ describe('email confirmation page', () => {
         if (signedIn) publishSession({ id, token: 'token', deadline: Date.now() + 60_000, user: confirmed })
         vi.spyOn(api, 'confirmEmail').mockRejectedValue(new ApiError(400, 'Revisa los datos e inténtalo de nuevo.'))
 
-        renderConfirmation('/confirmar-correo?token=caducado')
+        renderConfirmation('/confirmar-correo#token=caducado')
 
         expect(await screen.findByRole('heading', { name: 'Este enlace ya no sirve' })).toBeInTheDocument()
         expect(screen.getByText(/dura 24 horas/)).toBeInTheDocument()

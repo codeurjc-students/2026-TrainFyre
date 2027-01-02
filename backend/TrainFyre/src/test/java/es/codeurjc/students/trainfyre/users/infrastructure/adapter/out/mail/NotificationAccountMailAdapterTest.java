@@ -20,7 +20,7 @@ class NotificationAccountMailAdapterTest {
 
     private static final EmailAddress TO = new EmailAddress("pablo@trainfyre.test");
     private static final String TOKEN = "abc_DEF-123";
-    private static final String LINK = "https://trainfyre.test/confirmar-correo?token=" + TOKEN;
+    private static final String LINK = "https://trainfyre.test/confirmar-correo#token=" + TOKEN;
 
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     private final NotificationAccountMailAdapter adapter =
@@ -63,7 +63,7 @@ class NotificationAccountMailAdapterTest {
     @Test
     void shouldEncodeTheTokenForTheUrl() {
         assertThat(send(adapter, ConfirmationPurpose.NEW_ACCOUNT, "a+b/c=").message().body())
-                .contains("/confirmar-correo?token=a%2Bb%2Fc%3D");
+                .contains("/confirmar-correo#token=a%2Bb%2Fc%3D");
     }
 
     @Test
@@ -83,7 +83,7 @@ class NotificationAccountMailAdapterTest {
         assertThat(event.getValue().recipients()).isEqualTo(Set.of(TO));
         assertThat(event.getValue().message().subject()).isEqualTo("Elige una contraseña nueva en TrainFyre");
         assertThat(event.getValue().message().body())
-                .contains("https://trainfyre.test/nueva-contrasena?token=a%2Bb%2Fc%3D")
+                .contains("https://trainfyre.test/nueva-contrasena#token=a%2Bb%2Fc%3D")
                 .contains("30 minutos")
                 .contains("Si no lo has pedido tú, ignora este mensaje: tu contraseña sigue siendo la misma.");
     }

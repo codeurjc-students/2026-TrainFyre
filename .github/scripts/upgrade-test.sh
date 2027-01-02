@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks that the last release can be updated to the image that is being tested, and that it works again after going back,
-# with the database that the new version has already changed. Both write and read incidences.
+# with the database that the new version has already changed. Both write and read incidences. If the new version brings another
+# PostgreSQL, only the application goes back, because the previous Compose file starts a PostgreSQL that cannot read its data.
 #   IMAGE_TAG=ci TRAINFYRE_ADMIN_EMAIL=... TRAINFYRE_ADMIN_PASSWORD=... .github/scripts/upgrade-test.sh
 set -euo pipefail
 
@@ -54,7 +55,11 @@ create_incidence before-the-update
 start "$NEW_IMAGE_TAG" "$NEW_FILE"
 expect_incidences 1
 create_incidence after-the-update
-start "$PREVIOUS" "$PREVIOUS_FILE"
+
+database_of() { sed -n 's/.*&db-image postgres:\([0-9]*\).*/\1/p' "$1"; }
+going_back_file="$PREVIOUS_FILE"
+if [[ "$(database_of "$PREVIOUS_FILE")" != "$(database_of "$NEW_FILE")" ]]; then going_back_file="$NEW_FILE"; fi
+start "$PREVIOUS" "$going_back_file"
 expect_incidences 2
 create_incidence after-going-back
 echo "Upgrade test passed: $PREVIOUS, $NEW_IMAGE_TAG and back"

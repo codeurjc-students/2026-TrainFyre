@@ -240,7 +240,7 @@ To restore one, **which deletes everything saved after it**:
 
 ```bash
 docker stop trainfyre-app-1
-docker exec trainfyre-db-1 pg_restore -U trainfyre -d postgres --clean --if-exists --create /backups/<copy>
+docker exec trainfyre-db-1 pg_restore -U postgres -d postgres --clean --if-exists --create /backups/<copy>
 ```
 
 Then start the version that the copy belongs to, or `docker start trainfyre-app-1` to continue with the same one.

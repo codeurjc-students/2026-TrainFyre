@@ -50,10 +50,20 @@ expect_incidences() {
   echo "ok   the $expected incidences are kept"
 }
 
+# The data of an update belongs to the user of the application, which is not a superuser
+expect_own_user() {
+  local actual
+  actual="$(docker compose -p trainfyre -f "$NEW_FILE" exec -T db psql -U trainfyre -d trainfyre -Atc \
+    "select (select rolsuper from pg_roles where rolname = current_user), count(*) from pg_tables where schemaname = 'public' and tableowner <> current_user")"
+  [[ "$actual" == "f|0" ]] || { echo "FAIL superuser and tables of another owner: $actual"; exit 1; }
+  echo "ok   the application has its own database user"
+}
+
 start "$PREVIOUS" "$PREVIOUS_FILE"
 create_incidence before-the-update
 start "$NEW_IMAGE_TAG" "$NEW_FILE"
 expect_incidences 1
+expect_own_user
 create_incidence after-the-update
 
 # The major version of PostgreSQL of a Compose file

@@ -56,7 +56,11 @@ start "$NEW_IMAGE_TAG" "$NEW_FILE"
 expect_incidences 1
 create_incidence after-the-update
 
-database_of() { sed -n 's/.*&db-image postgres:\([0-9]*\).*/\1/p' "$1"; }
+# The major version of PostgreSQL of a Compose file
+database_of() {
+  local compose_file="$1"
+  sed -n 's/.*&db-image postgres:\([0-9]*\).*/\1/p' "$compose_file"
+}
 going_back_file="$PREVIOUS_FILE"
 if [[ "$(database_of "$PREVIOUS_FILE")" != "$(database_of "$NEW_FILE")" ]]; then going_back_file="$NEW_FILE"; fi
 start "$PREVIOUS" "$going_back_file"

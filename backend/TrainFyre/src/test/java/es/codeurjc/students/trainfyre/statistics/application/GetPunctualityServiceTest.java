@@ -36,6 +36,10 @@ import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilde
 import static es.codeurjc.students.trainfyre.statistics.LineServiceDayTestBuilder.aTrip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** The punctuality of a map or a line, and the one of all the lines of a map. */
@@ -101,6 +105,42 @@ class GetPunctualityServiceTest {
 
         assertThat(reports).extracting(PunctualityReport::key).containsExactly(weekOf(3L), weekOf(5L));
         assertThat(reports).extracting(report -> report.whole().trips()).containsExactly(0, 2);
+    }
+
+    @Test
+    void shouldAddUpAPeriodOnceInTenMinutes() {
+        givenDays(List.of("C3", "C5"), C3, C5);
+
+        for (Instant now : List.of(NOW, NOW.plusSeconds(599))) {
+            assertThat(getPunctuality.execute(new GetPunctualityQuery(weekOf(null), now)).whole().trips()).isEqualTo(3);
+            assertThat(getLinePunctuality.execute(new GetLinePunctualityQuery(MAP_ID, Granularity.WEEK, TUESDAY, now))).hasSize(2);
+        }
+        verify(lineServiceDayPort, times(2)).findAllBetween(any(), any(), any(), any());
+
+        getPunctuality.execute(new GetPunctualityQuery(weekOf(null), NOW.plusSeconds(600)));
+        getLinePunctuality.execute(new GetLinePunctualityQuery(MAP_ID, Granularity.WEEK, TUESDAY, NOW.plusSeconds(600)));
+        verify(lineServiceDayPort, times(4)).findAllBetween(any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldAddUpThePeriodAgainWhenAnotherDayIsOver() {
+        Instant beforeMidnight = Instant.parse("2026-12-29T22:59:00Z");
+        when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP));
+        when(lineServiceDayPort.findAllBetween(any(), any(), eq(MONDAY), eq(MONDAY))).thenReturn(List.of(C3));
+        when(lineServiceDayPort.findAllBetween(any(), any(), eq(MONDAY), eq(TUESDAY))).thenReturn(List.of(C3, C5));
+
+        assertThat(getPunctuality.execute(new GetPunctualityQuery(weekOf(null), beforeMidnight)).whole().trips()).isEqualTo(1);
+        assertThat(getPunctuality.execute(new GetPunctualityQuery(weekOf(null), beforeMidnight.plusSeconds(60))).whole().trips()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldNotAnswerWhatItRemembersOfAMapThatWasRemoved() {
+        givenDays(List.of("C3", "C5"), C3, C5);
+        GetPunctualityQuery ofTheMap = new GetPunctualityQuery(weekOf(null), NOW);
+        getPunctuality.execute(ofTheMap);
+        when(trackedMapPort.findById(MAP_ID)).thenReturn(Optional.of(MAP.removed()));
+
+        assertThatThrownBy(() -> getPunctuality.execute(ofTheMap)).isInstanceOf(NoSuchElementException.class);
     }
 
     @Test

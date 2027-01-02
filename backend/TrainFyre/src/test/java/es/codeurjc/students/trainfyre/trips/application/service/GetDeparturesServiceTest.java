@@ -24,6 +24,10 @@ import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.MONDAY;
 import static es.codeurjc.students.trainfyre.trips.TripTestBuilder.aTrip;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,7 +50,11 @@ class GetDeparturesServiceTest {
     }
 
     private List<String> departures() {
-        return getDeparturesUseCase.execute(new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), "35012", NOW)).stream()
+        return departuresAt("35012", NOW);
+    }
+
+    private List<String> departuresAt(String stop, Instant now) {
+        return getDeparturesUseCase.execute(new GetDeparturesQuery(new LineSource(new DataSource("renfe", "10"), "C5"), stop, now)).stream()
                 .map(departure -> departure.trip().tripExternalId())
                 .toList();
     }
@@ -66,6 +74,32 @@ class GetDeparturesServiceTest {
         when(tripPort.hasServiceBegun(new DataSource("renfe", "10"), MONDAY.plusDays(1), NOW)).thenReturn(false);
 
         assertThat(departures()).isEmpty();
+    }
+
+    @Test
+    void shouldReadTheTripsOfALineOnceForTheRidersOfAllItsStopsDuringTenSeconds() {
+        LineSource line = new LineSource(new DataSource("renfe", "10"), "C5");
+        when(tripPort.findAllDepartingSince(eq(line), any())).thenReturn(List.of(today));
+        when(tripPort.hasServiceBegun(eq(line.map()), eq(MONDAY), any())).thenReturn(true);
+
+        assertThat(departuresAt("35012", NOW)).containsExactly("today");
+        assertThat(departuresAt("another stop", NOW.plusSeconds(5))).isEmpty();
+        assertThat(departuresAt("35012", NOW.plusSeconds(9))).containsExactly("today");
+        verify(tripPort, times(1)).findAllDepartingSince(any(), any());
+        verify(tripPort, times(1)).hasServiceBegun(any(), any(), any());
+
+        departuresAt("35012", NOW.plusSeconds(10));
+        verify(tripPort, times(2)).findAllDepartingSince(any(), any());
+    }
+
+    @Test
+    void shouldNotShowADepartureThatLeftWhileTheTripsWereRemembered() {
+        Trip leaving = aTrip("leaving").departingAt("2026-12-28T07:00:05Z").build();
+        when(tripPort.findAllDepartingSince(any(), any())).thenReturn(List.of(leaving));
+        when(tripPort.hasServiceBegun(any(), any(), any())).thenReturn(true);
+
+        assertThat(departuresAt("35012", NOW)).containsExactly("leaving");
+        assertThat(departuresAt("35012", NOW.plusSeconds(9))).isEmpty();
     }
 
     static Stream<Executable> queriesWithoutAValue() {

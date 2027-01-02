@@ -1,10 +1,18 @@
-.rows { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* The rows share the columns, so the longest figure makes room for itself in all of them. */
+.rows {
+    display: grid;
+    grid-template-columns: minmax(8.5rem, 11rem) minmax(0, 1fr) minmax(2.5rem, max-content);
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
 .row {
     display: grid;
-    grid-template-columns: minmax(8.5rem, 11rem) 1fr 2.5rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: var(--space-3);
     min-height: 2.25rem;
 }
 
@@ -23,7 +31,8 @@
 .empty { margin: 0; color: var(--muted); }
 
 @media (max-width: 30rem) {
-    .row { grid-template-columns: 1fr 2.5rem; }
+    .rows { grid-template-columns: minmax(0, 1fr) minmax(2.5rem, max-content); }
+    .row { row-gap: var(--space-3); }
     .track { grid-column: 1 / -1; grid-row: 2; }
     .count { grid-column: 2; grid-row: 1; }
 }

@@ -46,14 +46,15 @@ public class UpdateUserService implements UpdateUserUseCase {
             user.changePassword(passwordHash, clock.instant());
         }
 
-        var subscriptionsToAdd = input.alertSubscriptionListToAdd();
-        if (subscriptionsToAdd != null) {
-            subscriptionsToAdd.forEach(user::addAlertSubscription);
-        }
-
+        // The deleted ones first: an account with all its alerts can change one of them for another.
         var subscriptionsToDelete = input.alertSubscriptionListToDelete();
         if (subscriptionsToDelete != null) {
             subscriptionsToDelete.forEach(user::deleteAlertSubscription);
+        }
+
+        var subscriptionsToAdd = input.alertSubscriptionListToAdd();
+        if (subscriptionsToAdd != null) {
+            subscriptionsToAdd.forEach(user::addAlertSubscription);
         }
 
         userPort.save(user);

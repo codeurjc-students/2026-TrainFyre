@@ -10,6 +10,7 @@ import {
     clockLabel,
     dayLabels,
     displayDate,
+    MAX_ALERTS,
     sameSubscription,
     subscriptionKey,
     subscriptionPatch,
@@ -46,6 +47,7 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
     const [saves, setSaves] = useState(0)
     const editor = useRef<HTMLDivElement>(null)
     const keyed = withKeys(user.alertSubscriptions)
+    const full = keyed.length >= MAX_ALERTS
     const lineOf = useLineLabels(user.alertSubscriptions.flatMap(subscription => subscription.lines))
 
     function edit(subscription: Subscription) {
@@ -140,11 +142,15 @@ export function SubscriptionsSection({ id, user, onChanged }: SubscriptionsSecti
 
             <div className={styles.editor} id="alert-editor" ref={editor}>
                 <h2>{editing ? 'Editar alerta' : 'Nueva alerta'}</h2>
-                <SubscriptionEditor
-                    key={editing ? subscriptionKey(editing) : `new${saves}`}
-                    initial={editing}
-                    onSave={save}
-                />
+                {full && !editing
+                    ? <p className={shared.muted}>Ya tienes {MAX_ALERTS} alertas, el máximo de una cuenta. Para añadir otra, elimina antes una.</p>
+                    : (
+                        <SubscriptionEditor
+                            key={editing ? subscriptionKey(editing) : `new${saves}`}
+                            initial={editing}
+                            onSave={save}
+                        />
+                    )}
             </div>
         </Card>
     )

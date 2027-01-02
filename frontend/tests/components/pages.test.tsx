@@ -21,7 +21,7 @@ import { Access } from '../../src/pages/Access'
 import { AppRoutes } from '../../src/Routes'
 import { IncidenceFilters } from '../../src/pages/incidences/IncidenceFilters'
 import { IncidenceTable } from '../../src/pages/incidences/IncidenceTable'
-import { emptyFilters } from '../../src/model'
+import { emptyFilters, MAX_ALERTS } from '../../src/model'
 
 import type { Incidence, Subscription, UserDetails } from '../../src/model'
 import { render } from './render'
@@ -246,6 +246,21 @@ describe('account and administration pages', () => {
         expect(screen.getByLabelText('Dejar de avisarme el (opcional)')).toHaveAccessibleDescription(
             /^Si no eliges fecha, te avisaremos durante 30 días\. Después, la alerta se borra\./,
         )
+    })
+
+    it('with all the alerts of an account it asks to delete one before adding another, and they can still be edited', async () => {
+        const events = userEvent.setup()
+        const alerts = Array.from({ length: MAX_ALERTS }, (_, line) => ({ ...subscription, lines: [line + 1] }))
+        Element.prototype.scrollIntoView = vi.fn()
+        loaded(user)
+        render(<SubscriptionsSection id={id} user={{ ...user, alertSubscriptions: alerts }} onChanged={() => {}} />)
+
+        expect(screen.getByText('Ya tienes 20 alertas, el máximo de una cuenta. Para añadir otra, elimina antes una.')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Añadir alerta' })).not.toBeInTheDocument()
+
+        await events.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+
+        expect(screen.getByRole('button', { name: 'Guardar alerta' })).toBeInTheDocument()
     })
 
     it('deleting another alert does not lose the one that is being edited; deleting that one closes its form', async () => {

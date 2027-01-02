@@ -10,9 +10,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 import java.util.Set;
 
@@ -33,6 +35,47 @@ class UserTest {
         user.addAlertSubscription(subscription);
 
         assertEquals(List.of(subscription), user.getAlertSubscriptions());
+    }
+
+    @Test
+    void shouldRejectAnotherAlertWhenItHasTheMaximum() {
+        User user = userWithAlerts(User.MAX_ALERT_SUBSCRIPTIONS);
+        AlertSubscription another = anAlertSubscription().withLines(0L).build();
+
+        assertThrows(IllegalArgumentException.class, () -> user.addAlertSubscription(another));
+
+        assertEquals(User.MAX_ALERT_SUBSCRIPTIONS, user.getAlertSubscriptions().size());
+    }
+
+    @Test
+    void shouldKeepTheAlertsOfAnAccountThatAlreadyHadMoreThanTheMaximum() {
+        User user = userWithAlerts(User.MAX_ALERT_SUBSCRIPTIONS + 1);
+
+        assertEquals(User.MAX_ALERT_SUBSCRIPTIONS + 1, user.getAlertSubscriptions().size());
+    }
+
+    @Test
+    void shouldRejectAnAlertWithMoreLinesThanTheMaximum() {
+        User user = userWithAlerts(0);
+        AlertSubscription largest = anAlertSubscription().withLines(lines(AlertSubscription.MAX_LINES)).build();
+        AlertSubscription tooLarge = anAlertSubscription().withLines(lines(AlertSubscription.MAX_LINES + 1)).build();
+
+        user.addAlertSubscription(largest);
+        assertThrows(IllegalArgumentException.class, () -> user.addAlertSubscription(tooLarge));
+
+        assertEquals(List.of(largest), user.getAlertSubscriptions());
+    }
+
+    private static User userWithAlerts(int count) {
+        List<AlertSubscription> alerts = Arrays.stream(lines(count)).map(line -> anAlertSubscription().withLines(line).build()).toList();
+
+        return User.reconstitute(UUID.fromString("00000000-0000-0000-0000-000000000001"), 0L, PABLO, passwordOf("valid-password"),
+                Set.of(Role.USER), alerts, CONFIRMED);
+    }
+
+    /** The lines from 1 to {@code count}. */
+    private static Long[] lines(int count) {
+        return LongStream.rangeClosed(1, count).boxed().toArray(Long[]::new);
     }
 
     @Test

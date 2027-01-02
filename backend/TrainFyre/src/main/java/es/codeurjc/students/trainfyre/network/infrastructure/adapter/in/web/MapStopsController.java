@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.network.application.port.in.query.GetMapSt
 import es.codeurjc.students.trainfyre.network.infrastructure.adapter.in.web.response.MapStopsResponse;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,7 +27,8 @@ public class MapStopsController {
 
     private final GetMapStopsUseCase getMapStopsUseCase;
 
-    @GetMapping({TransportMapController.BY_ID + STOPS, TransportMapController.BY_SOURCE + STOPS})
+    @GetMapping(value = {TransportMapController.BY_ID + STOPS, TransportMapController.BY_SOURCE + STOPS},
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public MapStopsResponse getStops(
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,

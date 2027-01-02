@@ -14,19 +14,26 @@ import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Answers the reads of the maps from {@link MapResponseCache} and tells it about the writes, as an HTTP cache does.
  * Browsers may keep the responses but must ask every time whether they are current ({@code no-cache}), so an
  * administrator sees every change at once and a rider who already has a map receives an empty 304.
+ * <p>
+ * An address has only one answer, so each controller behind this filter gives a single format. What a visitor adds to
+ * the address and no controller reads is left out, because it would build the same answer again.
  */
 public class MapResponseCacheFilter extends OncePerRequestFilter {
 
     private static final String GZIP = "gzip";
+    /** The ones that the catalogue reads. A map, its lines and its stops have none. */
+    private static final List<String> CATALOGUE_PARAMETERS = List.of("page", "size", "lineId");
     private static final Pattern MAP_BY_ID =
             Pattern.compile(MapResponseCache.MAPS_PATH + "/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
 
@@ -49,10 +56,9 @@ public class MapResponseCacheFilter extends OncePerRequestFilter {
     }
 
     private void read(String path, HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException {
-        String address = request.getQueryString() == null ? path : path + "?" + request.getQueryString();
         ContentCachingResponseWrapper answer = new ContentCachingResponseWrapper(response);
 
-        Optional<CachedResponse> cached = cache.get(address, () -> ask(chain, request, answer));
+        Optional<CachedResponse> cached = cache.get(addressOf(path, request), () -> ask(chain, request, answer));
 
         if (cached.isPresent()) {
             send(cached.get(), request, response);
@@ -94,6 +100,16 @@ public class MapResponseCacheFilter extends OncePerRequestFilter {
         } else {
             cached.writePlainTo(response.getOutputStream());
         }
+    }
+
+    private static String addressOf(String path, HttpServletRequest request) {
+        if (!path.equals(MapResponseCache.MAPS_PATH)) return path;
+
+        String parameters = CATALOGUE_PARAMETERS.stream()
+                .filter(name -> request.getParameter(name) != null)
+                .map(name -> name + "=" + String.join(",", request.getParameterValues(name)))
+                .collect(Collectors.joining("&"));
+        return parameters.isEmpty() ? path : path + "?" + parameters;
     }
 
     /** The decoded path, with the id of the map in lower case, so each map has only one address by its id. */

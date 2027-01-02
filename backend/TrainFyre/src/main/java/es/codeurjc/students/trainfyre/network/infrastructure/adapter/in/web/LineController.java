@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.PrimaryAdapter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -96,7 +97,7 @@ public class LineController {
         return ResponseEntity.created(location).build();
     }
 
-    @GetMapping({MAP_BY_ID_LINES, MAP_BY_SOURCE_LINES})
+    @GetMapping(value = {MAP_BY_ID_LINES, MAP_BY_SOURCE_LINES}, produces = MediaType.APPLICATION_JSON_VALUE)
     public List<LineResponse> getLines(
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,
@@ -106,7 +107,8 @@ public class LineController {
         return LineResponse.fromAll(getAllLinesUseCase.execute(query));
     }
 
-    @GetMapping({MAP_ID_LINE_ID, MAP_ID_LINE_EXTERNAL_ID, SOURCE_LINE_ID, SOURCE_LINE_EXTERNAL_ID})
+    @GetMapping(value = {MAP_ID_LINE_ID, MAP_ID_LINE_EXTERNAL_ID, SOURCE_LINE_ID, SOURCE_LINE_EXTERNAL_ID},
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public LineResponse getLine(
             @PathVariable(required = false) UUID mapId,
             @PathVariable(required = false) String provider,

@@ -87,3 +87,21 @@ test('from the statistics of a line one gets the code of the box with its incide
     await expect(box.getByRole('heading', { name: '6 de 30 días con incidencias' })).toBeVisible()
     expect(await box.locator('html').evaluate(html => html.scrollHeight - html.clientHeight)).toBe(0)
 })
+
+for (const [name, place, heading] of [
+    ['Resumen', '&linea=106', /de 100 en fiabilidad/],
+    ['Puntualidad', '&linea=106', /de los .+ a tiempo/],
+    ['Comparativa', '', 'Las líneas menos fiables'],
+] as const) {
+    test(`the box «${name}» is chosen in the guide and fits in its height`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'))
+        await stubStatistics(page)
+        await page.goto(`/insertar?proveedor=seed&mapa=1${place}`)
+        await page.getByText(name, { exact: true }).click()
+
+        const box = page.frameLocator('iframe')
+
+        await expect(box.getByRole('heading', { name: heading })).toBeVisible()
+        expect(await box.locator('html').evaluate(html => [html.scrollWidth - html.clientWidth, html.scrollHeight - html.clientHeight])).toEqual([0, 0])
+    })
+}

@@ -66,6 +66,7 @@ export {
     serviceText,
     toPunctuality,
     unknownLinesNote,
+    vehicleTypeOf,
     WHOLE_PERCENT,
 } from './punctuality'
 export type { ArrivalRow, DaypartFigures, DayPart, DelayBand, LineReliability, Punctuality, PunctualityFigures, PunctualityResponse, ScoredFigures } from './punctuality'
@@ -172,7 +173,7 @@ export { LABEL, namedStops, placeLabels, stopPoints } from './mapStops'
 export type { Side, StopLabel, StopPoints } from './mapStops'
 export { bearingOf, delayLabel, trainLabel, trainsOf, updatedLabel, vehicleCount, vehicleWord } from './runningTrains'
 export type { Train } from './runningTrains'
-export { boxAddress, boxCode, boxHeight, boxKindOf, boxKinds, boxTitle, boxTypeOf, guideAddress, guideParams, readBoxOptions } from './box'
+export { boxAddress, boxCode, boxHeight, boxKindOf, boxTitle, boxTypeOf, guideAddress, guideParams, offeredKinds, readBoxOptions } from './box'
 export type { BoxChoice, BoxKind, BoxPeriod, BoxTheme } from './box'
 export { periodDays, periodDaysLabel } from './periodDays'
 export type { DayMark, PeriodDays } from './periodDays'

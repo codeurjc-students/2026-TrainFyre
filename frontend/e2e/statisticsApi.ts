@@ -123,6 +123,13 @@ function punctualityAnswer(url: URL) {
     return punctuality(granularity, date, lineId ? Number(lineId) : null)
 }
 
+function linesAnswer(url: URL) {
+    const granularity = url.searchParams.get('granularity') ?? 'MONTH'
+    const date = url.searchParams.get('date') ?? ''
+
+    return exists(granularity, startOf(granularity, date)) ? LINES.map(line => statistic(granularity, date, line.id)) : []
+}
+
 /** A simulated API of maps and statistics, enough to go through the page. */
 export async function stubStatistics(page: Page): Promise<void> {
     await page.route(`${API}/**`, async route => {
@@ -135,12 +142,7 @@ export async function stubStatistics(page: Page): Promise<void> {
 
         if (url.pathname === '/api/v2/statistics/days') return respond(200, daysAnswer(url))
 
-        if (url.pathname === '/api/v2/statistics/lines') {
-            const granularity = url.searchParams.get('granularity') ?? 'MONTH'
-            const date = url.searchParams.get('date') ?? ''
-
-            return respond(200, exists(granularity, startOf(granularity, date)) ? LINES.map(line => statistic(granularity, date, line.id)) : [])
-        }
+        if (url.pathname === '/api/v2/statistics/lines') return respond(200, linesAnswer(url))
 
         if (url.pathname === '/api/v2/statistics') {
             const granularity = url.searchParams.get('granularity') ?? 'MONTH'

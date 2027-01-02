@@ -75,13 +75,14 @@ export interface StatisticQuery {
     readonly date: string
 }
 
-/** The address of the page with the statistics of a map or a line in a period. */
-export function statisticsAddress({ mapId, lineId, granularity, date }: StatisticQuery): string {
+/** The address of the page with the statistics of a map or a line in a period, in one of its views. */
+export function statisticsAddress({ mapId, lineId, granularity, date }: StatisticQuery, view?: 'fiabilidad' | 'lineas'): string {
     return `/estadisticas?${new URLSearchParams({
         mapa: mapId,
         ...(lineId !== undefined && { linea: String(lineId) }),
         periodo: PERIOD_PARAMS[granularity],
         fecha: date,
+        ...(view && { vista: view }),
     })}`
 }
 

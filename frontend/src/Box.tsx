@@ -2,18 +2,28 @@ import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
 
 import { BoxFrame } from './components/box/BoxFrame'
+import { BoxPeriod } from './components/box/BoxPeriod'
 import { BoxSubject } from './components/box/BoxSubject'
+import { ComparisonBox } from './components/box/ComparisonBox'
 import { IncidencesBox } from './components/box/IncidencesBox'
+import { PunctualityBox } from './components/box/PunctualityBox'
 import { StatusBox } from './components/box/StatusBox'
+import { SummaryBox } from './components/box/SummaryBox'
 import { boxKindOf, readBoxOptions, readLineAddress } from './model'
 
 import type { ReactNode } from 'react'
 import type { Subject } from './components/box/BoxSubject'
-import type { BoxKind, BoxPeriod } from './model'
+import type { BoxKind, BoxPeriod as Period } from './model'
 
-const CONTENTS: Readonly<Record<BoxKind, (subject: Subject, period: BoxPeriod) => ReactNode>> = {
-    estado: subject => <StatusBox {...subject} />,
-    incidencias: (subject, period) => <IncidencesBox {...subject} period={period} />,
+/** The boxes of a period; the others tell how things are now. */
+const PERIOD_BOXES = { resumen: SummaryBox, incidencias: IncidencesBox, puntualidad: PunctualityBox, comparativa: ComparisonBox } as const
+
+function contentOf(kind: BoxKind, subject: Subject, period: Period): ReactNode {
+    if (kind === 'estado') return <StatusBox {...subject} />
+
+    const Content = PERIOD_BOXES[kind]
+
+    return <BoxPeriod subject={subject} period={period}>{found => <Content {...found} />}</BoxPeriod>
 }
 
 /**
@@ -39,5 +49,5 @@ export default function Box() {
         )
     }
 
-    return <BoxSubject address={address}>{subject => CONTENTS[kind](subject, period)}</BoxSubject>
+    return <BoxSubject address={address}>{subject => contentOf(kind, subject, period)}</BoxSubject>
 }

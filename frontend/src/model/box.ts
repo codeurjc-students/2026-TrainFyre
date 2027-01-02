@@ -11,6 +11,10 @@ interface BoxType {
     readonly heights: readonly [number, number]
     /** It is of a period, which the web chooses. */
     readonly ofPeriod?: boolean
+    /** It compares the lines of a map, so it cannot be of one of them. */
+    readonly ofMapOnly?: boolean
+    /** It needs to know how the vehicles arrive, which not every operator publishes. */
+    readonly needsArrivals?: boolean
 }
 
 /**
@@ -19,17 +23,29 @@ interface BoxType {
  */
 const BOXES = {
     estado: { title: 'Estado', hint: 'Cómo va ahora mismo, con su incidencia más grave.', heights: [370, 480] },
+    resumen: { title: 'Resumen', hint: 'Su nota de fiabilidad y las cifras del periodo.', heights: [420, 420], ofPeriod: true },
     incidencias: { title: 'Incidencias', hint: 'Qué días hubo incidencias y por qué.', heights: [500, 480], ofPeriod: true },
+    puntualidad: { title: 'Puntualidad', hint: 'Cuántos llegan a tiempo y cuánto se retrasan los demás.', heights: [460, 460], ofPeriod: true, needsArrivals: true },
+    comparativa: { title: 'Comparativa', hint: 'Las cinco líneas que peor van de todo el mapa.', heights: [540, 540], ofPeriod: true, ofMapOnly: true },
 } as const satisfies Record<string, BoxType>
 
 export type BoxKind = keyof typeof BOXES
 
 const DEFAULT_KIND: BoxKind = 'estado'
 
-export const boxKinds = Object.keys(BOXES) as readonly BoxKind[]
+const boxKinds = Object.keys(BOXES) as readonly BoxKind[]
 
 export function boxTypeOf(kind: BoxKind): BoxType {
     return BOXES[kind]
+}
+
+/** The boxes that have something to show of a line or of a whole map. */
+export function offeredKinds({ ofLine, arrivals }: { readonly ofLine: boolean, readonly arrivals: boolean }): BoxKind[] {
+    return boxKinds.filter(kind => {
+        const { ofMapOnly = false, needsArrivals = false } = boxTypeOf(kind)
+
+        return !(ofMapOnly && ofLine) && (arrivals || !needsArrivals)
+    })
 }
 
 const THEMES = { claro: 'light', oscuro: 'dark' } as const
@@ -98,7 +114,9 @@ export function guideAddress(place: BoxPlace): string {
 
 /** What the box shows, for whoever does not see it. */
 export function boxTitle({ kind, map, line }: BoxChoice): string {
-    const { title } = BOXES[kind]
+    const { title, ofMapOnly } = boxTypeOf(kind)
+
+    if (ofMapOnly) return `${title} de las líneas de ${map.name}`
 
     return line ? `${title} de la línea ${line.shortName}, ${map.name}` : `${title} de ${map.name}`
 }

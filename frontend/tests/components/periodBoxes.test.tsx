@@ -133,6 +133,13 @@ describe('the box that compares the lines of a map', () => {
         expect(screen.getByRole('link', { name: /^Ver las 7 líneas/ })).toHaveAttribute('href', `/estadisticas?mapa=${map.id}&periodo=mes&fecha=2026-12-01&vista=lineas`)
     })
 
+    it('warns of the lines without a score, which could be the worst', async () => {
+        vi.mocked(getLinePunctuality).mockResolvedValue([arrivals(WHOLE, 1), arrivals(UNKNOWN, 2), arrivals(UNKNOWN, 3)])
+        render(<Box />, { route: address('comparativa') })
+
+        expect(await screen.findByText('De otras 2 líneas no se sabe bastante para darles nota.')).toBeInTheDocument()
+    })
+
     it('has the ones with most incidences if none has a score', async () => {
         vi.mocked(getLinePunctuality).mockResolvedValue(map.lines.map(({ id }) => arrivals(UNKNOWN, id)))
         render(<Box />, { route: address('comparativa') })

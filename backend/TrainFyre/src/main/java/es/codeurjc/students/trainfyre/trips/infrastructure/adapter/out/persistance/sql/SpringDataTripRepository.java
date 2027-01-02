@@ -1,8 +1,11 @@
 package es.codeurjc.students.trainfyre.trips.infrastructure.adapter.out.persistance.sql;
 
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
@@ -40,6 +43,8 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
                                     @Param("trips") Collection<String> tripExternalIds,
                                     @Param("first") LocalDate first, @Param("last") LocalDate last);
 
+    /** They are only shown, so Hibernate does not have to keep a copy of each one. The same goes for the next query. */
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_READ_ONLY, value = "true"))
     @Query("""
         SELECT t
         FROM TripEntity t
@@ -49,6 +54,7 @@ public interface SpringDataTripRepository extends JpaRepository<TripEntity, Trip
     List<TripEntity> findAllSeenSince(@Param("provider") String provider, @Param("map") String mapExternalId,
                                       @Param("line") String lineExternalId, @Param("since") Instant since);
 
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_READ_ONLY, value = "true"))
     @Query("""
         SELECT t
         FROM TripEntity t

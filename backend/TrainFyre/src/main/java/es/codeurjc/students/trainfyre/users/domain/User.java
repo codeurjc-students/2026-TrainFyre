@@ -119,8 +119,10 @@ public class User {
         }
     }
 
+    /** Any new address that waited is forgotten: whoever knew the earlier password may have asked for it. */
     public void changePassword(String newPasswordHash, Instant now){
         password = Password.chosenAt(now, newPasswordHash);
+        verification = verification.withoutChange();
     }
 
     /** Lets whoever has the link with the token of {@code tokenHash} choose another password. */

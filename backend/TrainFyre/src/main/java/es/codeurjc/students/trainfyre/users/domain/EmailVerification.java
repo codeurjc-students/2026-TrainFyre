@@ -72,6 +72,11 @@ public record EmailVerification(Instant registeredAt, boolean confirmed, EmailCo
         return new EmailVerification(registeredAt, confirmed, new EmailConfirmation(pending.email(), token));
     }
 
+    /** The verification without the new address that waited, if any. A new account goes on waiting for its own. */
+    public EmailVerification withoutChange() {
+        return confirmed ? confirmedSince(registeredAt) : this;
+    }
+
     /** The new address a confirmed account is waiting to confirm at {@code now}, if any. */
     public Optional<EmailAddress> pendingChange(Instant now) {
         return confirmed && pending != null && !pending.token().isExpiredAt(now)

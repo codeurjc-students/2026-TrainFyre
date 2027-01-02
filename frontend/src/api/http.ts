@@ -66,6 +66,8 @@ export interface RequestOptions {
     responseType?: 'json' | 'blob'
     /** The type accepted as a response; JSON by default. */
     accept?: string
+    /** The browser keeps the answer and asks each time whether it has changed; by default it keeps nothing. */
+    revalidate?: boolean
 }
 
 function resolveToken(options: RequestOptions): string | undefined {
@@ -176,7 +178,7 @@ export async function request<T>(
             body,
             signal,
             credentials: 'omit',
-            cache: 'no-store',
+            cache: options.revalidate ? 'no-cache' : 'no-store',
         })
 
         const data = await readBody(response, options.responseType)

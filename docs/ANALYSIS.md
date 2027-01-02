@@ -16,7 +16,7 @@ The visual design changed during the development. These are the current screens.
 | [Incidence list](images/02-incidencias-lista.png) | `/incidencias` | Everyone | Current incidences or history, with filters | Incidence detail, new incidence (administrator) |
 | [Incidence detail](images/04-incidencia-detalle.png) | `/incidencias/<id>` | Everyone | Severity, description, cause, date, duration, affected lines and [impact](images/28-impacto.png) | Incidence list, edition (administrator) |
 | [Statistics](images/15-estadisticas.png) | `/estadisticas` | Everyone | Statistics of a map or a line in a period, with its [punctuality and its score](images/27-fiabilidad.png) | The statistics of a line, from the ranking |
-| Boxes for other webs | `/insertar` | Everyone | Guide to show the state of a line or a map in another web, with its code and a preview | Privacy policy |
+| Boxes for other webs | `/insertar` | Everyone | Guide to show the state or the statistics of a line or a map in another web, with its code and a preview | Privacy policy |
 | [Registration](images/05-registro.png) | `/registro` | Everyone | Email address and password | Account, sign in |
 | [Sign in](images/06-acceso.png) | `/acceso` | Everyone | Email address and password | Account, registration |
 | Email confirmation | `/confirmar-correo` | Everyone, with the link of the email | Result of the confirmation | Account, sign in, registration |

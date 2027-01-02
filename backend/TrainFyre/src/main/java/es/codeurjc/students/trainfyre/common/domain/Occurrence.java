@@ -5,12 +5,14 @@ import org.jmolecules.ddd.annotation.ValueObject;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
  * When an incidence starts and how long it lasts. A {@code null} duration means zero, an instantaneous incidence.
  * The zone of the start is kept but does not matter when comparing: 12:37 in Madrid and 11:37 in UTC are the same
- * instant, and the storage or an administrator may write it in another zone. When it is {@code openEnded} nobody has
+ * instant, and the storage or an administrator may write it in another zone. It starts and ends at a whole second: no
+ * provider says more, and every storage gives back the same occurrence that it was given. When it is {@code openEnded} nobody has
  * said when it ends: the duration is only a calculation of this application, that moves while the incidence goes on.
  *
  * @throws IllegalArgumentException if the timestamp is {@code null} or the duration is negative
@@ -22,6 +24,9 @@ public record Occurrence(ZonedDateTime timestamp, Duration duration, boolean ope
         if(timestamp == null) throw new IllegalArgumentException("timestamp should not be null");
         if(duration == null) duration = Duration.ZERO;
         if(duration.isNegative()) throw new IllegalArgumentException("duration should not be negative");
+        // With the fraction of the start, so that the end is the same.
+        duration = duration.plusNanos(timestamp.getNano()).truncatedTo(ChronoUnit.SECONDS);
+        timestamp = timestamp.truncatedTo(ChronoUnit.SECONDS);
     }
 
     /** An occurrence whose end is known. */

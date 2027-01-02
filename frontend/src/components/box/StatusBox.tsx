@@ -1,21 +1,18 @@
-import { getMapBySource } from '../../api'
-import { lineOf } from '../../hooks/useChosenMap'
 import { useAutoRefresh } from '../../hooks/useAutoRefresh'
 import { useMapIncidences } from '../../hooks/useIncidences'
-import { useResource } from '../../hooks/useResource'
 import { incidenceGroups, lineAddress, lineStatuses, mapAddress, noticeCount, severityLabels, timeLabel, timingLabel } from '../../model'
 import { classNames } from '../../styles/classNames'
 import { LinePlate } from '../LineChoice'
 import { SeverityMark } from '../network/SeverityMark'
 import { Retry } from '../Retry'
 import { SeverityBadge } from '../ui/Badge'
-import { Bar, Loading } from '../ui/Skeleton'
-import { BoxFrame } from './BoxFrame'
+import { BoxFrame, BoxLoading } from './BoxFrame'
 import { OutLink } from './OutLink'
 import panel from '../network/LinePanel.module.css'
 import styles from './StatusBox.module.css'
 
-import type { Incidence, IncidenceGroup, LineAddress, LineStatus, TransportMap } from '../../model'
+import type { Incidence, IncidenceGroup, LineStatus, TransportMap } from '../../model'
+import type { Subject } from './BoxSubject'
 
 /** The most incidences of a map that fit in the box, and the most lines that an incidence names. */
 const SHOWN_INCIDENCES = 2
@@ -93,33 +90,23 @@ function MapState({ statuses }: { readonly statuses: readonly LineStatus[] }) {
 }
 
 /** How a line or a whole map runs now. It is renewed while it is in view, like the home page. */
-export function StatusBox({ address }: { readonly address: LineAddress }) {
-    const { provider, mapExternalId, lineExternalId } = address
-    const found = useResource(`box:${provider}/${mapExternalId}`, () => getMapBySource(provider, mapExternalId))
-    const map = found.data
-    const line = lineOf(map, address)
-    const incidences = useMapIncidences(map)
-    const failed = [found, incidences].find(({ error }) => error)
+export function StatusBox({ map, line }: Subject) {
+    const { data, updatedAt, error, reload } = useMapIncidences(map)
 
-    useAutoRefresh(incidences.updatedAt, incidences.reload)
+    useAutoRefresh(updatedAt, reload)
 
-    if (failed) return <BoxFrame map={map} line={line}><Retry error={failed.error} retry={failed.reload} bare /></BoxFrame>
-
-    if (map && lineExternalId && !line) return <BoxFrame map={map}><p>Esta línea ya no está en TrainFyre.</p></BoxFrame>
-
-    if (!map || !incidences.data || !incidences.updatedAt) {
-        return <BoxFrame map={map} line={line}><Loading label="Cargando el estado…"><Bar height="5rem" radius="var(--radius-control)" /></Loading></BoxFrame>
-    }
+    if (error) return <BoxFrame map={map} line={line}><Retry error={error} retry={reload} bare /></BoxFrame>
+    if (!data || !updatedAt) return <BoxLoading map={map} line={line} />
 
     // What is current is decided with the time of the data, which is the one that is told.
-    const statuses = lineStatuses(map, incidences.data, incidences.updatedAt)
+    const statuses = lineStatuses(map, data, updatedAt)
     const status = line && statuses.find(candidate => candidate.line.id === line.id)
 
     return (
         <BoxFrame
             map={map}
             line={line}
-            note={`Actualizado a las ${timeLabel(incidences.updatedAt)}`}
+            note={`Actualizado a las ${timeLabel(updatedAt)}`}
             to={line ? lineAddress(map, line) : mapAddress(map)}
         >
             {status ? <LineState status={status} /> : <MapState statuses={statuses} />}

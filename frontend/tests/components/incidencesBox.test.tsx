@@ -76,7 +76,7 @@ describe('the box with the incidences of a period', () => {
         render(<Box />, { route: MAP })
 
         expect(await screen.findByRole('heading', { name: '1 de 7 días con incidencias' })).toBeInTheDocument()
-        expect(screen.getByText('1 de 2')).toBeInTheDocument()
+        expect(await screen.findByText('1 de 2')).toBeInTheDocument()
         expect(screen.queryByText('Tiempo afectado')).not.toBeInTheDocument()
         expect(screen.getByText('lun')).toBeInTheDocument()
     })

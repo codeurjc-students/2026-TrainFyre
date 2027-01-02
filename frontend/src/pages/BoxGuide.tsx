@@ -12,11 +12,18 @@ import { Card } from '../components/ui/Card'
 import { lineOf, useChosenMap } from '../hooks/useChosenMap'
 import { useMap } from '../hooks/useMapCatalog'
 import { rememberedMap } from '../lib/browser'
-import { addressParams, boxAddress, boxCode, boxHeight, boxTitle, readLineAddress } from '../model'
+import { boxAddress, boxCode, boxHeight, boxKinds, boxTitle, boxTypeOf, guideParams, readBoxOptions, readLineAddress } from '../model'
 import styles from './BoxGuide.module.css'
 
 import type { ReactNode } from 'react'
-import type { BoxChoice, BoxTheme } from '../model'
+import type { BoxChoice } from '../model'
+
+const KINDS = boxKinds.map(kind => ({ value: kind, label: boxTypeOf(kind).title }))
+
+const PERIODS = [
+    { value: 'WEEK', label: 'Última semana' },
+    { value: 'MONTH', label: 'Último mes' },
+] as const
 
 const THEMES = [
     { value: 'reader', label: 'Automático' },
@@ -35,6 +42,42 @@ function Step({ title, children }: { readonly title: string, readonly children: 
             <h2 id={id}>{title}</h2>
             {children}
         </section>
+    )
+}
+
+interface ChoiceProps<T extends string> {
+    readonly label: string
+    readonly options: readonly { readonly value: T, readonly label: string }[]
+    readonly value: T
+    readonly hint: string
+    readonly onChange: (value: T) => void
+}
+
+/** One of the things to choose, with its name and what it means. */
+function Choice<T extends string>({ label, options, value, hint, onChange }: ChoiceProps<T>) {
+    return (
+        <div className={styles.option}>
+            <h3 className={styles.label}>{label}</h3>
+            <ChoiceSwitch label={label} name={label} options={options} value={value} onChange={onChange} />
+            <p className={styles.hint}>{hint}</p>
+        </div>
+    )
+}
+
+interface OptionsProps {
+    readonly choice: BoxChoice
+    readonly onChange: (changes: Partial<BoxChoice>) => void
+}
+
+function Options({ choice: { kind, period = 'MONTH', theme }, onChange }: OptionsProps) {
+    return (
+        <>
+            <Choice label="Recuadro" options={KINDS} value={kind} hint={boxTypeOf(kind).hint} onChange={chosen => onChange({ kind: chosen })} />
+            {boxTypeOf(kind).ofPeriod && (
+                <Choice label="Periodo" options={PERIODS} value={period} hint="Siempre los últimos que han terminado: al empezar otro, cambia solo." onChange={chosen => onChange({ period: chosen })} />
+            )}
+            <Choice label="Colores" options={THEMES} value={theme ?? 'reader'} hint="En automático, cada lector lo ve claro u oscuro según su dispositivo." onChange={chosen => onChange({ theme: chosen === 'reader' ? undefined : chosen })} />
+        </>
     )
 }
 
@@ -103,7 +146,7 @@ function Help() {
 
 /**
  * How to show TrainFyre in another web, in three steps: choose, copy and paste. What is chosen is in the address, so
- * that the page of a line can bring here with that line already chosen.
+ * that the page of a line and the statistics can bring here with their box already chosen.
  */
 export function BoxGuide() {
     const [params, setParams] = useSearchParams()
@@ -113,13 +156,17 @@ export function BoxGuide() {
     const detail = useMap(current?.id)
     const map = detail.data
     const line = lineOf(map, address)
-    const [theme, setTheme] = useState<BoxTheme | 'reader'>('reader')
-    const choice: BoxChoice | undefined = map && { kind: 'estado', map, line, theme: theme === 'reader' ? undefined : theme }
+    const options = readBoxOptions(params)
+    const choice: BoxChoice | undefined = map && { ...options, map, line }
+
+    function choose(changes: Pick<BoxChoice, 'map'> & Partial<BoxChoice>) {
+        setParams(guideParams({ ...options, ...changes }), { replace: true })
+    }
 
     return (
         <>
             <Heading title="Pon TrainFyre en tu web">
-                Enseña a tus lectores el estado de una línea o de toda una red. Es gratis, se actualiza solo y basta con copiar y pegar.
+                Enseña a tus lectores cómo va una línea o toda una red, y qué le ha pasado. Es gratis, se actualiza solo y basta con copiar y pegar.
             </Heading>
 
             <div className={styles.layout}>
@@ -132,7 +179,7 @@ export function BoxGuide() {
                                     maps={found}
                                     loadingMore={loadingMore}
                                     selectedId={current?.id}
-                                    onSelect={chosen => chosen && setParams(addressParams(chosen), { replace: true })}
+                                    onSelect={chosen => chosen && choose({ map: chosen })}
                                 />
                             )}
                         </MapCatalog>
@@ -141,12 +188,10 @@ export function BoxGuide() {
                             <LineSearch
                                 lines={map.lines}
                                 lineId={line?.id}
-                                onLine={id => setParams(addressParams(map, map.lines.find(candidate => candidate.id === id)), { replace: true })}
+                                onLine={id => choose({ map, line: map.lines.find(candidate => candidate.id === id) })}
                             />
                         )}
-                        <h3 className={styles.label}>Colores</h3>
-                        <ChoiceSwitch label="Colores" name="colores" options={THEMES} value={theme} onChange={setTheme} />
-                        <p className={styles.hint}>En automático, cada lector lo ve claro u oscuro según su dispositivo.</p>
+                        {choice && <Options choice={choice} onChange={changes => choose({ ...choice, ...changes })} />}
                     </Step>
 
                 </Card></div>

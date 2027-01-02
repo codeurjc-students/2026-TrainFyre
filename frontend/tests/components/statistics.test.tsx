@@ -213,7 +213,7 @@ describe('Statistics page', () => {
     })
 
     it.each([
-        ['the month of a line', `mapa=${MAP_ID}&linea=2&periodo=mes`, '&linea=2&periodo=mes'],
+        ['the month of a line', `mapa=${MAP_ID}&linea=2&periodo=mes`, '&linea=102&periodo=mes'],
         ['the week of a map', `mapa=${MAP_ID}&periodo=semana`, '&periodo=semana'],
         ['the month if a box cannot have the period', `mapa=${MAP_ID}&periodo=anio`, '&periodo=mes'],
     ])('offers to put in another web %s', (_name, query, expected) => {

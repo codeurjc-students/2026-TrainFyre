@@ -44,7 +44,7 @@ public class SecurityConfiguration {
     private static final int MAX_PASSWORDS_WAITING = 20;
 
     /** What any web can show inside its own pages: public data, without a session or anything that can be changed. */
-    private static final RequestMatcher BOXES = PathPatternRequestMatcher.pathPattern("/insertar/{box:estado}");
+    private static final RequestMatcher BOXES = PathPatternRequestMatcher.pathPattern("/insertar/{box:estado|incidencias}");
 
     @Bean
     public SecurityFilterChain securityFilterChain(

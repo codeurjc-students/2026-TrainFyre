@@ -60,6 +60,13 @@ export async function getStatistic(query: StatisticQuery, signal?: AbortSignal):
     }
 }
 
+/** The statistic of each day of a period, in order; the days that do not have one are not there. */
+export async function getDailyStatistics(query: StatisticQuery, signal?: AbortSignal): Promise<Statistic[]> {
+    const days = await request<StatisticResponse[]>(`${STATISTICS_PATH}/days?${paramsOf(query)}`, { signal, public: true })
+
+    return days.map(response => toStatistic(response))
+}
+
 /** The statistics of every line of a map in a period; empty if the period has none yet. */
 export async function getLineStatistics(query: LineStatisticsQuery, signal?: AbortSignal): Promise<Statistic[]> {
     const key = keyOf(query)

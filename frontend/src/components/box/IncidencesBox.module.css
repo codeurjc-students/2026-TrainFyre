@@ -1,0 +1,9 @@
+.period { color: var(--muted); font-size: var(--text-sm); }
+.verdict { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); }
+.missing { padding: var(--space-2) var(--space-3); background: var(--notice-bg); border-radius: var(--radius-control); font-size: var(--text-sm); }
+
+.rows { display: grid; margin: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+.row dt { color: var(--muted); }
+.row dd { display: grid; justify-items: end; margin: 0 0 0 auto; text-align: right; }
+.row dd span { color: var(--muted); font-size: var(--text-sm); }

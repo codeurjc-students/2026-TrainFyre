@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { Heading } from '../components/Heading'
 import { Retry } from '../components/Retry'
@@ -25,6 +25,7 @@ import {
     commonType,
     granularities,
     granularityLabels,
+    guideAddress,
     isClosed,
     isoToday,
     isScored,
@@ -34,6 +35,7 @@ import {
     whenSummary,
     whySummary,
     ofPeriod,
+    PERIOD_PARAMS,
     periodEndOf,
     periodLabel,
     periodStartOf,
@@ -51,8 +53,6 @@ import type { TabItem } from '../components/statistics/Tabs'
 import type { SeriesPoint } from '../hooks/useStatistics'
 import type { Granularity, LineType, NetworkLine, PeriodResult, Punctuality, StatisticQuery, StatisticRange } from '../model'
 
-/** How each period size is named in the address of the page. */
-const PERIOD_PARAMS: Readonly<Record<Granularity, string>> = { DAY: 'dia', WEEK: 'semana', MONTH: 'mes', YEAR: 'anio' }
 const DEFAULT_GRANULARITY: Granularity = 'DAY'
 const SERIES_WIDE = 12
 const SERIES_NARROW = 6
@@ -611,6 +611,12 @@ export function Statistics() {
             <div className={shared.stack}>
                 <Content query={query} subject={subject} line={line} lines={lines} period={period} view={view} narrow={narrow} change={change} attach={attach} catalog={catalog} days={days} />
             </div>
+
+            {detail.data && (
+                <p className={styles.insert}>
+                    <Link to={guideAddress({ kind: 'incidencias', map: detail.data, line, period: granularity === 'WEEK' ? 'WEEK' : 'MONTH' })}>Insertar en tu web</Link>
+                </p>
+            )}
         </>
     )
 }

@@ -1,0 +1,16 @@
+.strip { display: flex; gap: 2px; }
+.day { flex: 1; display: grid; grid-template-rows: 2.75rem auto; align-items: end; gap: var(--space-1); min-width: 0; }
+.bar { display: block; border-radius: 3px; }
+
+.incidences { height: 100%; background: var(--ink); }
+.quiet { height: 36%; background: var(--line-strong); }
+.unknown { height: 36%; border: 1px dashed var(--control-border); }
+
+.name { color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.ends { display: flex; justify-content: space-between; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: var(--space-1) 0 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--text-sm); }
+.legend li { display: flex; align-items: baseline; gap: var(--space-1); }
+.key { width: 0.625rem; border-radius: 3px; }
+.key.incidences { height: 0.875rem; }
+.key.quiet, .key.unknown { height: 0.5rem; }

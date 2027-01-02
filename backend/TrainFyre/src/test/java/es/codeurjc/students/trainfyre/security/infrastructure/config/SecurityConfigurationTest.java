@@ -58,7 +58,7 @@ class SecurityConfigurationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/acceso", "/cuenta", "/insertar", "/insertar/estado/otro", "/api/v2/maps"})
+    @ValueSource(strings = {"/", "/acceso", "/cuenta", "/insertar", "/insertar/otro", "/insertar/estado/otro", "/api/v2/maps"})
     void shouldNotLetOtherWebsShowTheRestOfThePages(String path) throws Exception {
         mvc.perform(get(path))
                 .andExpect(header().string(X_FRAME_OPTIONS, "DENY"));

@@ -199,6 +199,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 .exec(http("DELETE /api/v2/users/{id} [owner]")
                         .delete("/api/v2/users/#{createdUserId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
+                        .asJson()
+                        .body(StringBody(deleteUserBody(config.newUserPassword())))
                         .check(status().is(204)));
 
         ScenarioBuilder avatarScenario = scenario("07 - Avatar upload/read/delete through Garage-backed S3 API")
@@ -237,6 +239,8 @@ public final class TrainFyreLoadSimulation extends Simulation {
                 .exec(http("DELETE /api/v2/users/{id} [avatar owner]")
                         .delete("/api/v2/users/#{createdUserId}")
                         .header(AUTHORIZATION_HEADER, BEARER_PREFIX + "#{userAccessToken}")
+                        .asJson()
+                        .body(StringBody(deleteUserBody(config.newUserPassword())))
                         .check(status().is(204)));
 
         ScenarioBuilder mapBrowseScenario = scenario("08 - Public map browsing")
@@ -893,6 +897,10 @@ public final class TrainFyreLoadSimulation extends Simulation {
     private static String updateUserBody(String username, String currentPassword) {
         return "{\"email\":\"" + jsonEscape("u" + username) + "\",\"currentPassword\":\""
                 + jsonEscape(currentPassword) + "\"}";
+    }
+
+    private static String deleteUserBody(String currentPassword) {
+        return "{\"currentPassword\":\"" + jsonEscape(currentPassword) + "\"}";
     }
 
     private static String createIncidenceBody(String name) {

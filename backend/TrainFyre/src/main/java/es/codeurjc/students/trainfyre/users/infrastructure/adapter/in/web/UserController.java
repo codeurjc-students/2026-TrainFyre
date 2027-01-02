@@ -8,11 +8,11 @@ import es.codeurjc.students.trainfyre.users.application.port.in.DeleteUserUseCas
 import es.codeurjc.students.trainfyre.users.application.port.in.GetUserByIdUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.ResendEmailConfirmationUseCase;
 import es.codeurjc.students.trainfyre.users.application.port.in.UpdateUserUseCase;
-import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.ResendEmailConfirmationCommand;
 import es.codeurjc.students.trainfyre.users.application.port.in.query.GetUserByIdQuery;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.ConfirmEmailRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.CreateUserRequest;
+import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.DeleteUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.request.UpdateUserRequest;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserCreatedResponse;
 import es.codeurjc.students.trainfyre.users.infrastructure.adapter.in.web.response.UserResponse;
@@ -112,7 +112,8 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Void deleteUser(@PathVariable("id") UUID id, @AuthenticationPrincipal AuthenticatedUser requester) {
-        return deleteUserUseCase.execute(new DeleteUserCommand(requester, id, null));
+    public Void deleteUser(@PathVariable("id") UUID id, @Valid @RequestBody DeleteUserRequest request,
+                           @AuthenticationPrincipal AuthenticatedUser requester) {
+        return deleteUserUseCase.execute(request.toCommand(requester, id));
     }
 }

@@ -118,10 +118,12 @@ export const api = {
         }), 'Ese correo ya lo usa otra cuenta. Escribe otro.').catch(explainWrongPassword)
     },
 
-    deleteUser(id: string) {
+    /** It cannot be undone, so an open session is not enough: it needs the password of the account. */
+    deleteUser(id: string, currentPassword: string) {
         return request<void>(`${USERS_PATH}/${encode(id)}`, {
             method: 'DELETE',
-        })
+            body: { currentPassword },
+        }).catch(explainWrongPassword)
     },
 
     /** Downloads the avatar of `id` (UUID or `me`). Returns `null` if the user has none. */

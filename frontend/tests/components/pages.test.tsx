@@ -190,7 +190,7 @@ describe('account and administration pages', () => {
 
         await events.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('Escribe tu contraseña para eliminar la cuenta.')
+        expect(await screen.findByRole('alert')).toHaveTextContent('Rellena este campo.')
         expect(screen.getByLabelText('Tu contraseña')).toHaveFocus()
         expect(remove).not.toHaveBeenCalled()
     })

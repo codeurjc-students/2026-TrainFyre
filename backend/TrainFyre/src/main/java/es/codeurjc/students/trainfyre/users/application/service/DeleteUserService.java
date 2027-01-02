@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.users.application.port.in.DeleteUserUseCas
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserDeletionPublisherPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
 import es.codeurjc.students.trainfyre.users.domain.event.UserDeleted;
 import lombok.AllArgsConstructor;
@@ -27,6 +28,8 @@ public class DeleteUserService implements DeleteUserUseCase {
     public Void execute(DeleteUserCommand input) {
 
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
+
+        currentPasswordCheck.assertIsOf(userPort.findById(input.id(), User.class), input.currentPassword());
 
         userPort.delete(input.id());
         deletionPublisher.publish(new UserDeleted(input.id()));

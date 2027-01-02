@@ -44,7 +44,7 @@ Every operation that creates something answers `201 Created` with its URL in the
 | POST | `/api/v2/users/me/confirmation-email`, `/api/v2/users/{id}/confirmation-email` | Owner | 202 | Send the confirmation link again |
 | GET | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 200 | Details of the user |
 | PUT | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 204 | Change the email or the password, which need `currentPassword`, or the alert subscriptions |
-| DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account |
+| DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account, which needs `currentPassword` in the body. Another password answers 403 |
 
 ### Avatars
 

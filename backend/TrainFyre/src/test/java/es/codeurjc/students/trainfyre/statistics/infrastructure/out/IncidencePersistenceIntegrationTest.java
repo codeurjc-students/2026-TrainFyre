@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -282,6 +284,22 @@ class IncidencePersistenceIntegrationTest {
             assertThat(page.content()).extracting(Incidence::getId).containsExactly(seen.getId());
             assertThat(page.totalElements()).isEqualTo(1);
         }
+    }
+
+    /** The database must choose the same ones as the domain. */
+    @ParameterizedTest(name = "{0} after the start")
+    @ValueSource(strings = {"PT-1S", "PT0S", "PT59M59S", "PT1H", "PT5H59M59S", "PT6H"})
+    void shouldFindTheCurrentIncidencesWithTheSameRuleAsTheFilter(Duration sinceTheStart) {
+        List<Incidence> incidences = List.of(
+                anIncidence().withExternalId("hour").withOccurrence(new Occurrence(LONG_AGO, Duration.ofHours(1))).build(),
+                anIncidence().withExternalId("notice").withOccurrence(new Occurrence(LONG_AGO, Duration.ZERO)).build());
+        incidences.forEach(adapter::save);
+        IncidenceFilter current = new IncidenceFilter(null, LONG_AGO.toInstant().plus(sinceTheStart));
+
+        PagedResponse<Incidence> found = adapter.findAll(new Pageable(0, 10), current);
+
+        assertThat(found.content()).extracting(Incidence::getId)
+                .containsExactlyInAnyOrderElementsOf(incidences.stream().filter(current::matches).map(Incidence::getId).toList());
     }
 
     @Test

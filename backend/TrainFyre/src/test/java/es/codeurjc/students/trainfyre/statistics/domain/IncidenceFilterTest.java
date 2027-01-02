@@ -44,6 +44,20 @@ class IncidenceFilterTest {
         assertThat(new IncidenceFilter(null, now).matches(INCIDENCE)).isEqualTo(matches);
     }
 
+    /** Nobody has said how long it lasts, and it would be over before anyone could read it. */
+    @ParameterizedTest(name = "at {0}: {1}")
+    @CsvSource({
+            "2026-12-22T08:59:59Z, false",
+            "2026-12-22T09:00:00Z, true",
+            "2026-12-22T14:59:59Z, true",
+            "2026-12-22T15:00:00Z, false"
+    })
+    void shouldMatchANoticeWithoutDurationDuringSixHours(Instant now, boolean matches) {
+        Incidence notice = anIncidence().withOccurrence(new Occurrence(ZonedDateTime.parse("2026-12-22T10:00:00+01:00"), Duration.ZERO)).build();
+
+        assertThat(new IncidenceFilter(null, now).matches(notice)).isEqualTo(matches);
+    }
+
     @Test
     void shouldAskForEverythingAtOnceWhenAMapAndAnInstantAreGiven() {
         Instant during = Instant.parse("2026-12-22T10:00:00Z");

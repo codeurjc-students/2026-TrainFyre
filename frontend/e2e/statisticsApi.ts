@@ -78,19 +78,19 @@ function statistic(granularity: string, date: string, lineId: number | null) {
     }
 }
 
-/** How 20 trains arrived, that many of them on time; of another 2 nothing is known. */
-function arrivals(onTime: number) {
+/** How 20 trains arrived, that many of them on time; of another 2 nothing is known. Or that many groups of 20. */
+function arrivals(onTime: number, groups: number) {
     const late = 20 - onTime
 
     return {
-        trips: 22, known: 20, onTime, cancelled: 0, onTimePercentage: onTime * 5, meanLateness: 'PT9M',
-        delays: { UP_TO_3: onTime, UP_TO_5: 0, UP_TO_10: late, UP_TO_15: 0, OVER_15: 0 },
+        trips: 22 * groups, known: 20 * groups, onTime: onTime * groups, cancelled: 0, onTimePercentage: onTime * 5, meanLateness: 'PT9M',
+        delays: { UP_TO_3: onTime * groups, UP_TO_5: 0, UP_TO_10: late * groups, UP_TO_15: 0, OVER_15: 0 },
         affected: { CRITICAL: 0, HIGH: 0, MODERATE: 0, LOW: 0, INFORMATIONAL: 0 }, servicePercentage: 100, reliability: 50 + Math.floor(onTime * 2.5),
     }
 }
 
 function punctuality(granularity: string, date: string, lineId: number | null) {
-    const figures = arrivals(10 + (lineId ?? 0))
+    const figures = arrivals(10 + (lineId ?? 0), granularity === 'YEAR' ? 15_000 : 1)
 
     return {
         mapId: MAP_ID, lineId, granularity, periodStart: startOf(granularity, date), whole: figures,

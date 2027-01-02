@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 
 /**
- * Every {@code trainfyre.feed-archive.purge-interval} (one hour by default) deletes the readings that are not needed any
- * more or do not fit.
+ * Once a day deletes the readings that are not needed any more or do not fit. It has to list them all, and they are thousands a
+ * day. The first time is an hour after the start, so a server that is restarted every day purges too.
  */
 @Slf4j
 @Component
@@ -24,8 +24,8 @@ public class FeedArchivePurgeScheduler {
     private final PurgeFeedArchiveUseCase purgeFeedArchiveUseCase;
     private final Clock clock;
 
-    @Scheduled(fixedDelayString = "${trainfyre.feed-archive.purge-interval:PT1H}",
-            initialDelayString = "${trainfyre.feed-archive.purge-interval:PT1H}")
+    @Scheduled(fixedDelayString = "${trainfyre.feed-archive.purge-interval:P1D}",
+            initialDelayString = "${trainfyre.feed-archive.purge-initial-delay:PT1H}")
     public void purge() {
         try {
             int deleted = purgeFeedArchiveUseCase.execute(clock.instant());

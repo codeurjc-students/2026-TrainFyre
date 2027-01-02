@@ -8,10 +8,30 @@ x-logging: &logging
     max-size: 10m
     max-file: "3"
 
+# What every container has: a disk that cannot be changed, except its volumes, and no privileges of the system. The ones that
+# need one of them ask for it in "cap_add".
+x-restricted: &restricted
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
 services:
   # HTTPS proxy. It asks Let's Encrypt for the certificate of DOMAIN and renews it; for localhost it signs its own.
   proxy:
+    <<: *restricted
     image: cruizba/autohttps:v1.2.1
+    networks:
+      - web
+    cap_add:
+      - NET_BIND_SERVICE
+    # It writes its configuration when it starts
+    tmpfs:
+      - /tmp
+      - /run
+      - /config
+      - /etc/caddy
     environment:
       SERVICES: app:8080
       DOMAIN: ${DOMAIN-localhost}
@@ -29,6 +49,11 @@ services:
     logging: *logging
 
   app:
+    <<: *restricted
+    networks:
+      - web
+      - database
+      - storage
     image: &app-image ${DOCKERHUB_USERNAME:-escipion48}/trainfyre:${IMAGE_TAG:-0.2.2}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/trainfyre
@@ -75,13 +100,8 @@ services:
       scylla:
         condition: service_healthy
         required: false
-    read_only: true
     tmpfs:
       - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
     mem_limit: ${APP_MEMORY:-768m}
     # Half of the usual priority: it only matters when other containers of the server also need the processor.
     cpu_shares: 512
@@ -91,8 +111,14 @@ services:
   # Downloads the streets of the map (about 250 MB) the first time, or when a version brings other streets, and ends. The application does not wait for it, so
   # it starts even if the download fails, and the map has streets as soon as it finishes.
   basemap:
+    <<: *restricted
     image: *app-image
     user: "0:0"
+    # The folder can be one of the host, of another user
+    cap_add:
+      - DAC_OVERRIDE
+    networks:
+      - downloads
     entrypoint: ["/usr/local/bin/basemap.sh"]
     environment:
       BASEMAP_DIR: /basemap
@@ -106,7 +132,12 @@ services:
 
   # Creates the keys that sign the sessions the first time and ends. Deleting the volume closes every session.
   jwt-keys:
+    <<: *restricted
     image: alpine/openssl:3.5.10
+    # To give the keys to the user of the application
+    cap_add:
+      - CHOWN
+      - FOWNER
     entrypoint: ["/bin/sh", "-euc"]
     command:
       - |
@@ -127,8 +158,12 @@ services:
   # and "db" builds its data from that file. It does nothing in a new installation, nor when 18 has not been used since the last
   # copy. The data of 18 stays as it was, and Compose has already stopped its server when this starts.
   db-upgrade:
+    <<: *restricted
     image: postgres:18-alpine
     user: postgres
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
     entrypoint: ["/bin/sh", "-euc"]
     command:
       - |
@@ -159,7 +194,19 @@ services:
     logging: *logging
 
   db:
+    <<: *restricted
+    # Compose cannot put a configuration that is written in this file, as db-init, in a disk that is only read
+    read_only: false
     image: &db-image postgres:19-alpine
+    networks:
+      - database
+    # The image starts as root to give the folder of the data to the user "postgres", and continues with that user
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     # While the file of db-upgrade exists, the data of 19 is not complete: if the restoration is interrupted, it begins again.
     # The image refuses to create a database next to the one of another version, unless its folder is not the usual one. The
     # final slash makes it different only when the copy is ready, so it is still the protection of the rest of the cases.
@@ -208,7 +255,13 @@ services:
   # Saves a copy of the database before each update and ends; if it fails, the new version does not start. A deployment that
   # is tried again on the same day does not repeat it, so the tries of a faulty version do not push out the good copies.
   db-backup:
+    <<: *restricted
     image: *db-image
+    networks:
+      - database
+    # The folder can be one of the host, of another user
+    cap_add:
+      - DAC_OVERRIDE
     entrypoint: ["/bin/sh", "-euc"]
     command:
       - |
@@ -244,6 +297,8 @@ services:
   scylla:
     image: scylladb/scylla:2026.4.2
     profiles: ["scylla"]
+    networks:
+      - database
     command: ["--smp", "1", "--memory", "512M", "--overprovisioned", "1", "--developer-mode", "1"]
     volumes:
       - scylla-data:/var/lib/scylla
@@ -259,7 +314,12 @@ services:
 
   # S3-compatible storage of the avatars, only reachable by the application
   garage:
+    <<: *restricted
+    # As in "db"
+    read_only: false
     image: dxflrs/garage:v2.6.0
+    networks:
+      - storage
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
       GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY:-GK000000000000000000000000}
@@ -275,6 +335,15 @@ services:
     mem_limit: 128m
     restart: unless-stopped
     logging: *logging
+
+# Each container is only in the networks that it uses. The internal ones have no way out to the Internet.
+networks:
+  web:
+  downloads:
+  database:
+    internal: true
+  storage:
+    internal: true
 
 configs:
   # PostgreSQL runs it once, when it creates its data, and nobody can connect until it ends. The application has a user that

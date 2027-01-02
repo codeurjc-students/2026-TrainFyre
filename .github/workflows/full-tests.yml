@@ -200,7 +200,7 @@ jobs:
         run: npm run test:integration
 
       - name: Install Playwright browser
-        run: npx --no-install playwright@1.63.0 install --with-deps chromium
+        run: npx --no-install playwright install --with-deps chromium
 
       - name: System (E2E) tests
         run: npm run test:e2e

@@ -3,6 +3,8 @@ package es.codeurjc.students.trainfyre.security.infrastructure.config;
 import es.codeurjc.students.trainfyre.common.web.ClientAssetsWebConfiguration;
 import es.codeurjc.students.trainfyre.security.infrastructure.adapter.in.jwt.AuthenticatedUserJwtConverter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -13,12 +15,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = SecurityConfigurationTest.NoController.class)
 @Import({SecurityConfiguration.class, AuthenticatedUserJwtConverter.class, ClientAssetsWebConfiguration.class})
 class SecurityConfigurationTest {
 
+    private static final String X_FRAME_OPTIONS = "X-Frame-Options";
     /** The web served on a port that nobody allowed. */
     private static final String ANOTHER_ORIGIN = "https://localhost:8443";
 
@@ -44,5 +48,19 @@ class SecurityConfigurationTest {
     void shouldRefuseTheApiToAnOriginThatIsNotAllowed() throws Exception {
         mvc.perform(get("/api/v2/maps").header(HttpHeaders.ORIGIN, ANOTHER_ORIGIN))
                 .andExpect(status().isForbidden());
+    }
+
+    /** They have no session and nothing to press that changes something, so nobody can be deceived with them. */
+    @Test
+    void shouldLetOtherWebsShowTheBoxes() throws Exception {
+        mvc.perform(get("/insertar/estado"))
+                .andExpect(header().doesNotExist(X_FRAME_OPTIONS));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/acceso", "/cuenta", "/insertar", "/insertar/estado/otro", "/api/v2/maps"})
+    void shouldNotLetOtherWebsShowTheRestOfThePages(String path) throws Exception {
+        mvc.perform(get(path))
+                .andExpect(header().string(X_FRAME_OPTIONS, "DENY"));
     }
 }

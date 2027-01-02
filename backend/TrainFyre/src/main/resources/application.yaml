@@ -102,6 +102,9 @@ trainfyre:
   mail:
     # Sender of every notification; it must be an address the SMTP provider lets the application send from.
     from: ${MAIL_FROM:alertas@trainfyre.example}
+    # Confirmations and recoveries sent in a day, all the accounts together. The free plan of Brevo gives 300 emails a
+    # day, and the rest are for the notices of the incidences.
+    account-emails-per-day: ${MAIL_ACCOUNT_EMAILS_PER_DAY:100}
   security:
     jwt:
       issuer: trainfyre

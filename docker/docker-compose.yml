@@ -82,6 +82,8 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: ${APP_MEMORY:-768m}
+    # Half of the usual priority: it only matters when other containers of the server also need the processor.
+    cpu_shares: 512
     restart: unless-stopped
     logging: *logging
 
@@ -198,6 +200,7 @@ services:
       # Enough to restore the data of PostgreSQL 18; it is healthy as soon as it answers
       start_period: 10m
     mem_limit: ${DB_MEMORY:-384m}
+    cpu_shares: 512
     restart: unless-stopped
     logging: *logging
 

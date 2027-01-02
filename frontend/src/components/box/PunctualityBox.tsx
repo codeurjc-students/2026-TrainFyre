@@ -1,12 +1,29 @@
 import { usePunctuality } from '../../hooks/useStatistics'
-import { arrivalRows, formatSeconds, percentText, statisticsAddress, vehicleTypeOf, vehicleWord } from '../../model'
-import { Breakdown } from '../statistics/Breakdown'
-import { Figure, PeriodLine } from './BoxData'
+import { arrivalRows, formatSeconds, percentText, statisticsAddress, vehicleTypeOf, vehicleWord, WHOLE_PERCENT } from '../../model'
+import { Figure, Meter, PeriodLine } from './BoxData'
 import { BoxFrame, BoxLoading } from './BoxFrame'
 import { Failed } from './BoxPeriod'
 import styles from './BoxData.module.css'
 
+import type { ArrivalRow } from '../../model'
 import type { PeriodSubject } from './BoxPeriod'
+
+/** How they arrived, one row for each, with the bars against the longest one. */
+function Arrivals({ rows, label }: { readonly rows: readonly ArrivalRow[], readonly label: string }) {
+    const most = Math.max(1, ...rows.map(({ count }) => count))
+
+    return (
+        <ul className={styles.arrivals} aria-label={label}>
+            {rows.map(({ key, label: name, count }) => (
+                <li key={key} className={styles.arrival}>
+                    <span>{name}</span>
+                    <Meter percent={(count / most) * WHOLE_PERCENT} />
+                    <strong>{count}</strong>
+                </li>
+            ))}
+        </ul>
+    )
+}
 
 /** How many arrived on time in a period and how late the others were. */
 export function PunctualityBox({ query, ...subject }: PeriodSubject) {
@@ -27,7 +44,7 @@ export function PunctualityBox({ query, ...subject }: PeriodSubject) {
             <PeriodLine query={query} />
             <Figure value={percentText(whole.onTimePercentage)}>de los {vehicles} a tiempo</Figure>
             {whole.meanLatenessSeconds !== null && <p className={styles.note}>Los que llegan tarde, {formatSeconds(whole.meanLatenessSeconds)} de media</p>}
-            <Breakdown label={`Cómo llegan los ${vehicles}`} empty="" rows={arrivalRows(whole).map(({ key, label, count }) => ({ key, label, value: count }))} />
+            <Arrivals label={`Cómo llegan los ${vehicles}`} rows={arrivalRows(whole)} />
         </BoxFrame>
     )
 }

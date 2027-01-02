@@ -23,10 +23,10 @@ interface BoxType {
  */
 const BOXES = {
     estado: { title: 'Estado', hint: 'Cómo va ahora mismo, con su incidencia más grave.', heights: [370, 480] },
-    resumen: { title: 'Resumen', hint: 'Su nota de fiabilidad y las cifras del periodo.', heights: [420, 420], ofPeriod: true },
+    resumen: { title: 'Resumen', hint: 'Su nota de fiabilidad y las cifras del periodo.', heights: [440, 460], ofPeriod: true },
     incidencias: { title: 'Incidencias', hint: 'Qué días hubo incidencias y por qué.', heights: [500, 480], ofPeriod: true },
-    puntualidad: { title: 'Puntualidad', hint: 'Cuántos llegan a tiempo y cuánto se retrasan los demás.', heights: [460, 460], ofPeriod: true, needsArrivals: true },
-    comparativa: { title: 'Comparativa', hint: 'Las cinco líneas que peor van de todo el mapa.', heights: [540, 540], ofPeriod: true, ofMapOnly: true },
+    puntualidad: { title: 'Puntualidad', hint: 'Cuántos llegan a tiempo y cuánto se retrasan los demás.', heights: [425, 425], ofPeriod: true, needsArrivals: true },
+    comparativa: { title: 'Comparativa', hint: 'Las cinco líneas que peor van de todo el mapa.', heights: [550, 550], ofPeriod: true, ofMapOnly: true },
 } as const satisfies Record<string, BoxType>
 
 export type BoxKind = keyof typeof BOXES

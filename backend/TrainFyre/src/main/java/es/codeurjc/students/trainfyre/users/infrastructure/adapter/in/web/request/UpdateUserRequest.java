@@ -6,6 +6,7 @@ import es.codeurjc.students.trainfyre.security.domain.AuthenticatedUser;
 import es.codeurjc.students.trainfyre.security.domain.ClientAddress;
 import es.codeurjc.students.trainfyre.users.application.port.in.command.UpdateUserCommand;
 import es.codeurjc.students.trainfyre.users.domain.AlertSubscription;
+import es.codeurjc.students.trainfyre.users.domain.User;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +25,10 @@ public record UpdateUserRequest(
         @Size(max = UserConstraints.PASSWORD_MAX_LENGTH)
         String currentPassword,
 
+        @Size(max = User.MAX_ALERT_SUBSCRIPTIONS)
         List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToAdd,
+
+        @Size(max = User.MAX_ALERT_SUBSCRIPTIONS)
         List<@NotNull @Valid AlertSubscriptionRequest> alertSubscriptionListToDelete
 ) {
 

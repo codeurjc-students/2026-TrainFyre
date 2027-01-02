@@ -86,9 +86,21 @@ public class User {
     }
 
 
+    /**
+     * The limits are checked here and not when the account is rebuilt, so the accounts that were over them keep working.
+     *
+     * @throws IllegalArgumentException if the account already has this alert or {@link #MAX_ALERT_SUBSCRIPTIONS} of them,
+     *                                  or this one has more than {@link AlertSubscription#MAX_LINES} lines
+     */
     public void addAlertSubscription(AlertSubscription subscription){
         Objects.requireNonNull(subscription, "Subscription should not be null");
 
+        if (subscription.lines().size() > AlertSubscription.MAX_LINES) {
+            throw new IllegalArgumentException("An alert has at most " + AlertSubscription.MAX_LINES + " lines");
+        }
+        if (alertSubscriptions.size() >= MAX_ALERT_SUBSCRIPTIONS) {
+            throw new IllegalArgumentException("An account has at most " + MAX_ALERT_SUBSCRIPTIONS + " alerts");
+        }
         if (alertSubscriptions.contains(subscription)) {
             throw new IllegalArgumentException(
                     "Subscription already exists for this user"

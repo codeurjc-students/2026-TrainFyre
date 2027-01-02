@@ -1,7 +1,7 @@
 name: Base map
 
 # Builds the streets of the map and publishes them as a release, which the servers download (scripts/basemap.sh). It is
-# run by hand, when Renfe adds a network or the streets are too old. Then the new name goes in scripts/basemap.sh.
+# run by hand, when Renfe adds a network or the streets are too old. Then the three values of its notes go in scripts/basemap.sh.
 # The release is created with the token of the workflow, so it does not start the publication of the application.
 
 on:
@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write
     env:
-      PMTILES_IMAGE: protomaps/go-pmtiles:v1.31.2
+      PMTILES_IMAGE: protomaps/go-pmtiles:v1.31.2@sha256:06574f01f55a78f78f887bc7ebf729a5c093c0d6e17d9876300cfcb0758b59d3
 
     steps:
       - name: Checkout source
@@ -51,5 +51,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
         run: |
+          sha256() { sha256sum "basemap/$1.pmtiles" | cut -d ' ' -f 1; }
+          values="RELEASE=\"$RELEASE\"
+          WORLD_SHA256=\"$(sha256 world)\"
+          SPAIN_SHA256=\"$(sha256 spain)\""
           gh release create "$RELEASE" basemap/*.pmtiles --target "$GITHUB_SHA" --prerelease --title "Base map ($RELEASE)" \
-            --notes "Streets of the map of TrainFyre, which its servers download. It is not a version of the application. Data © OpenStreetMap contributors (ODbL), tiles by Protomaps."
+            --notes "Streets of the map of TrainFyre, which its servers download. It is not a version of the application. Data © OpenStreetMap contributors (ODbL), tiles by Protomaps.
+
+          For scripts/basemap.sh:
+
+          $values"

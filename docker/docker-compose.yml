@@ -17,11 +17,13 @@ x-restricted: &restricted
   security_opt:
     - no-new-privileges:true
 
+# The images of an exact version have also their digest ("@sha256"), so Docker only accepts the content that was tested, although
+# their tag is changed. Those of PostgreSQL do not: their tag moves to bring the security fixes (docs/CI_CD.md).
 services:
   # HTTPS proxy. It asks Let's Encrypt for the certificate of DOMAIN and renews it; for localhost it signs its own.
   proxy:
     <<: *restricted
-    image: cruizba/autohttps:v1.2.1
+    image: cruizba/autohttps:v1.2.1@sha256:a971a3af78291817cb6f290bc2be75416cb5b72bc382568918c830b2bfb41ec1
     networks:
       - web
     cap_add:
@@ -133,7 +135,7 @@ services:
   # Creates the keys that sign the sessions the first time and ends. Deleting the volume closes every session.
   jwt-keys:
     <<: *restricted
-    image: alpine/openssl:3.5.10
+    image: alpine/openssl:3.5.10@sha256:c8bfb794b7054fde06ebe78d0ae996fbaad09f9288e8ee503e35445b735a2f85
     # To give the keys to the user of the application
     cap_add:
       - CHOWN
@@ -295,7 +297,7 @@ services:
   # Optional storage of the incidences, only started with the profile "scylla". It runs in developer mode, which skips the
   # disk and memory requirements of a dedicated ScyllaDB server.
   scylla:
-    image: scylladb/scylla:2026.4.2
+    image: scylladb/scylla:2026.4.2@sha256:500bee6112c49bac6d5cd23b56bbd9edc6a9f389c3f41b8910563c8565876be5
     profiles: ["scylla"]
     networks:
       - database
@@ -317,7 +319,7 @@ services:
     <<: *restricted
     # As in "db"
     read_only: false
-    image: dxflrs/garage:v2.6.0
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     networks:
       - storage
     command: ["/garage", "server", "--single-node", "--default-bucket"]

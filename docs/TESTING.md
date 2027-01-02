@@ -13,7 +13,7 @@ This document describes the automated tests and the static analysis applied to T
 | Adapter | Mockito (`S3Client`) | The S3 adapter translates the SDK calls and errors | `S3StorageAdapterTest` |
 | Integration server - database | `@DataJpaTest`, Testcontainers (PostgreSQL and ScyllaDB) and H2 | Repositories against a database, and that the Liquibase change sets create the schema that the entities expect | `TransportMapJPARepositoryIntegrationTest`, `UserJPARepositoryIntegrationTest`, `ScyllaIncidenceAdapterIntegrationTest`, `DatabaseMigrationIntegrationTest` |
 | Integration between modules | `@SpringBootTest`, GreenMail | The events between modules and the emails they end in | `TripsAffectedByIncidencesIntegrationTest`, `IncidenceAlertDeliveryIntegrationTest`, `NetworkMapReportedListenerIntegrationTest`, `StatisticsCycleIntegrationTest` |
-| System (E2E) | Rest Assured, `@SpringBootTest` on a random port, Testcontainers (PostgreSQL and MariaDB) and GreenMail | The REST API from the HTTP request to the database and the mail server | `IntermediateFeaturesE2ETest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
+| System (E2E) | Rest Assured, `@SpringBootTest` on a random port, Testcontainers (PostgreSQL and MariaDB) and GreenMail | The REST API from the HTTP request to the database and the mail server | `IntermediateFeaturesE2ETest`, `AdvancedFeaturesE2ETest`, `IncidencePostgreE2ETest`, `IncidenceMariaDbE2ETest` |
 | Production | Bash and Docker Compose, in CI | The published Compose file: HTTPS, administrator, and data kept after a restart | `.github/scripts/smoke-test.sh` |
 | Update and way back | Bash and Docker Compose, in CI | The last release is updated to the new image and works again after going back | `.github/scripts/upgrade-test.sh` |
 | Architecture | Spring Modulith, ArchUnit and jMolecules | The module boundaries and the hexagonal rules | `ArchitectureTest`, `HexagonalArchitectureTest`, `JMoleculesArchitectureTest` |
@@ -36,11 +36,12 @@ On 2027-01-01, with the advanced functionality, the complete quality workflow ra
 | Unit | Vitest | Model logic: validation, dates, filters, payloads, avatar rules, configuration | `tests/unit` |
 | Component | Vitest, Testing Library, jsdom | Pages and components rendered in a virtual DOM with the HTTP services replaced | `tests/components` |
 | Integration client - API | Vitest | The HTTP client (`src/api`) against the contract of the REST API: requests, tokens, pagination and error mapping | `tests/integration` |
+| Integration client - real server | Vitest | The same HTTP client against the running server, with its database and its storage of pictures: accounts, sessions, maps, trains and incidences | `tests/server` |
 | System (E2E) | Playwright (Chromium) | Complete user journeys in a real browser against the compiled client | `e2e` |
 
 The client has 1,831 unit, component and integration tests (93 files) and 63 end-to-end scenarios. All of them passed on 2027-01-01, in the same workflow.
 
-> **Note on the client tests.** The client - API integration tests and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`. They verify the contract that the client expects, but they do not start the real backend. The server verifies its side of that contract with the Rest Assured and MockMvc tests.
+> **Note on the client tests.** The tests of `tests/integration` and the Playwright scenarios replace the backend: the former mock `fetch` and the latter intercept the requests to the API with `page.route`, so they can also test the errors that a good server does not give. The ones of `tests/server` use the real one, which the quality workflow starts with the development Compose file.
 
 ## Traceability between functionalities and tests
 
@@ -60,14 +61,29 @@ The advanced functionality, for version 1.0:
 
 | Functionality | Server: unit | Server: modules or API | Client: unit and components | Client: UI (E2E) |
 | --- | --- | --- | --- | --- |
-| Punctuality and reliability score | `PunctualityTest`, `PunctualityReportTest`, `GetPunctualityServiceTest` | `PunctualityControllerIntegrationTest`, `TripsAffectedByIncidencesIntegrationTest` | `punctuality.test.ts`, `statistics.test.tsx` | `statistics.spec.ts` |
-| Stops and running trains of a line | `TripTest`, `GetRunningTripsServiceTest` | `RunningTripControllerIntegrationTest` | `lineStops.test.ts`, `runningTrains.test.ts`, `lineView.test.tsx`, `runningTrips.test.tsx` | `lineView.spec.ts` |
-| Next departures | `TripDepartureTest`, `DeparturesTest`, `GetDeparturesServiceTest` | `DepartureControllerIntegrationTest` | `departures.test.ts` | `lineView.spec.ts` |
-| Impact of an incidence | - | - | `impact.test.ts`, `incidenceZones.test.tsx` | - |
+| Punctuality and reliability score | `PunctualityTest`, `PunctualityReportTest`, `GetPunctualityServiceTest` | `AdvancedFeaturesE2ETest`, `PunctualityControllerIntegrationTest`, `TripsAffectedByIncidencesIntegrationTest` | `punctuality.test.ts`, `statistics.test.tsx` | `statistics.spec.ts` |
+| Stops and running trains of a line | `TripTest`, `GetRunningTripsServiceTest` | `AdvancedFeaturesE2ETest`, `RunningTripControllerIntegrationTest` | `lineStops.test.ts`, `runningTrains.test.ts`, `lineView.test.tsx`, `runningTrips.test.tsx` | `lineView.spec.ts` |
+| Next departures | `TripDepartureTest`, `DeparturesTest`, `GetDeparturesServiceTest` | `AdvancedFeaturesE2ETest`, `DepartureControllerIntegrationTest` | `departures.test.ts` | `lineView.spec.ts` |
+| Impact of an incidence | - | - | `impact.test.ts`, `incidenceZones.test.tsx` | `incidenceImpact.spec.ts` |
 | Reliability of the followed lines | - | - | `followedLines.test.ts`, `yourWeek.test.tsx` | `alerts.spec.ts` |
-| State of the data sources | `SourceStatusTest` | `SourceStatusControllerIntegrationTest` | `sources.test.ts`, `sourcesAdmin.test.tsx` | `sources.spec.ts` |
+| State of the data sources | `SourceStatusTest` | `AdvancedFeaturesE2ETest`, `SourceStatusControllerIntegrationTest` | `sources.test.ts`, `sourcesAdmin.test.tsx` | `sources.spec.ts` |
 
-The impact and the followed lines are calculated in the client, so they have no server tests.
+The impact and the followed lines are calculated in the client, so they have no server tests. `tests/server/network.test.ts` also asks the real server for the stops, the trains, the departures and the score of a map.
+
+The review of the security and the performance before version 1.0:
+
+| Change | Server | Client, or deployment |
+| --- | --- | --- |
+| Answers shared for a while | `SharedAnswersTest`, `GetDeparturesServiceTest`, `GetRunningTripsServiceTest`, `GetPunctualityServiceTest` | - |
+| Cache of the maps | `MapResponseCacheFilterTest`, `TransportMapControllerIntegrationTest` | `mapsNotModified.test.ts` |
+| Maximum size of the requests, the pictures, the alerts and the files of the operators | `RequestBodyLimitFilterTest`, `ImageControllerIntegrationTest`, `UserTest`, `HttpGtfsFeedReaderTest` | - |
+| Format of the pictures | `PictureFormatTest`, `ImageControllerIntegrationTest` | `account.test.ts` |
+| Password to delete the account, limits of sign-ins and emails | `DeleteUserServiceTest`, `LoginServiceTest`, `AccountAttemptLimitsTest` | `deleteAccount.spec.ts`, `account.test.ts` |
+| Links of the emails, and signing out in all the tabs | - | `emailConfirmation.test.tsx`, `passwordRecovery.test.tsx`, `signOut.test.ts` |
+| Notices without a duration | `IncidenceFilterTest`, `IncidencePersistenceIntegrationTest` | `currentIncidences.test.tsx` |
+| From PostgreSQL 18 to 19 and back | - | `.github/scripts/upgrade-test.sh` |
+| Networks, privileges and database user of each container | - | `.github/scripts/smoke-test.sh` |
+| Files of the base map | - | `.github/scripts/basemap-test.sh` |
 
 What the import of the timetables and the trains adds, for version 1.0. It has no interface of its own:
 
@@ -121,8 +137,9 @@ The functionalities of version 0.1, whose accounts are identified by email since
 
 ### Known gaps
 
-- The client - API integration and the client E2E tests do not use the real backend (see the note above).
-- There is no integration test of the avatar storage against a real S3-compatible service; the adapter is tested with a mocked client. The load tests do upload, read and delete avatars in Garage.
+- The Playwright scenarios do not use the real backend (see the note above). The real one is only reached through the HTTP client of the web, in `tests/server`, and with `curl` in the smoke test.
+- The adapter of the avatar storage is tested with a mocked client. A real Garage is only used by `tests/server`, which saves, reads and deletes a picture, and by the load tests.
+- The deployment with Portainer and the certificate of Let's Encrypt are only tested on the server, because they need a public domain.
 - Mutation testing is not used.
 - The deletions that need days of real data are only tested with invented dates: the trips and the readings after 7 days, and a dismissed incidence after 30.
 
@@ -143,6 +160,7 @@ npm ci
 npm run test:unit          # tests/unit
 npm run test:components    # tests/components
 npm run test:integration   # tests/integration
+npm run test:server        # tests/server, with the development version running
 npm run test:coverage      # unit + components + integration with coverage
 npx playwright install chromium
 npm run test:e2e           # Playwright (builds and serves the client)

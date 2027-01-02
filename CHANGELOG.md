@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-How reliable each line is, and not only what is happening now.
+How reliable each line is, and not only what is happening now. It also brings PostgreSQL 19 and a review of the security and the performance.
 
 ### Added
 
@@ -24,6 +24,7 @@ How reliable each line is, and not only what is happening now.
 - An archive of the original timetables, positions and forecasts, of up to 1 GB, in the storage of the profile pictures.
 - `./mvnw test -Punit` runs only the unit tests, in parallel in one process.
 - `GET /api/v2/maps` accepts `lineId`, once or more, to get only the maps that have any of those lines.
+- `MAIL_ACCOUNT_EMAILS_PER_DAY`: how many confirmation and recovery emails are sent in a day, so the rest of the quota is for the alerts.
 
 ### Changed
 
@@ -33,6 +34,17 @@ How reliable each line is, and not only what is happening now.
 - The lines of the alerts and of *Tu semana* are found with one request, instead of downloading the maps until they appear.
 - The cycle of the statistics asks once for what is stored: with the real maps, from 2,408 queries to 24.
 - The provider of an incidence is stored in lower case, as the one of a map.
+- PostgreSQL 19. The first start copies the data of PostgreSQL 18, which is not changed.
+- Spring Boot 4.2, TypeScript 7, Node 26, Garage 2.6 and the other libraries in their last version.
+- Deleting the account asks for its password. In the API, `DELETE /api/v2/users/{id}` needs `currentPassword`.
+- An account can have 20 alerts of 400 lines, and the pictures have to be PNG, JPEG or WebP.
+- Signing out closes the session in all the tabs of the browser.
+- A notice without a duration is current for six hours, also in `current=true`.
+- The riders who look at the same line share its trips for 10 seconds, and the punctuality of a period is remembered for 10 minutes.
+- The browser asks whether a map has changed before downloading it again.
+- In the published Compose file each container only reaches the ones that it uses, with a read-only disk and without privileges, and the application has its own user in the database, which is not a superuser.
+- The images of an exact version and the files of the base map are checked by their content.
+- The application and its database leave the processor to the other services of the server when there is not enough for all.
 - The stations and destinations of Metro de Madrid are written with accents and not all in capitals: *Gran Vía* instead of `GRAN VIA`.
 
 ### Fixed
@@ -41,6 +53,10 @@ How reliable each line is, and not only what is happening now.
 - A notice of Renfe *in force since* a day was stored as if it only lasted that day.
 - A notice of EMT Madrid whose dates are the wrong way round was lost. It is now shown from when it is first read until its end.
 - The website stayed blank when it was served in a port other than 443, because the rules of the API for other origins also applied to its files.
+
+### Update from version 0.2.2
+
+The data of PostgreSQL 18 is copied to 19 by itself, and the folder of 18 stays in the volume, so the database needs double the space until it is deleted by hand. The stacks that were written in Portainer need the three `GARAGE_*` variables, if they still use the ones of the repository: see [Keys of the storage](docs/EXECUTION.md#keys-of-the-storage). To go back to 0.2.2 later, see [Go back to another version by hand](docs/CI_CD.md#go-back-to-another-version-by-hand).
 
 ## [0.2.2] - 2026-12-27
 

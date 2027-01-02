@@ -16,7 +16,7 @@ TrainFyre uses GitHub Actions for continuous integration (quality controls) and 
 Runs on every push to a feature or fix branch. Every push keeps its own run, so each commit of a TDD cycle leaves its result.
 
 - **Backend unit tests** (JDK 27): `mvn test` excluding the tests that start the Spring context or use Docker (`*IntegrationTest`, `*E2ETest`, `TrainFyreApplicationTests`). What remains are the domain, command, service and controller tests with mocks, and `ArchitectureTest`.
-- **Frontend build and unit tests** (Node.js 24): `npm ci`, `npm run build` (type checking and production build) and `npm run test:unit`.
+- **Frontend build and unit tests** (Node.js 26): `npm ci`, `npm run build` (type checking and production build) and `npm run test:unit`.
 
 ### Complete quality control (`full-tests.yml`)
 
@@ -24,7 +24,7 @@ Runs when a pull request to `main` is opened or updated (draft pull requests are
 
 1. **Backend**: `mvn verify`, which runs every server test (unit, controller, integration with Testcontainers and system tests with Rest Assured) and generates the JaCoCo report. It also renders the architecture documentation that the tests generate.
 2. **Frontend**: builds the client, runs the unit, component and integration tests with coverage, generates ephemeral TLS and JWT credentials, starts the backend, the database and Garage with `docker/docker-compose-dev.yml` (with fixed throwaway values for the `DB_PASSWORD`, `TRAINFYRE_TLS_PASSWORD` and `GARAGE_*` variables), waits until the REST API answers (up to 60 attempts), runs the client - API integration tests and the Playwright tests, and stops the containers.
-3. **Production Compose smoke test**: builds the image with the `prod` profile, installs it with `scripts/deploy.sh`, as on a server, and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, and that the data and the sessions survive a restart. Then `.github/scripts/upgrade-test.sh` installs the last release, updates it to the new image and goes back, writing incidences with both, so a change of the schema that the previous version cannot use is found before it is released. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
+3. **Production Compose smoke test**: builds the image with the `prod` profile, installs it with `scripts/deploy.sh`, as on a server, and runs `.github/scripts/smoke-test.sh`. It checks HTTPS, the client, the API, the administrator account, that the data and the sessions survive a restart, and that each container has only its networks, its privileges and its database user. Then `.github/scripts/upgrade-test.sh` installs the last release, updates it to the new image, which also takes its data from PostgreSQL 18 to 19, and goes back, writing incidences with both, so a change of the schema that the previous version cannot use is found before it is released. The other jobs only run the `dev` profile, so this is what detects a fault that would only appear in production.
 4. **SonarQube Cloud analysis**: runs after the backend and frontend jobs and sends a single analysis with the server and client coverage. It fails if the quality gate does.
 5. **Architecture documentation**: only on a push to `main`, publishes the documentation of the first job in GitHub Pages.
 
@@ -97,7 +97,13 @@ How to connect the server is explained in [Execution](EXECUTION.md#deployment-wi
 
 ### Go back to another version by hand
 
-For a fault that is found later, when the workflow has already ended. In **Actions**, open the run of the previous release and run again its job *Deploy to production*, which deploys and checks that version. GitHub allows it for 30 days. After that, move the tag from a clone of the repository and press **Pull and redeploy** in the stack of Portainer:
+For a fault that is found later, when the workflow has already ended. How depends on the version of PostgreSQL, which is 18 until `0.2.2` and 19 after it.
+
+**From a version with PostgreSQL 19 to 0.2.2.** In Portainer, add `IMAGE_TAG=0.2.2` to the variables of the stack and update it. The previous application works with PostgreSQL 19, so what the users saved after the update is still there. **Remove the variable before the next release**, or the server would stay in 0.2.2.
+
+Do not run again the old deployment in this case: it also brings back PostgreSQL 18, whose data is the one of before the update. Nothing is deleted, but what came later is not seen. The automatic way back does use 18, because it only happens when the new version did not get to work.
+
+**Between two versions with the same PostgreSQL.** In **Actions**, open the run of the previous release and run again its job *Deploy to production*, which deploys and checks that version. GitHub allows it for 30 days. After that, move the tag from a clone of the repository and press **Pull and redeploy** in the stack of Portainer:
 
 ```bash
 git fetch origin --tags --force

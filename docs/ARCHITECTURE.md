@@ -13,7 +13,8 @@ flowchart LR
     browser["Browser<br/>React SPA"]
     proxy["proxy<br/>AutoHTTPS"]
     app["app<br/>Spring Boot :8080<br/>SPA + REST API"]
-    db[("db<br/>PostgreSQL 18")]
+    db[("db<br/>PostgreSQL 19")]
+    upgrade["db-upgrade<br/>Data of PostgreSQL 18"]
     backup["db-backup<br/>Copy before each update"]
     garage[("garage<br/>S3-compatible storage")]
     keys["jwt-keys<br/>RSA key setup"]
@@ -25,6 +26,7 @@ flowchart LR
     browser -- "HTTP / HTTPS" --> proxy
     proxy -- ":8080" --> app
     app -- "JDBC" --> db
+    upgrade -- "file in the same volume" --> db
     backup -- "pg_dump" --> db
     app -- "S3 API" --> garage
     app -- "SMTP" --> smtp
@@ -38,7 +40,8 @@ flowchart LR
 | --- | --- |
 | `proxy` | Publishes ports 80 and 443 (TCP and UDP) and forwards requests to `app:8080`. It obtains and renews a Let's Encrypt certificate for `DOMAIN` and uses a self-signed certificate for `localhost`. |
 | `app` | Runs the TrainFyre image. It serves the SPA and API, connects to PostgreSQL and S3, and mounts the basemap and JWT keys read-only. |
-| `db` | Runs PostgreSQL 18 with a health check. Compose does not publish a host port for it. |
+| `db` | Runs PostgreSQL 19 with a health check. Compose does not publish a host port for it. |
+| `db-upgrade` | If the volume has data of PostgreSQL 18 that was not copied yet, writes it to a file, then exits. `db` builds its data from that file. See [From PostgreSQL 18 to 19](#from-postgresql-18-to-19). |
 | `db-backup` | Saves a copy of the database before each update, then exits. `app` only starts if it ends well. See [Copies of the database](EXECUTION.md#copies-of-the-database). |
 | `garage` | Runs a single-node Garage S3 service for avatars and the [archive of readings](#archive-of-the-readings) by default. Set the `S3_*` variables to use another S3-compatible service. Compose does not publish a host port for Garage. |
 | `basemap` | Downloads the streets of the map into a volume the first time, and when a version brings other streets, with the image of the application, then exits. `app` does not wait for it. |
@@ -48,6 +51,35 @@ flowchart LR
 The SMTP server and the sources of the transport operators are external services. The maps, their stops and the timetables are read every 12 hours, the incidences every minute and the trains of Renfe every 20 seconds.
 
 Compose keeps persistent data in named volumes for the proxy, JWT keys, base map, PostgreSQL and its copies, ScyllaDB, and Garage metadata and objects. `app` starts after the database is healthy, Garage has started, and `jwt-keys` and `db-backup` have completed.
+
+### What each container can do
+
+If somebody took control of one container, they should not get the others with it. So each one only has what it uses:
+
+| Network | Containers | Way out to the Internet |
+| --- | --- | --- |
+| `web` | `proxy`, `app` | Yes: the certificate, the sources of the operators and the emails |
+| `downloads` | `basemap` | Yes: the streets of the map |
+| `database` | `app`, `db`, `db-backup`, `scylla` | No |
+| `storage` | `app`, `garage` | No |
+| None | `jwt-keys`, `db-upgrade` | No |
+
+- **Disk.** It is read-only except the volumes and the temporary folders. `db` and `garage` are the exception, because Compose cannot put a configuration written in its own file in a read-only container.
+- **Privileges.** All the privileges of the system are removed, and each container asks for the few that it needs, such as the one of using port 443. `scylla`, which is optional, keeps the usual ones and its disk can be written.
+- **Database user.** The application enters as `trainfyre`, which owns its database and nothing else. A superuser could read files of the server or run programs with a query. The one of PostgreSQL, `postgres`, has no password, so it only enters from inside the container.
+- **Processor.** `app` and `db` have half of the usual priority (`cpu_shares`). It changes nothing while there are free cores; when there are not, the other services of the same server go first.
+
+The development version does not have these limits, to be easier to look inside.
+
+### From PostgreSQL 18 to 19
+
+A new major version of PostgreSQL cannot read the files of the previous one. Each version has its own folder in the volume, so nothing has to be done by hand:
+
+1. `db-upgrade`, with the image of 18, writes the whole database in a file.
+2. `db`, with 19, creates its folder and restores the file. Nobody can connect until it ends, and if it is interrupted it begins again. Then it deletes the file.
+3. `db-backup` and the application start as always. Liquibase continues where it was, because its history is also in the database.
+
+The folder of 18 is never changed, so a previous version of TrainFyre still works with it. If it is used again and then updated, its data is copied again and what 19 had is kept in a folder called `19-until-<date>`. Liquibase cannot do this step, because it changes the tables from inside PostgreSQL and this changes PostgreSQL itself.
 
 ## REST API
 
@@ -390,7 +422,7 @@ The figures are only as good as what the provider publishes. Without the positio
 
 The history cannot be asked for again, so `ingest` keeps the original readings of the timetables, the positions and the forecasts, compressed, under `feeds/` in the storage of the avatars. A reading is archived after it has been understood, so an error page never replaces a good file, and one that is equal to the last is not stored again.
 
-`FeedRetention` keeps the positions and the forecasts 7 days, and a timetable 8 days after another one replaced it. The current timetable of a provider is never deleted. If the rest take more than 1 GB, the oldest ones are deleted before their time.
+`FeedRetention`, which is applied once a day, keeps the positions and the forecasts 7 days, and a timetable 8 days after another one replaced it. The current timetable of a provider is never deleted. If the rest take more than 1 GB, the oldest ones are deleted before their time.
 
 ### State of the sources
 
@@ -420,6 +452,21 @@ PostgreSQL is the default because it was faster listing incidences, the operatio
 
 There are few maps, they change rarely and every visitor reads them, but the geometry of the lines makes them heavy. `MapResponseCacheFilter` answers the public reads of `/api/v2/maps/**` from `MapResponseCache`, which keeps the responses already serialized and compressed (at most 32 MB and 10 minutes). A write through the API, or the event that announces a change of a map, makes that map and the catalogue be forgotten. The responses carry an `ETag` and `Cache-Control: no-cache`, so a browser that already has a map receives an empty `304 Not Modified`.
 
+Only the parameters that change the answer are part of its address in the cache, and the maps are only answered in JSON, so each answer is kept once and is valid for everybody.
+
+### Answers shared for a while
+
+The riders who look at the same line ask the same at the same time, so `SharedAnswers` remembers what was read. The ones who ask while it is being read wait for it instead of repeating it.
+
+| What is remembered | For | Why that long |
+| --- | --- | --- |
+| The trips of a line, for its running trains and its departures | 10 seconds | The trains are read every 20 seconds |
+| The punctuality of a map or a line in a period | 10 minutes, and never past midnight | It only adds days that are over |
+
+The hour is not remembered: which is the current stop, or what has already left, is calculated in each request from the remembered trips.
+
+**Why the departures read more trips than they show.** The query asks for the trips of the line that began in the last 24 hours, and `Departures` chooses in Java the ones of the stop. Asking PostgreSQL for less would remove between 5 and 45 % of the rows, depending on the hour, but it would repeat in SQL the rules of the delay and of the service that passes midnight, which are in the domain. And an answer for the whole line is shared by the riders of all its stops, which saves more.
+
 ### Deletion of an account
 
 It cannot be undone, so an open session is not enough: `CurrentPasswordCheck` asks for the password, as for changing the email or the password. The account, its subscriptions and the log of its alerts are rows of PostgreSQL that go together. The picture is in another storage, so `users` publishes `UserDeleted` in the same transaction and `images` deletes the picture after it, with `@ApplicationModuleListener`. If the storage does not answer, the event stays in the publication registry and `AvatarDeletionRetryScheduler` sends it again every hour. Only that kind of event is sent again: repeating an old email would confuse whoever receives it. The accounts that are not confirmed in time are deleted in the same way.
@@ -433,6 +480,9 @@ Liquibase creates and updates the schema from `src/main/resources/db/changelog` 
 - Authentication is stateless. The login endpoint issues RS256 JWTs; the security configuration validates requests as a JWT resource server.
 - Passwords use Spring Security's Argon2 password encoder. `ConcurrencyLimitedPasswordEncoder` hashes at most one password per core at once, because each one needs 16 MB. When 20 are waiting, the next ones are rejected at once with `503`, so the rest of the application keeps its threads.
 - A session is renewed with a token that is still valid, for 12 hours since the sign-in and not after changing the password. The link to recover a password is valid once and for 30 minutes, and only its hash is stored.
+- The links of the emails have their token after a `#`, a part of the address that the browser does not send. So it does not end in the logs of the proxy or in the `Referer` of another web. The page sends it in the body of a `POST`.
+- The format of a picture is read from its content and not from what the request says, and only PNG, JPEG and WebP are stored.
+- What comes from outside has a maximum: the body of a request 1 MB, a picture 2 MB, a file of an operator 64 MB, and an account 20 alerts of 400 lines.
 - The attempts of the operations that check a password or send an email are [limited](API.md#limits) by account, address and connection.
 - Nobody can register as an administrator: the first one is created at startup from `TRAINFYRE_ADMIN_EMAIL` and `TRAINFYRE_ADMIN_PASSWORD`.
 - Under `/api/v2`, login, password recovery, registration, email confirmation, and the reads of incidences, maps and statistics listed in `SecurityConfiguration` are public. Incidence and map writes, and the state of the sources, require `ADMIN`; other API routes require authentication.

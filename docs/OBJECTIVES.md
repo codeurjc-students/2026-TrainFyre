@@ -30,12 +30,12 @@ Anyone can consult the status of the network, its incidences and its statistics.
 
 TrainFyre is designed as a maintainable and extensible monolithic application with a strong focus on modularization, testability, and domain-driven design.
 
-| Objective | State | In version 0.2 |
+| Objective | State | How |
 | --- | --- | --- |
-| Implement a backend with Java and Spring Boot | Achieved | Java 27 and Spring Boot 4.1 |
+| Implement a backend with Java and Spring Boot | Achieved | Java 27 and Spring Boot 4.2 |
 | Expose a REST API with OpenAPI documentation | Achieved | [REST API](API.md) under `/api/v2`, with its OpenAPI specification and a Postman collection |
 | Use a React + TypeScript frontend built with Vite | Achieved | React 19 SPA, served by the backend |
-| Persist data with PostgreSQL | Achieved | PostgreSQL 18, with a schema versioned with Liquibase. The avatars are in an S3-compatible storage |
+| Persist data with PostgreSQL | Achieved | PostgreSQL 19, with a schema versioned with Liquibase. The avatars are in an S3-compatible storage |
 | Apply Hexagonal Architecture and Domain-Driven Design principles | Achieved | Every module follows the [same layers](ARCHITECTURE.md#server-architecture), and the architecture tests check them |
 | Use Spring Modulith to enforce modular boundaries | Achieved | The modules communicate through events, and the build fails if a module uses the internal classes of another |
 | Implement automated tests at unit, integration, and end-to-end levels | Achieved | Tests of the server and the client at the three levels, with their [known gaps](TESTING.md#known-gaps) |

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-TrainFyre: React 19 + TypeScript SPA served by a Spring Boot 4.1 / Java 27 modular monolith, with PostgreSQL 18 and S3-compatible storage (Garage in dev). It reads the public GTFS and GTFS-Realtime data of EMT Madrid, Metro de Madrid and Renfe, and shows riders the state, the trains and the reliability of their lines.
+TrainFyre: React 19 + TypeScript SPA served by a Spring Boot 4.2 / Java 27 modular monolith, with PostgreSQL 19 and S3-compatible storage (Garage in dev). It reads the public GTFS and GTFS-Realtime data of EMT Madrid, Metro de Madrid and Renfe, and shows riders the state, the trains and the reliability of their lines.
 
 It is a Bachelor's Thesis project: the author has to understand and defend every part, so the simplest solution that is right wins over the most complete one.
 

@@ -211,6 +211,8 @@ git fetch --depth 1 origin tag <version> && git checkout <version>
 scripts/deploy.sh
 ```
 
+The first version with PostgreSQL 19 copies the data of 18 by itself, which took 15 seconds with a database of 155 MB. The folder of 18 stays in the volume, so for a while the database needs double the space.
+
 A copy of the database is saved before the new version starts (see [Copies of the database](#copies-of-the-database)), and Liquibase updates the schema when it does. Version 0.1.0 did not have this mechanism and identified the accounts by username instead of email, so its database cannot be updated to 0.2.0.
 
 ### 6. If something fails
@@ -219,7 +221,7 @@ A copy of the database is saved before the new version starts (see [Copies of th
 | --- | --- |
 | The browser does not trust the certificate | `docker compose -p trainfyre logs proxy`. Usually the domain does not point to the server yet or port 80 is closed |
 | `port is already allocated` | Another program, such as Apache or Nginx, uses port 80 or 443: stop it |
-| The application does not start | `docker compose -p trainfyre logs app db-backup`. It does not start if the database could not be copied, for example because the disk is full |
+| The application does not start | `docker compose -p trainfyre logs app db db-backup db-upgrade`. It does not start if the database could not be copied, for example because the disk is full. The data of PostgreSQL 18 is never changed, so after making room it is enough to start it again |
 | The map has no streets | `docker compose -p trainfyre logs basemap`, and run `scripts/deploy.sh` to try again |
 | No emails arrive | `docker compose -p trainfyre logs app`, looking for *could not be delivered*. The network may block port 587 |
 

@@ -51,7 +51,7 @@ Every operation that creates something answers `201 Created` with its URL in the
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
 | GET | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 200 | Download the avatar |
-| PUT | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 204 | Upload the avatar |
+| PUT | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 204 | Upload the avatar: a PNG, JPEG or WebP picture of up to 2 MB |
 | DELETE | `/api/v2/avatars/me`, `/api/v2/avatars/{id}` | Owner or `ADMIN` | 204 | Delete the avatar |
 
 ### Incidences
@@ -63,6 +63,8 @@ Every operation that creates something answers `201 Created` with its URL in the
 | GET | `/api/v2/incidences/{id}` | Public | 200 | Details of an incidence |
 | PUT | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Update an incidence |
 | DELETE | `/api/v2/incidences/{id}` | `ADMIN` | 204 | Delete an incidence. One that comes from a provider does not come back with its next reading |
+
+With `current=true` the list has the incidences that have begun and not ended. A notice without a duration, which only says that something happened, is current for 6 hours.
 
 ### Maps and lines
 
@@ -111,6 +113,10 @@ A line is addressed by its source, with `provider`, `mapExternalId` and `lineExt
 | Method | URL | Access | Success | Description |
 | --- | --- | --- | --- | --- |
 | GET | `/api/v2/sources` | `ADMIN` | 200 | The last good reading and the last error of each source of each provider |
+
+### Which lists have pages
+
+The incidences and the maps are answered in pages, because their number grows. The lines and the stops of a map, its statistics by line or by day, the running trains, the departures and the sources are answered whole: they are closed sets, limited by the network or by the period, and the page that shows them needs them all at once, to draw a map or a chart.
 
 Outside `/api`, `GET /actuator/health` tells whether the application is working and `GET /actuator/info` its version.
 
@@ -352,7 +358,7 @@ GET /api/v2/trips/departures?provider=renfe&mapExternalId=10&lineExternalId=C4&s
 
 The status is `EXPECTED` (its vehicle is being seen), `SCHEDULED` (only the timetable says it), `UNCONFIRMED` (it should be on its way and nobody has seen it, although others of its line have been) or `CANCELLED`.
 
-**Upload an avatar.** Multipart form with a `file` part. The web client limits it to PNG, JPEG and WebP images of up to 2 MB:
+**Upload an avatar.** Multipart form with a `file` part. Only PNG, JPEG and WebP images of up to 2 MB are accepted. The server looks at the content, so changing the name or the `Content-Type` of another file does not help:
 
 ```bash
 curl -k -X PUT https://localhost/api/v2/avatars/me -H "Authorization: Bearer <accessToken>" -F "file=@avatar.png"
@@ -361,6 +367,8 @@ curl -k -X PUT https://localhost/api/v2/avatars/me -H "Authorization: Bearer <ac
 ## Caching
 
 The responses of the map endpoints have an `ETag` and `Cache-Control: no-cache`: a client can keep them, but must ask each time with `If-None-Match` whether they are current, and receives an empty `304 Not Modified` if they are.
+
+The server also [remembers some answers](ARCHITECTURE.md#answers-shared-for-a-while): the trips of a line for 10 seconds and the punctuality of a period for 10 minutes.
 
 ## Errors
 
@@ -373,6 +381,8 @@ The errors of the operations are returned as `application/problem+json`. The req
 | 403 | The role is not enough, the account or avatar belongs to another user, or the current password is wrong |
 | 404 | The user, avatar, map, line, geometry, incidence or statistic does not exist |
 | 409 | The email, map, line or incidence already exists, or someone else changed the map or the incidence at the same time |
+| 413 | The body of the request has more than 1 MB, or the avatar more than 2 MB |
+| 415 | The avatar is not a PNG, JPEG or WebP picture |
 | 429 | Too many attempts (see [Limits](#limits)). The `Retry-After` header says in how many seconds to try again |
 | 503 | Too many passwords are being checked at the same moment. The `Retry-After` header says in how many seconds to try again |
 
@@ -394,6 +404,8 @@ The operations that check a password or send an email accept a number of attempt
 A connection is a public IPv4 address or the first 64 bits of an IPv6 one. Its limits are higher because many people can share it, as in a university or a company. The limits of a connection, and the one that counts the correct sign-ins, do not apply to private addresses, such as the ones of a local installation, because any number of people can be behind them. The counters are kept in memory, so they begin again when the application restarts.
 
 The correct sign-ins are counted because checking a password is expensive on purpose: repeating it would keep the server busy. The daily maximum keeps part of the quota of the mail provider, 300 emails a day in the free plan of Brevo, for the notices of the incidences. Once it is reached, everybody gets the same answer, whether or not their address has an account.
+
+An account has at most 20 alerts, and each one 400 lines.
 
 Three situations are accepted as they are, because avoiding them would be worse for the owners of the accounts:
 

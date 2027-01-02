@@ -22,7 +22,7 @@ TrainFyre is a web application with a **SPA (single-page application) architectu
 | | |
 | --- | --- |
 | **Type** | SPA with a REST API. Modular monolith on the server |
-| **Technologies** | Java 27, Spring Boot 4.1, React 19, TypeScript, PostgreSQL 18, S3 storage (Garage), SMTP, GTFS and GTFS-Realtime sources, ScyllaDB (optional) |
+| **Technologies** | Java 27, Spring Boot 4.2, React 19, TypeScript, PostgreSQL 19, S3 storage (Garage), SMTP, GTFS and GTFS-Realtime sources, ScyllaDB (optional) |
 | **Tools** | IntelliJ IDEA, WebStorm, Git and GitHub, Maven, npm and Vite, Docker and Docker Compose, Figma, Postman |
 | **Quality control** | JUnit, Mockito, Testcontainers, Rest Assured, Vitest, Playwright, JaCoCo, SonarQube Cloud, Spring Modulith architecture tests |
 | **Deployment** | One Docker image with the client and the server, published in DockerHub, plus a Docker Compose file that adds the HTTPS proxy with a Let's Encrypt certificate, PostgreSQL and the avatar storage |
@@ -37,7 +37,7 @@ Technologies used by the application at run time.
 | Technology | Use in TrainFyre |
 | --- | --- |
 | [Java 27](https://openjdk.org/) | Language and runtime |
-| [Spring Boot 4.1](https://spring.io/projects/spring-boot) | Application framework, embedded web server, configuration |
+| [Spring Boot 4.2](https://spring.io/projects/spring-boot) | Application framework, embedded web server, configuration |
 | [Spring Web MVC](https://docs.spring.io/spring-framework/reference/web/webmvc.html) | REST controllers |
 | [Spring Security](https://spring.io/projects/spring-security) | Stateless authentication and authorization with JWT (OAuth2 resource server) and Argon2 password hashing |
 | [Spring Data JPA](https://spring.io/projects/spring-data-jpa) and Hibernate | Persistence in PostgreSQL |
@@ -45,13 +45,13 @@ Technologies used by the application at run time.
 | [Spring Modulith](https://spring.io/projects/spring-modulith) | Verification of the module boundaries and registry of the events between modules |
 | [Spring Mail](https://docs.spring.io/spring-boot/reference/io/email.html) | Confirmation and alert emails through SMTP |
 | [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/index.html) | Health endpoint used by Docker, and version endpoint used to check a deployment |
-| [Caffeine](https://github.com/ben-manes/caffeine) | In-memory cache of the map responses |
+| [Caffeine](https://github.com/ben-manes/caffeine) | In-memory cache of the map responses and of the [shared answers](ARCHITECTURE.md#answers-shared-for-a-while), and counters of the attempts |
 | [gtfs-realtime-bindings](https://github.com/MobilityData/gtfs-realtime-bindings) | Reading of the GTFS-Realtime alerts of EMT Madrid and Renfe, and of the trains of Renfe |
 | [jMolecules](https://github.com/xmolecules/jmolecules) | Annotations of the domain-driven design and hexagonal architecture concepts |
 | [springdoc-openapi](https://springdoc.org/) | Swagger UI served by the running application |
 | [AWS SDK for Java v2 (S3)](https://aws.amazon.com/sdk-for-java/) | Client of the S3-compatible object storage |
 | [Lombok](https://projectlombok.org/) | Generation of boilerplate code |
-| [PostgreSQL 18](https://www.postgresql.org/) | Relational database |
+| [PostgreSQL 19](https://www.postgresql.org/) | Relational database |
 | [Garage](https://garagehq.deuxfleurs.fr/) | S3-compatible object storage of the avatars and of the archive of readings |
 | [ScyllaDB](https://www.scylladb.com/) and its Java driver | Optional storage of the incidences (see [Architecture](ARCHITECTURE.md#storage-of-the-incidences)) |
 | [AutoHttps](https://github.com/cruizba/AutoHttps) | HTTPS proxy of the published version, based on Caddy, with automatic Let's Encrypt certificates |
@@ -124,7 +124,7 @@ Docker Compose coordinates the containers:
 
 | File | Containers | Use |
 | --- | --- | --- |
-| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, three one-time containers that create the JWT keys, copy the database before an update and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
+| `docker/docker-compose.yml` | HTTPS proxy, application (published image), PostgreSQL, Garage, four one-time containers that create the JWT keys, bring the data of PostgreSQL 18, copy the database before an update and download the streets of the map and, optionally, ScyllaDB | Run the published version, on a computer or on a server |
 | `docker/docker-compose-dev.yml` | application (built from the sources), PostgreSQL, Garage, Mailpit | Run the development version with sample data |
 
 The configuration is passed with environment variables defined in `docker/.env` (template in `docker/.env.example`). The containers have health checks: the application starts when the database is ready, and the proxy when the application is.
@@ -146,6 +146,7 @@ The published Compose file is sized for a small server: together, the containers
 - The Java heap takes at most half of the memory of its container (`APP_MEMORY`, 768 MB by default). When the application is idle, G1 collects every 20 seconds and returns the memory it does not need within a minute or two.
 - If the memory is exhausted, the process ends and Docker starts it again.
 - The logs of each container are limited to three files of 10 MB.
+- The application and the database have half of the usual priority for the processor, so they give way to the other services of the server when there is not enough for all.
 - Responses are compressed, the files of the client are cached by the browser for a year (their names change with their content) and the maps are answered from memory. See [Optimizations](OPTIMIZATIONS.md) for the reasons and the measurements.
 
 ### Deployment on a server

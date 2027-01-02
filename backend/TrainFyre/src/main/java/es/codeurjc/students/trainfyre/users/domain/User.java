@@ -20,6 +20,7 @@ public class User {
 
     /** How long a session can be renewed since the account signed in. */
     public static final Duration SESSION_PERIOD = Duration.ofHours(12);
+    public static final int MAX_ALERT_SUBSCRIPTIONS = 20;
 
     @Identity
     private final UUID id;

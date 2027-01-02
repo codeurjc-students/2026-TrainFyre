@@ -13,6 +13,8 @@ import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static es.codeurjc.students.trainfyre.common.RequestValidation.violatedPaths;
@@ -59,6 +61,9 @@ class AlertSubscriptionRequestTest {
         return Stream.of(
                 Arguments.of("null lines", new AlertSubscriptionRequest(null, START, END, ZONE, DAYS, EXPIRATION), "lines"),
                 Arguments.of("empty lines", new AlertSubscriptionRequest(Set.of(), START, END, ZONE, DAYS, EXPIRATION),
+                        "lines"),
+                Arguments.of("too many lines", new AlertSubscriptionRequest(
+                        LongStream.rangeClosed(0, AlertSubscription.MAX_LINES).boxed().collect(Collectors.toSet()), START, END, ZONE, DAYS, EXPIRATION),
                         "lines"),
                 Arguments.of("null line", new AlertSubscriptionRequest(linesWithNull, START, END, ZONE, DAYS, EXPIRATION),
                         "lines[].<iterable element>"),

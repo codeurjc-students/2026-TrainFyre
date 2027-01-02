@@ -1,0 +1,44 @@
+/* The state grows with what is left of the box, whose height is fixed by the other web. */
+.state {
+    --mark-ink: var(--panel-bg);
+
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4);
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border-radius: var(--radius-control);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+}
+
+.quiet { --panel-bg: var(--surface-quiet); --panel-fg: var(--ink); }
+
+.text { display: grid; gap: var(--space-1); min-width: 0; }
+
+/* The name of a real notice can take a paragraph: the whole text is in its page. */
+.name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+
+.until { font-size: var(--text-sm); }
+.more { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+
+.alert {
+    display: grid;
+    place-items: center;
+    min-height: var(--target);
+    padding: 0 var(--space-4);
+    background: var(--signal);
+    color: var(--on-signal);
+    border-radius: var(--radius-control);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.row .name { font-weight: 700; }
+.row .until { color: var(--muted); }
+.plates { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }

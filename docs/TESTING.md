@@ -81,6 +81,8 @@ What the import of the timetables and the trains adds, for version 1.0. It has n
 | Stops of the lines | `GtfsStopsTest`, `LineStopsTest`, `TransportMapStopsTest` | `StopPersistenceIntegrationTest`, `MapStopsControllerIntegrationTest` |
 | State of the sources | `SourceStatusTest`, `SourceStatusServicesTest` | `SourceStatusPersistenceIntegrationTest`, `SourceStatusControllerIntegrationTest` |
 
+The boxes for other webs are tested in `SecurityConfigurationTest` and `SpaControllerTest` (only the boxes can be shown inside another web), `box.test.ts`, `box.test.tsx` and `boxGuide.test.tsx`, and `boxes.spec.ts`, which opens one inside a page of another site.
+
 What version 0.2.2 fixes and adds:
 
 | Change | Server: unit | Server: database or modules | Client |

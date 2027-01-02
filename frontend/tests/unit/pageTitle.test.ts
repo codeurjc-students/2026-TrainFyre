@@ -15,6 +15,7 @@ describe('title of the tab', () => {
         ['/incidencias/6f0c1f1e-0000-4000-8000-000000000001', 'Incidencia'],
         ['/incidencias/6f0c1f1e-0000-4000-8000-000000000001/editar', 'Editar incidencia'],
         ['/estadisticas', 'Estadísticas de incidencias del transporte público'],
+        ['/insertar', 'Pon TrainFyre en tu web'],
         ['/privacidad', 'Privacidad'],
         ['/aviso-legal', 'Aviso legal'],
         ['/cuenta', 'Mi cuenta'],

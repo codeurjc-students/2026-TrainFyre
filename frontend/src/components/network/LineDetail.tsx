@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 
 import { useNow } from '../../hooks/useNow'
-import { routeName, updatedLabel, vehicleCount } from '../../model'
+import { addressParams, routeName, updatedLabel, vehicleCount } from '../../model'
 import shared from '../../styles/shared.module.css'
 import { classNames } from '../../styles/classNames'
 import { Field } from '../Field'
@@ -20,6 +20,7 @@ import type { LineRoute, LineStatus, NetworkLine, Train, TransportMap } from '..
 export const LINE_TITLE_ID = 'linea-abierta'
 
 interface LineHeadProps {
+    readonly map: TransportMap
     readonly view: LineView
     /** Its state, once it is known. */
     readonly status?: LineStatus
@@ -30,13 +31,16 @@ interface LineHeadProps {
 }
 
 /** Which line it is and how it runs, with the way back to the whole network. */
-export function LineHead({ view: { line }, status, error, reload, onClose }: LineHeadProps) {
+export function LineHead({ map, view: { line }, status, error, reload, onClose }: LineHeadProps) {
     return (
         <div className={styles.head}>
-            <Link to="/" className={styles.back} onClick={onClose}>
-                <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
-                Estado de la red
-            </Link>
+            <div className={styles.ways}>
+                <Link to="/" className={styles.back} onClick={onClose}>
+                    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+                    Estado de la red
+                </Link>
+                <Link to={`/insertar?${addressParams(map, line)}`} className={styles.back}>Insertar en tu web</Link>
+            </div>
 
             <div className={styles.title}>
                 <LinePlate line={line} />

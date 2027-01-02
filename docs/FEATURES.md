@@ -85,6 +85,12 @@ They are public (`/privacidad` and `/aviso-legal`) and linked from the footer of
 
 ![Privacy policy](images/08-privacidad.png)
 
+### Boxes for other webs
+
+Any web can show TrainFyre inside one of its pages. The page `/insertar`, linked from the footer and from the view of each line, is a guide in three steps: choose the map or the line and the colours, copy the code and paste it. The box is seen beside the steps as it will be in the other web.
+
+The box with the **state** (`/insertar/estado`) says how a line or a map is running now, with its most serious incidences and how many more there are. It renews itself, follows the light or dark theme of the reader unless the web fixes one, and its links open TrainFyre in another tab.
+
 ### Shared links and search engines
 
 Each public page has its own title, description and preview when it is shared, and each incidence has the ones of its notice. The private pages and the incidences, which are deleted after a few days, ask the search engines to leave them out.

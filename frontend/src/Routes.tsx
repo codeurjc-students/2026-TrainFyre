@@ -10,6 +10,7 @@ import { MapCreate } from './pages/admin/MapCreate'
 import { MapDetail } from './pages/admin/MapDetail'
 import { MapsAdmin } from './pages/admin/MapsAdmin'
 import { SourcesAdmin } from './pages/admin/SourcesAdmin'
+import { BoxGuide } from './pages/BoxGuide'
 import { Home } from './pages/Home'
 import { Statistics } from './pages/Statistics'
 import { NotFound } from './pages/NotFound'
@@ -58,6 +59,7 @@ export function AppRoutes() {
                 path="/incidencias/:id/editar"
                 element={<WithUuid render={id => <Require admin><IncidencePage id={id} edit /></Require>} />}
             />
+            <Route path="/insertar" element={<BoxGuide />} />
             <Route path="/privacidad" element={<Privacy />} />
             <Route path="/aviso-legal" element={<LegalNotice />} />
             <Route path="/cuenta" element={<Require><UserPage /></Require>} />

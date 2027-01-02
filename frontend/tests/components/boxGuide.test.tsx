@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { clearMapCache } from '../../src/api'
+import { loadMap, loadMapBySource, loadMapSummaryPage } from '../../src/api/client'
+import { BoxGuide } from '../../src/pages/BoxGuide'
+import { render } from './render'
+
+import type { NetworkLine, TransportMap } from '../../src/model'
+
+vi.mock('../../src/api/client', async importOriginal => ({
+    ...await importOriginal<typeof import('../../src/api/client')>(),
+    loadMap: vi.fn(),
+    loadMapBySource: vi.fn(),
+    loadMapSummaryPage: vi.fn(),
+}))
+
+const line = { id: 3, externalId: 'C3', shortName: 'C3', longName: 'Chamartín - Aranjuez', type: 'RAIL', color: '952585', textColor: 'FFFFFF' } as NetworkLine
+const map: TransportMap = {
+    id: '22222222-2222-4222-8222-222222222201', provider: 'seed', externalId: '1', name: 'Cercanías', timezone: 'Europe/Madrid', country: 'ES', website: null,
+    lastUpdatedAt: '2026-10-02T00:00:00Z', bounds: null, lines: [line],
+}
+
+beforeEach(() => {
+    clearMapCache()
+    vi.mocked(loadMap).mockResolvedValue(map)
+    vi.mocked(loadMapBySource).mockResolvedValue(map)
+    vi.mocked(loadMapSummaryPage).mockResolvedValue({ content: [map], page: 0, hasNext: false } as never)
+})
+
+afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+})
+
+const code = () => screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Código para tu web' })
+
+describe('the guide of the boxes', () => {
+    it('gives the code of the map and shows the same box that the other web will have', async () => {
+        render(<BoxGuide />, { route: '/insertar' })
+
+        expect((await code()).value).toContain(`src="${location.origin}/insertar/estado?proveedor=seed&amp;mapa=1"`)
+        expect(screen.getByTitle('Estado de Cercanías')).toHaveAttribute('src', '/insertar/estado?proveedor=seed&mapa=1')
+        expect(screen.getByRole('heading', { level: 1, name: 'Pon TrainFyre en tu web' })).toBeInTheDocument()
+    })
+
+    it('starts with the line of whoever comes from it', async () => {
+        render(<BoxGuide />, { route: '/insertar?proveedor=seed&mapa=1&linea=C3' })
+
+        expect(await screen.findByTitle('Estado de la línea C3, Cercanías')).toBeInTheDocument()
+        expect((await code()).value).toContain('linea=C3')
+    })
+
+    it('changes the code and the box with the line and the colors that are chosen', async () => {
+        render(<BoxGuide />, { route: '/insertar' })
+        await code()
+
+        await userEvent.click(await screen.findByRole('combobox', { name: 'Línea' }))
+        await userEvent.click(await screen.findByRole('option', { name: /C3/ }))
+        await userEvent.click(screen.getByRole('radio', { name: 'Oscuro' }))
+
+        expect((await code()).value).toContain('linea=C3&amp;tema=oscuro')
+        expect(screen.getByTitle('Estado de la línea C3, Cercanías')).toHaveAttribute('src', '/insertar/estado?proveedor=seed&mapa=1&linea=C3&tema=oscuro')
+    })
+
+    it('copies the code and says so', async () => {
+        const user = userEvent.setup()
+
+        render(<BoxGuide />, { route: '/insertar' })
+
+        const { value } = await code()
+
+        await user.click(screen.getByRole('button', { name: 'Copiar el código' }))
+
+        expect(await navigator.clipboard.readText()).toBe(value)
+        expect(screen.getByText('Código copiado. Ya puedes pegarlo en tu web.')).toBeInTheDocument()
+    })
+
+    it('leaves the code selected if the browser does not let it copy', async () => {
+        const user = userEvent.setup()
+
+        vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+        render(<BoxGuide />, { route: '/insertar' })
+
+        const field = await code()
+
+        await user.click(screen.getByRole('button', { name: 'Copiar el código' }))
+
+        expect(await screen.findByText('No se ha podido copiar. El código está seleccionado: cópialo tú.')).toBeInTheDocument()
+        expect(field.selectionEnd).toBe(field.value.length)
+    })
+})

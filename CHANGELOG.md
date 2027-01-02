@@ -14,6 +14,7 @@ How reliable each line is, and not only what is happening now.
 - View of a line, with its stops, its running trains and the next departures of each stop. `GET /api/v2/trips/running` and `/trips/departures`.
 - Impact of an incidence: which part of its map it affects and which part of the day it lasts.
 - *Tu semana* in the account: how the lines of the user's alerts were last week.
+- Boxes for other webs: the state of a line or a map, light or dark, with a guide that gives the code to paste (`/insertar`).
 - Page with the state of the data sources for the administrators (`/admin/fuentes`).
 - The timetables of EMT Madrid and Renfe, and the running trains of Renfe: their real hours, their delay and their cancellations.
 - The trips of each line and day, with the highest severity of the incidences that affect them. After 7 days only the summary of each hour is kept.

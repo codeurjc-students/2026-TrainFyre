@@ -44,7 +44,8 @@ class SpaControllerTest {
             "/incidencias, Lista de incidencias del transporte público",
             "/estadisticas, Estadísticas de incidencias del transporte público",
             "/privacidad, Privacidad",
-            "/aviso-legal, Aviso legal"
+            "/aviso-legal, Aviso legal",
+            "/insertar, Pon TrainFyre en tu web"
     })
     void shouldDescribeEachPublicPageAndLetSearchEnginesShowIt(String path, String title) throws Exception {
         mvc.perform(get(path))
@@ -56,7 +57,7 @@ class SpaControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/acceso", "/registro", "/confirmar-correo", "/cuenta", "/admin/usuarios", "/incidencias/nueva"})
+    @ValueSource(strings = {"/acceso", "/registro", "/confirmar-correo", "/cuenta", "/admin/usuarios", "/incidencias/nueva", "/insertar/estado"})
     void shouldKeepThePrivatePagesAndTheOnesOfTheAccessOutOfSearchEngines(String path) throws Exception {
         mvc.perform(get(path))
                 .andExpect(status().isOk())
@@ -76,7 +77,7 @@ class SpaControllerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/no-existe", "/incidencias/a/b", "/admin/mapas/abc", "/api/v2/no-existe", "/no-existe.png"})
+    @ValueSource(strings = {"/no-existe", "/incidencias/a/b", "/insertar/otro", "/admin/mapas/abc", "/api/v2/no-existe", "/no-existe.png"})
     void shouldAnswerNotFoundForAnAddressThatDoesNotExist(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isNotFound());
     }
@@ -96,6 +97,7 @@ class SpaControllerTest {
                           <url><loc>https://trainfyre.live/</loc></url>
                           <url><loc>https://trainfyre.live/incidencias</loc></url>
                           <url><loc>https://trainfyre.live/estadisticas</loc></url>
+                          <url><loc>https://trainfyre.live/insertar</loc></url>
                           <url><loc>https://trainfyre.live/privacidad</loc></url>
                           <url><loc>https://trainfyre.live/aviso-legal</loc></url>
                         </urlset>

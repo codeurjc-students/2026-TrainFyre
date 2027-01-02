@@ -14,7 +14,6 @@ const DEV_SECURITY_HEADERS = {
 // Additional headers only for the compiled version.
 const BASE_SECURITY_HEADERS = {
     ...DEV_SECURITY_HEADERS,
-    'X-Frame-Options': 'DENY',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
 }
@@ -64,12 +63,29 @@ function cspMeta(apiBaseUrl: string): Plugin {
     }
 }
 
+/** Only the boxes can be shown inside another web, as the server of the application does. */
+function previewHeaders(apiBaseUrl: string): Plugin {
+    return {
+        name: 'trainfyre:preview-headers',
+        configurePreviewServer: server => {
+            server.middlewares.use((request, response, next) => {
+                const box = request.url?.startsWith('/insertar/') === true
+
+                for (const [name, value] of Object.entries(BASE_SECURITY_HEADERS)) response.setHeader(name, value)
+                response.setHeader('Content-Security-Policy', contentSecurityPolicy(apiBaseUrl, !box))
+                if (!box) response.setHeader('X-Frame-Options', 'DENY')
+                next()
+            })
+        },
+    }
+}
+
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), 'VITE_')
     const apiBaseUrl = env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
 
     return {
-        plugins: [react(), cspMeta(apiBaseUrl)],
+        plugins: [react(), cspMeta(apiBaseUrl), previewHeaders(apiBaseUrl)],
         // MapLibre creates its worker as a module: it is bundled with its dependencies in a single file.
         worker: { format: 'es' as const },
         server: {
@@ -82,10 +98,6 @@ export default defineConfig(({ mode }) => {
             host: 'localhost',
             port: 5173,
             strictPort: true,
-            headers: {
-                ...BASE_SECURITY_HEADERS,
-                'Content-Security-Policy': contentSecurityPolicy(apiBaseUrl, true),
-            },
         },
     }
 })

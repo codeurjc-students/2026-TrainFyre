@@ -1,41 +1,46 @@
 /*
  * TrainFyre design tokens. A single place for color, typography, space and shape. Orange = brand (the flame). The
  * severity uses blue, yellow and red, never orange.
+ *
+ * The dark theme follows the setting of the device: a color with two values is the one of the light theme and the one of
+ * the dark theme. Ink becomes light and paper dark, so the «chosen» states (ink with surface text) are inverted by
+ * themselves. The signal blue gets lighter to have 4.5:1 over the surfaces. The severity does not change: its color, its
+ * mark and its word always go together and have their own text.
  */
 :root {
     /* Brand */
-    --ink: #12263a;
-    --signal: #004b8d;
-    --signal-deep: #003a70;
+    --ink: light-dark(#12263a, #e8eef4);
+    --signal: light-dark(#004b8d, #6db0ee);
+    --signal-deep: light-dark(#003a70, #9ccaf6);
     --flame: #f26b21;
     --warning: #ffd400;
 
     /* Surfaces and text */
-    --paper: #f4f6f8;
-    --surface: #ffffff;
-    --surface-quiet: #eef1f4;
+    --paper: light-dark(#f4f6f8, #0c1620);
+    --surface: light-dark(#ffffff, #122230);
+    --surface-quiet: light-dark(#eef1f4, #1c2f40);
     /*
      * What stands in front (dialogs, dropdowns, panels over the map, the bottom bar). In light mode it is the surface;
      * in dark mode it is lighter, which is how closeness is seen without shadows.
      */
-    --surface-raised: var(--surface);
-    --line: #d5dce4;
-    --line-strong: #98a6b5;
-    --control-border: #66788a;
+    --surface-raised: light-dark(var(--surface), #1c3346);
+    --line: light-dark(#d5dce4, #2a4256);
+    --line-strong: light-dark(#98a6b5, #56728a);
+    --control-border: light-dark(#66788a, #7f98ae);
     --text: var(--ink);
-    --muted: #46586a;
+    --muted: light-dark(#46586a, #a8b9c9);
 
     /* Text over the signal blue and over the warning yellow; they switch sides with the theme. */
-    --on-signal: #ffffff;
+    --on-signal: light-dark(#ffffff, #0c1620);
     --on-warning: #12263a;
 
     /* Notices inside a card. */
-    --notice-bg: #e9f1fa;
-    --error-bg: #fdecef;
+    --notice-bg: light-dark(#e9f1fa, #15304a);
+    --error-bg: light-dark(#fdecef, #3a1822);
     /* The text of a field error: red with 4.5:1 over the surface. */
-    --error-text: #b00d29;
+    --error-text: light-dark(#b00d29, #ff9aab);
     /* Text and border of destructive actions (delete, remove). In light mode it is the red of «Alta»; in dark mode, the light red of errors. */
-    --danger: var(--sev-high-bg);
+    --danger: light-dark(var(--sev-high-bg), var(--error-text));
 
     /* Severity: its own background, text and mark. Always accompanied by text. */
     --sev-informational-bg: #004b8d;
@@ -106,7 +111,7 @@
     --border: var(--line);
     --radius: var(--radius-panel);
 
-    color-scheme: light;
+    color-scheme: light dark;
     color: var(--text);
     background: var(--paper);
     font-family: var(--font-text);
@@ -116,33 +121,6 @@
     -webkit-font-smoothing: antialiased;
 }
 
-/*
- * Dark theme: it follows the setting of the device. Same names, other values: ink becomes light and paper dark, so the
- * «chosen» states (ink with surface text) are inverted by themselves. The signal blue gets lighter to have 4.5:1 over
- * the surfaces. The severity does not change: its color, its mark and its word always go together and have their own
- * text.
- */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --ink: #e8eef4;
-        --signal: #6db0ee;
-        --signal-deep: #9ccaf6;
-
-        --paper: #0c1620;
-        --surface: #122230;
-        --surface-quiet: #1c2f40; /* same hue as the other surfaces (OKLCH ~247°) */
-        --surface-raised: #1c3346;
-        --line: #2a4256;
-        --line-strong: #56728a;
-        --control-border: #7f98ae;
-        --muted: #a8b9c9;
-
-        --on-signal: #0c1620;
-        --notice-bg: #15304a;
-        --error-bg: #3a1822;
-        --error-text: #ff9aab;
-        --danger: var(--error-text);
-
-        color-scheme: dark;
-    }
-}
+/* A box inside another web can fix the theme, to be like the page around it. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

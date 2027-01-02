@@ -5,6 +5,7 @@ import es.codeurjc.students.trainfyre.images.application.port.in.command.ChangeA
 import es.codeurjc.students.trainfyre.images.application.port.in.query.AvatarNotFoundException;
 import es.codeurjc.students.trainfyre.images.application.port.in.query.FindAvatarDeniedException;
 import lombok.extern.slf4j.Slf4j;
+import es.codeurjc.students.trainfyre.images.domain.UnsupportedPictureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -40,6 +41,11 @@ public class ImageExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleInvalidFile(IllegalArgumentException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(UnsupportedPictureException.class)
+    public ProblemDetail handleUnsupportedPicture(UnsupportedPictureException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE, exception.getMessage());
     }
 
     @ExceptionHandler({

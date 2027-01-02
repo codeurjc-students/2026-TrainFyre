@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 
 class OccurrenceTest {
 
-    private ZonedDateTime timestamp = ZonedDateTime.now();
+    private ZonedDateTime timestamp = ZonedDateTime.parse("2026-03-27T12:37:00+01:00[Europe/Madrid]");
     private Duration duration = Duration.ofMinutes(30);
 
     @Test
@@ -84,5 +84,22 @@ class OccurrenceTest {
     void shouldHaveAKnownEndUnlessItSaysOtherwise() {
         assertThat(new Occurrence(IN_MADRID, ONE_HOUR).openEnded()).isFalse();
         assertThat(new Occurrence(IN_MADRID, ONE_HOUR, true).openEnded()).isTrue();
+    }
+
+    private static final long FRACTION_OF_A_SECOND = 866_528_174;
+
+    static Stream<Arguments> timesWithFractionsOfASecond() {
+        return Stream.of(
+                Arguments.of("the start", IN_MADRID.plusNanos(FRACTION_OF_A_SECOND), ONE_HOUR),
+                Arguments.of("the duration", IN_MADRID, ONE_HOUR.plusNanos(FRACTION_OF_A_SECOND)),
+                Arguments.of("both, although it ends at a whole second",
+                        IN_MADRID.plusNanos(FRACTION_OF_A_SECOND), ONE_HOUR.minusNanos(FRACTION_OF_A_SECOND))
+        );
+    }
+
+    @ParameterizedTest(name = "in {0}")
+    @MethodSource("timesWithFractionsOfASecond")
+    void shouldStartAndEndAtAWholeSecondWhenThereAreFractions(String scenario, ZonedDateTime start, Duration lasting) {
+        assertThat(new Occurrence(start, lasting)).isEqualTo(new Occurrence(IN_MADRID, ONE_HOUR));
     }
 }

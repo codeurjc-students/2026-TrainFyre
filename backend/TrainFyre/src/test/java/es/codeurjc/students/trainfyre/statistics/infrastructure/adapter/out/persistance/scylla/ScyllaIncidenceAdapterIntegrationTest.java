@@ -47,7 +47,7 @@ import static org.assertj.core.api.Assertions.within;
 class ScyllaIncidenceAdapterIntegrationTest {
 
     private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
-    private static final ZonedDateTime START = ZonedDateTime.parse("2026-12-22T09:30:00.123456+01:00[Europe/Madrid]");
+    private static final ZonedDateTime START = ZonedDateTime.parse("2026-12-22T09:30:00+01:00[Europe/Madrid]");
     private static final Duration TWO_HOURS = Duration.ofHours(2);
     private static final String PROVIDER = "renfe";
 

@@ -1,8 +1,13 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.out;
 
 import es.codeurjc.students.trainfyre.PostgresTestConfiguration;
+import es.codeurjc.students.trainfyre.common.UpsertResult;
 import es.codeurjc.students.trainfyre.common.domain.Occurrence;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.command.UpsertIncidenceCommand;
+import es.codeurjc.students.trainfyre.statistics.application.service.UpsertIncidenceService;
 import es.codeurjc.students.trainfyre.statistics.domain.Incidence;
+import es.codeurjc.students.trainfyre.statistics.domain.IncidenceDetails;
+import es.codeurjc.students.trainfyre.statistics.domain.event.IncidenceChanged;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceCountCache;
 import es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.out.persistance.sql.IncidenceJPARepository;
 import jakarta.persistence.EntityManager;
@@ -14,8 +19,11 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static es.codeurjc.students.trainfyre.statistics.IncidenceTestBuilder.anIncidence;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -85,5 +93,23 @@ class IncidencePostgresIntegrationTest {
 
         assertThat(stored.getRevision()).isEqualTo(1L);
         assertThat(stored.getOccurrence()).isEqualTo(openEnded);
+    }
+
+    @Test
+    void shouldBeUnchangedWhenItIsReportedAgainWithAStartThatHasNanoseconds() {
+        IncidenceDetails details = anIncidence().withExternalId("ext-1")
+                .withOccurrence(new Occurrence(ZonedDateTime.parse("2027-01-02T06:48:18.866528174+01:00[Europe/Madrid]"), Duration.ofDays(3)))
+                .details();
+        UpsertIncidenceCommand report = new UpsertIncidenceCommand(details.externalId(), details.affectedNetwork(), details.occurrence(),
+                details.description(), details.classification());
+        List<IncidenceChanged> changes = new ArrayList<>();
+        UpsertIncidenceService service = new UpsertIncidenceService(adapter, changes::add, Clock.systemUTC());
+
+        assertThat(service.execute(report)).isEqualTo(UpsertResult.CREATED);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(service.execute(report)).isEqualTo(UpsertResult.UNCHANGED);
+        assertThat(changes).hasSize(1);
     }
 }

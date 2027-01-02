@@ -39,12 +39,13 @@ public class UpdateUserService implements UpdateUserUseCase {
         User user = userPort.findById(input.id(), User.class);
         if (input.currentPassword() != null) assertCurrentPassword(user, input.currentPassword());
 
-        String token = input.email() == null ? null : requestEmailChange(user, input);
-
+        // The password first: it forgets the address that waited, but not the one of this request.
         if (input.password() != null) {
             String passwordHash = passwordEncoder.encode(input.password());
             user.changePassword(passwordHash, clock.instant());
         }
+
+        String token = input.email() == null ? null : requestEmailChange(user, input);
 
         // The deleted ones first: an account with all its alerts can change one of them for another.
         var subscriptionsToDelete = input.alertSubscriptionListToDelete();

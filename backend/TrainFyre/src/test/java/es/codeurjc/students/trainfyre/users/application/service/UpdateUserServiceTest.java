@@ -549,6 +549,20 @@ class UpdateUserServiceTest {
         verifyNoInteractions(passwordEncoder, limits);
     }
 
+    /** A new password forgets the address that waited, but not the one that comes with it. */
+    @Test
+    void shouldWaitForTheAddressThatIsAskedTogetherWithANewPassword() {
+        User user = existingUser();
+        when(userPort.findById(USER_ID, User.class)).thenReturn(user);
+        when(passwordEncoder.encode(NEW_RAW_PASSWORD)).thenReturn(NEW_PASSWORD_HASH);
+
+        service.execute(new UpdateUserCommand(REQUESTER, USER_ID, NEW_EMAIL, NEW_RAW_PASSWORD, CURRENT_PASSWORD, null, null, CLIENT));
+
+        assertEquals(NEW_PASSWORD_HASH, user.getPassword().hash());
+        assertEquals(Optional.of(NEW_EMAIL), user.getVerification().pendingChange(NOW));
+        verify(mailPort).sendEmailConfirmation(NEW_EMAIL, TOKEN, ConfirmationPurpose.EMAIL_CHANGE);
+    }
+
     @Test
     void shouldNotSendAnyLinkWhenTheAddressDoesNotChange() {
         when(userPort.findById(USER_ID, User.class)).thenReturn(existingUser());

@@ -8,6 +8,7 @@ import es.codeurjc.students.trainfyre.users.domain.event.UserDeleted;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,8 +21,10 @@ public class PurgeUnconfirmedUsersService implements PurgeUnconfirmedUsersUseCas
     private final UserPort userPort;
     private final UserDeletionPublisherPort deletionPublisher;
 
+    /** In one transaction, so an account is never deleted without the event that deletes what other modules keep of it. */
     @CommandHandler
     @Override
+    @Transactional
     public Integer execute(Instant now) {
         List<UUID> deleted = userPort.deleteUnconfirmedRegisteredUpTo(now.minus(EmailVerification.CONFIRMATION_PERIOD));
         deleted.forEach(id -> deletionPublisher.publish(new UserDeleted(id)));

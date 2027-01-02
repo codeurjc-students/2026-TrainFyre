@@ -35,6 +35,12 @@ spring:
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000
 
+  # The avatars are the only files that arrive: 2 MB, as the web client says, and a margin for the rest of the request.
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
 server:
   http2:
     enabled: true

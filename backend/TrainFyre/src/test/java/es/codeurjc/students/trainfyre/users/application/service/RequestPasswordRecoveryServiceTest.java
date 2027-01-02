@@ -66,6 +66,7 @@ class RequestPasswordRecoveryServiceTest {
         InOrder order = inOrder(userPort, mailPort);
         order.verify(userPort).save(user);
         order.verify(mailPort).sendPasswordRecovery(PABLO, TOKEN);
+        verify(limits).countAccountEmail();
     }
 
     /** Failing would tell whoever asks which addresses have an account. */
@@ -79,6 +80,7 @@ class RequestPasswordRecoveryServiceTest {
         verifyNoInteractions(mailPort);
         verify(limits).countEmailRequest(CLIENT);
         verify(limits).countRecoveryOf(PABLO);
+        verify(limits, never()).countAccountEmail();
     }
 
     /** Looking for the account first would answer differently for the addresses that have one. */

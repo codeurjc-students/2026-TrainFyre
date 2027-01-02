@@ -297,6 +297,7 @@ Every variable is optional unless it says otherwise. The template is `docker/.en
 | `TRAINFYRE_PUBLIC_URL` | published | Official address of the application (`https://<DOMAIN>`), with which the links of the emails, the previews and the sitemap start. Set it if `DOMAIN` is empty or has several names |
 | `TRAINFYRE_ADMIN_EMAIL`, `TRAINFYRE_ADMIN_PASSWORD` | published | Administrator created at startup if no account has that email |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | published | SMTP server (Brevo by default). Without a login nobody can confirm an account, and the accounts that are not confirmed are deleted after 24 hours |
+| `MAIL_ACCOUNT_EMAILS_PER_DAY` | published | How many confirmation and recovery emails are sent in a day, all the accounts together (`100`). The rest of the quota of the mail provider is for the notices of the incidences: raise it with a bigger plan |
 | `TRAINFYRE_BASEMAP_DIR` | published | Folder of the host for the base map, instead of a Docker volume. It is only downloaded again when a version of TrainFyre brings other streets |
 | `TRAINFYRE_BACKUP_DIR` | published | Folder of the host for the copies of the database, instead of a Docker volume |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_PATH_STYLE` | published | Another S3-compatible storage for the avatars and the archive of readings instead of Garage |

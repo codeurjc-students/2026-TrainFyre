@@ -35,6 +35,7 @@ public class RequestPasswordRecoveryService implements RequestPasswordRecoveryUs
     }
 
     private void sendLinkTo(User user) {
+        limits.countAccountEmail();
         String token = tokenPort.newToken();
         user.requestPasswordRecovery(LinkToken.hashOf(token), clock.instant());
 

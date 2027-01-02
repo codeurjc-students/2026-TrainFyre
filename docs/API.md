@@ -382,14 +382,23 @@ The operations that check a password or send an email accept a number of attempt
 
 | What is counted | Limit |
 | --- | --- |
+| Sign-ins to an account from a connection, also the correct ones | 30 in 15 minutes |
 | Failed sign-ins to an account from a connection | 10 in 15 minutes |
 | Failed sign-ins to any account from a connection | 100 in 15 minutes |
 | Wrong current passwords of an account | 10 in 15 minutes |
 | Confirmation links sent to an address | 3 in an hour |
 | Recovery links asked for an address, whether or not it has an account | 3 in an hour |
 | Registrations, changes of address and links asked from a connection | 50 in an hour |
+| Confirmation and recovery links sent, all the accounts together | 100 in a day (`MAIL_ACCOUNT_EMAILS_PER_DAY`) |
 
-A connection is a public IPv4 address or the first 64 bits of an IPv6 one. Its limits are higher because many people can share it, as in a university or a company. The limits of a connection do not apply to private addresses, such as the ones of a local installation, because any number of people can be behind them. The counters are kept in memory, so they begin again when the application restarts.
+A connection is a public IPv4 address or the first 64 bits of an IPv6 one. Its limits are higher because many people can share it, as in a university or a company. The limits of a connection, and the one that counts the correct sign-ins, do not apply to private addresses, such as the ones of a local installation, because any number of people can be behind them. The counters are kept in memory, so they begin again when the application restarts.
+
+The correct sign-ins are counted because checking a password is expensive on purpose: repeating it would keep the server busy. The daily maximum keeps part of the quota of the mail provider, 300 emails a day in the free plan of Brevo, for the notices of the incidences. Once it is reached, everybody gets the same answer, whether or not their address has an account.
+
+Two situations are accepted as they are, because avoiding them would be worse for the owners of the accounts:
+
+- **Somebody asks for recovery links for the address of another person.** They can use up the 3 links of that hour, but the links only arrive at the owner of the address, and the last one works. Counting them for each connection only would let many connections fill the inbox of one person.
+- **Somebody registers the address of another person.** The account does nothing until the address is confirmed, and it is deleted after 24 hours. The email says to ignore it if the account is not theirs. If they confirm it anyway, whoever registered it still knows the password, until the owner of the address recovers it: the new password closes the open sessions, in 15 minutes at most.
 
 ## CORS
 

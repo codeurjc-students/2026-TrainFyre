@@ -34,10 +34,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up JDK 27
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '27'
@@ -62,7 +62,7 @@ jobs:
 
       - name: Upload architecture documentation
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: architecture-docs
           path: backend/TrainFyre/target/architecture-site
@@ -71,7 +71,7 @@ jobs:
 
       - name: Upload Sonar inputs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-sonar-inputs
           path: |
@@ -82,7 +82,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: backend-test-reports
           path: |
@@ -108,12 +108,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -136,7 +136,7 @@ jobs:
 
       - name: Upload coverage for Sonar
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage
           path: |
@@ -200,7 +200,7 @@ jobs:
         run: npm run test:integration
 
       - name: Install Playwright browser
-        run: npx --no-install playwright@1.63.0 install --with-deps chromium
+        run: npx --no-install playwright install --with-deps chromium
 
       - name: System (E2E) tests
         run: npm run test:e2e
@@ -217,7 +217,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-test-reports
           path: |
@@ -243,7 +243,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the upgrade test needs the tags of the releases
 
@@ -281,18 +281,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Download backend classes and JaCoCo report
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: backend-sonar-inputs
           path: backend/TrainFyre/target
 
       - name: Download frontend coverage
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: frontend-coverage
           path: frontend/coverage
@@ -301,14 +301,14 @@ jobs:
         run: sed -i 's#^SF:#SF:frontend/#' frontend/coverage/lcov.info
 
       - name: Cache SonarQube Cloud packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
 
       - name: SonarQube Cloud scan
-        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9
         with:
           args: -Dsonar.qualitygate.wait=true   # the job fails if the quality gate does
         env:
@@ -332,7 +332,7 @@ jobs:
 
     steps:
       - name: Download architecture documentation
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: architecture-docs
           path: site
@@ -346,13 +346,13 @@ jobs:
           fi
 
       - name: Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload site
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

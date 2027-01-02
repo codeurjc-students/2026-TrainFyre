@@ -57,7 +57,7 @@ class S3FeedArchiveAdapterIntegrationTest {
             """;
 
     @Container
-    private static final GenericContainer<?> GARAGE = new GenericContainer<>("dxflrs/garage:v2.5.0")
+    private static final GenericContainer<?> GARAGE = new GenericContainer<>("dxflrs/garage:v2.6.0")
             .withCommand("/garage", "server", "--single-node", "--default-bucket")
             .withEnv("GARAGE_DEFAULT_ACCESS_KEY", ACCESS_KEY)
             .withEnv("GARAGE_DEFAULT_SECRET_KEY", SECRET)

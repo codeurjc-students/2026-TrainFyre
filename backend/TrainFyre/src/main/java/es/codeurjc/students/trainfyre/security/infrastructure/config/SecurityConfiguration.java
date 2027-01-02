@@ -23,6 +23,7 @@ import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter;
 import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter.XFrameOptionsMode;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -43,6 +44,8 @@ public class SecurityConfiguration {
     /** Fewer than the threads of the server, so that a wave of sign-ins always leaves some for the rest of the web. */
     private static final int MAX_PASSWORDS_WAITING = 20;
 
+    private static final String UNUSED_PERMISSIONS = "camera=(), microphone=(), geolocation=(), payment=()";
+
     /** What any web can show inside its own pages: public data, without a session or anything that can be changed. */
     private static final RequestMatcher BOXES = PathPatternRequestMatcher.pathPattern("/insertar/{box:estado|resumen|incidencias|puntualidad|comparativa}");
 
@@ -59,6 +62,8 @@ public class SecurityConfiguration {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(headers -> headers
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::disable)
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
+                        .permissionsPolicyHeader(permissions -> permissions.policy(UNUSED_PERMISSIONS))
                         .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
                                 new NegatedRequestMatcher(BOXES), new XFrameOptionsHeaderWriter(XFrameOptionsMode.DENY))))
                 .authorizeHttpRequests(authorize -> authorize

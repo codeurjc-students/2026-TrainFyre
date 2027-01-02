@@ -50,6 +50,21 @@ class SecurityConfigurationTest {
                 .andExpect(status().isForbidden());
     }
 
+    /** An address of the web can have the token of an email in it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/insertar/estado", "/api/v2/maps"})
+    void shouldNotTellOtherWebsFromWhichPageSomeoneComes(String path) throws Exception {
+        mvc.perform(get(path))
+                .andExpect(header().string("Referrer-Policy", "same-origin"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/", "/insertar/estado", "/api/v2/maps"})
+    void shouldGiveUpWhatTheWebDoesNotUseOfTheDevice(String path) throws Exception {
+        mvc.perform(get(path))
+                .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"));
+    }
+
     /** They have no session and nothing to press that changes something, so nobody can be deceived with them. */
     @ParameterizedTest
     @ValueSource(strings = {"/insertar/estado", "/insertar/resumen",

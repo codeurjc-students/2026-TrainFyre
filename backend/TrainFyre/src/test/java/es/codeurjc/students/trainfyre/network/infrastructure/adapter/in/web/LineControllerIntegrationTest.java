@@ -40,6 +40,7 @@ import es.codeurjc.students.trainfyre.security.infrastructure.config.SecurityCon
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,6 +177,19 @@ class LineControllerIntegrationTest {
         ArgumentCaptor<GetAllLinesQuery> captor = ArgumentCaptor.forClass(GetAllLinesQuery.class);
         verify(getAllLinesUseCase).execute(captor.capture());
         assertThat(captor.getValue().map()).isEqualTo(map);
+    }
+
+    @ParameterizedTest(name = "{0} in {1}")
+    @CsvSource({
+            "/lines, application/yaml",
+            "/lines, application/hal+json",
+            "/lines/external/C1, application/yaml",
+            "/lines/external/C1, application/hal+json"
+    })
+    void shouldAnswerTheLinesOnlyInJson(String path, String format) throws Exception {
+        mockMvc.perform(get(MAP_BY_ID_PATH + path).header(HttpHeaders.ACCEPT, format)).andExpect(status().isNotAcceptable());
+
+        verifyNoInteractions(getAllLinesUseCase, getLineUseCase);
     }
 
     @Test

@@ -70,15 +70,29 @@ class MapResponseCacheFilterTest {
         assertThat(second.getContentAsString(StandardCharsets.UTF_8)).isEqualTo("cañada 1");
     }
 
-    @Test
-    void shouldKeepEachPageOfTheCatalogueApart() throws Exception {
-        MockHttpServletRequest page = request("GET", MAPS);
-        page.setQueryString("page=1&size=20");
-
+    @ParameterizedTest(name = "{0}={1}")
+    @CsvSource({"page, 1", "size, 50", "lineId, 7"})
+    void shouldKeepEachPageOfTheCatalogueApart(String parameter, String value) throws Exception {
         get(MAPS);
-        MockHttpServletResponse second = send(page, controllers);
 
-        assertThat(second.getContentAsString(StandardCharsets.UTF_8)).isEqualTo("cañada 2");
+        assertThat(bodyOf(read(MAPS, parameter, value))).isEqualTo("cañada 2");
+        assertThat(bodyOf(read(MAPS, parameter, value))).isEqualTo("cañada 2");
+        assertThat(bodyOf(get(MAPS))).isEqualTo("cañada 1");
+    }
+
+    @Test
+    void shouldKeepTheMapsOfEachGroupOfLinesApart() throws Exception {
+        assertThat(bodyOf(read(MAPS, "lineId", "1", "2"))).isEqualTo("cañada 1");
+        assertThat(bodyOf(read(MAPS, "lineId", "1", "3"))).isEqualTo("cañada 2");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {MAPS, MAP_BY_SOURCE, MAP_BY_SOURCE + "/geometry"})
+    void shouldAnswerFromTheCacheWhenTheRequestHasAParameterThatChangesNothing(String path) throws Exception {
+        get(path);
+
+        assertThat(bodyOf(read(path, "x", "1"))).isEqualTo("cañada 1");
+        assertThat(served).isEqualTo(1);
     }
 
     @Test
@@ -201,6 +215,19 @@ class MapResponseCacheFilterTest {
         int before = served;
         get(path);
         return served == before;
+    }
+
+    /** With a parameter in its query, as a server receives it. */
+    private MockHttpServletResponse read(String path, String parameter, String... values) throws Exception {
+        MockHttpServletRequest request = request("GET", path);
+        request.setParameter(parameter, values);
+        request.setQueryString(parameter + "=" + String.join("&" + parameter + "=", values));
+
+        return send(request, controllers);
+    }
+
+    private static String bodyOf(MockHttpServletResponse response) {
+        return new String(response.getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 
     private MockHttpServletResponse get(String path) throws Exception {

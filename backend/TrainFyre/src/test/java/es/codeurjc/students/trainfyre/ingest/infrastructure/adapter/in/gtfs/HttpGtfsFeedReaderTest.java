@@ -81,6 +81,13 @@ class HttpGtfsFeedReaderTest {
     }
 
     @Test
+    void shouldNotReadAFileThatIsMuchLargerThanTheOnesOfTheOperators() {
+        body = new byte[64 * 1024 * 1024 + 1];
+
+        assertThatThrownBy(() -> reader.read(uri("/alerts.pb"), PATIENCE)).isInstanceOf(IOException.class);
+    }
+
+    @Test
     void shouldFailWhenTheServerIsNotReachable() {
         server.stop(0);
 

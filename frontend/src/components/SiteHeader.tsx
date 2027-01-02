@@ -1,6 +1,6 @@
 import { Link, matchPath, NavLink, useLocation, useNavigate } from 'react-router'
 
-import { logout } from '../api'
+import { signOut } from '../api'
 import { useAuth, useIsAdmin } from '../hooks/useAuth'
 import { useAvatar } from '../hooks/useAvatar'
 import { useScrollHidden } from '../hooks/useScrollHidden'
@@ -73,7 +73,7 @@ export function SiteHeader() {
                             <HeaderAvatar key={session.id} />
                             <Link className={styles.user} to="/cuenta" title={session.user.email}>{session.user.email.split('@')[0]}</Link>
                             <Button onClick={() => {
-                                logout()
+                                signOut()
                                 navigate('/')
                             }}>
                                 Salir

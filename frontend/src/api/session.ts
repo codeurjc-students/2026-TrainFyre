@@ -76,6 +76,20 @@ export function logout(notice = 'Has cerrado la sesión.') {
     emit({ session: null, notice, success: false })
 }
 
+/** The tabs of the browser tell each other here which account has signed out. */
+const signOuts = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('trainfyre.sign-out')
+
+signOuts?.addEventListener('message', ({ data: accountId }: MessageEvent<string>) => {
+    if (state.session?.id === accountId) logout()
+})
+
+/** Closes the session because the user asks for it, also in the other tabs, which have their own copy. */
+export function signOut() {
+    const accountId = state.session?.id
+    logout()
+    if (accountId) signOuts?.postMessage(accountId)
+}
+
 export function checkSession() {
     if (state.session && Date.now() >= state.session.deadline) {
         logout('Tu sesión ha caducado. Vuelve a iniciar sesión.')

@@ -33,6 +33,7 @@ export {
     logout,
     notify,
     notifySuccess,
+    signOut,
     subscribeAuth,
     updateCurrentUser,
 } from './session'

@@ -15,6 +15,8 @@ import java.util.UUID;
 @SecondaryPort
 public interface UserPort extends EntityPort<User, UUID>, DeletePort<UUID> {
 
+    boolean existsById(UUID id);
+
     Optional<User> findByEmail(EmailAddress email);
 
     boolean existsByEmail(EmailAddress email);

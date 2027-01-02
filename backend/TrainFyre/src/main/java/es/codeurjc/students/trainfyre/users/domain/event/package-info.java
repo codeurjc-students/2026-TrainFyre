@@ -1,6 +1,5 @@
 /**
- * What the users module tells the others. The event {@link es.codeurjc.students.trainfyre.users.domain.event.UserDeleted}
- * is the only thing of this module that the others may use.
+ * What the users module tells the others: the event {@link es.codeurjc.students.trainfyre.users.domain.event.UserDeleted}.
  */
 @NamedInterface("events")
 package es.codeurjc.students.trainfyre.users.domain.event;

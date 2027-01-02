@@ -70,6 +70,14 @@ public class UserJPARepository implements UserPort {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsById(UUID id) {
+        Objects.requireNonNull(id, "id should not be null");
+
+        return repository.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<User> findByEmail(EmailAddress email) {
         Objects.requireNonNull(email, "email should not be null");
 

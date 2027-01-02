@@ -1,5 +1,6 @@
 package es.codeurjc.students.trainfyre.images.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.images.application.port.in.command.AvatarOwnerNotFoundException;
 import es.codeurjc.students.trainfyre.images.application.port.in.command.ChangeAvatarDeniedException;
 import es.codeurjc.students.trainfyre.images.application.port.in.query.AvatarNotFoundException;
 import es.codeurjc.students.trainfyre.images.application.port.in.query.FindAvatarDeniedException;
@@ -24,6 +25,11 @@ public class ImageExceptionHandler {
     public ProblemDetail handleAccessDenied(RuntimeException exception) {
         log.warn("Access denied: {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Access denied");
+    }
+
+    @ExceptionHandler(AvatarOwnerNotFoundException.class)
+    public ProblemDetail handleOwnerNotFound() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Account not found");
     }
 
     @ExceptionHandler(AvatarNotFoundException.class)

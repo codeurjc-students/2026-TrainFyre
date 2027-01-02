@@ -40,6 +40,7 @@ public class LoginService implements LoginUseCase {
     @Override
     public AccessToken execute(LoginCommand input) {
         limits.assertCanSignIn(input.email(), input.client());
+        limits.countSignIn(input.email(), input.client());
 
         Optional<User> candidate = userPort.findByEmail(input.email());
 

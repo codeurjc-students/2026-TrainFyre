@@ -33,7 +33,7 @@ class AccountAttemptLimitsTest {
     private static final Duration DAY = Duration.ofDays(1);
 
     private final AttemptLimiter limiter = new CountingLimiter();
-    private final AccountAttemptLimits limits = new AccountAttemptLimits(limiter);
+    private final AccountAttemptLimits limits = new AccountAttemptLimits(limiter, 100);
 
     @ParameterizedTest(name = "{0}: {1} in {2}")
     @MethodSource("limitsOfEachOperation")

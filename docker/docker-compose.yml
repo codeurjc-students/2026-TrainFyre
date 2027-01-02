@@ -58,6 +58,7 @@ services:
       MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
       MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
       MAIL_FROM: ${MAIL_FROM:-alertas@trainfyre.live}
+      MAIL_ACCOUNT_EMAILS_PER_DAY: ${MAIL_ACCOUNT_EMAILS_PER_DAY:-100}
     volumes:
       - jwt-keys:/run/trainfyre:ro
       # Filled by the service "basemap"; until then the map draws the lines alone

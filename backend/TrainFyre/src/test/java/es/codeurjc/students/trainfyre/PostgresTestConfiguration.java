@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class PostgresTestConfiguration {
 
     /** Spring keeps the contexts open for the next tests, each one with its own pool of connections. */
-    private static final PostgreSQLContainer SERVER = new PostgreSQLContainer("postgres:18-alpine")
+    private static final PostgreSQLContainer SERVER = new PostgreSQLContainer("postgres:19-alpine")
             .withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=500");
 
     private static final AtomicInteger DATABASES = new AtomicInteger();

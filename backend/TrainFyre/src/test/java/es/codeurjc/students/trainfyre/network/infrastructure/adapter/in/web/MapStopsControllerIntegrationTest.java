@@ -24,9 +24,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -97,6 +99,14 @@ class MapStopsControllerIntegrationTest {
                      "stopExternalIds": ["par_10", "par_9"]}
                   ]
                 }""", JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"application/yaml", "application/hal+json"})
+    void shouldAnswerOnlyInJson(String format) throws Exception {
+        when(getMapStopsUseCase.execute(any())).thenReturn(new MapStops(List.of(), List.of()));
+
+        mockMvc.perform(get(BY_ID).header(HttpHeaders.ACCEPT, format)).andExpect(status().isNotAcceptable());
     }
 
     @Test

@@ -1,8 +1,10 @@
 package es.codeurjc.students.trainfyre.statistics.infrastructure.adapter.in.web;
 
+import es.codeurjc.students.trainfyre.statistics.application.port.in.GetDailyStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetLineStatisticsUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticRangeUseCase;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.GetStatisticUseCase;
+import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetDailyStatisticsQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetStatisticRangeQuery;
 import es.codeurjc.students.trainfyre.statistics.application.port.in.query.GetLineStatisticsQuery;
@@ -37,6 +39,7 @@ public class StatisticController {
     private final GetStatisticUseCase getStatisticUseCase;
     private final GetLineStatisticsUseCase getLineStatisticsUseCase;
     private final GetStatisticRangeUseCase getStatisticRangeUseCase;
+    private final GetDailyStatisticsUseCase getDailyStatisticsUseCase;
 
     /** The first and the last day that a map has statistics of; not found while it has none. */
     @GetMapping("/range")
@@ -71,8 +74,29 @@ public class StatisticController {
             @RequestParam("granularity") Granularity granularity,
             @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
-        StatisticTarget target = lineId == null ? new MapTarget(mapId) : new LineTarget(mapId, lineId);
+        return StatisticResponse.from(getStatisticUseCase.execute(
+                new GetStatisticQuery(new StatisticKey(targetOf(mapId, lineId), granularity, date))));
+    }
 
-        return StatisticResponse.from(getStatisticUseCase.execute(new GetStatisticQuery(new StatisticKey(target, granularity, date))));
+    /**
+     * The statistic of each day of the period of the granularity that contains {@code date}, from the first day to the
+     * last, for a map or for one of its lines if {@code lineId} is given. A day without a statistic is left out.
+     */
+    @GetMapping("/days")
+    public List<StatisticResponse> getDailyStatistics(
+            @RequestParam("mapId") UUID mapId,
+            @RequestParam(value = "lineId", required = false) Long lineId,
+            @RequestParam("granularity") Granularity granularity,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+    ) {
+        return getDailyStatisticsUseCase.execute(
+                        new GetDailyStatisticsQuery(new StatisticKey(targetOf(mapId, lineId), granularity, date)))
+                .stream()
+                .map(StatisticResponse::from)
+                .toList();
+    }
+
+    private static StatisticTarget targetOf(UUID mapId, Long lineId) {
+        return lineId == null ? new MapTarget(mapId) : new LineTarget(mapId, lineId);
     }
 }

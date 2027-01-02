@@ -77,7 +77,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v2/incidences/**").hasRole(Role.ADMIN.name())
                         .requestMatchers(HttpMethod.GET, "/api/v2/maps/**").permitAll()
                         .requestMatchers("/api/v2/maps/**").hasRole(Role.ADMIN.name())
-                        .requestMatchers(HttpMethod.GET, "/api/v2/statistics", "/api/v2/statistics/lines", "/api/v2/statistics/range").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v2/statistics", "/api/v2/statistics/lines", "/api/v2/statistics/range", "/api/v2/statistics/days").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v2/statistics/punctuality", "/api/v2/statistics/punctuality/lines").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v2/trips/running", "/api/v2/trips/departures").permitAll()
                         .requestMatchers("/api/v2/sources").hasRole(Role.ADMIN.name())

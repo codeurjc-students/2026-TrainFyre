@@ -23,9 +23,9 @@ import java.util.List;
 
 /**
  * Development data only. Statistics need history to be worth looking at, and a fresh development database has none,
- * because the system only generates the last days. The first time it learns of a map, this fills the last months,
- * weeks and the last year of the map and each of its lines with made-up metrics ({@link DemoMetrics}). The last days
- * are left to the real cycle, which computes them from the real incidences.
+ * because the system only generates the last days. The first time it learns of a map, this fills the days since the last
+ * month that is over, the last months, weeks and the last year of the map and each of its lines with made-up metrics
+ * ({@link DemoMetrics}). The last days are left to the real cycle, which computes them from the real incidences.
  * <p>
  * It is a development tool and not an adapter of the system, so it carries no hexagonal annotation: it reads the
  * statistics port directly, which a primary adapter must not do.
@@ -39,6 +39,8 @@ public class DevStatisticsSeeder {
     static final int MONTHS = 12;
     static final int WEEKS = 8;
     static final int YEARS = 1;
+    /** The ones that the cycle reviews. */
+    private static final int REAL_DAYS = 7;
 
     private final CreateStatisticUseCase createStatisticUseCase;
     private final StatisticPort statisticPort;
@@ -62,11 +64,12 @@ public class DevStatisticsSeeder {
         log.info("Demo statistics created for the map {}/{}: {} periods", event.provider(), event.externalId(), keys.size());
     }
 
-    /** The most recent period first. */
+    /** The days go first, from the oldest: if the first one is stored, the map already has its demo statistics. */
     private static List<StatisticKey> keysOf(StatisticTarget target, LocalDate today) {
         List<StatisticKey> keys = new ArrayList<>();
 
         LocalDate month = Granularity.MONTH.lastPeriodOver(today);
+        month.datesUntil(today.minusDays(REAL_DAYS)).forEach(day -> keys.add(new StatisticKey(target, Granularity.DAY, day)));
         for (int back = 0; back < MONTHS; back++) {
             keys.add(new StatisticKey(target, Granularity.MONTH, month.minusMonths(back)));
         }

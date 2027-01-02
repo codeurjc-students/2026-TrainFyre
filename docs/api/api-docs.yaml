@@ -59,6 +59,12 @@ paths:
         schema:
           type: string
           format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteUserRequest"
+        required: true
       responses:
         "204":
           description: No Content
@@ -1805,6 +1811,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AlertSubscriptionRequest"
+    DeleteUserRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 128
+          minLength: 1
+      required:
+      - currentPassword
     LineGeometryRequest:
       type: object
       properties:

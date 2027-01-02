@@ -422,7 +422,7 @@ There are few maps, they change rarely and every visitor reads them, but the geo
 
 ### Deletion of an account
 
-The account, its subscriptions and the log of its alerts are rows of PostgreSQL that go together. The picture is in another storage, so `users` publishes `UserDeleted` in the same transaction and `images` deletes the picture after it, with `@ApplicationModuleListener`. If the storage does not answer, the event stays in the publication registry and `AvatarDeletionRetryScheduler` sends it again every hour. Only that kind of event is sent again: repeating an old email would confuse whoever receives it. The accounts that are not confirmed in time are deleted in the same way.
+It cannot be undone, so an open session is not enough: `CurrentPasswordCheck` asks for the password, as for changing the email or the password. The account, its subscriptions and the log of its alerts are rows of PostgreSQL that go together. The picture is in another storage, so `users` publishes `UserDeleted` in the same transaction and `images` deletes the picture after it, with `@ApplicationModuleListener`. If the storage does not answer, the event stays in the publication registry and `AvatarDeletionRetryScheduler` sends it again every hour. Only that kind of event is sent again: repeating an old email would confuse whoever receives it. The accounts that are not confirmed in time are deleted in the same way.
 
 ### Database schema
 

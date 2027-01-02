@@ -180,7 +180,7 @@ describe('API operations', () => {
 
         await expect(api.register('new-user', 'password')).resolves.toBe(OTHER_ID)
         await api.updateUser(ID, { email: 'changed@trainfyre.test' })
-        await api.deleteUser(ID)
+        await api.deleteUser(ID, 'password')
         await expect(api.createIncidence(incidence)).resolves.toBe(ID)
         await api.updateIncidence(ID, incidence)
         await api.deleteIncidence(ID)
@@ -189,6 +189,7 @@ describe('API operations', () => {
         expect(fetchMock.mock.calls[0][1].method).toBe('POST')
         expect(fetchMock.mock.calls[1][1].method).toBe('PUT')
         expect(fetchMock.mock.calls[2][1].method).toBe('DELETE')
+        expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ currentPassword: 'password' })
         expect(fetchMock.mock.calls[4][0]).toContain(`/incidences/${ID}`)
         expect(JSON.parse(fetchMock.mock.calls[4][1].body)).toEqual(incidence)
         expect(fetchMock.mock.calls[5][0]).toContain(`/incidences/${ID}`)

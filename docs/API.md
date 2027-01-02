@@ -44,7 +44,7 @@ Every operation that creates something answers `201 Created` with its URL in the
 | POST | `/api/v2/users/me/confirmation-email`, `/api/v2/users/{id}/confirmation-email` | Owner | 202 | Send the confirmation link again |
 | GET | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 200 | Details of the user |
 | PUT | `/api/v2/users/me`, `/api/v2/users/{id}` | Owner | 204 | Change the email or the password, which need `currentPassword`, or the alert subscriptions |
-| DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account |
+| DELETE | `/api/v2/users/{id}` | Owner | 204 | Delete the account, which needs `currentPassword` in the body. Another password answers 403 |
 
 ### Avatars
 
@@ -395,9 +395,10 @@ A connection is a public IPv4 address or the first 64 bits of an IPv6 one. Its l
 
 The correct sign-ins are counted because checking a password is expensive on purpose: repeating it would keep the server busy. The daily maximum keeps part of the quota of the mail provider, 300 emails a day in the free plan of Brevo, for the notices of the incidences. Once it is reached, everybody gets the same answer, whether or not their address has an account.
 
-Two situations are accepted as they are, because avoiding them would be worse for the owners of the accounts:
+Three situations are accepted as they are, because avoiding them would be worse for the owners of the accounts:
 
 - **Somebody asks for recovery links for the address of another person.** They can use up the 3 links of that hour, but the links only arrive at the owner of the address, and the last one works. Counting them for each connection only would let many connections fill the inbox of one person.
+- **The registration tells that an address already has an account**, with a 409. Whoever forgot that they had one needs to know it. The 50 requests in an hour for each connection keep anybody from trying long lists of addresses. The recovery of a password, which does not need it, never tells it.
 - **Somebody registers the address of another person.** The account does nothing until the address is confirmed, and it is deleted after 24 hours. The email says to ignore it if the account is not theirs. If they confirm it anyway, whoever registered it still knows the password, until the owner of the address recovers it: the new password closes the open sessions, in 15 minutes at most.
 
 ## CORS

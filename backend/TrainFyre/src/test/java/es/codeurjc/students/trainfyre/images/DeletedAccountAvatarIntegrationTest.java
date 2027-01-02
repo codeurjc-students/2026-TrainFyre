@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
@@ -48,6 +49,10 @@ import static org.mockito.Mockito.verify;
 class DeletedAccountAvatarIntegrationTest {
 
     private static final long TIMEOUT_MILLIS = Duration.ofSeconds(15).toMillis();
+    private static final String PASSWORD = "a-long-password";
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private UserPort userPort;
@@ -77,7 +82,7 @@ class DeletedAccountAvatarIntegrationTest {
     void shouldDeleteTheAvatarOfAnAccountThatItsOwnerDeletes() {
         UUID id = givenAnAccountRegisteredAt(Instant.now());
 
-        deleteUser.execute(new DeleteUserCommand(new AuthenticatedUser(id, Set.of(Role.USER)), id));
+        deleteUser.execute(new DeleteUserCommand(new AuthenticatedUser(id, Set.of(Role.USER)), id, PASSWORD));
 
         verify(imagePort, timeout(TIMEOUT_MILLIS)).delete(id);
     }
@@ -96,7 +101,7 @@ class DeletedAccountAvatarIntegrationTest {
     void shouldDeleteTheAvatarLaterWhenTheStorageFailsAndThenForgetTheAccount() {
         UUID id = givenAnAccountRegisteredAt(Instant.now());
         doThrow(new IllegalStateException("the storage is down")).doNothing().when(imagePort).delete(id);
-        deleteUser.execute(new DeleteUserCommand(new AuthenticatedUser(id, Set.of(Role.USER)), id));
+        deleteUser.execute(new DeleteUserCommand(new AuthenticatedUser(id, Set.of(Role.USER)), id, PASSWORD));
         verify(imagePort, timeout(TIMEOUT_MILLIS)).delete(id);
         assertThat(pendingEventsAbout(id)).isEqualTo(1);
 
@@ -115,7 +120,7 @@ class DeletedAccountAvatarIntegrationTest {
         Upload upload = new Upload(owner, new Image(id, new ByteArrayInputStream(new byte[]{1}), 1, "image/png"));
         uploadAvatar.execute(upload);
         verify(imagePort, never()).delete(id);
-        deleteUser.execute(new DeleteUserCommand(owner, id));
+        deleteUser.execute(new DeleteUserCommand(owner, id, PASSWORD));
         verify(imagePort, timeout(TIMEOUT_MILLIS)).delete(id);
 
         assertThatThrownBy(() -> uploadAvatar.execute(upload)).isInstanceOf(AvatarOwnerNotFoundException.class);
@@ -128,7 +133,8 @@ class DeletedAccountAvatarIntegrationTest {
         Instant now = Instant.now();
         UUID deletedByItsOwner = givenAnAccountRegisteredAt(now);
         UUID notConfirmed = givenAnAccountRegisteredAt(now.minus(Duration.ofHours(25)));
-        DeleteUserCommand deletion = new DeleteUserCommand(new AuthenticatedUser(deletedByItsOwner, Set.of(Role.USER)), deletedByItsOwner);
+        DeleteUserCommand deletion = new DeleteUserCommand(
+                new AuthenticatedUser(deletedByItsOwner, Set.of(Role.USER)), deletedByItsOwner, PASSWORD);
         doThrow(new IllegalStateException("the registry of events is down")).when(deletionPublisher).publish(any());
 
         assertThatThrownBy(() -> deleteUser.execute(deletion)).isInstanceOf(IllegalStateException.class);
@@ -145,7 +151,7 @@ class DeletedAccountAvatarIntegrationTest {
 
     private UUID givenAnAccountRegisteredAt(Instant instant) {
         User user = User.register(new EmailAddress("avatar-" + UUID.randomUUID() + "@trainfyre.test"),
-                "encoded-password", LinkToken.hashOf(UUID.randomUUID().toString()), instant);
+                passwordEncoder.encode(PASSWORD), LinkToken.hashOf(UUID.randomUUID().toString()), instant);
         userPort.save(user);
         return user.getId();
     }

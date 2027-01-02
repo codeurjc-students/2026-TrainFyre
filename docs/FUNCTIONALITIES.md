@@ -24,7 +24,7 @@ Status legend:
 | --- | --- | --- |
 | Sign in and sign out | Implemented | Users sign in with email and password. The session is renewed while the page is used, up to 12 hours. |
 | Recover a forgotten password | Implemented | A link sent by email, valid for 30 minutes and only once, lets the user choose another password. |
-| Manage the account and profile picture | Implemented | Users can change their email address or password, which asks for the current one, delete their account with its alerts and its picture, and upload or delete a profile picture. A new or changed email address must be confirmed. |
+| Manage the account and profile picture | Implemented | Users can change their email address or password, delete their account with its alerts and its picture (the three ask for the current password), and upload or delete a profile picture. A new or changed email address must be confirmed. |
 | Create and update alert subscriptions | Implemented | A subscription stores lines, a daily time window, time zone, days of the week and an expiration date. Subscriptions can be added, edited and deleted, and the expired ones are deleted by the application. |
 | Receive email alerts for subscribed lines | Implemented | Confirmed accounts receive an email when an incidence that is new, or that really changes, affects a subscribed line during an active subscription window. |
 

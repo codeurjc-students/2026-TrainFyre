@@ -107,6 +107,7 @@ describe('navigation after the actions', () => {
             <><DeleteAccount targetId={id} own={own} /><Where /></>,
             { route: '/cuenta' },
         )
+        await events.type(screen.getByLabelText('Tu contraseña'), 'la-de-siempre')
         await events.dblClick(screen.getByRole('button', { name: /Eliminar/ }))
 
         await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(new RegExp(`^${expected}$`)))

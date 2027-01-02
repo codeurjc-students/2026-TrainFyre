@@ -11,7 +11,6 @@ import es.codeurjc.students.trainfyre.users.domain.EmailAlreadyRegisteredExcepti
 import es.codeurjc.students.trainfyre.users.domain.LinkToken;
 import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
-import es.codeurjc.students.trainfyre.users.domain.WrongCurrentPasswordException;
 import lombok.AllArgsConstructor;
 import org.jmolecules.architecture.cqrs.CommandHandler;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +25,7 @@ public class UpdateUserService implements UpdateUserUseCase {
     private final UserPort userPort;
 
     private final PasswordEncoder passwordEncoder;
+    private final CurrentPasswordCheck currentPasswordCheck;
     private final LinkTokenPort tokenPort;
     private final AccountMailPort mailPort;
     private final AccountAttemptLimits limits;
@@ -37,7 +37,7 @@ public class UpdateUserService implements UpdateUserUseCase {
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
 
         User user = userPort.findById(input.id(), User.class);
-        if (input.currentPassword() != null) assertCurrentPassword(user, input.currentPassword());
+        if (input.currentPassword() != null) currentPasswordCheck.assertIsOf(user, input.currentPassword());
 
         // The password first: it forgets the address that waited, but not the one of this request.
         if (input.password() != null) {
@@ -67,13 +67,6 @@ public class UpdateUserService implements UpdateUserUseCase {
         return null;
     }
 
-    private void assertCurrentPassword(User user, String currentPassword) {
-        limits.assertCanCheckPassword(user.getId());
-        if (passwordEncoder.matches(currentPassword, user.getPassword().hash())) return;
-
-        limits.countWrongPassword(user.getId());
-        throw new WrongCurrentPasswordException();
-    }
 
     /** Asks to confirm the new address and returns the token of its link. */
     private String requestEmailChange(User user, UpdateUserCommand input) {

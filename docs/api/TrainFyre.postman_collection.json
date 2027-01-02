@@ -188,7 +188,22 @@
           "name": "deleteUser",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/v2/users/{{userId}}"
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"currentPassword\":\"TrainFyre-dev-Alice-2026!\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

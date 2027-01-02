@@ -53,7 +53,7 @@ class UserOwnershipServicesTest {
 
     @Test
     void updateIsDeniedForAnotherUser() {
-        var service = new UpdateUserService(userPort, passwordEncoder, mock(LinkTokenPort.class),
+        var service = new UpdateUserService(userPort, passwordEncoder, mock(CurrentPasswordCheck.class), mock(LinkTokenPort.class),
                 mock(AccountMailPort.class), mock(AccountAttemptLimits.class), CLOCK);
         var command = new UpdateUserCommand(anotherUser, targetId, NEW_EMAIL, null, CURRENT_PASSWORD, null, null, CLIENT);
 
@@ -65,9 +65,9 @@ class UserOwnershipServicesTest {
 
     @Test
     void deleteIsDeniedForAnotherUser() {
-        var service = new DeleteUserService(userPort, mock(UserDeletionPublisherPort.class));
+        var service = new DeleteUserService(userPort, mock(CurrentPasswordCheck.class), mock(UserDeletionPublisherPort.class));
 
-        assertThatThrownBy(() -> service.execute(new DeleteUserCommand(anotherUser, targetId)))
+        assertThatThrownBy(() -> service.execute(new DeleteUserCommand(anotherUser, targetId, CURRENT_PASSWORD)))
                 .isInstanceOf(UserAccessDeniedException.class);
 
         verifyNoInteractions(userPort);

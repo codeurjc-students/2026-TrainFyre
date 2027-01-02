@@ -4,6 +4,7 @@ import es.codeurjc.students.trainfyre.users.application.port.in.DeleteUserUseCas
 import es.codeurjc.students.trainfyre.users.application.port.in.command.DeleteUserCommand;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserDeletionPublisherPort;
 import es.codeurjc.students.trainfyre.users.application.port.out.UserPort;
+import es.codeurjc.students.trainfyre.users.domain.User;
 import es.codeurjc.students.trainfyre.users.domain.UserAccessPolicy;
 import es.codeurjc.students.trainfyre.users.domain.event.UserDeleted;
 import lombok.AllArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DeleteUserService implements DeleteUserUseCase {
 
     private final UserPort userPort;
+    private final CurrentPasswordCheck currentPasswordCheck;
     private final UserDeletionPublisherPort deletionPublisher;
 
     /** In one transaction, so an account is never deleted without the event that deletes what other modules keep of it. */
@@ -26,6 +28,8 @@ public class DeleteUserService implements DeleteUserUseCase {
     public Void execute(DeleteUserCommand input) {
 
         UserAccessPolicy.assertCanManage(input.requester(), input.id());
+
+        currentPasswordCheck.assertIsOf(userPort.findById(input.id(), User.class), input.currentPassword());
 
         userPort.delete(input.id());
         deletionPublisher.publish(new UserDeleted(input.id()));

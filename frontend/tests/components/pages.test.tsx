@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAuthState, publishSession, logout } from '../../src/api/session'
 import { LOCAL_ZONE } from '../../src/lib/browser'
-import { api } from '../../src/api'
+import { api, ApiError } from '../../src/api'
 import { AdminUsers } from '../../src/pages/AdminUsers'
 import { AccountForm } from '../../src/pages/account/AccountForm'
 import { DeleteAccount } from '../../src/pages/account/DeleteAccount'
@@ -178,8 +178,33 @@ describe('account and administration pages', () => {
 
         await waitFor(() => expect(update).toHaveBeenCalled())
         expect(screen.getByText('Se eliminarán la cuenta, sus alertas y su foto. Esta acción no se puede deshacer.')).toBeInTheDocument()
+        await userEventApi.type(screen.getByLabelText('Tu contraseña'), 'la-de-siempre')
         await userEventApi.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
-        await waitFor(() => expect(remove).toHaveBeenCalledWith(id))
+        await waitFor(() => expect(remove).toHaveBeenCalledWith(id, 'la-de-siempre'))
+    })
+
+    it('does not delete the account without its password', async () => {
+        const events = userEvent.setup()
+        const remove = vi.spyOn(api, 'deleteUser')
+        render(<DeleteAccount targetId={id} own />)
+
+        await events.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Rellena este campo.')
+        expect(screen.getByLabelText('Tu contraseña')).toHaveFocus()
+        expect(remove).not.toHaveBeenCalled()
+    })
+
+    it('explains that the password is another and lets it be written again', async () => {
+        const events = userEvent.setup()
+        vi.spyOn(api, 'deleteUser').mockRejectedValue(new ApiError(403, 'La contraseña actual no es correcta.'))
+        render(<DeleteAccount targetId={id} own />)
+
+        await events.type(screen.getByLabelText('Tu contraseña'), 'otra{Enter}')
+        await events.dblClick(screen.getByRole('button', { name: 'Eliminar mi cuenta' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('La contraseña actual no es correcta.')
+        expect(screen.getByLabelText('Tu contraseña')).toHaveValue('otra')
     })
 
     it('rejects saving an account without changes and a single press does not delete the account', async () => {

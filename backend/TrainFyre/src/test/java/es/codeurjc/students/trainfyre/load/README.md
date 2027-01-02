@@ -18,7 +18,7 @@ The Docker Compose configuration supplied for this project maps the dependencies
 | S3 access key | `${GARAGE_DEFAULT_ACCESS_KEY}` |
 | S3 secret key | `${GARAGE_DEFAULT_SECRET_KEY}` |
 | S3 path-style access | `true` |
-| Garage image | `dxflrs/garage:v2.5.0` |
+| Garage image | `dxflrs/garage:v2.6.0` |
 
 Gatling does **not** need Garage credentials, the Garage RPC secret, the Garage RPC address, or direct access to port `3900`. Keep those settings in Docker Compose / the backend environment only.
 
@@ -132,8 +132,10 @@ Rates represent new user journeys per second, not raw HTTP requests per second. 
 | Map CRUD | 0.10 | Admin login, create a map with `crudMapLines` lines, read, replace its metadata, and delete it. |
 | Line CRUD | 0.15 | Admin login, create an empty map, then create, read, update and delete one line by external id, and delete the map. It uses its own map because every write bumps the map version and concurrent writes to a shared map would fail with 409. |
 | Network view | 5.0 | What the web client requests when a rider opens one of the maps that were already stored (the real networks in the `dev` profile): the catalogue, the map, the geometry of its lines, 100 incidences and the daily statistics of its lines. It is skipped if there are no maps. |
+| Follow a line | 1.0 | A rider follows a line of Renfe, the only provider that says where its trains are: its stops, and then its running trains and the departures of a stop three times, every 20 seconds as the web client does. |
+| Reliability | 0.5 | The statistics page: the punctuality of a map in each of its last 6 weeks at once, and then that of its lines in the last one. |
 
-The network journeys are read-heavy: reads are about 19 journeys per second against 0.25 for writes.
+The network journeys are read-heavy: reads are about 20 journeys per second against 0.25 for writes.
 
 Before load starts, the simulation reads existing incidence IDs and creates enough temporary test incidences to reach `seedIncidenceCount` (100 by default). It also creates `seedMapCount` maps (30 by default) with `seedLinesPerMap` lines each (40 by default), under the provider `loadtest`, and reads the ids of their lines. It removes only the setup incidences and maps it created (deleting a map deletes its lines). Incidence CRUD, user lifecycle, map CRUD and line CRUD journeys delete their own records on successful completion.
 
@@ -160,6 +162,8 @@ Before load starts, the simulation reads existing incidence IDs and creates enou
 | `mapCrudRate` | `0.10` | Map CRUD journeys per second. |
 | `lineCrudRate` | `0.15` | Line CRUD journeys per second. |
 | `networkViewRate` | `5.0` | Real network view journeys per second. |
+| `followLineRate` | `1.0` | Followed line journeys per second. |
+| `reliabilityRate` | `0.5` | Reliability journeys per second. |
 | `seedMapCount` | `30` | Maps created before load starts (at least 1). |
 | `seedLinesPerMap` | `40` | Lines of each seeded map (at least 1). |
 | `crudMapLines` | `5` | Lines of each map created by the map CRUD journey (0 or more). |
@@ -214,4 +218,4 @@ Run these tests only against a disposable test environment. They create and dele
 
 ## Java compatibility note
 
-The project POM shown for TrainFyre declares Java 27, while Gatling 3.16's published compatibility documentation lists supported JDK versions through 25. Keep this compatibility issue in mind when launching Maven; the load test should run on a JDK officially supported by the selected Gatling release, and any Java-version change must also be compatible with the backend source code.
+The project POM shown for TrainFyre declares Java 27, while the compatibility documentation of Gatling 3.16 listed supported JDK versions through 25. Gatling 3.17 runs here on JDK 27. Keep this compatibility issue in mind when launching Maven; the load test should run on a JDK officially supported by the selected Gatling release, and any Java-version change must also be compatible with the backend source code.
